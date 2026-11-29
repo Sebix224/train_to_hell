@@ -9,6 +9,8 @@ Klikerowy roguelite o pociągu, który nie ma ani pierwszej, ani ostatniej stacj
 
 Testujesz grę? Przeczytaj [TESTOWANIE.md](TESTOWANIE.md).
 
+Strona na itch.io (z dobrowolnymi wpłatami): materiały i instrukcja publikacji są w folderze [itch/](itch/INSTRUKCJA.md).
+
 ## Sterowanie
 
 | Klawisz | Działanie |
@@ -49,3 +51,4 @@ Godot_v4.4-stable_win64_console.exe --headless --path godot res://tests/sim.tscn
 | `src/`, `build.py`, `train-to-hell.html` | Pierwsza, przeglądarkowa wersja gry (prototyp, bez rozbudowy) |
 | `DESIGN.md` | Pierwotny projekt gry |
 | `.github/` | Automatyczne buildy i szablon zgłaszania błędów |
+| `itch/` | Strona na itch.io: opis, okładka, baner, zrzuty, podgląd i instrukcja |

@@ -42,7 +42,18 @@ func font(role: String) -> Font:
 		return _fonts[role]
 	var f: Font
 	var path: String = FONT_FILES.get(role, "")
-	if path != "" and FileAccess.file_exists(path):
+	if path != "" and ResourceLoader.exists(path):
+		# Zaimportowany font trafia też do buildów (sam plik .ttf nie)
+		var base: Font = load(path)
+		if role == "gotyk":
+			# Grenze Gotisch to font zmienny: grubość 800 jak w wersji webowej
+			var fv := FontVariation.new()
+			fv.base_font = base
+			fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): FONT_WEIGHT[role]}
+			f = fv
+		else:
+			f = base
+	elif path != "" and FileAccess.file_exists(path):
 		var ff := FontFile.new()
 		ff.load_dynamic_font(path)
 		f = ff

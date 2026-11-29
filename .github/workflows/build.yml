@@ -25,6 +25,8 @@ env:
 jobs:
   export:
     runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -74,8 +76,10 @@ jobs:
           ~/godot/godot --headless --path godot --export-release "Web" build/web/index.html
           test -f godot/build/web/index.html
 
-      - name: Zip Windows build
-        run: cd godot/build/windows && zip -qr ../TrainToHell-windows.zip .
+      - name: Zip builds
+        run: |
+          cd godot/build/windows && zip -qr ../TrainToHell-windows.zip . && cd ../..
+          cd build/web && zip -qr ../TrainToHell-web.zip .
 
       - uses: actions/upload-artifact@v4
         with:
@@ -90,7 +94,22 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: godot/build/TrainToHell-windows.zip
+          files: |
+            godot/build/TrainToHell-windows.zip
+            godot/build/TrainToHell-web.zip
+
+      # itch.io: działa, gdy ustawisz sekret BUTLER_API_KEY i zmienną ITCH_TARGET (np. sebix224/train-to-hell)
+      - name: Upload to itch.io
+        if: github.event_name == 'release' && env.BUTLER_API_KEY != '' && vars.ITCH_TARGET != ''
+        env:
+          ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -e
+          curl -sfL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+          ./butler/butler push godot/build/windows "$ITCH_TARGET:windows" --userversion "$TAG"
+          ./butler/butler push godot/build/web "$ITCH_TARGET:html5" --userversion "$TAG"
 
   pages:
     needs: export

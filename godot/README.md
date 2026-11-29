@@ -39,14 +39,13 @@ Zapis gry: `%APPDATA%\Godot\app_userdata\Train to Hell\save.json`.
 Szczegóły i decyzje projektowe: `EXPANSION.md`. Test logiki rozbudowy:
 `S:\Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/ext_selftest.tscn`
 
-## Eksport do .exe
+## Eksport
 
-W edytorze: **Projekt → Eksportuj → Windows Desktop**. Preset jest gotowy i dołącza `data/*.json`. Za pierwszym razem Godot poprosi o pobranie szablonów eksportu (Editor → Manage Export Templates).
+Buildy na Windows i do przeglądarki robi GitHub Actions (`.github/workflows/build.yml`) przy każdym wydaniu. Lokalnie: **Projekt → Eksportuj** (presety Windows Desktop i Web są gotowe i dołączają `data/*.json`). Za pierwszym razem Godot poprosi o szablony eksportu (Editor → Manage Export Templates).
 
 ## Fonty
 
-Bez dodatkowych plików gra używa Georgii i Courier New. Żeby wyglądała jak wersja webowa, wrzuć do `fonts/` (darmowe, licencja OFL, z Google Fonts):
-`GrenzeGotisch.ttf`, `CourierPrime-Regular.ttf`, `CourierPrime-Bold.ttf`, `Jersey10-Regular.ttf`.
+W `fonts/` są Grenze Gotisch (nagłówki, grubość 800), Courier Prime (tekst) i Jersey 10 (liczby), wszystkie na licencji SIL Open Font License (pliki `OFL-*.txt`). Bez nich gra użyłaby fontów systemowych.
 
 ## Struktura
 
