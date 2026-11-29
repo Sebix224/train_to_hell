@@ -1,5 +1,18 @@
 # Publikacja na itch.io krok po kroku
 
+## Stan na 29 listopada 2026
+
+Gotowe:
+- strona https://sebix224.itch.io/train-to-hell jest zapisana jako **Draft** (widoczna tylko dla właściciela): opis, okładka, 8 zrzutów, tagi, cena „$0 or donate” ($2), ujawnienie AI, komentarze, okno gry 1280×720, motyw (baner, kolory, fonty Courier Prime i Grenze Gotisch);
+- zmienna GitHub `ITCH_TARGET` = `sebix224/train-to-hell`.
+
+Do zrobienia:
+1. Wygenerować klucz na https://itch.io/user/settings/api-keys i dodać go jako sekret: `gh secret set BUTLER_API_KEY --repo Sebix224/train_to_hell`.
+2. Ponownie uruchomić build wydania v0.1.1 (wyśle kanały `windows` i `html5` na itch.io).
+3. Na itch.io w **Edit game** zaznaczyć przy kanale `html5` „This file will be played in the browser”.
+4. Sprawdzić stronę i grę, potem ustawić Visibility na **Public**.
+5. (Później, opcjonalnie) wypłaty: Settings → Payouts, tryb *Collected by itch.io* i metoda Payoneer (wypłata na konto bankowe) albo PayPal. Formularz podatkowy jest darmowy, a opłatę $3 itch.io potrąca z pierwszej wypłaty.
+
 Wszystkie teksty są w [OPIS.md](OPIS.md), a obrazki w tym folderze. Podgląd strony: otwórz [strona.html](strona.html) w przeglądarce.
 
 ## 1. Konto i wypłaty (raz)
