@@ -1,0 +1,642 @@
+extends Node
+## Przejście przez wszystkie ekrany UI ze zrzutami.
+## Uruchomienie: Godot --path . res://tests/ui_tour.tscn -- --shot=<folder> --tour [--quick] [--x = tylko rozbudowa]
+## Zapis gry jest wyłączony, więc test nie nadpisuje prawdziwego zapisu.
+
+var folder := ""
+var quick := false
+var xonly := false
+var main
+var errors := []
+var n := 0
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			folder = a.substr(7)
+		elif a == "--quick":
+			quick = true
+		elif a == "--x":
+			xonly = true
+	if folder == "":
+		folder = OS.get_user_data_dir() + "/shots"
+	DirAccess.make_dir_recursive_absolute(folder)
+	Save.enabled = false
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(Vector2i(1600, 900))
+	main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _wait(0.4)
+	if xonly:
+		await _xtour()
+	else:
+		await _tour()
+	if OS.get_cmdline_user_args().has("--soak"):
+		await _soak()
+	print("TOUR_DONE shots=%d errors=%d" % [n, errors.size()])
+	if OS.get_cmdline_user_args().has("--orphans"):
+		for i in 3:
+			await get_tree().process_frame
+		print("ORPHANS:")
+		Node.print_orphan_nodes()
+	for e in errors:
+		print("TOUR_ERR ", e)
+	get_tree().quit()
+
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+
+func shot(name: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	n += 1
+	var path := "%s/%02d_%s.png" % [folder, n, name]
+	img.save_png(path)
+	print("SHOT ", path, " ", img.get_size())
+
+
+func press_in(root: Node, text: String) -> bool:
+	var b := _find_button(root, text)
+	if b == null:
+		errors.append("brak przycisku: " + text)
+		print("TOUR_MISS ", text)
+		return false
+	b.emit_signal("pressed")
+	await _wait(0.15)
+	return true
+
+
+## Wciska widoczny, aktywny przycisk, którego tekst zaczyna się od `text`.
+func press(text: String) -> bool:
+	var b := _find_button(main, text)
+	if b == null:
+		errors.append("brak przycisku: " + text)
+		print("TOUR_MISS ", text)
+		return false
+	b.emit_signal("pressed")
+	await _wait(0.15)
+	return true
+
+
+func _find_button(node: Node, text: String) -> Button:
+	for c in node.get_children():
+		if c is CanvasItem and not c.visible:
+			continue
+		if c is Button and not c.disabled and c.text.begins_with(text):
+			return c
+		var f := _find_button(c, text)
+		if f != null:
+			return f
+	return null
+
+
+func _arrive_at(station_before: int) -> void:
+	var r = Game.run
+	r.phase = "travel"
+	r.eventId = null
+	r.demon = null
+	r.station = station_before
+	r.t = float(r.legDur) - 0.05
+
+
+func _tour() -> void:
+	if not main.api_ready:
+		await shot("title_stub")
+		main.toggle_settings()
+		await shot("settings_stub")
+		return
+	Game.meta = Game.new_meta()
+	Game.run = null
+	main.ov.show_title()
+	await shot("title")
+	await press("Wsiądź")
+	await shot("intro")
+	for i in 10:
+		if _find_button(main, "Dalej") != null:
+			await press("Dalej")
+	await press("Rozejrzyj się")
+	await shot("loop_sheet")
+	await press("Rusz")
+	await _wait(1.0)
+	for i in 12:
+		Game.click_car(150 + i * 15, 120 + i * 3)
+	var r = Game.run
+	for k in ["gwozdzie", "kartki", "sprezyny", "kable", "plyty", "pieniadze", "ubrania"]:
+		r.items[k] = 600.0
+	r.items.film = 4.0
+	r.items.mieso = 60.0
+	r.items.osobliwosci = 6.0
+	r.items.zloto = 3.0
+	await _wait(0.6)
+	await shot("game_wagon")
+	await _input_test()
+	if quick:
+		await _sizes()
+		return
+	# zdjęcia: inżynier + jeden fachowiec
+	for p in r.passengers.duplicate():
+		if p.job == "inzynier" or p.job == "zlomiarz":
+			Game.photo(p.id)
+	r.workers[0].traitor = true
+	r.workers[0].hinted = true
+	r.workers[0].look = Game.mutate_look(r.workers[0].look, true)
+	r.body.prawa_noga = "lost"
+	r.body.watroba = "proteza"
+	if r.pet != null:
+		r.pet.bond = 150.0
+	for t in ["album", "pet", "work", "body", "quest", "log", "mem"]:
+		main.set_tab(t)
+		await _wait(0.3)
+		await shot("tab_" + t)
+	main.set_tab("work")
+	await press("Kup")
+	await press("Zbuduj")
+	await _wait(0.3)
+	await shot("tab_work_after")
+	main.set_tab("log")
+	await _wait(0.3)
+
+	# demon: danina
+	_arrive_at(4)
+	await _wait(2.6)
+	await shot("demon_greet")
+	await press("Usiądź")
+	if Game.run.demon.stage == "betrayal":
+		await shot("demon_betrayal")
+		await press("Dalej")
+	await press("Rzuć kośćmi")
+	await _wait(1.0)
+	await shot("demon_rolled")
+	await press("Dalej")
+	await _wait(0.2)
+	await shot("demon_tribute")
+	await press("+")
+	await press("Oddaj")
+	await _wait(0.2)
+	for i in 10:
+		if _find_button(main, "Słuchaj dalej") != null:
+			await press("Słuchaj dalej")
+	await shot("demon_story")
+	var choice := _find_choice()
+	if choice != null:
+		choice.emit_signal("pressed")
+		await _wait(0.2)
+	await shot("demon_answer")
+	await press("Dalej")
+	await shot("demon_reward")
+	await press("Wracaj do wagonu")
+	await _wait(0.5)
+
+	# demon: gra i ratunek
+	r.items.proteza = 1.0
+	r.items.organ = 1.0
+	r.items.czesci = 1.0
+	_arrive_at(9)
+	await _wait(2.6)
+	await press("Usiądź")
+	if Game.run.demon.stage == "betrayal":
+		await press("Dalej")
+	await press("Rzuć kośćmi")
+	await _wait(0.9)
+	await press("Dalej")
+	await shot("demon_game_offer")
+	await press("Zagraj")
+	await _wait(0.8)
+	await shot("demon_game")
+	if r.demon != null and r.demon.stage == "game":
+		Game.demon_act("result", {"win": false})
+	await _wait(0.2)
+	await shot("demon_rescue")
+	await press("Odratuj")
+	await press("Dalej")
+	for i in 10:
+		if _find_button(main, "Słuchaj dalej") != null:
+			await press("Słuchaj dalej")
+	choice = _find_choice()
+	if choice != null:
+		choice.emit_signal("pressed")
+		await _wait(0.2)
+	await press("Dalej")
+	r.cycles = r.journeyCycles
+	await press("Wracaj do wagonu")
+	await _wait(1.3)
+	await shot("tunnel")
+	var boon := _find_choice()
+	if boon != null:
+		boon.emit_signal("pressed")
+	await _wait(0.4)
+
+	# postój i czarna stacja
+	_arrive_at(10)
+	await _wait(1.2)
+	await shot("stop")
+	await press("Odjazd")
+	_arrive_at(11)
+	await _wait(2.2)
+	await shot("black")
+	await _wait(4.0)
+
+	# wydarzenie
+	r.phase = "travel"
+	r.timers.event = 0.0
+	await _wait(0.4)
+	await shot("event")
+	var ev := _find_choice()
+	if ev != null:
+		ev.emit_signal("pressed")
+		await _wait(0.2)
+	await shot("event_outcome")
+	await press("Dalej")
+
+	# ustawienia
+	main.toggle_settings()
+	await shot("settings")
+	main.toggle_settings()
+
+	# powrót z ekranu tytułowego i bocznica offline
+	main.ov.show_title()
+	await shot("title_with_run")
+	Game.meta.savedAt = Game.now_sec() - 3 * 3600.0
+	await press("Wróć do wagonu")
+	await _wait(0.2)
+	await shot("offline")
+	await press_in(main._overlay, "Wróć do wagonu")
+	# nagrody w zadaniach
+	main.set_tab("quest")
+	await _wait(0.3)
+	await press("Odbierz")
+	await _wait(0.3)
+	await shot("quest_claimed")
+	# potwierdzenie usunięcia zapisu (bez usuwania)
+	main.ov.show_title()
+	await press("Usuń zapis")
+	await shot("wipe_confirm")
+	await press_in(main._overlay, "Zostaw")
+	await press("Wróć do wagonu")
+	if main.overlay_visible():
+		await press_in(main._overlay, "Wróć do wagonu")
+
+	# śmierć przez "Zakończ pętlę" i nowa pętla
+	main.set_tab("mem")
+	await _wait(0.3)
+	await press("Zakończ")
+	await shot("abandon_confirm")
+	await press_in(main._overlay, "Zakończ")
+	await _wait(0.3)
+	await shot("death")
+	await press("Obudź się")
+	await _wait(0.2)
+	await shot("loop_sheet_2")
+	await press("Rusz")
+	await _wait(0.5)
+	r = Game.run
+
+	# finał
+	for t in Game.BASE_TOPICS:
+		Game.meta.knowledge[t] = true
+	for f in Data.story.fragments:
+		Game.meta.story.seen[f.id] = true
+	r.train["klucz"] = {"level": 1, "broken": false}
+	_arrive_at(4)
+	await _wait(2.6)
+	await press("Pokaż klucz")
+	await shot("final_offer")
+	await press("Graj o kabinę")
+	await _wait(0.4)
+	Game.demon_act("result", {"win": true})
+	await _wait(0.2)
+	await shot("final_between")
+	await press("Następna runda")
+	await _wait(0.4)
+	Game.demon_act("result", {"win": true})
+	await _wait(0.2)
+	await shot("victory")
+	await press("Otwórz drzwi kabiny")
+	await shot("ending_first")
+	for i in 20:
+		if _find_button(main, "Dalej") != null:
+			await press("Dalej")
+	await shot("ending_last")
+	await press("Wróć do pociągu")
+	await _wait(0.6)
+	await shot("after_ending")
+	await _xtour()
+	await _sizes()
+
+
+func _find_choice() -> Button:
+	return _find_variation(main, ["ChoiceDemon", "Choice", "ChoiceDark"])
+
+
+func _find_variation(node: Node, vars: Array) -> Button:
+	for c in node.get_children():
+		if c is CanvasItem and not c.visible:
+			continue
+		if c is Button and not c.disabled and vars.has(c.theme_type_variation):
+			return c
+		var f := _find_variation(c, vars)
+		if f != null:
+			return f
+	return null
+
+
+func _sizes() -> void:
+	for sz in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		DisplayServer.window_set_size(sz)
+		await _wait(0.6)
+		main.set_tab("wagon")
+		await shot("size_%dx%d" % [sz.x, sz.y])
+	DisplayServer.window_set_size(Vector2i(1600, 900))
+
+
+## Prawdziwe zdarzenia: klik myszą w scenę, spacja, klawisz 3 (zakładka), M (dźwięk).
+func _input_test() -> void:
+	var r = Game.run
+	var c0 := int(r.stats.clicks)
+	var c: Vector2 = main.stage.get_global_rect().get_center() + Vector2(0, -40)
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pressed
+		ev.position = c
+		ev.global_position = c
+		get_viewport().push_input(ev, true)
+		await get_tree().process_frame
+	var c1 := int(r.stats.clicks)
+	var k := InputEventKey.new()
+	k.keycode = KEY_SPACE
+	k.pressed = true
+	get_viewport().push_input(k, true)
+	await get_tree().process_frame
+	var c2 := int(r.stats.clicks)
+	var k3 := InputEventKey.new()
+	k3.keycode = KEY_3
+	k3.pressed = true
+	get_viewport().push_input(k3, true)
+	await get_tree().process_frame
+	print("INPUT mouse_click=%s space=%s tab3=%s" % [str(c1 > c0 or Game.run.stats.kills > 0), str(c2 > c1), main.tab])
+	if main.tab != "pet":
+		errors.append("klawisz 3 nie przełączył zakładki")
+	if c2 <= c1:
+		errors.append("spacja nie szpera")
+	main.set_tab("wagon")
+
+
+# ================================================================ ROZBUDOWA (EXPANSION.md)
+
+func _find_card(node: Node) -> Button:
+	for c in node.get_children():
+		if c is CanvasItem and not c.visible:
+			continue
+		if c is Button and not c.disabled and c.text == "" and c.custom_minimum_size.x >= 90.0 and c.custom_minimum_size.y > 140.0:
+			return c
+		var f := _find_card(c)
+		if f != null:
+			return f
+	return null
+
+
+func _xtour() -> void:
+	print("XTOUR start ext_ready=", FileAccess.get_file_as_string("res://autoload/ext.gd").begins_with("# EXT_READY"))
+	Game.meta = Game.new_meta()
+	Game.meta.seenIntro = true
+	Game.meta.upgrades["x_prison"] = 1
+	Game.meta.upgrades["x_tempo"] = 2
+	Game.run = null
+	main.hide_overlay()
+	main.start_run("dog", "")
+	await _wait(0.6)
+	var r = Game.run
+	Ext.ensure()
+	for k in ["gwozdzie", "kartki", "sprezyny", "kable", "plyty", "pieniadze", "ubrania"]:
+		r.items[k] = 600.0
+	r.items.film = 6.0
+	r.items.mieso = 80.0
+	r.items.osobliwosci = 8.0
+	r.items.zloto = 3.0
+	# ekwipunek
+	if not Ext.inv_unlocked():
+		Ext._unlock_inv()
+	await _wait(0.3)
+	await shot("x_inv_unlock_toast")
+	var inv: Dictionary = r.x.inv
+	for k in ["notes", "lisc", "szklo", "fiolka_stazy", "sznur", "herbata"]:
+		inv[k] = {"notes": 9.0, "lisc": 12.0, "szklo": 4.0, "fiolka_stazy": 2.0, "sznur": 2.0, "herbata": 1.0}[k]
+	# pracownicy-naukowcy
+	for job in ["biolog", "lekarz", "inzynier"]:
+		var p: Dictionary = Game.make_passenger(job)
+		p.seat = Game.free_seat()
+		r.passengers.append(p)
+		Game.photo(p.id)
+	var rels := {"biolog": 45, "lekarz": 55, "inzynier": 35}
+	for w in r.workers:
+		w.rel = rels.get(w.job, 10)
+	# miejsca w Atlasie
+	var places: Array = Data.x.c.get("places", [])
+	for i in mini(14, places.size()):
+		Game.meta.x.places[places[i * 7 % places.size()].id] = true
+	# talia
+	var donors: Array = r.passengers.slice(0, 8)
+	Ext.to_cards(donors.duplicate(true))
+	# znaczniki w wagonie
+	if r.passengers.size() > 3:
+		r.passengers[0].ticket = true
+		r.passengers[1].ticket = true
+		var st: Array = Data.x.c.get("stowaways", [])
+		if not st.is_empty():
+			r.passengers[2].stow = st[0].id
+	for i in 3:
+		Ext._spawn_incident()
+	# pociąg: więzienie i ławki
+	r.train["wiezienie"] = {"level": 1, "broken": false}
+	r.train["siedzenia"] = {"level": 2, "broken": false}
+	Game.calc()
+	main.set_tab("wagon")
+	await _wait(0.5)
+	await shot("x_wagon")
+	# gapowicz
+	var stow_pid := -1
+	for p in r.passengers:
+		if p.get("stow") != null:
+			stow_pid = int(p.id)
+	if stow_pid >= 0:
+		main.ov.show_stow(stow_pid)
+		await _wait(0.2)
+		await shot("x_stow")
+		await press_in(main._overlay, "Wyrzuć")
+		await shot("x_judge")
+		await press_in(main._overlay, "Dalej")
+	# rozmowa
+	await press("Rozmawiaj")
+	await _wait(0.3)
+	await shot("x_talk")
+	# kliknięcia sceny (bilet, okno) i klawisz W
+	r.phase = "travel"
+	var tp = null
+	for p in r.passengers:
+		if p.get("ticket", false):
+			tp = p
+	if tp != null:
+		main._on_stage_clicked({"type": "ticket", "id": int(tp.id)}, Vector2(200, 150))
+		if tp.get("ticket", false):
+			errors.append("klik w bilet nie skasował biletu")
+	var w0: bool = Ext.window().open
+	main._on_stage_clicked({"type": "window", "id": 1}, Vector2(180, 80))
+	if Ext.window().open == w0:
+		errors.append("klik w okno nie przełączył okna")
+	var kw := InputEventKey.new()
+	kw.keycode = KEY_W
+	kw.pressed = true
+	get_viewport().push_input(kw, true)
+	await get_tree().process_frame
+	if Ext.window().open != w0:
+		errors.append("klawisz W nie przełączył okna")
+	var k9 := InputEventKey.new()
+	k9.keycode = KEY_9
+	k9.pressed = true
+	get_viewport().push_input(k9, true)
+	await get_tree().process_frame
+	if main.tab != "inv":
+		errors.append("klawisz 9 nie otworzył Ekwipunku")
+	main.set_tab("wagon")
+	print("XINPUT ticket/window/W/9 sprawdzone")
+	# okno i zagrożenie
+	r.phase = "travel"
+	r.x.window.open = true
+	r.x.window.threat = 0.7
+	r.x.window.threatOn = true
+	await _wait(0.3)
+	await shot("x_window_threat")
+	r.x.window.open = false
+	r.x.window.threat = 0.0
+	r.x.window.threatOn = false
+	# złapany zdrajca -> związać, drugi -> więzienie
+	var t1: Dictionary = r.passengers[r.passengers.size() - 1]
+	r.passengers[r.passengers.size() - 1].traitor = true
+	Ext.accuse(t1.id)
+	await _wait(0.6)
+	await shot("x_caught")
+	await press_in(main._overlay, "Zwiąż")
+	var t2: Dictionary = r.passengers[r.passengers.size() - 1]
+	t2.traitor = true
+	Ext.accuse(t2.id)
+	await _wait(0.6)
+	await press_in(main._overlay, "Zamknij w więzieniu")
+	main.set_tab("album")
+	await _wait(0.4)
+	await shot("x_album")
+	await press("Przesłuchaj")
+	await _wait(0.3)
+	await shot("x_interrogate")
+	await press_in(main._overlay, "Dalej")
+	# ciało: ubytki
+	r.body.lewa_reka = "lost"
+	Ext.on_body_taken("lewa_reka")
+	Ext.give_train()
+	r.x.heart = "deficit"
+	Ext._add_deficit("heart", "serce", "heart", "Serce")
+	main.set_tab("body")
+	await _wait(0.4)
+	main._scroll.scroll_vertical = 100000
+	await _wait(0.2)
+	await shot("x_body")
+	await press("Stabilizuj")
+	await _wait(0.3)
+	main._scroll.scroll_vertical = 100000
+	await _wait(0.2)
+	await shot("x_body_after")
+	# ekwipunek
+	main.set_tab("inv")
+	await _wait(0.4)
+	await shot("x_inv")
+	await press("Połącz")
+	await _wait(0.3)
+	main._scroll.scroll_vertical = 900
+	await _wait(0.2)
+	await shot("x_inv_mid")
+	main._scroll.scroll_vertical = 100000
+	await _wait(0.2)
+	await shot("x_inv_end")
+	main.set_tab("wagon")
+	await _wait(0.2)
+
+	# demon: danina z kartami i związanym zdrajcą, potem brak ludzi
+	r.x.deficits.clear()
+	r.x.heart = "ok"
+	r.body.lewa_reka = "ok"
+	_arrive_at(4)
+	await _wait(2.6)
+	await press("Usiądź")
+	if Game.run.demon.stage == "betrayal":
+		await press("Dalej")
+	await press("Rzuć kośćmi")
+	await _wait(0.9)
+	await press("Dalej")
+	await _wait(0.3)
+	await shot("x_tribute")
+	await press("Zagraj kartami")
+	await _wait(0.3)
+	await shot("x_cards")
+	var cb := _find_card(main.demon)
+	if cb != null:
+		cb.emit_signal("pressed")
+		await _wait(0.35)
+		await shot("x_card_roll")
+		await _wait(1.0)
+		await shot("x_card_played")
+	else:
+		errors.append("brak karty w ręce")
+	cb = _find_card(main.demon)
+	if cb != null:
+		cb.emit_signal("pressed")
+		await _wait(1.4)
+		await shot("x_card_played2")
+	await press("Wróć do daniny")
+	if Game.run.demon != null and Game.run.demon.stage == "tribute":
+		await _wait(0.2)
+		await press("+")
+		while r.passengers.size() > 1:
+			r.passengers.pop_back()
+		main.demon.render()
+		await _wait(0.2)
+		await shot("x_tribute_after_cards")
+		await press("Oddaj")
+		await _wait(0.3)
+		if Game.run.demon != null and Game.run.demon.stage == "shortage":
+			await shot("x_shortage")
+			await press("Oddaj część pociągu")
+			await _wait(0.3)
+	await shot("x_after_tribute")
+	print("XTOUR stage=", Game.run.demon.stage if Game.run != null and Game.run.demon != null else "none")
+	# rozdzielczość 1280×720
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await _wait(0.5)
+	main.hide_demon()
+	main.set_tab("inv")
+	await _wait(0.3)
+	await shot("x_inv_1280")
+	DisplayServer.window_set_size(Vector2i(1600, 900))
+	await _wait(0.3)
+
+
+## Długa gra: zakładki i klikanie, żeby sprawdzić, czy liczba osieroconych węzłów rośnie.
+func _soak() -> void:
+	var before: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	var tabs := ["wagon", "album", "pet", "work", "body", "quest", "log", "mem", "inv"]
+	var t0 := Time.get_ticks_msec()
+	var i := 0
+	while Time.get_ticks_msec() - t0 < 45000:
+		if main.has_method("set_tab"):
+			main.set_tab(tabs[i % tabs.size()])
+		if Game.run != null and not Game.run.over:
+			for k in 5:
+				Game.click_car(200, 120)
+		i += 1
+		await _wait(0.4)
+	var after: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	print("SOAK orphans %d -> %d, tab switches %d, run_over=%s" % [int(before), int(after), i, str(Game.run == null or Game.run.over)])

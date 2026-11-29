@@ -1,0 +1,53 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Train to Hell"
+config/description="Klikerowy roguelite o pociągu bez ostatniej stacji."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+boot_splash/bg_color=Color(0.043, 0.051, 0.047, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[autoload]
+
+Bus="*res://autoload/bus.gd"
+Pal="*res://autoload/pal.gd"
+Rng="*res://autoload/rng.gd"
+Data="*res://autoload/data.gd"
+Sprites="*res://autoload/sprites.gd"
+Audio="*res://autoload/audio.gd"
+Minigames="*res://autoload/minigames.gd"
+Game="*res://autoload/game.gd"
+Save="*res://autoload/save.gd"
+Ext="*res://autoload/ext.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+timers/tooltip_delay_sec=0.35
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.043, 0.051, 0.047, 1)
+2d/snap/snap_2d_transforms_to_pixel=true

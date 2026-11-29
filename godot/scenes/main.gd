@@ -1,0 +1,1144 @@
+extends Control
+## Cały interfejs i pętla gry. Port ui.js + main.js + style.css.
+
+const K = preload("res://scenes/ui/theme_kit.gd")
+const PanelsScript = preload("res://scenes/ui/panels.gd")
+const OverlaysScript = preload("res://scenes/ui/overlays.gd")
+const DemonScript = preload("res://scenes/ui/demon_table.gd")
+const RowListScript = preload("res://scenes/ui/row_list.gd")
+const RouteScript = preload("res://scenes/ui/route_strip.gd")
+const LegScript = preload("res://scenes/ui/leg_card.gd")
+const X = preload("res://scenes/ui/x_widgets.gd")
+const STAGE_PATH := "res://scenes/train/stage_view.tscn"
+
+const KIND_LABEL := {"safe": "stacja bezpieczna", "black": "czarny przystanek", "demon": "tu czeka demon"}
+
+var panels
+var ov
+var demon
+var stage
+
+var api_ready := false
+var tab := "wagon"
+var _panel_t := 0.0
+var _save_t := 15.0
+var _hover_pid := -1
+var _tour_mode := false
+
+# węzły
+var _route: Control
+var _stats_box: HBoxContainer
+var _stat_labels := []
+var _sound_btn: Button
+var _stage_wrap: Control
+var _leg
+var _tip_panel: PanelContainer
+var _tip: Label
+var _banner: VBoxContainer
+var _banner_title: Label
+var _banner_sub: Label
+var _toasts: VBoxContainer
+var _depart: Button
+var _hover_lbl: PanelContainer
+var _shelf_vals := {}
+var _ticker: VBoxContainer
+var _tab_btns := {}
+var _lists := {}
+var _scroll: ScrollContainer
+var _overlay: Control
+var _arc: AspectRatioContainer
+var _left_col: VBoxContainer
+var _shelf: GridContainer
+var _overlay_slot: CenterContainer
+var _settings: Control
+var _settings_box: VBoxContainer
+# rozbudowa
+var _xbar: VBoxContainer
+var _win_btn: Button
+var _threat_box: Control
+var _threat_fill: ColorRect
+var _threat_lbl: Label
+var _tempo_box: HBoxContainer
+var _tempo_slider: HSlider
+var _tempo_lbl: Label
+var _tempo_drag := false
+var _xt := 0.0
+
+
+func _ready() -> void:
+	theme = K.build_theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	api_ready = Game.has_method("tick") and Game.has_method("start_run")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot") or a == "--tour":
+			_tour_mode = true
+
+	var loaded := false
+	if Save.has_method("load_game"):
+		loaded = Save.load_game()
+	if not loaded and Game.has_method("new_meta"):
+		Game.meta = Game.new_meta()
+	if Game.run != null and Game.run.get("over", false):
+		Game.run = null
+	_apply_settings(true)
+
+	panels = PanelsScript.new(self)
+	ov = OverlaysScript.new(self)
+	_build()
+	_connect_bus()
+	ov.show_title()
+
+
+# ---------------------------------------------------------------- ustawienia
+
+func settings() -> Dictionary:
+	if not Game.meta.has("settings") or typeof(Game.meta.settings) != TYPE_DICTIONARY:
+		Game.meta["settings"] = {"muted": false}
+	return Game.meta.settings
+
+
+func _apply_settings(startup: bool) -> void:
+	var s := settings()
+	Game.reduced_motion = bool(s.get("reduced", false))
+	Audio.set_muted(bool(s.get("muted", false)))
+	if Audio.has_method("set_volume"):
+		Audio.set_volume(float(s.get("volume", 0.8)))
+	if startup and not _tour_mode and bool(s.get("fullscreen", false)):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func toggle_fullscreen() -> void:
+	var s := settings()
+	var full := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
+	s["fullscreen"] = full
+	if _settings.visible:
+		_build_settings()
+
+
+func toggle_sound() -> void:
+	var s := settings()
+	s["muted"] = not bool(s.get("muted", false))
+	Audio.set_muted(s.muted)
+	_update_sound_btn()
+	if _settings.visible:
+		_build_settings()
+
+
+func _update_sound_btn() -> void:
+	var muted := bool(settings().get("muted", false))
+	_sound_btn.modulate = Color(1, 1, 1, 0.4 if muted else 1.0)
+	_sound_btn.tooltip_text = "Dźwięk wyłączony (M)" if muted else "Dźwięk włączony (M)"
+
+
+# ---------------------------------------------------------------- budowa układu
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = Pal.SCIANA_2
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var main_v := VBoxContainer.new()
+	main_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	main_v.add_theme_constant_override("separation", 0)
+	add_child(main_v)
+	main_v.add_child(_build_hud())
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 0)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_v.add_child(body)
+	body.add_child(_build_left())
+	body.add_child(_build_right())
+
+	demon = DemonScript.new()
+	demon.ui = self
+	demon.visible = false
+	add_child(demon)
+
+	_overlay = Control.new()
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.visible = false
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(Pal.CZERN, 0.86)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(dim)
+	_overlay_slot = CenterContainer.new()
+	_overlay_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(_overlay_slot)
+	add_child(_overlay)
+
+	_settings = Control.new()
+	_settings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_settings.visible = false
+	_settings.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim2 := ColorRect.new()
+	dim2.color = Color(Pal.CZERN, 0.8)
+	dim2.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_settings.add_child(dim2)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_settings.add_child(cc)
+	var sp := K.panel(Pal.CZERN, 26, 22, 1, Pal.KARTON_2)
+	sp.custom_minimum_size = Vector2(520, 0)
+	cc.add_child(sp)
+	_settings_box = K.vbox(10)
+	sp.add_child(_settings_box)
+	add_child(_settings)
+
+	_update_sound_btn()
+	set_tab("wagon")
+
+
+func _build_hud() -> Control:
+	var hud := K.panel(Pal.CZERN, 14, 6)
+	var sb: StyleBoxFlat = hud.get_theme_stylebox("panel")
+	sb.border_width_bottom = 2
+	sb.border_color = Pal.SCIANA_3
+	var row := K.hbox(18)
+	hud.add_child(row)
+	var brand := K.lbl("Train to Hell", 26, Pal.LAMPA, "gotyk")
+	brand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(brand)
+	_route = RouteScript.new()
+	_route.custom_minimum_size = Vector2(420, 40)
+	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_route)
+	_stats_box = K.hbox(14)
+	for t in ["stacja", "podróż", "w wagonie", "szacunek", "PT"]:
+		var v := K.vbox(0)
+		var num := K.lbl("0", 21, Pal.KARTON_3, "dane")
+		v.add_child(num)
+		v.add_child(K.lbl(t, 12, Pal.KARTON_2))
+		_stat_labels.append(num)
+		_stats_box.add_child(v)
+	row.add_child(_stats_box)
+	_sound_btn = K.btn("♪", "ghost_light", func(): toggle_sound())
+	_sound_btn.custom_minimum_size = Vector2(32, 32)
+	_sound_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_sound_btn)
+	var menu := K.btn("≡", "ghost_light", func(): toggle_settings(), "Menu i ustawienia (Esc)")
+	menu.custom_minimum_size = Vector2(32, 32)
+	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(menu)
+	return hud
+
+
+func _build_left() -> Control:
+	var m := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, 10)
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var col := K.vbox(8)
+	m.add_child(col)
+	_left_col = col
+	col.resized.connect(_fit_stage)
+
+	var arc := AspectRatioContainer.new()
+	_arc = arc
+	arc.ratio = 16.0 / 9.0
+	arc.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	arc.alignment_vertical = AspectRatioContainer.ALIGNMENT_BEGIN
+	arc.size_flags_vertical = Control.SIZE_FILL
+	arc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(arc)
+
+	var frame := K.panel(Pal.CZERN, 2, 2, 2, Pal.SCIANA_3)
+	arc.add_child(frame)
+	_stage_wrap = Control.new()
+	_stage_wrap.clip_contents = true
+	_stage_wrap.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.add_child(_stage_wrap)
+
+	if ResourceLoader.exists(STAGE_PATH):
+		stage = load(STAGE_PATH).instantiate()
+	else:
+		var ph := ColorRect.new()
+		ph.color = Pal.CZERN
+		var l := K.lbl("Scena wagonu (StageView) jeszcze nie istnieje", 14, Pal.KARTON_2)
+		l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		ph.add_child(l)
+		stage = ph
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage_wrap.add_child(stage)
+	if stage.has_signal("clicked"):
+		stage.clicked.connect(_on_stage_clicked)
+	else:
+		stage.gui_input.connect(_on_placeholder_input)
+	if stage.has_signal("hovered"):
+		stage.hovered.connect(func(pid): _hover_pid = int(pid))
+	stage.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	# karta odcinka i wskazówka
+	var top := K.hbox(8)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 8
+	top.offset_right = -8
+	top.offset_top = 8
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage_wrap.add_child(top)
+	_leg = LegScript.new()
+	top.add_child(_leg)
+	top.add_child(K.grow())
+	_tip_panel = K.panel(Color(Pal.CZERN, 0.8), 9, 5)
+	var tsb: StyleBoxFlat = _tip_panel.get_theme_stylebox("panel")
+	tsb.border_width_left = 3
+	tsb.border_color = Pal.LAMPA
+	_tip_panel.custom_minimum_size = Vector2(0, 0)
+	_tip_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip = K.lbl("", 12, Pal.LAMPA, "maszyna", false)
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.custom_minimum_size = Vector2(260, 0)
+	_tip_panel.add_child(_tip)
+	_tip_panel.visible = false
+	top.add_child(_tip_panel)
+
+	# baner stacji
+	_banner = K.vbox(0)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_banner.alignment = BoxContainer.ALIGNMENT_CENTER
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.modulate = Color(1, 1, 1, 0)
+	_banner_title = K.lbl("", 64, Pal.KARTON_3, "gotyk")
+	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_title.add_theme_color_override("font_shadow_color", Pal.CZERN)
+	_banner_title.add_theme_constant_override("shadow_offset_y", 3)
+	_banner_title.add_theme_constant_override("shadow_outline_size", 6)
+	_banner_sub = K.lbl("", 14, Pal.LAMPA)
+	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_sub.add_theme_color_override("font_shadow_color", Pal.CZERN)
+	_banner_sub.add_theme_constant_override("shadow_offset_y", 1)
+	_banner.add_child(_banner_title)
+	_banner.add_child(_banner_sub)
+	_stage_wrap.add_child(_banner)
+
+	# tosty
+	_toasts = K.vbox(5)
+	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toasts.offset_left = -240
+	_toasts.offset_right = 240
+	_toasts.offset_bottom = -12
+	_toasts.offset_top = -12
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.alignment = BoxContainer.ALIGNMENT_END
+	_stage_wrap.add_child(_toasts)
+
+	# odjazd
+	_depart = K.btn("Odjazd  [D]", "lamp_dark", func(): Game.depart_now(), "Odjedź wcześniej. Znaleziska z peronu przepadną.")
+	_depart.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_depart.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_depart.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_depart.offset_right = -10
+	_depart.offset_bottom = -10
+	_depart.visible = false
+	_stage_wrap.add_child(_depart)
+	_build_xbar()
+
+	# podpowiedź nad pasażerem
+	_hover_lbl = K.panel(Color(Pal.CZERN, 0.88), 7, 3, 1, Pal.KARTON_2)
+	_hover_lbl.add_child(K.lbl("", 12, Pal.KARTON_3))
+	_hover_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hover_lbl.visible = false
+	_stage_wrap.add_child(_hover_lbl)
+
+	# półka zasobów
+	var shelf := GridContainer.new()
+	_shelf = shelf
+	shelf.columns = Data.resource_bar.size()
+	shelf.add_theme_constant_override("h_separation", 4)
+	shelf.add_theme_constant_override("v_separation", 4)
+	for id in Data.resource_bar:
+		var chip := K.panel(Pal.SUKNO if id == "osobliwosci" else Pal.SCIANA, 6, 3)
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.tooltip_text = "%s\n%s" % [Data.items[id].name, Data.items[id].desc]
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		var h := K.hbox(5)
+		h.add_child(K.icon(id, 20))
+		var v := K.lbl("0", 20, Pal.KARTON_3, "dane")
+		v.clip_text = true
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(v)
+		chip.add_child(h)
+		_shelf_vals[id] = v
+		shelf.add_child(chip)
+	col.add_child(shelf)
+
+	_ticker = K.vbox(1)
+	_ticker.custom_minimum_size = Vector2(0, 66)
+	_ticker.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_ticker.alignment = BoxContainer.ALIGNMENT_BEGIN
+	col.add_child(_ticker)
+	return m
+
+
+## Scena 16:9 zajmuje tyle, ile się da, a resztę wysokości dostaje ticker.
+func _fit_stage() -> void:
+	var w := _left_col.size.x
+	var avail := _left_col.size.y - _shelf.size.y - 66.0 - 16.0
+	var h := clampf(w * 9.0 / 16.0, 120.0, maxf(120.0, avail))
+	if absf(_arc.custom_minimum_size.y - h) > 0.5:
+		_arc.custom_minimum_size.y = h
+
+
+func _build_right() -> Control:
+	var p := K.panel(Pal.SCIANA, 0, 0)
+	var psb: StyleBoxFlat = p.get_theme_stylebox("panel")
+	psb.border_width_left = 2
+	psb.border_color = Pal.CZERN
+	p.custom_minimum_size = Vector2(420, 0)
+	var col := K.vbox(0)
+	p.add_child(col)
+	var tabs := GridContainer.new()
+	tabs.columns = 5
+	tabs.add_theme_constant_override("h_separation", 0)
+	tabs.add_theme_constant_override("v_separation", 0)
+	var tb := K.panel(Pal.CZERN, 0, 0)
+	tb.add_child(tabs)
+	col.add_child(tb)
+	var i := 0
+	for t in PanelsScript.TABS:
+		i += 1
+		var id: String = t[0]
+		var b := K.btn(t[1], "tab", func(): set_tab(id), "%s (%d)" % [t[1], i])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var badge := K.panel(Pal.KREW_2, 3, 0)
+		var bl := K.lbl("", 9, Pal.KARTON_3, "maszyna_b")
+		badge.add_child(bl)
+		badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		badge.offset_left = -15
+		badge.offset_top = 1
+		badge.offset_right = -1
+		badge.visible = false
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(badge)
+		b.set_meta("badge", badge)
+		b.set_meta("badge_lbl", bl)
+		_tab_btns[id] = b
+		tabs.add_child(b)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(_scroll)
+	var mm := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		mm.add_theme_constant_override("margin_" + side, 10)
+	mm.add_theme_constant_override("margin_right", 14)
+	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(mm)
+	var stack := K.vbox(0)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mm.add_child(stack)
+	for t in PanelsScript.TABS:
+		var rl: VBoxContainer = RowListScript.new()
+		rl.visible = false
+		stack.add_child(rl)
+		_lists[t[0]] = rl
+	return p
+
+
+func _connect_bus() -> void:
+	Bus.log_msg.connect(add_log)
+	Bus.demon_changed.connect(func(d): demon.on_changed(d))
+	Bus.death.connect(func(_i):
+		hide_demon()
+		ov.show_death())
+	Bus.event_started.connect(func(ev): ov.show_event(ev))
+	Bus.tunnel.connect(func(_i):
+		hide_demon()
+		get_tree().create_timer(0.9).timeout.connect(func(): ov.show_tunnel()))
+	Bus.departed.connect(func(_i): hide_demon())
+	Bus.knowledge.connect(func(t): toast("Wiedza: %s. %s" % [t.get("name", ""), t.get("perkName", "")]))
+	Bus.challenge_done.connect(func(c): toast("Wyzwanie ukończone: " + str(c.name)))
+	Bus.black_summary.connect(func(s): toast("Zniknęło %d. Pojawiło się %d. Wygląda inaczej: %d." % [int(s.gone), int(s.came), int(s.changed)]))
+	Bus.exposed.connect(func(e): toast("Podmieniec zdemaskowany." if e.ok else "%s był sobą." % e.name))
+	Bus.arrived.connect(_on_arrived)
+	Bus.x_event.connect(_on_x_event)
+
+
+func _on_arrived(e: Dictionary) -> void:
+	banner(e.st.name, "%s · stacja %d" % [KIND_LABEL.get(e.kind, ""), int(e.station)])
+	if e.kind == "demon":
+		get_tree().create_timer(1.8).timeout.connect(func():
+			if Game.run != null and Game.run.get("demon") != null and not Game.run.over:
+				show_demon())
+
+
+# ---------------------------------------------------------------- pętla
+
+func _process(delta: float) -> void:
+	var dt := minf(delta, 0.1)
+	var r = Game.run
+	if api_ready and r != null and not r.over:
+		Game.tick(dt)
+		_update_hud()
+		_panel_t -= dt
+		if _panel_t <= 0.0:
+			_panel_t = 0.25
+			refresh_panel(false)
+		_save_t -= dt
+		if _save_t <= 0.0:
+			_save_t = 15.0
+			Save.save()
+		_update_xbar()
+		_xt -= dt
+		if _xt <= 0.0:
+			_xt = 0.4
+			if playing() and not Ext.caught().is_empty():
+				ov.show_caught()
+	_update_hover()
+
+
+func _update_hud() -> void:
+	var r = Game.run
+	var S: Dictionary = Game.S
+	var rx = r.get("x")
+	var resp := int(rx.get("respect", 30)) if typeof(rx) == TYPE_DICTIONARY else 30
+	var ptv := int(rx.get("pt", 0)) if typeof(rx) == TYPE_DICTIONARY else 0
+	var vals := [str(int(r.station)), str(int(r.journey)), "%d/%d" % [r.passengers.size(), int(S.get("capacity", 24))], str(resp), str(ptv)]
+	for i in vals.size():
+		if _stat_labels[i].text != vals[i]:
+			_stat_labels[i].text = vals[i]
+	for id in _shelf_vals.keys():
+		var v := Pal.fmt(floorf(float(r.items.get(id, 0)))).replace(" tys.", "k").replace(" mln", "M").replace(" mld", "G").replace(" bln", "T")
+		var l: Label = _shelf_vals[id]
+		if l.text != v:
+			l.text = v
+
+	var travel: bool = r.phase == "travel"
+	var st: Dictionary = Data.station_at(int(r.station) + 1 if travel else maxi(1, int(r.station)))
+	var kind: String = st.kind
+	if r.flags.get("allBlack", false) and kind == "safe":
+		kind = "black"
+	var frac := 0.0
+	var label := ""
+	match r.phase:
+		"travel":
+			frac = clampf(float(r.t) / maxf(0.001, float(r.legDur)), 0.0, 1.0)
+			label = "Następna stacja"
+		"stop":
+			frac = 1.0 - float(r.stopLeft) / maxf(0.001, float(r.stopDur))
+			label = "Postój"
+		"black":
+			frac = float(r.blackT) / maxf(0.001, float(r.blackDur))
+			label = "Postój"
+		"demon":
+			frac = 1.0
+			label = "Postój"
+		_:
+			frac = 1.0
+			label = "Między światami"
+	var tunnel: bool = r.phase == "tunnel"
+	_leg.set_data(label, "Tunel" if tunnel else st.name, "" if tunnel else KIND_LABEL[kind], "safe" if (kind == "safe" or tunnel) else kind, frac)
+	_depart.visible = r.phase == "stop"
+
+	var tip := ""
+	if not r.quests.is_empty():
+		var q: Dictionary = r.quests[0]
+		if q.get("tutorial", false):
+			var p := float(Game.quest_progress(q))
+			if p < float(q.target):
+				tip = "%s (%d/%d)" % [q.text, int(p), int(q.target)]
+			else:
+				tip = "Zadanie wykonane. Odbierz nagrodę w Zadaniach."
+	if _tip.text != tip:
+		_tip.text = tip
+		_tip_panel.visible = tip != ""
+
+
+func _update_hover() -> void:
+	var r = Game.run
+	if _hover_pid < 0 or r == null or _overlay.visible or demon.visible:
+		_hover_lbl.visible = false
+		return
+	var txt := ""
+	for p in r.passengers:
+		if int(p.id) == _hover_pid:
+			txt = "%s · %s" % [p.name, Data.jobs[p.job].name]
+			break
+	if txt == "":
+		_hover_lbl.visible = false
+		return
+	var l: Label = _hover_lbl.get_child(0)
+	l.text = txt
+	_hover_lbl.visible = true
+	_hover_lbl.reset_size()
+	var mp := _stage_wrap.get_local_mouse_position() + Vector2(14, -26)
+	mp.x = clampf(mp.x, 0, _stage_wrap.size.x - _hover_lbl.size.x)
+	mp.y = clampf(mp.y, 0, _stage_wrap.size.y - _hover_lbl.size.y)
+	_hover_lbl.position = mp
+
+
+# ---------------------------------------------------------------- panele
+
+func set_tab(id: String) -> void:
+	if id == "inv" and not Ext.inv_unlocked():
+		return
+	tab = id
+	for k in _tab_btns.keys():
+		var b: Button = _tab_btns[k]
+		b.theme_type_variation = "TabOn" if k == id else "Tab"
+	for k in _lists.keys():
+		_lists[k].visible = k == id
+	_scroll.scroll_vertical = 0
+	refresh_panel(true)
+
+
+func refresh_panel(_force: bool = false) -> void:
+	var r = Game.run
+	if not api_ready or r == null or r.over:
+		return
+	for k in _tab_btns.keys():
+		var b: Button = _tab_btns[k]
+		var n: int = panels.badge(k) + panels.xbadge(k)
+		if k == "inv":
+			b.visible = Ext.inv_unlocked()
+		var badge: Control = b.get_meta("badge")
+		badge.visible = n > 0
+		var bl: Label = b.get_meta("badge_lbl")
+		if bl.text != str(n):
+			bl.text = str(n)
+	_lists[tab].sync(panels.specs(tab))
+
+
+func clear_panels() -> void:
+	for k in _lists.keys():
+		_lists[k].clear_all()
+
+
+# ---------------------------------------------------------------- ticker, tosty, baner
+
+func add_log(text: String, kind: String) -> void:
+	var l := K.lbl(text, 12, Pal.SNIEDZ if kind == "good" else (Pal.ZLE if kind == "bad" else Pal.KARTON_2))
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ticker.add_child(l)
+	while _ticker.get_child_count() > 8:
+		var c := _ticker.get_child(0)
+		_ticker.remove_child(c)
+		c.queue_free()
+
+
+func clear_log() -> void:
+	for c in _ticker.get_children():
+		c.queue_free()
+
+
+func toast(text: String) -> void:
+	var p := K.panel(Pal.CZERN, 10, 6, 1, Pal.LAMPA)
+	var l := K.lbl(text, 13, Pal.KARTON_3, "maszyna", true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.modulate = Color(1, 1, 1, 0)
+	_toasts.add_child(p)
+	while _toasts.get_child_count() > 3:
+		var c := _toasts.get_child(0)
+		_toasts.remove_child(c)
+		c.queue_free()
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(4.1)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+
+
+func banner(title: String, sub: String) -> void:
+	_banner_title.text = title
+	_banner_sub.text = sub
+	var tw := _banner.create_tween()
+	if Game.reduced_motion:
+		_banner.modulate.a = 1.0
+		tw.tween_interval(1.8)
+		tw.tween_property(_banner, "modulate:a", 0.0, 0.2)
+		return
+	_banner.modulate.a = 0.0
+	tw.tween_property(_banner, "modulate:a", 1.0, 0.34)
+	tw.tween_interval(1.4)
+	tw.tween_property(_banner, "modulate:a", 0.0, 0.66)
+
+
+# ---------------------------------------------------------------- nakładki
+
+func show_overlay(node: Control) -> void:
+	for c in _overlay_slot.get_children():
+		_overlay_slot.remove_child(c)
+		c.queue_free()
+	_overlay_slot.add_child(node)
+	_overlay.visible = true
+
+
+func hide_overlay() -> void:
+	for c in _overlay_slot.get_children():
+		_overlay_slot.remove_child(c)
+		c.queue_free()
+	_overlay.visible = false
+
+
+func overlay_visible() -> bool:
+	return _overlay.visible
+
+
+func show_demon() -> void:
+	demon.visible = true
+	demon.render()
+
+
+func hide_demon() -> void:
+	demon.visible = false
+	demon.clear()
+
+
+func toggle_settings() -> void:
+	if _settings.visible:
+		_settings.visible = false
+	else:
+		_build_settings()
+		_settings.visible = true
+
+
+func _build_settings() -> void:
+	for c in _settings_box.get_children():
+		_settings_box.remove_child(c)
+		c.queue_free()
+	var s := settings()
+	_settings_box.add_child(K.title("Ustawienia", 34, Pal.KARTON))
+	var vol_row := K.hbox(10)
+	vol_row.add_child(K.lbl("Głośność", 14, Pal.KARTON))
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = float(s.get("volume", 0.8))
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.custom_minimum_size = Vector2(220, 24)
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	slider.value_changed.connect(func(v):
+		settings()["volume"] = v
+		if Audio.has_method("set_volume"):
+			Audio.set_volume(v))
+	vol_row.add_child(slider)
+	_settings_box.add_child(vol_row)
+	_settings_box.add_child(_check("Wycisz dźwięk  [M]", bool(s.get("muted", false)), func(_on): toggle_sound()))
+	_settings_box.add_child(_check("Pełny ekran  [F11]", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, func(_on): toggle_fullscreen()))
+	_settings_box.add_child(_check("Ogranicz ruch (bez wstrząsów i animacji kości)", bool(s.get("reduced", false)), func(on):
+		settings()["reduced"] = on
+		Game.reduced_motion = on))
+	_settings_box.add_child(K.lbl("Skróty: Spacja szperaj · 1–9 zakładki · W okno · D odjazd · M dźwięk · F11 pełny ekran · Esc menu", 12, Pal.KARTON_2, "maszyna", true))
+	var btns := K.hbox(8)
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	btns.add_child(K.btn("Wróć  [Esc]", "lamp_dark", func(): toggle_settings()))
+	if Game.run != null and not Game.run.get("over", false) and not overlay_visible():
+		btns.add_child(K.btn("Ekran tytułowy", "ghost_light", func():
+			_settings.visible = false
+			Save.save()
+			hide_demon()
+			ov.show_title()))
+	btns.add_child(K.btn("Wyjdź z gry", "ghost_light", func(): quit_game()))
+	_settings_box.add_child(btns)
+
+
+func _check(text: String, on: bool, cb: Callable) -> CheckBox:
+	var c := CheckBox.new()
+	c.text = text
+	c.button_pressed = on
+	c.focus_mode = Control.FOCUS_NONE
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	c.toggled.connect(cb)
+	return c
+
+
+func quit_game() -> void:
+	_save_now()
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- przebieg gry
+
+func start_intro_or_loop() -> void:
+	if not Game.meta.get("seenIntro", false):
+		ov.intro_i = 0
+		ov.show_intro()
+	else:
+		ov.show_loop_sheet()
+
+
+func start_run(pet: String, challenge: String) -> void:
+	hide_overlay()
+	clear_log()
+	clear_panels()
+	Game.start_run({"pet": pet, "challengeId": challenge if challenge != "" else null})
+	set_tab("wagon")
+	after_start()
+
+
+func after_start() -> void:
+	refresh_panel(true)
+	_update_hud()
+	if Game.daily_status().can:
+		toast("Kartka z kalendarza czeka w Zadaniach.")
+
+
+func resume_game() -> void:
+	hide_overlay()
+	Game.resume()
+	var r = Game.run
+	if r.phase == "demon" and r.get("demon") != null:
+		show_demon()
+	elif r.phase == "tunnel":
+		ov.show_tunnel()
+	elif r.get("eventId") != null:
+		var ev := Data.find_by_id(Data.events, str(r.eventId))
+		if not ev.is_empty():
+			ov.show_event(ev)
+		else:
+			r.eventId = null
+	else:
+		show_offline()
+	refresh_panel(true)
+
+
+func show_offline() -> bool:
+	if not Game.has_method("compute_offline"):
+		return false
+	var res = Game.compute_offline()
+	_mark_seen()
+	if res == null:
+		return false
+	var secs := float(res.sec)
+	var h := int(secs / 3600.0)
+	var m := int(fmod(secs, 3600.0) / 60.0)
+	var time := ("%d h " % h if h > 0 else "") + "%d min" % m
+	if res.get("gains") == null:
+		toast("Nie było cię %s. Pociąg stał na bocznicy. Bez pracowników nikt nie szperał." % time)
+		return false
+	Game.apply_offline(res)
+	ov.show_offline(time, res.gains)
+	return true
+
+
+## Po policzeniu nagród offline zegar zaczyna liczyć od teraz (jak G.meta.savedAt = Date.now()).
+func _mark_seen() -> void:
+	if Game.meta.has("savedAt"):
+		Game.meta["savedAt"] = Game.now_sec()
+
+
+func claim_daily() -> void:
+	var rw = Game.claim_daily()
+	if rw != null:
+		toast("Kartka z kalendarza: " + Game.reward_text(rw))
+	Audio.sfx("coin")
+	refresh_panel(true)
+
+
+func ask_abandon() -> void:
+	ov.show_confirm("Zakończyć pętlę?", "Stracisz pasażerów, pracowników i zapasy z tej pętli. Echa, opowieści i Wiedza zostają.", "Zostań", func(): hide_overlay(), "Zakończ", func():
+		hide_overlay()
+		hide_demon()
+		Game.die("tribute"))
+
+
+func ask_wipe() -> void:
+	ov.show_confirm("Usunąć zapis?", "Cały postęp zniknie razem z Echami i opowieściami demona. Tego nie da się cofnąć.", "Zostaw", func(): ov.show_title(), "Usuń wszystko", func():
+		Save.wipe()
+		Game.meta = Game.new_meta()
+		Game.run = null
+		Game.death = null
+		_apply_settings(false)
+		ov.show_title())
+
+
+func _save_now() -> void:
+	if api_ready and not Game.meta.is_empty():
+		Save.save()
+
+
+# ---------------------------------------------------------------- wejście
+
+func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
+	var r = Game.run
+	if not api_ready or r == null or r.over:
+		return
+	match str(hit.get("type", "car")):
+		"vermin":
+			Game.click_vermin(int(hit.id), logical.x, logical.y)
+		"loot":
+			Game.click_loot(int(hit.id), logical.x, logical.y)
+		"pet":
+			Game.click_pet()
+		"need":
+			if Game.give_need(int(hit.id)) and stage.has_method("floater"):
+				stage.floater(logical, "Dziękuję", "good")
+		"ticket":
+			Ext.punch(int(hit.id), logical.x, logical.y)
+		"stow":
+			ov.show_stow(int(hit.id))
+		"drunk", "fight":
+			var iid := _incident_of(int(hit.id), str(hit.type))
+			if iid != 0:
+				Ext.click_incident(iid, logical.x, logical.y)
+		"kid":
+			Ext.click_kid(int(hit.id), logical.x, logical.y)
+		"flyer":
+			Ext.click_flyer(int(hit.id), logical.x, logical.y)
+		"window":
+			Ext.toggle_window(int(hit.get("id", -1)))
+		_:
+			Game.click_car(logical.x, logical.y)
+
+
+func _on_placeholder_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		var p: Vector2 = e.position / stage.size * Vector2(480, 270)
+		_on_stage_clicked({"type": "car"}, p)
+
+
+func playing() -> bool:
+	var r = Game.run
+	return api_ready and r != null and not r.over and not _overlay.visible and not demon.visible and not _settings.visible
+
+
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	var k: int = e.keycode
+	if k == KEY_F11:
+		toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
+	if k == KEY_ESCAPE:
+		toggle_settings()
+		get_viewport().set_input_as_handled()
+		return
+	if k == KEY_M:
+		toggle_sound()
+		get_viewport().set_input_as_handled()
+		return
+	if not playing():
+		return
+	if k == KEY_SPACE:
+		Game.click_car(randf_range(120.0, 360.0), randf_range(90.0, 180.0))
+		get_viewport().set_input_as_handled()
+	elif k == KEY_D:
+		Game.depart_now()
+		get_viewport().set_input_as_handled()
+	elif k >= KEY_1 and k <= KEY_9:
+		var ti: int = k - KEY_1
+		if ti < PanelsScript.TABS.size():
+			set_tab(PanelsScript.TABS[ti][0])
+		get_viewport().set_input_as_handled()
+	elif k == KEY_W:
+		Ext.toggle_window(-1)
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_save_now()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if playing():
+			show_offline()
+
+
+# ================================================================ ROZBUDOWA (EXPANSION.md)
+
+## Pasek na dole sceny: okno, zagrożenie za szybą, tempo jazdy.
+func _build_xbar() -> void:
+	_xbar = K.vbox(5)
+	_xbar.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_xbar.offset_left = 12
+	_xbar.offset_top = 100
+	_xbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_win_btn = K.btn("Otwórz okno  [W]", "lamp_dark", func(): Ext.toggle_window(-1), "Otwarte okno wpuszcza ptaki (mięso) i liście. Uważaj na to, co nadciąga za szybą.")
+	_win_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_xbar.add_child(_win_btn)
+	_threat_box = K.panel(Color(Pal.CZERN, 0.8), 8, 4)
+	_threat_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_threat_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_threat_box.tooltip_text = "Zagrożenie za oknem. Gdy dojdzie do końca przy otwartym oknie, coś wejdzie do wagonu."
+	var tv := K.vbox(2)
+	_threat_lbl = K.lbl("Za oknem spokojnie", 11, Pal.KARTON_2)
+	tv.add_child(_threat_lbl)
+	var back := ColorRect.new()
+	back.color = Pal.SCIANA_3
+	back.custom_minimum_size = Vector2(120, 5)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_threat_fill = ColorRect.new()
+	_threat_fill.color = Pal.KREW_2
+	_threat_fill.size = Vector2(0, 5)
+	_threat_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_threat_fill)
+	tv.add_child(back)
+	_threat_box.add_child(tv)
+	_xbar.add_child(_threat_box)
+	_tempo_box = K.hbox(6)
+	_tempo_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var tp := K.panel(Color(Pal.CZERN, 0.8), 8, 4)
+	tp.mouse_filter = Control.MOUSE_FILTER_STOP
+	tp.tooltip_text = "Dźwignia tempa: wolniej = więcej czasu na klikanie między stacjami, szybciej = więcej stacji."
+	var th := K.hbox(6)
+	_tempo_lbl = K.lbl("Tempo ×1,00", 11, Pal.KARTON_2)
+	_tempo_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	th.add_child(_tempo_lbl)
+	_tempo_slider = HSlider.new()
+	_tempo_slider.custom_minimum_size = Vector2(110, 18)
+	_tempo_slider.step = 0.05
+	_tempo_slider.focus_mode = Control.FOCUS_NONE
+	_tempo_slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_tempo_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_tempo_slider.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_tempo_slider.drag_started.connect(func(): _tempo_drag = true)
+	_tempo_slider.drag_ended.connect(func(_c): _tempo_drag = false)
+	_tempo_slider.value_changed.connect(func(v):
+		if Game.run != null and not Game.run.over:
+			Ext.set_tempo(v))
+	th.add_child(_tempo_slider)
+	tp.add_child(th)
+	_tempo_box.add_child(tp)
+	_tempo_box.visible = false
+	_xbar.add_child(_tempo_box)
+	_stage_wrap.add_child(_xbar)
+
+
+func _update_xbar() -> void:
+	var r = Game.run
+	if _xbar == null or r == null or r.over:
+		return
+	var w: Dictionary = Ext.window()
+	var travel: bool = r.phase == "travel"
+	_xbar.visible = travel or r.phase == "stop"
+	var open: bool = w.get("open", false)
+	var txt := ("Zamknij okno  [W]" if open else "Otwórz okno  [W]")
+	if _win_btn.text != txt:
+		_win_btn.text = txt
+	_win_btn.disabled = not travel
+	var thr := clampf(float(w.get("threat", 0.0)), 0.0, 1.0)
+	var warn: bool = w.get("warn", false)
+	_threat_fill.size = Vector2(120.0 * thr, 5)
+	var lt := "Za oknem spokojnie"
+	var col := Pal.KARTON_2
+	if warn:
+		lt = "Coś nadciąga!" if not open else "Coś nadciąga! Zamknij okno!"
+		var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 120.0)
+		col = Pal.ZLE.lerp(Pal.LAMPA, blink if open else 0.0)
+	elif open:
+		lt = "Okno otwarte"
+		col = Pal.SNIEDZ
+	if _threat_lbl.text != lt:
+		_threat_lbl.text = lt
+	_threat_lbl.add_theme_color_override("font_color", col)
+	var rg: Vector2 = Ext.tempo_range()
+	var has_tempo := rg != Vector2.ZERO
+	_tempo_box.visible = has_tempo
+	if has_tempo:
+		var rx = r.get("x")
+		var tv := float(rx.get("tempo", 1.0)) if typeof(rx) == TYPE_DICTIONARY else 1.0
+		if absf(_tempo_slider.min_value - rg.x) > 0.001 or absf(_tempo_slider.max_value - rg.y) > 0.001:
+			_tempo_slider.set_block_signals(true)
+			_tempo_slider.min_value = rg.x
+			_tempo_slider.max_value = rg.y
+			_tempo_slider.value = tv
+			_tempo_slider.set_block_signals(false)
+		if not _tempo_drag and absf(_tempo_slider.value - tv) > 0.001:
+			_tempo_slider.set_value_no_signal(tv)
+		var tl := "Tempo ×%s" % ("%.2f" % tv).replace(".", ",")
+		if _tempo_lbl.text != tl:
+			_tempo_lbl.text = tl
+
+
+func _incident_of(pid: int, kind: String) -> int:
+	for p in Game.run.passengers:
+		if int(p.id) == pid:
+			return int(p.get(kind, 0))
+	return 0
+
+
+func _pax_name(pid) -> String:
+	for p in Game.run.passengers:
+		if int(p.id) == int(pid):
+			return str(p.name)
+	return ""
+
+
+func do_talk(pid: int) -> void:
+	Ext.talk(pid)
+	refresh_panel(true)
+
+
+func do_talk_worker(wid: int) -> void:
+	Ext.talk_worker(wid)
+	refresh_panel(true)
+
+
+func do_accuse(pid: int) -> void:
+	var nm := _pax_name(pid)
+	if not Ext.accuse(pid):
+		toast("%s nie jest zdrajcą. Wagon to zapamięta." % nm)
+	refresh_panel(true)
+
+
+func do_interrogate(id) -> void:
+	var res: Dictionary = Ext.interrogate(id)
+	refresh_panel(true)
+	if res.is_empty():
+		return
+	var text := str(res.get("text", ""))
+	if res.has("frag"):
+		var fr: Dictionary = Data.find_by_id(Data.story.fragments, str(res.frag))
+		if not fr.is_empty():
+			text += "\n\n" + "\n".join(fr.get("lines", []))
+	ov.show_note("Przesłuchanie", text, true)
+
+
+func _on_x_event(kind: String, info: Dictionary) -> void:
+	match kind:
+		"unlock":
+			if str(info.get("what", "")) == "inv":
+				toast("Otwiera się Ekwipunek [9]. Możesz w nim łączyć przedmioty.")
+			else:
+				toast("Odblokowano: %s" % str(info.get("what", "")))
+			refresh_panel(true)
+		"stow":
+			toast("W wagonie jest gapowicz. Kliknij „?” nad głową albo zajrzyj do Wagonu.")
+		"talk":
+			var nm := str(info.get("name", ""))
+			var line := "%s: „%s”" % [nm, str(info.get("text", ""))]
+			toast(line)
+			add_log(line, "info")
+			if str(info.get("kind", "")) == "home":
+				var pl := X.place(info.get("place", ""))
+				if not pl.is_empty():
+					add_log("Atlas: %s (%s)." % [str(pl.get("name", "")), X.faction(str(pl.get("faction", ""))).get("name", "")], "good")
+		"caught":
+			toast("Złapany zdrajca: %s." % str(info.get("name", "")))
+		"window":
+			var ev := str(info.get("event", ""))
+			var t := str(info.get("text", ""))
+			if ev in ["threat", "thud"]:
+				toast(t)
+				add_log(t, "bad" if ev == "threat" else "info")
+			elif ev == "attack":
+				toast(t)
+			elif ev in ["open", "close"]:
+				add_log(t, "info")
+		"deficit":
+			toast(str(info.get("text", "")))
+		"respect":
+			var dl := float(info.get("delta", 0))
+			if absf(dl) >= 2.0:
+				add_log("Szacunek pasażerów %s%d." % ["+" if dl > 0 else "−", int(absf(dl))], "good" if dl > 0 else "bad")
+		"judge":
+			add_log(str(info.get("text", "")), "good" if info.get("honest", true) else "info")
+		"lore":
+			var tp: Dictionary = Data.find_by_id(Data.story.topics, str(info.get("topic", "")))
+			toast("Nowy fragment opowieści: %s. Zajrzyj do Dziennika." % str(tp.get("name", "")))
+		"interrogate":
+			add_log(str(info.get("text", "")), "info")

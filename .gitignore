@@ -1,0 +1,15 @@
+# Godot
+godot/.godot/
+godot/build/
+godot/shots/
+*.tmp
+
+# Wygenerowane przez build.py (wersja przeglądarkowa)
+dist/
+
+# System i narzędzia
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+.claude/

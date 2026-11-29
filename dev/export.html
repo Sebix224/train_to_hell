@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Eksport danych</title></head>
+<body>
+<pre id="out">Eksport...</pre>
+<script src="../src/js/core/namespace.js"></script>
+<script src="../src/js/core/rng.js"></script>
+<script src="../src/js/data/items.js"></script>
+<script src="../src/js/data/stations.js"></script>
+<script src="../src/js/data/people.js"></script>
+<script src="../src/js/data/upgrades.js"></script>
+<script src="../src/js/data/meta.js"></script>
+<script src="../src/js/data/story.js"></script>
+<script src="../src/js/data/events.js"></script>
+<script>
+const data = {
+  items: TTH.Items, resourceBar: TTH.ResourceBar, lootTables: TTH.LootTables, jobs: TTH.Jobs,
+  vermin: TTH.Vermin, bodyParts: TTH.BodyParts, petSpecies: TTH.PetSpecies, petBranches: TTH.PetBranches,
+  stations: TTH.Stations, gear: TTH.Gear, trainParts: TTH.TrainParts, crafts: TTH.Crafts,
+  metaUpgrades: TTH.MetaUpgrades, tutorialQuests: TTH.TutorialQuests, questPool: TTH.QuestPool,
+  questRewards: TTH.QuestRewards, boons: TTH.Boons, challenges: TTH.Challenges, dailyRewards: TTH.DailyRewards,
+  story: TTH.Story, events: TTH.Events, omens: TTH.Omens, people: TTH.People,
+  oddNames: ['Zamarznięta minuta', 'Cień bez właściciela', 'Ząb z innego nieba', 'Bilet na wczoraj', 'Szkło, które pamięta', 'Łuska czasu', 'Imię bez osoby', 'Gwizd w słoiku', 'Kość niczyja', 'Klucz do niczego', 'Oddech z tunelu', 'Moneta z dwiema reszkami'],
+};
+const text = JSON.stringify(data, null, 1);
+fetch('/save', { method: 'POST', body: text }).then((r) => r.text()).then((t) => {
+  document.getElementById('out').textContent = t + ' ' + text.length + ' znaków, klucze: ' + Object.keys(data).join(', ');
+});
+</script>
+</body></html>

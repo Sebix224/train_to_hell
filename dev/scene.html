@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scena: stanowisko testowe</title>
+<style>
+  :root { color-scheme: dark; --font-dane: 'Jersey 10','Courier New',monospace; }
+  body { margin: 0; background: #14241f; color: #d8c8a4; font: 13px 'Courier New', monospace; padding: 12px; }
+  #stage { width: min(100%, 1120px); aspect-ratio: 16/9; background: #000; position: relative; }
+  #scene { display: block; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center; }
+  button { background: #d8c8a4; color: #231d15; border: 0; padding: 5px 10px; font: inherit; cursor: pointer; }
+  button.on { background: #f0b04a; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 6px; background: #1c322d; padding: 8px; margin: 8px 0; }
+  h3 { margin: 12px 0 2px; font-size: 13px; color: #f0b04a; }
+  .paper { background: #d8c8a4; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="scene"></canvas><div id="fx"></div></div>
+
+<div class="row" id="phases"></div>
+<div class="row" id="worlds"></div>
+<div class="row" id="toggles"></div>
+<div class="row" id="log">kliknij w scenę</div>
+
+<h3>portrety (ta sama osoba: bazowa, inne ubranie, stara, wyblakła)</h3><div class="gallery" id="p"></div>
+<h3>przedmioty</h3><div class="gallery" id="i"></div>
+<h3>pupile</h3><div class="gallery" id="a"></div>
+<h3>demon</h3><div class="gallery" id="d"></div>
+<h3>ciało</h3><div class="gallery paper" id="b"></div>
+
+<script src="../src/js/core/namespace.js"></script>
+<script src="../src/js/core/rng.js"></script>
+<script src="../src/js/art/sprites.js"></script>
+<script src="../src/js/art/scene.js"></script>
+<script src="../src/js/art/audio.js"></script>
+<script>
+const R = TTH.rng;
+function randLook() {
+  return { gender: R.chance(.5) ? 'f' : 'm', age: R.int(0, 2), skin: R.int(0, 4), hair: R.int(0, 6), hairStyle: R.int(0, 5),
+    top: R.int(0, 7), topStyle: R.int(0, 3), pants: R.int(0, 5), hat: R.int(-1, 3), glasses: R.chance(.3) ? 1 : 0, beard: R.chance(.25) ? 1 : 0 };
+}
+let nid = 1;
+const view = {
+  phase: 'travel', stationKind: 'safe', worldId: 'mosiadz', travelT: .4, dayT: 0, blackout: 0, demon: 0, tension: 0,
+  passengers: [], vermin: [], loot: [], pet: { kind: 'cat', mood: 'idle' }, dim: false, reduced: false,
+};
+for (let i = 0; i < 15; i++) view.passengers.push({ id: nid++, look: randLook(), seat: i, need: i === 2 || i === 9, changedAt: 0 });
+const KINDS = ['szczur', 'gacek', 'wij', 'kruk', 'dzik'];
+for (let i = 0; i < 6; i++) {
+  const hp = 5;
+  view.vermin.push({ id: nid++, kind: KINDS[i % 5], u: R.next(), v: R.next(), vx: R.chance(.5) ? .05 : -.05, hp: i % 2 ? hp : 2, maxHp: hp, hitT: 0 });
+}
+const ITEMS = ['kartki', 'gwozdzie', 'sprezyny', 'plyty', 'kable', 'ubrania', 'pieniadze', 'zloto', 'film', 'mieso', 'osobliwosci', 'proteza', 'organ', 'czesci', 'drugi_bilet', 'echa'];
+for (let i = 0; i < 7; i++) view.loot.push({ id: nid++, item: ITEMS[i * 2], u: R.next(), v: R.next(), ttl: 20, maxTtl: 20 });
+
+const canvas = document.getElementById('scene');
+const S = TTH.Scene;
+S.init(canvas, document.getElementById('fx'));
+
+function btn(host, label, fn, cls) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.dataset.k = label;
+  b.onclick = () => { TTH.Audio.init(); fn(b); };
+  host.appendChild(b);
+  return b;
+}
+function mark(host, label) { host.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === label)); }
+const amb = { travel: 'travel', stop: 'stop', black: 'black', demon: 'demon', tunnel: 'tunnel' };
+const phasesEl = document.getElementById('phases');
+function setPhase(p) {
+  view.phase = p;
+  view.blackout = p === 'black' ? 1 : 0;
+  view.demon = p === 'demon' ? 1 : 0;
+  view.tension = p === 'demon' ? .6 : p === 'black' ? .7 : 0;
+  mark(phasesEl, p);
+  TTH.Audio.ambient(amb[p]);
+}
+['travel', 'stop', 'black', 'demon', 'tunnel'].forEach(p => btn(phasesEl, p, () => setPhase(p)));
+const worldsEl = document.getElementById('worlds');
+['mosiadz', 'czern1', 'szklo', 'czern2', 'kosci'].forEach(w => btn(worldsEl, w, () => { view.worldId = w; mark(worldsEl, w); }));
+mark(phasesEl, 'travel'); mark(worldsEl, 'mosiadz');
+
+const tg = document.getElementById('toggles');
+btn(tg, 'pauza dnia', () => { window.DAYSTOP = !window.DAYSTOP; });
+btn(tg, 'zmień look #3', () => { const p = view.passengers[3]; p.look = Object.assign({}, p.look, { top: (p.look.top + 3) % 8, hat: p.look.hat === 1 ? -1 : 1 }); p.changedAt = Date.now(); });
+btn(tg, 'wymiana osób', () => { for (let i = 0; i < 5; i++) { view.passengers.shift(); } const taken = new Set(view.passengers.map(p => p.seat)); for (let s = 0; s < 16 && view.passengers.length < 15; s++) if (!taken.has(s)) view.passengers.push({ id: nid++, look: randLook(), seat: s, need: false, changedAt: 0 }); });
+btn(tg, 'dim', () => { view.dim = !view.dim; });
+btn(tg, 'shake', () => S.shake(4));
+btn(tg, 'flash', () => S.flash('#f0b04a', .3));
+['cat', 'dog', 'rabbit'].forEach(k => btn(tg, k, () => { view.pet.kind = k; }));
+['idle', 'happy', 'hunt', 'alert'].forEach(k => btn(tg, k, () => { view.pet.mood = k; }));
+['click', 'crit', 'loot', 'kill', 'photo', 'coin', 'build', 'levelup', 'bad', 'good', 'dice', 'card', 'thunk', 'demon', 'black', 'whistle', 'door', 'pet'].forEach(k => btn(tg, 'sfx:' + k, () => TTH.Audio.sfx(k)));
+
+const logEl = document.getElementById('log');
+canvas.addEventListener('pointerdown', (e) => {
+  TTH.Audio.init();
+  const hit = S.pick(e.offsetX, e.offsetY);
+  const p = S.toLogical(e.offsetX, e.offsetY);
+  logEl.textContent = JSON.stringify(hit) + ' @ ' + Math.round(p.x) + ',' + Math.round(p.y);
+  if (hit.type === 'vermin') {
+    const m = view.vermin.find(x => x.id === hit.id);
+    m.hp -= 1; m.hitT = .12;
+    S.burst(p.x, p.y, 'meat'); TTH.Audio.sfx('kill');
+    S.floater(p.x, p.y, '-1', 'bad');
+    if (m.hp <= 0) { m.hp = m.maxHp; m.u = R.next(); S.floater(p.x, p.y, '+2 mięso', 'meat'); }
+  } else if (hit.type === 'loot') {
+    const l = view.loot.find(x => x.id === hit.id);
+    S.floater(p.x, p.y, '+5 ' + l.item, 'item'); S.burst(p.x, p.y, 'item'); TTH.Audio.sfx('loot');
+    l.u = R.next(); l.v = R.next(); l.ttl = l.maxTtl;
+  } else if (hit.type === 'pet') {
+    view.pet.mood = 'happy'; TTH.Audio.sfx('pet');
+  } else if (hit.type === 'need') {
+    view.passengers.find(x => x.id === hit.id).need = false; S.floater(p.x, p.y, 'dzięki', 'good');
+  } else if (R.chance(.2)) {
+    S.floater(p.x, p.y, 'KRYTYK! +25', 'crit'); S.burst(p.x, p.y, 'crit'); S.shake(2); TTH.Audio.sfx('crit');
+  } else {
+    S.floater(p.x, p.y, '+3 gwoździe', 'item'); S.burst(p.x, p.y, 'item'); TTH.Audio.sfx('click');
+  }
+});
+
+let last = performance.now();
+let acc = 0, frames = 0;
+window.FPS = 0;
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (!window.DAYSTOP) view.dayT = (view.dayT + dt / 22) % 1;
+  view.travelT = (view.travelT + dt / 30) % 1;
+  for (const m of view.vermin) {
+    m.u += m.vx * dt;
+    if (m.u < 0 || m.u > 1) m.vx = -m.vx;
+    if (m.hitT > 0) m.hitT -= dt;
+  }
+  for (const l of view.loot) { l.ttl -= dt; if (l.ttl < 0) l.ttl = l.maxTtl; }
+  S.frame(dt, view);
+  acc += dt; frames++;
+  if (acc > .5) { window.FPS = Math.round(frames / acc); acc = 0; frames = 0; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* galeria */
+const P = document.getElementById('p');
+for (let i = 0; i < 6; i++) {
+  const L = randLook(); L.age = 1;
+  P.append(TTH.Sprites.portrait(L, { size: 80 }));
+  P.append(TTH.Sprites.portrait(Object.assign({}, L, { top: (L.top + 3) % 8, hat: L.hat === 1 ? 2 : 1 }), { size: 80 }));
+  P.append(TTH.Sprites.portrait(Object.assign({}, L, { age: 2 }), { size: 80 }));
+  P.append(TTH.Sprites.portrait(L, { size: 80, faded: true }));
+}
+ITEMS.forEach(id => document.getElementById('i').append(TTH.Sprites.item(id, 48)));
+['cat', 'dog', 'rabbit'].forEach(k => { for (let f = 0; f < 2; f++) document.getElementById('a').append(TTH.Sprites.pet(k, 104, f)); });
+['calm', 'grin', 'angry'].forEach(m => document.getElementById('d').append(TTH.Sprites.demon(288, m)));
+const bh = document.getElementById('b');
+bh.append(TTH.Sprites.body({}, 192));
+bh.append(TTH.Sprites.body({ prawa_reka: 'lost', lewa_noga: 'proteza', zoladek: 'lost', pluco: 'proteza', watroba: 'ok', lewa_reka: 'proteza', prawa_noga: 'lost' }, 192));
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+name: Uwaga lub pomysł
+description: Za łatwo, za trudno, niejasne, literówka, pomysł
+labels: ["uwaga"]
+body:
+  - type: textarea
+    id: uwaga
+    attributes:
+      label: Twoja uwaga
+    validations:
+      required: true
+  - type: input
+    id: gdzie
+    attributes:
+      label: Gdzie w grze?
+      placeholder: "np. gra kartami u demona, gapowicze, ekwipunek"

@@ -1,0 +1,1247 @@
+extends RefCounted
+## Osiem paneli z prawej kolumny. Każdy zwraca listę specyfikacji wierszy dla row_list.gd.
+
+const K = preload("res://scenes/ui/theme_kit.gd")
+const X = preload("res://scenes/ui/x_widgets.gd")
+
+const TABS := [
+	["wagon", "Wagon"], ["album", "Album"], ["pet", "Zwierzę"], ["work", "Warsztat"],
+	["body", "Ciało"], ["quest", "Zadania"], ["log", "Dziennik"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
+]
+
+var ui
+var open_topics := {}
+
+
+func _init(main) -> void:
+	ui = main
+
+
+func specs(tab: String) -> Array:
+	match tab:
+		"wagon": return _wagon()
+		"album": return _album()
+		"pet": return _pet()
+		"work": return _work()
+		"body": return _body()
+		"quest": return _quest()
+		"log": return _log()
+		"mem": return _mem()
+		"inv": return _inv()
+	return []
+
+
+# ---------------------------------------------------------------- pomocnicze
+
+func _do(f: Callable) -> Callable:
+	return func():
+		f.call()
+		ui.refresh_panel(true)
+
+
+func _note(key: String, text: String) -> Dictionary:
+	return {"key": key, "sig": text, "make": func(): return K.lbl(text, 12, Pal.KARTON_2, "maszyna", true)}
+
+
+func _section(key: String, text: String) -> Dictionary:
+	return {"key": key, "sig": text, "make": func(): return K.title(text, 21)}
+
+
+func _aff(cost: Dictionary) -> String:
+	var items: Dictionary = Game.run.items
+	var s := ""
+	for k in cost.keys():
+		s += "1" if float(items.get(k, 0)) >= float(cost[k]) else "0"
+	return s
+
+
+static func world_name(id) -> String:
+	for w in Data.people.worlds:
+		if w.id == id:
+			return w.name
+	return ""
+
+
+func _cnt(id: String) -> float:
+	return float(Game.run.items.get(id, 0))
+
+
+## Wiersz ulepszenia: nazwa, poziom, opis, koszt, przycisk.
+static func upgrade_row(name: String, lvl: int, mx: int, desc: String, cost_node: Control, button: Control, extras: Array = [], notch: Color = Pal.SCIANA, alt: bool = false) -> Control:
+	var t := K.ticket(alt, notch)
+	var row := K.hbox(10)
+	t.add_child(row)
+	var mid := K.vbox(3)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lv := K.data_lbl("" if mx == 1 else "%d/%d" % [lvl, mx], 19)
+	mid.add_child(K.spread(K.head(name), lv))
+	mid.add_child(K.ink(desc))
+	if cost_node != null:
+		mid.add_child(cost_node)
+	for e in extras:
+		mid.add_child(e)
+	row.add_child(mid)
+	if button != null:
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(button)
+	return t
+
+
+# ---------------------------------------------------------------- Wagon
+
+func _wagon() -> Array:
+	var r = Game.run
+	var S: Dictionary = Game.S
+	var out := []
+	var cap := int(S.get("capacity", 24))
+	var album_cap := int(S.get("albumCap", 3))
+	var can_photo: bool = _cnt("film") >= 1.0 and r.workers.size() < album_cap and not r.flags.get("noPhotos", false)
+	var rx := _rx()
+	if not rx.is_empty():
+		var resp := float(rx.get("respect", 30))
+		var ptv := int(rx.get("pt", 0))
+		out.append({"key": "w_resp", "sig": "%d|%d" % [int(resp), ptv], "make": func(): return _respect_ticket(resp, ptv)})
+	out.append(_note("w_note", "W wagonie %d z %d osób. Zdjęcie kosztuje kliszę i zamyka człowieka w Albumie jako małego pracownika, który nie zniknie na czarnej stacji. Klisz: %s. Album: %d/%d." % [r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
+	var list: Array = r.passengers.duplicate()
+	list.sort_custom(func(a, b): return _wagon_key(a) < _wagon_key(b))
+	for p in list:
+		var pid := int(p.id)
+		var need = p.get("need")
+		var nsig := ""
+		if need != null:
+			nsig = "%s%d" % [need.item, int(need.n)]
+		var sig := "%d|%s|%s|%d|%s|%s" % [pid, nsig, str(can_photo), p.look.hash(), p.job, _pax_xsig(p)]
+		out.append({"key": "p%d" % pid, "sig": sig, "make": func(): return _passenger_row(p, can_photo)})
+	if list.is_empty():
+		out.append(_note("w_empty", "Wagon jest pusty. Demon tego nie doceni."))
+	return out
+
+
+func _wagon_key(p) -> float:
+	var k := 0.0
+	var urgent: bool = p.get("stow") != null or int(p.get("drunk", 0)) != 0 or int(p.get("fight", 0)) != 0
+	if urgent:
+		k -= 2e9
+	elif p.get("ticket", false):
+		k -= 1e9
+	if p.get("need") == null:
+		k += 1e9
+	if p.job == "pomocnik":
+		k += 1e8
+	return k + float(p.id)
+
+
+func _passenger_row(p: Dictionary, can_photo: bool) -> Control:
+	var pid := int(p.id)
+	var need = p.get("need")
+	var t := K.ticket()
+	var row := K.hbox(10)
+	t.add_child(row)
+	var por := K.portrait(p.look, 44)
+	por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(por)
+	var mid := K.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(K.head(p.name))
+	var job: Dictionary = Data.jobs[p.job]
+	var line := K.hbox(6)
+	line.add_child(K.tag(job.name, "" if p.job == "pomocnik" else "job", job.desc))
+	var home_txt := ""
+	if _place_known(p.get("home", "")):
+		home_txt = " · z: " + X.place_name(p.home)
+	line.add_child(K.ink("%d l. · %s%s" % [int(p.age), world_name(p.world), home_txt]))
+	mid.add_child(line)
+	var flags := K.hbox(6)
+	if p.get("ticket", false):
+		flags.add_child(K.tag("Bilet do skasowania", ""))
+	if p.get("stow") != null:
+		flags.add_child(K.tag("Gapowicz", "warn"))
+	if int(p.get("drunk", 0)) != 0:
+		flags.add_child(K.tag("Pije", "warn"))
+	if int(p.get("fight", 0)) != 0:
+		flags.add_child(K.tag("Kłóci się", "warn"))
+	if flags.get_child_count() > 0:
+		mid.add_child(flags)
+	mid.add_child(K.ink(p.quirk))
+	if need != null:
+		var nl := K.hbox(4)
+		nl.add_child(K.tag("Prosi", "warn"))
+		nl.add_child(K.icon(need.item, 14))
+		nl.add_child(K.ink("×%d %s" % [int(need.n), p.get("needLine", "")]))
+		mid.add_child(nl)
+	row.add_child(mid)
+	var btns := K.vbox(4)
+	btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if need != null:
+		btns.add_child(K.btn("Daj", "lamp", _do(func(): Game.give_need(pid)), "Oddaj: %s ×%d" % [Data.items[need.item].name, int(need.n)]))
+	var b := K.btn("Zdjęcie", "", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik.")
+	b.disabled = not can_photo
+	btns.add_child(b)
+	row.add_child(btns)
+	return _with_pax_actions(t, row, p)
+
+
+# ---------------------------------------------------------------- Album
+
+func _album() -> Array:
+	var r = Game.run
+	var S: Dictionary = Game.S
+	var out := []
+	_album_x(out)
+	if r.workers.is_empty():
+		out.append(_note("a_empty", "Album jest pusty. Zrób komuś zdjęcie w zakładce Wagon. Najpierw szukaj inżyniera."))
+		_album_x_after(out)
+		return out
+	out.append(_note("a_note", "Porównaj zdjęcie z obecnym wyglądem. Po czarnej stacji pracownik może być Podmieńcem i sprzeda cię przy demonie. Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
+	for w in r.workers:
+		var wid := int(w.id)
+		var c: Dictionary = Game.level_cost(w)
+		var sig := "%d|%d|%d|%s|%s|%s|%d|%s%s|%s" % [wid, int(w.level), int(w.loyalty), str(w.get("hinted", false)), _aff(c), str(Game.has(c)), w.look.hash(), str(_cnt("ubrania") >= 3), str(_cnt("zloto") >= 1), _worker_xsig(w)]
+		out.append({"key": "w%d" % wid, "sig": sig, "make": func(): return _worker_row(w)})
+	_album_x_after(out)
+	return out
+
+
+func _worker_row(w: Dictionary) -> Control:
+	var wid := int(w.id)
+	var job: Dictionary = Data.jobs[w.job]
+	var c: Dictionary = Game.level_cost(w)
+	var t := K.ticket()
+	var col := K.vbox(6)
+	t.add_child(col)
+	var row := K.hbox(10)
+	col.add_child(row)
+	var pair := K.hbox(6)
+	for spec in [[w.photoLook, true, "zdjęcie"], [w.look, false, "teraz"]]:
+		var fig := K.vbox(1)
+		fig.add_child(K.portrait(spec[0], 44, spec[1]))
+		var cap := K.ink(spec[2], 10, false, false)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fig.add_child(cap)
+		pair.add_child(fig)
+	row.add_child(pair)
+	var mid := K.vbox(3)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(K.spread(K.head(w.name), K.data_lbl("poz. %d" % int(w.level))))
+	var tags := K.hbox(6)
+	tags.add_child(K.tag(job.name, "job"))
+	if w.get("hinted", false):
+		tags.add_child(K.stamp("Zwierzę warczy"))
+	mid.add_child(tags)
+	mid.add_child(K.ink(job.desc))
+	var loyal := float(w.loyalty)
+	var m := K.meter(loyal / 100.0, Pal.KREW if loyal < 35.0 else Pal.SNIEDZ)
+	m.tooltip_text = "Lojalność: %d" % int(loyal)
+	m.mouse_filter = Control.MOUSE_FILTER_STOP
+	mid.add_child(m)
+	row.add_child(mid)
+	var bottom := K.flow(6, 6)
+	var lv := K.btn("Awans", "", _do(func(): Game.level_worker(wid)), "+1 poziom, +15 lojalności")
+	lv.disabled = not Game.has(c)
+	bottom.add_child(lv)
+	var g1 := K.btn("3 ubrania", "ghost", _do(func(): Game.gift_worker(wid, "ubrania")), "+12 lojalności")
+	g1.disabled = _cnt("ubrania") < 3
+	bottom.add_child(g1)
+	var g2 := K.btn("1 złoto", "ghost", _do(func(): Game.gift_worker(wid, "zloto")), "+30 lojalności")
+	g2.disabled = _cnt("zloto") < 1
+	bottom.add_child(g2)
+	bottom.add_child(K.btn("Zdemaskuj", "ghost", _do(func(): Game.expose(wid)), "Trafna demaskacja daje nagrodę, błędna kosztuje lojalność"))
+	col.add_child(bottom)
+	_worker_x(col, w)
+	var cost_row := K.hbox(6)
+	cost_row.add_child(K.ink("Awans kosztuje:", 12, false, false))
+	cost_row.add_child(K.costs(c))
+	col.add_child(cost_row)
+	return t
+
+
+# ---------------------------------------------------------------- Zwierzę
+
+func _pet() -> Array:
+	var r = Game.run
+	var out := []
+	if r.pet == null:
+		out.append(_note("pet_none", "W tym wyzwaniu jesteś sam."))
+		return out
+	var p: Dictionary = r.pet
+	out.append({"key": "pet_head", "sig": p.kind, "make": func(): return _pet_head(p.kind), "update": _pet_head_update})
+	for b in Data.pet_branches.keys():
+		var d: Dictionary = Data.pet_branches[b]
+		var c := int(Game.pet_cost(b))
+		var ok: bool = float(p.bond) >= c
+		var branch: String = b
+		var sig := "%s|%d|%d|%s" % [b, int(p[b]), c, str(ok)]
+		out.append({"key": "pb_" + b, "sig": sig, "make": func(): return _pet_branch_row(d, branch, int(p[branch]), c, ok)})
+	return out
+
+
+func _pet_branch_row(d: Dictionary, branch: String, lvl: int, c: int, ok: bool) -> Control:
+	var bt := K.btn("%s więzi" % Pal.fmt(c), "", _do(func(): Game.pet_buy(branch)))
+	bt.disabled = not ok
+	var t := K.ticket()
+	var row := K.hbox(10)
+	t.add_child(row)
+	var mid := K.vbox(3)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(K.spread(K.head(d.name), K.data_lbl("poz. %d" % lvl)))
+	mid.add_child(K.ink(d.desc))
+	row.add_child(mid)
+	bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bt)
+	return t
+
+
+func _pet_head(kind: String) -> Control:
+	var box := K.hbox(12)
+	var pet_btn := Button.new()
+	pet_btn.theme_type_variation = "ChoiceDark"
+	pet_btn.add_theme_stylebox_override("normal", K.flat(Pal.SCIANA_2, 0, Color(0, 0, 0, 0), 6, 6))
+	pet_btn.add_theme_stylebox_override("hover", K.flat(Pal.SCIANA_3, 0, Color(0, 0, 0, 0), 6, 6))
+	pet_btn.add_theme_stylebox_override("pressed", K.flat(Pal.SCIANA_3, 0, Color(0, 0, 0, 0), 6, 6))
+	pet_btn.icon = Sprites.pet(kind, 96, 0)
+	pet_btn.expand_icon = false
+	pet_btn.custom_minimum_size = Vector2(110, 110)
+	pet_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pet_btn.tooltip_text = "Pogłaszcz (klik)"
+	pet_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	pet_btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	pet_btn.focus_mode = Control.FOCUS_NONE
+	pet_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pet_btn.pressed.connect(func():
+		Game.click_pet()
+		pet_btn.icon = Sprites.pet(kind, 96, 1)
+		var tw := pet_btn.create_tween()
+		tw.tween_interval(0.25)
+		tw.tween_callback(func(): pet_btn.icon = Sprites.pet(kind, 96, 0))
+		ui.refresh_panel(true))
+	box.add_child(pet_btn)
+	var col := K.vbox(4)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(K.title(Data.pet_species[kind].name, 21))
+	var bond := K.lbl("", 12, Pal.KARTON_2, "maszyna", true)
+	bond.name = "Bond"
+	col.add_child(bond)
+	var feeds := K.hbox(6)
+	feeds.name = "Feeds"
+	for n in [1, 5, 25]:
+		var amount: int = n
+		var b := K.btn("Nakarm 1" if n == 1 else str(n), "lamp_dark", _do(func(): Game.pet_feed(amount)), "%d mięsa = %d więzi" % [n, n * 6])
+		b.set_meta("need", n)
+		feeds.add_child(b)
+	col.add_child(feeds)
+	col.add_child(K.lbl("1 mięso = 6 więzi. Mięso przyda się też demonowi.", 12, Pal.KARTON_2, "maszyna", true))
+	box.add_child(col)
+	return box
+
+
+func _pet_head_update(node: Control) -> void:
+	var r = Game.run
+	if r == null or r.pet == null:
+		return
+	var bond: Label = node.find_child("Bond", true, false)
+	if bond != null:
+		var txt := "Klikaj, żeby głaskać. Więź: %s" % Pal.fmt(r.pet.bond)
+		if bond.text != txt:
+			bond.text = txt
+	var feeds: Node = node.find_child("Feeds", true, false)
+	if feeds != null:
+		for b in feeds.get_children():
+			b.disabled = _cnt("mieso") < float(b.get_meta("need"))
+
+
+# ---------------------------------------------------------------- Warsztat
+
+func _work() -> Array:
+	var r = Game.run
+	var out := []
+	out.append(_section("t_gear", "Narzędzia"))
+	for d in Data.gear:
+		var lvl := int(r.gear.get(d.id, 0))
+		var at_max := lvl >= int(d.max)
+		var c: Dictionary = Game.gear_cost(d)
+		var gid: String = d.id
+		var sig := "%s|%d|%s|%s" % [gid, lvl, _aff(c), str(Game.has(c))]
+		out.append({"key": "g_" + gid, "sig": sig, "make": func(): return _gear_row(d, lvl, at_max, c)})
+	out.append(_section("t_train", "Pociąg"))
+	for d in Data.train_parts:
+		var pid: String = d.id
+		var cur: Dictionary = r.train.get(pid, {"level": 0, "broken": false})
+		var lvl := int(cur.level)
+		var at_max := lvl >= int(d.max)
+		var c: Dictionary = Game.part_cost(d)
+		var block: String = Game.part_block(d)
+		var broken: bool = cur.get("broken", false)
+		var sig := "%s|%d|%s|%s|%s|%s" % [pid, lvl, str(broken), block, _aff(c), str(_cnt("czesci") >= 1)]
+		out.append({"key": "t_" + pid, "sig": sig, "make": func(): return _part_row(d, lvl, at_max, c, block, broken)})
+	out.append(_section("t_craft", "Rzemiosło"))
+	for d in Data.crafts:
+		var cid: String = d.id
+		var c: Dictionary = Game.craft_cost(d)
+		var sig := "%s|%d|%s" % [cid, int(_cnt(cid)), _aff(c)]
+		out.append({"key": "c_" + cid, "sig": sig, "make": func(): return _craft_row(d, c)})
+	return out
+
+
+func _gear_row(d: Dictionary, lvl: int, at_max: bool, c: Dictionary) -> Control:
+	var gid: String = d.id
+	var b := K.btn("Maks." if at_max else "Kup", "", _do(func(): Game.buy_gear(gid)))
+	b.disabled = at_max or not Game.has(c)
+	return upgrade_row(d.name, lvl, int(d.max), d.desc, null if at_max else K.costs(c), b)
+
+
+func _part_row(d: Dictionary, lvl: int, at_max: bool, c: Dictionary, block: String, broken: bool) -> Control:
+	var pid: String = d.id
+	var b: Button
+	if broken:
+		b = K.btn("Napraw", "lamp", _do(func(): Game.repair_part(pid)), "Zużywa 1 część zapasową")
+		b.disabled = _cnt("czesci") < 1
+	else:
+		b = K.btn("Maks." if at_max else "Zbuduj", "", _do(func(): Game.buy_part(pid)))
+		b.disabled = at_max or block != "" or not Game.has(c)
+	var extras := []
+	if block != "" and not at_max:
+		extras.append(K.lbl(block, 12, Pal.KREW, "maszyna", true))
+	if broken:
+		extras.append(K.stamp("Uszkodzone"))
+	return upgrade_row(d.name, lvl, int(d.max), d.desc, null if at_max else K.costs(c), b, extras)
+
+
+func _craft_row(d: Dictionary, c: Dictionary) -> Control:
+	var cid: String = d.id
+	var b := K.btn("Zrób", "", _do(func(): Game.craft(cid)))
+	b.disabled = not Game.has(c)
+	var t := upgrade_row(d.name, 0, 1, "Masz: %s. %s" % [Pal.fmt(floorf(_cnt(cid))), Data.items[cid].desc], K.costs(c), b)
+	var head_row: HBoxContainer = t.get_child(0).get_child(0).get_child(0)
+	head_row.add_child(K.icon(cid, 16))
+	head_row.move_child(head_row.get_child(head_row.get_child_count() - 1), 0)
+	return t
+
+
+# ---------------------------------------------------------------- Ciało
+
+func _body() -> Array:
+	var r = Game.run
+	var out := []
+	var body: Dictionary = r.body
+	var sig := "%d|%d|%d|%d" % [body.hash(), int(_cnt("proteza")), int(_cnt("organ")), int(_cnt("drugi_bilet"))]
+	out.append({"key": "body_head", "sig": sig, "make": func(): return _body_head(body)})
+	for k in Data.body_parts.keys():
+		var d: Dictionary = Data.body_parts[k]
+		var st: String = body[k]
+		var part: String = k
+		var item := "proteza" if d.kind == "limb" else "organ"
+		var can_heal: bool = Game.has_job("lekarz") and _cnt("osobliwosci") >= 1
+		var s2 := "%s|%s|%s|%s" % [k, st, str(_cnt(item) >= 1), str(can_heal)]
+		out.append({"key": "bp_" + k, "sig": s2, "make": func(): return _body_row(part, d, st, item, can_heal)})
+	_body_x(out)
+	return out
+
+
+func _body_head(body: Dictionary) -> Control:
+	var h := K.hbox(10)
+	var bg := K.panel(Pal.SCIANA_2, 0, 0)
+	bg.add_child(K.tex(Sprites.body(body, 260), 130))
+	bg.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(bg)
+	h.add_child(K.lbl("Demon lubi stawiać na kończyny i wnętrzności. Protezę i organ zrobisz w Warsztacie. Użyte tuż po przegranej ratują to, co straciłeś. Później tylko zastępują.\n\nProtezy: %s\nOrgany: %s\nDrugie bilety: %s" % [Pal.fmt(floorf(_cnt("proteza"))), Pal.fmt(floorf(_cnt("organ"))), Pal.fmt(floorf(_cnt("drugi_bilet")))], 12, Pal.KARTON_2, "maszyna", true))
+	return h
+
+
+func _body_row(part: String, d: Dictionary, st: String, item: String, can_heal: bool) -> Control:
+	var STATE := {"ok": "Sprawne", "proteza": "Proteza", "lost": "Utracone"}
+	var t := K.ticket()
+	var row := K.hbox(10)
+	t.add_child(row)
+	var mid := K.vbox(3)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var right: Control = K.ink("Sprawne", 12, false, false) if st == "ok" else K.stamp(STATE[st])
+	mid.add_child(K.spread(K.head(d.name), right))
+	mid.add_child(K.ink("Wpływa na: " + d.effect))
+	row.add_child(mid)
+	if st == "lost":
+		var b := K.btn("Zamontuj", "lamp", _do(func(): Game.fit_body(part)), "Zużywa: " + Data.items[item].name)
+		b.disabled = _cnt(item) < 1
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b)
+	elif st == "proteza":
+		var b2 := K.btn("Przywróć", "ghost", _do(func(): Game.heal_body(part)), "Wymaga lekarza i Osobliwości")
+		b2.disabled = not can_heal
+		b2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b2)
+	return t
+
+
+# ---------------------------------------------------------------- Zadania
+
+func _quest() -> Array:
+	var r = Game.run
+	var out := []
+	out.append(_section("q_t", "Zadania"))
+	for i in r.quests.size():
+		var q: Dictionary = r.quests[i]
+		var p := float(Game.quest_progress(q))
+		var target := float(q.target)
+		var done := p >= target
+		var idx: int = i
+		var sig := "%d|%s|%d|%d" % [i, q.text, int(p), int(target)]
+		out.append({"key": "q%d" % i, "sig": sig, "make": func(): return _quest_row(q, idx, p, target, done)})
+	out.append(_section("d_t", "Kartka z kalendarza"))
+	var st: Dictionary = Game.daily_status()
+	var can: bool = st.can
+	var streak := maxi(0, int(st.streak) + (0 if can else 1))
+	var sig2 := "%s|%d|%d" % [str(can), int(st.day), streak]
+	out.append({"key": "daily", "sig": sig2, "make": func(): return _daily_row(can, int(st.day), streak)})
+	if r.get("challengeId") != null:
+		var c: Dictionary = Data.find_by_id(Data.challenges, r.challengeId)
+		if not c.is_empty():
+			out.append(_section("c_t", "Wyzwanie"))
+			out.append({"key": "chal", "sig": c.id, "make": func(): return _text_ticket(c.name, "%s Cel: stacja %d. Nagroda: %s." % [c.desc, int(c.goal), c.perkText], false)})
+	return out
+
+
+func _quest_row(q: Dictionary, idx: int, p: float, target: float, done: bool) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(4)
+	t.add_child(col)
+	var b := K.btn("Odbierz", "lamp" if done else "", _do(func(): Game.claim_quest(idx)))
+	b.disabled = not done
+	col.add_child(K.spread(K.head(q.text), b))
+	col.add_child(K.spread(K.ink("%s / %d" % [Pal.fmt(floorf(p)), int(target)], 12, false, false), K.rewards(q.reward)))
+	col.add_child(K.meter(p / maxf(1.0, target)))
+	return t
+
+
+func _daily_row(can: bool, day: int, streak: int) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(4)
+	t.add_child(col)
+	var b := K.btn("Odbierz" if can else "Odebrano", "lamp" if can else "", func(): ui.claim_daily())
+	b.disabled = not can
+	col.add_child(K.spread(K.head("Seria: %d dni" % streak), b))
+	for i in Data.daily_rewards.size():
+		var rw: Dictionary = Data.daily_rewards[i]
+		var row := K.hbox(8)
+		var now: bool = i == day
+		var dl := K.ink("Dzień %d" % (i + 1), 12, now, false)
+		dl.custom_minimum_size.x = 64
+		row.add_child(dl)
+		row.add_child(K.rewards(rw))
+		if not now:
+			row.modulate = Color(1, 1, 1, 0.7)
+		col.add_child(row)
+	return t
+
+
+func _text_ticket(h: String, text: String, alt: bool) -> Control:
+	var t := K.ticket(alt)
+	var col := K.vbox(3)
+	t.add_child(col)
+	col.add_child(K.head(h))
+	col.add_child(K.ink(text))
+	return t
+
+
+# ---------------------------------------------------------------- Dziennik
+
+func _log() -> Array:
+	var r = Game.run
+	var out := []
+	var om: Dictionary = Game.omen()
+	out.append({"key": "omen", "sig": str(om.get("id", "")), "make": func(): return _text_ticket("Omen: " + str(om.get("name", "")), str(om.get("desc", "")), true)})
+	out.append(_section("s_t", "Co opowiedział demon"))
+	var seen: Dictionary = Game.meta.story.seen
+	for topic in Data.story.topics:
+		var tid: String = topic.id
+		var frs: Array = []
+		for f in Data.story.fragments:
+			if f.topic == tid:
+				frs.append(f)
+		frs.sort_custom(func(a, b): return float(a.order) < float(b.order))
+		var got: Array = []
+		for f in frs:
+			if seen.get(f.id, false):
+				got.append(f)
+		var is_known: bool = Game.known(tid)
+		var is_open: bool = open_topics.get(tid, false)
+		var sig := "%s|%d|%s|%s" % [tid, got.size(), str(is_known), str(is_open)]
+		out.append({"key": "tp_" + tid, "sig": sig, "make": func(): return _topic_row(topic, frs, got, is_known, is_open)})
+	out.append(_section("o_t", "Rachunek losu"))
+	var odds: Array = Game.odds()
+	var S: Dictionary = Game.S
+	var lines := []
+	for o in odds:
+		var v := ""
+		if o.fmt == "pct":
+			v = "%d%%" % int(round(float(o.value) * 100.0))
+		elif o.fmt == "num1":
+			v = ("%.1f" % float(o.value)).replace(".", ",")
+		else:
+			v = str(int(o.value))
+		lines.append([o.name, v])
+	lines.append(["Siła kliknięcia", Pal.fmt(S.get("click", 1))])
+	lines.append(["Samoczynne szperanie na sekundę", Pal.fmt(S.get("auto", 0))])
+	out.append({"key": "odds", "sig": str(lines), "make": func(): return _kv_ticket(lines)})
+	out.append(_section("l_t", "Ta pętla"))
+	var st: Dictionary = r.stats
+	var lines2 := [["Zabite zwierzęta", str(int(st.kills))], ["Oddani demonowi", str(int(st.tributePaid))], ["Wygrane gry", str(int(st.gamesWon))]]
+	out.append({"key": "loopst", "sig": str(lines2), "make": func(): return _kv_ticket(lines2)})
+	return out
+
+
+func _kv_ticket(lines: Array) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(2)
+	t.add_child(col)
+	for l in lines:
+		col.add_child(K.spread(K.ink(l[0], 12, false, true), K.data_lbl(l[1], 19)))
+	return t
+
+
+func _topic_row(topic: Dictionary, frs: Array, got: Array, is_known: bool, is_open: bool) -> Control:
+	var tid: String = topic.id
+	var locked := got.is_empty()
+	var t := K.ticket()
+	var col := K.vbox(4)
+	t.add_child(col)
+	var head := Button.new()
+	head.theme_type_variation = "BtnGhost"
+	head.flat = true
+	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	head.text = ("▾ " if is_open else "▸ ") + ("???" if locked else topic.name) + "    %d/%d" % [got.size(), frs.size()]
+	head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	head.focus_mode = Control.FOCUS_NONE
+	head.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	head.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	head.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	head.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
+	head.add_theme_color_override("font_disabled_color", Pal.TUSZ_2)
+	head.disabled = locked
+	head.pressed.connect(func():
+		open_topics[tid] = not open_topics.get(tid, false)
+		ui.refresh_panel(true))
+	col.add_child(head)
+	if is_open and not locked:
+		if str(topic.get("perkName", "")) != "":
+			var perk := K.hbox(6)
+			if is_known:
+				perk.add_child(K.stamp("Wiedza"))
+			perk.add_child(K.ink(("" if is_known else "Po poznaniu całości: ") + "%s. %s" % [topic.perkName, topic.perkDesc]))
+			col.add_child(perk)
+		for i in got.size():
+			if i > 0:
+				col.add_child(K.sep_line())
+			for line in got[i].lines:
+				col.add_child(K.lbl(line, 13, Pal.TUSZ, "maszyna", true))
+	return t
+
+
+# ---------------------------------------------------------------- Pamięć
+
+## Wiersze ulepszeń Pamięci (używane też na ekranie śmierci).
+func memory_rows(notch: Color, after: Callable) -> Array:
+	var m: Dictionary = Game.meta
+	var out := []
+	for d in Data.meta_upgrades:
+		var uid: String = d.id
+		var lvl := int(m.upgrades.get(uid, 0))
+		var at_max := lvl >= int(d.max)
+		var c := int(Game.meta_cost(d))
+		var b: Button = null
+		if d.has("auto") and lvl > 0 and at_max:
+			var key: String = d.auto
+			var on: bool = m.auto.get(key, true) != false
+			b = K.btn("Włączone" if on else "Wyłączone", "ghost", func():
+				Game.toggle_auto(key)
+				after.call())
+		elif not at_max:
+			b = K.btn("%s Ech" % Pal.fmt(c), "", func():
+				Game.buy_meta(uid)
+				after.call())
+			b.disabled = float(m.echoes) < c
+		out.append(upgrade_row(d.name, lvl, int(d.max), d.desc, null, b, [], notch))
+	return out
+
+
+func _mem() -> Array:
+	var m: Dictionary = Game.meta
+	var out := []
+	var sig := "%d|%d|%d" % [int(m.echoes), int(m.loops), int(m.bestStation)]
+	out.append({"key": "echa", "sig": sig, "make": func(): return _echo_ticket()})
+	var msig := "%d|%s|%s" % [int(m.echoes), str(m.upgrades), str(m.auto)]
+	out.append({"key": "meta_list", "sig": msig, "make": func(): return _meta_list()})
+	out.append(_section("ab_t", "Zakończ pętlę"))
+	out.append({"key": "abandon", "sig": "a", "make": func(): return _abandon_row()})
+	return out
+
+
+func _echo_ticket() -> Control:
+	var m: Dictionary = Game.meta
+	var t := K.ticket(true)
+	var col := K.vbox(3)
+	t.add_child(col)
+	col.add_child(K.spread(K.head("Echa"), K.data_lbl(Pal.fmt(m.echoes), 28)))
+	col.add_child(K.ink("To, co zostaje po każdej pętli. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
+	return t
+
+
+func _meta_list() -> Control:
+	var v := K.vbox(8)
+	for row in memory_rows(Pal.SCIANA, func(): ui.refresh_panel(true)):
+		v.add_child(row)
+	return v
+
+
+func _abandon_row() -> Control:
+	var b := K.btn("Zakończ", "ghost", func(): ui.ask_abandon())
+	return upgrade_row("Wysiądź", 0, 1, "Możesz sam wysiąść tam, gdzie nie ma wyjścia. Echa dostaniesz jak po śmierci.", null, b)
+
+
+# ---------------------------------------------------------------- znaczki na zakładkach
+
+func badge(id: String) -> int:
+	var r = Game.run
+	match id:
+		"quest":
+			var n := 0
+			for q in r.quests:
+				if float(Game.quest_progress(q)) >= float(q.target):
+					n += 1
+			if Game.daily_status().can:
+				n += 1
+			return n
+		"wagon":
+			var n2 := 0
+			for p in r.passengers:
+				if p.get("need") != null:
+					n2 += 1
+			return n2
+		"album":
+			var n3 := 0
+			for w in r.workers:
+				if w.get("hinted", false) and w.get("traitor", false):
+					n3 += 1
+			return n3
+		"body":
+			var n4 := 0
+			for k in r.body.keys():
+				if r.body[k] == "lost":
+					n4 += 1
+			return n4
+		"pet":
+			if r.pet != null:
+				for b in ["collect", "hunt", "watch"]:
+					if float(r.pet.bond) >= float(Game.pet_cost(b)):
+						return 1
+		"inv":
+			if not Ext.inv_unlocked():
+				return 0
+			var n5 := 0
+			for rc in Ext.recipes():
+				if rc.get("ok", false):
+					n5 += 1
+			return n5
+	return 0
+
+
+## Dodatkowe znaczki rozbudowy (doliczane w main.gd).
+func xbadge(id: String) -> int:
+	match id:
+		"album":
+			return Ext.caught().size()
+		"body":
+			var n := 0
+			for df in Ext.deficits():
+				if str(df.get("state", "")) == "open":
+					n += 1
+			return n
+		"wagon":
+			var n2 := 0
+			for p in Game.run.passengers:
+				if p.get("stow") != null or int(p.get("drunk", 0)) != 0 or int(p.get("fight", 0)) != 0:
+					n2 += 1
+			return n2
+	return 0
+
+
+# ================================================================ ROZBUDOWA (EXPANSION.md)
+
+func _rx() -> Dictionary:
+	var r = Game.run
+	if r == null:
+		return {}
+	var x = r.get("x")
+	return x if typeof(x) == TYPE_DICTIONARY else {}
+
+
+func _place_known(place_id) -> bool:
+	if place_id == null or str(place_id) == "":
+		return false
+	var mx = Game.meta.get("x")
+	if typeof(mx) != TYPE_DICTIONARY:
+		return false
+	return bool(mx.get("places", {}).get(str(place_id), false))
+
+
+func _station() -> int:
+	return int(Game.run.station) if Game.run != null else 0
+
+
+# ---------------------------------------------------------------- Wagon
+
+func _respect_ticket(resp: float, ptv: int) -> Control:
+	var t := K.ticket(true)
+	var col := K.vbox(3)
+	t.add_child(col)
+	col.add_child(K.spread(K.head("Szacunek pasażerów"), K.data_lbl("%d/100" % int(resp), 19)))
+	var fill := Pal.SNIEDZ if resp >= 40.0 else (Pal.KREW if resp < 20.0 else Pal.TUSZ)
+	var m := K.meter(resp / 100.0, fill)
+	m.tooltip_text = "Rośnie za kasowanie biletów, uspokajanie, trafne decyzje i rozmowy. Spada za zaniedbania i pomyłki."
+	m.mouse_filter = Control.MOUSE_FILTER_STOP
+	col.add_child(m)
+	var perks := ["bilety ×%s" % str(snappedf(1.0 + resp / 200.0, 0.01)).replace(".", ",")]
+	if resp >= 40.0:
+		perks.append("szepty o zdrajcach")
+	if resp >= 60.0:
+		perks.append("+1 wsiadający")
+	col.add_child(K.ink("Daje teraz: %s. Punkty trasy do następnego demona: %d." % [", ".join(perks), ptv]))
+	return t
+
+
+func _pax_xsig(p: Dictionary) -> String:
+	var pid := int(p.id)
+	return "%s%s%d%d%s%s%s" % [str(p.get("ticket", false)), str(p.get("stow") != null), int(p.get("drunk", 0)), int(p.get("fight", 0)), str(Ext.can_talk(pid)), str(_place_known(p.get("home", ""))), str(X.xcount("herbata") >= 1)]
+
+
+func _with_pax_actions(t: Control, row: Control, p: Dictionary) -> Control:
+	var pid := int(p.id)
+	t.remove_child(row)
+	var col := K.vbox(6)
+	t.add_child(col)
+	col.add_child(row)
+	var fl := K.flow(6, 6)
+	if p.get("ticket", false):
+		fl.add_child(K.btn("Skasuj bilet", "lamp", _do(func(): Ext.punch(pid, null, null)), "Pieniądze, szacunek i 5 punktów trasy."))
+	if p.get("stow") != null:
+		fl.add_child(K.btn("Wysłuchaj gapowicza", "lamp", func(): ui.ov.show_stow(pid), "Opowie, dlaczego nie ma biletu. Ty decydujesz, czy jedzie dalej."))
+	var has_tea := X.xcount("herbata") >= 1
+	for spec in [["drunk", "Zabierz butelkę"], ["fight", "Rozdziel"]]:
+		var iid := int(p.get(spec[0], 0))
+		if iid != 0:
+			fl.add_child(K.btn(spec[1], "lamp", _do(func(): Ext.click_incident(iid, null, null))))
+			if has_tea:
+				fl.add_child(K.btn("Daj herbatę", "ghost", _do(func(): Ext.use_herbata_on(iid)), "Herbata z liści uspokaja od razu."))
+	var talk := K.btn("Rozmawiaj", "ghost", func(): ui.do_talk(pid), "Raz na stację. Pasażer może powiedzieć coś o sobie, o swoich stronach albo o innych.")
+	talk.disabled = not Ext.can_talk(pid)
+	fl.add_child(talk)
+	fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
+	col.add_child(fl)
+	return t
+
+
+# ---------------------------------------------------------------- Album
+
+func _worker_xsig(w: Dictionary) -> String:
+	return "%d|%s|%d%d%d" % [int(w.get("rel", 0)), str(int(w.get("talked", -1)) == _station()), int(X.xcount("notes") >= 1), int(X.xcount("ksiazka") >= 1), int(X.xcount("herbata") >= 1)]
+
+
+func _worker_x(col: VBoxContainer, w: Dictionary) -> void:
+	if _rx().is_empty():
+		return
+	var wid := int(w.id)
+	var rel := float(w.get("rel", 0))
+	var rl := K.hbox(8)
+	var cap := K.ink("Relacja", 12, false, false)
+	cap.custom_minimum_size.x = 62
+	rl.add_child(cap)
+	var m := K.meter(rel / 100.0, Pal.LAMPA.darkened(0.2))
+	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	m.tooltip_text = "Relacja: %d/100. Naukowcy (biolog, lekarz, inżynier) budują zamienniki dopiero przy odpowiedniej relacji." % int(rel)
+	m.mouse_filter = Control.MOUSE_FILTER_STOP
+	rl.add_child(m)
+	rl.add_child(K.data_lbl(str(int(rel)), 17))
+	col.add_child(rl)
+	var fl := K.flow(6, 6)
+	var talked: bool = int(w.get("talked", -1)) == _station()
+	var tb := K.btn("Rozmowa", "", func(): ui.do_talk_worker(wid), "Raz na stację. Buduje relację.")
+	tb.disabled = talked
+	fl.add_child(tb)
+	for g in [["notes", "Notes", 8], ["ksiazka", "Książka", 20], ["herbata", "Herbata", 5]]:
+		var item: String = g[0]
+		var gb := K.btn(g[1], "ghost", _do(func(): Ext.gift(wid, item)), "Prezent: +%d relacji" % int(g[2]))
+		gb.disabled = X.xcount(item) < 1.0
+		fl.add_child(gb)
+	col.add_child(fl)
+
+
+func _album_x(out: Array) -> void:
+	if _rx().is_empty():
+		return
+	var caught: Array = Ext.caught()
+	if caught.is_empty():
+		return
+	out.append(_section("x_caught_t", "Złapani zdrajcy"))
+	for c in caught:
+		var cid := str(c.get("id", ""))
+		out.append({"key": "xc_" + cid, "sig": cid + str(c.get("name", "")), "make": func(): return _caught_row(c)})
+
+
+func _caught_row(c: Dictionary) -> Control:
+	var t := K.ticket(true)
+	var row := K.hbox(10)
+	t.add_child(row)
+	if typeof(c.get("look")) == TYPE_DICTIONARY:
+		row.add_child(K.portrait(c.look, 44))
+	var mid := K.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(K.head(str(c.get("name", "Zdrajca"))))
+	mid.add_child(K.ink("Czeka na twoją decyzję: związać, zamknąć albo puścić."))
+	row.add_child(mid)
+	var b := K.btn("Zdecyduj", "lamp", func(): ui.ov.show_caught())
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
+	return t
+
+
+func _album_x_after(out: Array) -> void:
+	var rx := _rx()
+	if rx.is_empty():
+		return
+	var bound: Array = rx.get("bound", [])
+	if not bound.is_empty():
+		out.append(_section("x_bound_t", "Związani · %d" % bound.size()))
+		var names := []
+		for b in bound:
+			names.append(str(b.get("name", "")))
+		out.append({"key": "x_bound", "sig": ",".join(names), "make": func(): return _people_ticket(bound, "Każdy związany zdrajca liczy się przy daninie za pół pasażera. Wybierzesz ich na stole demona.")})
+	var cap := int(Ext.prison_cap())
+	var prison: Array = rx.get("prison", [])
+	if cap > 0 or not prison.is_empty():
+		out.append(_section("x_prison_t", "Więzienie · %d/%d" % [prison.size(), cap]))
+		if prison.is_empty():
+			out.append(_note("x_prison_empty", "Cela jest pusta. Złapanego zdrajcę możesz tu zamknąć zamiast oddawać go demonowi."))
+		for e in prison:
+			var eid = e.get("id")
+			var asked: bool = int(e.get("asked", -999)) == _station()
+			var sig := "%s|%s|%s" % [str(eid), str(e.get("name", "")), str(asked)]
+			out.append({"key": "xp_%s" % str(eid), "sig": sig, "make": func(): return _prisoner_row(e, asked)})
+
+
+func _people_ticket(list: Array, note: String) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(6)
+	t.add_child(col)
+	col.add_child(K.ink(note))
+	var fl := K.flow(8, 6)
+	for e in list:
+		var v := K.vbox(1)
+		if typeof(e.get("look")) == TYPE_DICTIONARY:
+			v.add_child(K.portrait(e.look, 40))
+		var n := K.ink(str(e.get("name", "")), 10, false, false)
+		n.custom_minimum_size.x = 64
+		n.clip_text = true
+		n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(n)
+		fl.add_child(v)
+	col.add_child(fl)
+	return t
+
+
+func _prisoner_row(e: Dictionary, asked: bool) -> Control:
+	var eid = e.get("id")
+	var t := K.ticket()
+	var row := K.hbox(10)
+	t.add_child(row)
+	if typeof(e.get("look")) == TYPE_DICTIONARY:
+		row.add_child(K.portrait(e.look, 44))
+	var mid := K.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(K.head(str(e.get("name", "Więzień"))))
+	mid.add_child(K.ink("Przesłuchanie raz na stację. Z czasem wyjdzie na jaw, kim są zdrajcy."))
+	row.add_child(mid)
+	var b := K.btn("Przesłuchaj", "", func(): ui.do_interrogate(eid), "Już dziś przesłuchany." if asked else "")
+	b.disabled = asked
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
+	return t
+
+
+# ---------------------------------------------------------------- Ciało: serce, ubytki, nauka
+
+const HEART := {"ok": "Bije", "deficit": "Brak serca", "stasis": "W stazie", "mech": "Mechaniczne serce"}
+
+
+func _body_x(out: Array) -> void:
+	var rx := _rx()
+	if rx.is_empty():
+		return
+	out.append(_section("x_body_t", "Serce i ubytki"))
+	var heart := str(rx.get("heart", "ok"))
+	out.append({"key": "x_heart", "sig": heart, "make": func(): return _heart_row(heart)})
+	var defs: Array = Ext.deficits()
+	if defs.is_empty():
+		out.append(_note("x_def_none", "Brak ubytków. Gdy demon zabierze część ciała albo pociągu, masz czas do następnej stacji: fiolka stazy zamrozi ubytek, a naukowiec zbuduje zamiennik."))
+	for df in defs:
+		var key := str(df.get("key", ""))
+		var builds: Array = Ext.builds_for(key)
+		var bsig := ""
+		for b in builds:
+			bsig += str(b.get("ok", false)) + str(b.get("why", "")) + X.cost_sig(b.get("def", {}).get("cost", {}))
+		var sig := "%s|%s|%d|%s|%d" % [str(df), bsig, int(X.xcount("fiolka_stazy")), str(_station()), int(X.xcount("plyn"))]
+		out.append({"key": "x_def_" + key, "sig": sig, "make": func(): return _deficit_row(df, builds)})
+	var vs := "Fiolki stazy: %s. Fiolkę robisz ze szkła, a płyn stazy robi biolog (Ekwipunek, Łączenie)." % Pal.fmt(floorf(X.xcount("fiolka_stazy")))
+	out.append(_note("x_vials", vs))
+
+
+func _heart_row(heart: String) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(3)
+	t.add_child(col)
+	var right: Control = K.ink(HEART.get(heart, heart), 12, false, false) if heart == "ok" else K.stamp(HEART.get(heart, heart))
+	col.add_child(K.spread(K.head("Serce"), right))
+	var txt := "Demon może zabrać serce, gdy brakuje ludzi do daniny."
+	match heart:
+		"deficit":
+			txt = "Bez serca nie dojedziesz do następnej stacji. Użyj fiolki stazy albo zbuduj mechaniczne serce."
+		"stasis":
+			txt = "Płyn stazy trzyma cię przy życiu. Naukowcy muszą zdążyć z mechanicznym sercem."
+		"mech":
+			txt = "Tyka zamiast bić. Działa."
+	col.add_child(K.ink(txt))
+	return t
+
+
+func _deficit_kind(df: Dictionary) -> String:
+	var t := str(df.get("target", df.get("kind", "")))
+	if t == "heart" or t == "train":
+		return t
+	return "body"
+
+
+func _deficit_name(df: Dictionary) -> String:
+	if str(df.get("label", "")) != "":
+		return str(df.label)
+	var part := str(df.get("part", ""))
+	match _deficit_kind(df):
+		"heart":
+			return "Serce"
+		"train":
+			var d: Dictionary = Data.find_by_id(Data.train_parts, part)
+			return str(d.get("name", part))
+		_:
+			if Data.body_parts.has(part):
+				return Data.body_parts[part].name
+	return part
+
+
+func _deficit_row(df: Dictionary, builds: Array) -> Control:
+	var key := str(df.get("key", ""))
+	var state := str(df.get("state", "open"))
+	var t := K.ticket(true)
+	var col := K.vbox(5)
+	t.add_child(col)
+	var left := int(df.get("stationsLeft", X.stations_left(df.get("until") if state == "stasis" else df.get("due"))))
+	var st_txt := ("Staza: %d st." % left) if state == "stasis" else ("Termin: %s" % ("ta stacja" if left <= 0 else "%d st." % left))
+	var kind_txt: String = {"train": "Pociąg", "heart": "Serce", "body": "Ciało"}.get(_deficit_kind(df), "")
+	col.add_child(K.spread(K.head("Ubytek: " + _deficit_name(df)), K.stamp(st_txt)))
+	var info := "%s. " % kind_txt
+	if state == "open":
+		info += "Do terminu zamroź ubytek fiolką stazy albo zbuduj zamiennik. Inaczej "
+		match _deficit_kind(df):
+			"heart":
+				info += "czeka cię śmierć."
+			"train":
+				info += "element pociągu przepadnie."
+			_:
+				info += "część zostanie utracona (zostanie tylko proteza)."
+	else:
+		info += "Ubytek jest zamrożony. Naukowiec ma czas na zamiennik."
+	col.add_child(K.ink(info))
+	var build = df.get("build")
+	if typeof(build) == TYPE_DICTIONARY:
+		var bd: Dictionary = Data.find_by_id(X.xdata().get("builds", []), str(build.get("id", "")))
+		col.add_child(K.ink("Budowa: %s, zostało %d st." % [str(bd.get("name", build.get("id", ""))), int(build.get("left", 0))], 12, true))
+	if state == "open":
+		var sb := K.btn("Stabilizuj fiolką", "lamp", _do(func(): Ext.stabilize(key)), "Zużywa 1 fiolkę stazy. Ubytek zamarza na 6 stacji.")
+		sb.disabled = X.xcount("fiolka_stazy") < 1.0
+		var r1 := K.hbox(8)
+		r1.add_child(K.grow())
+		r1.add_child(sb)
+		col.add_child(r1)
+	if typeof(build) != TYPE_DICTIONARY:
+		for b in builds:
+			col.add_child(K.sep_line())
+			col.add_child(_build_line(key, b))
+	return t
+
+
+func _build_line(key: String, b: Dictionary) -> Control:
+	var def: Dictionary = b.get("def", {})
+	var bid := str(def.get("id", ""))
+	var v := K.vbox(3)
+	var needs := []
+	var nd: Dictionary = def.get("needs", {})
+	for job in nd.keys():
+		var jn: String = Data.jobs[job].name if Data.jobs.has(job) else str(job)
+		needs.append("%s ≥ %d" % [jn, int(nd[job])])
+	var bt := K.btn("Buduj", "", _do(func(): Ext.start_build(key, bid)), str(b.get("why", "")))
+	bt.disabled = not b.get("ok", false)
+	v.add_child(K.spread(K.head("%s · %d st." % [str(def.get("name", bid)), int(def.get("stations", 1))], 13), bt))
+	v.add_child(K.ink("Relacje: " + ", ".join(needs)))
+	v.add_child(X.xcosts(def.get("cost", {})))
+	if not b.get("ok", false) and str(b.get("why", "")) != "":
+		v.add_child(K.lbl(str(b.why), 12, Pal.KREW, "maszyna", true))
+	return v
+
+
+# ---------------------------------------------------------------- Ekwipunek
+
+func _inv() -> Array:
+	var out := []
+	if not Ext.inv_unlocked():
+		out.append(_note("inv_lock", "Ekwipunek otworzy się po kilku stacjach."))
+		return out
+	var rx := _rx()
+	var inv: Dictionary = rx.get("inv", {})
+	var slots := int(Ext.inv_slots())
+	out.append({"key": "inv_slots", "sig": "%s|%d" % [str(inv), slots], "make": func(): return _slots_ticket(inv, slots)})
+	out.append(_section("inv_rc_t", "Łączenie"))
+	for rc in Ext.recipes():
+		var def: Dictionary = rc.get("def", {})
+		var sig := "%s|%s|%s|%s" % [str(def.get("id", "")), str(rc.get("ok", false)), str(rc.get("why", "")), X.cost_sig(def.get("in", {}))]
+		out.append({"key": "rc_" + str(def.get("id", "")), "sig": sig, "make": func(): return _recipe_row(rc)})
+	var deck: Array = Ext.deck()
+	out.append(_section("inv_deck_t", "Talia · %d/40" % deck.size()))
+	out.append({"key": "deck", "sig": "%d|%d" % [deck.size(), deck.hash()], "make": func(): return _deck_ticket(deck)})
+	var known: Array = Ext.places_known()
+	out.append(_section("inv_atlas_t", "Atlas · %d miejsc" % known.size()))
+	out.append({"key": "atlas", "sig": str(known.size()), "make": func(): return _atlas(known)})
+	return out
+
+
+func _slots_ticket(inv: Dictionary, slots: int) -> Control:
+	var t := K.ticket(true)
+	var col := K.vbox(6)
+	t.add_child(col)
+	var used := 0
+	for k in inv.keys():
+		if float(inv[k]) > 0.0:
+			used += 1
+	col.add_child(K.spread(K.head("Miejsca w ekwipunku"), K.data_lbl("%d/%d" % [used, slots], 19)))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	var shown := 0
+	for k in inv.keys():
+		if float(inv[k]) <= 0.0:
+			continue
+		var cell := K.panel(Pal.KARTON_3, 2, 2, 1, Pal.TUSZ_2)
+		cell.custom_minimum_size = Vector2(66, 66)
+		cell.tooltip_text = "%s\n%s" % [X.xname(k), X.xdesc(k)]
+		cell.mouse_filter = Control.MOUSE_FILTER_STOP
+		var v := K.vbox(0)
+		var ic := K.icon(k, 34)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(ic)
+		var n := K.data_lbl(Pal.fmt(floorf(float(inv[k]))), 17)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+		var nm := K.lbl(X.xname(k), 9, Pal.TUSZ_2)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.custom_minimum_size.x = 60
+		v.add_child(nm)
+		cell.add_child(v)
+		grid.add_child(cell)
+		shown += 1
+	for i in maxi(0, slots - shown):
+		var empty := K.panel(Color(0, 0, 0, 0.06), 2, 2, 1, Color(Pal.TUSZ_2, 0.4))
+		empty.custom_minimum_size = Vector2(66, 66)
+		grid.add_child(empty)
+	col.add_child(grid)
+	col.add_child(K.ink("Każdy rodzaj przedmiotu zajmuje jedno miejsce. Więcej miejsc daje Większy bagaż w Pamięci."))
+	return t
+
+
+func _recipe_row(rc: Dictionary) -> Control:
+	var def: Dictionary = rc.get("def", {})
+	var rid := str(def.get("id", ""))
+	var outs := []
+	var o: Dictionary = def.get("out", {})
+	for k in o.keys():
+		outs.append("%s ×%d" % [X.xname(k), int(o[k])])
+	var desc := "Daje: " + ", ".join(outs)
+	var extras := []
+	var nd = def.get("needs")
+	if typeof(nd) == TYPE_DICTIONARY and nd.has("job"):
+		var jn: String = Data.jobs[nd.job].name if Data.jobs.has(nd.job) else str(nd.job)
+		extras.append(K.ink("Wymaga: %s w Albumie, relacja ≥ %d" % [jn, int(nd.get("rel", 0))], 12, true))
+	if not rc.get("ok", false) and str(rc.get("why", "")) != "":
+		extras.append(K.lbl(str(rc.why), 12, Pal.KREW, "maszyna", true))
+	var b := K.btn("Połącz", "", _do(func(): Ext.combine(rid)), str(rc.get("why", "")))
+	b.disabled = not rc.get("ok", false)
+	var t := upgrade_row(str(def.get("name", rid)), 0, 1, desc, X.xcosts(def.get("in", {})), b, extras)
+	var head_row: HBoxContainer = t.get_child(0).get_child(0).get_child(0)
+	for k in o.keys():
+		head_row.add_child(K.icon(k, 16))
+		head_row.move_child(head_row.get_child(head_row.get_child_count() - 1), 0)
+		break
+	return t
+
+
+func _deck_ticket(deck: Array) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(8)
+	t.add_child(col)
+	col.add_child(K.ink("Każdy pasażer oddany demonowi staje się kartą. Talia przetrwa śmierć (najwyżej 40 kart, nadmiarowe odpadają od najstarszych). Grasz nimi przy daninie na Stacji Kości."))
+	if deck.is_empty():
+		col.add_child(K.ink("Talia jest pusta.", 12, true))
+		return t
+	var sorted := deck.duplicate()
+	sorted.sort_custom(func(a, b): return str(a.get("faction", "")) < str(b.get("faction", "")))
+	var fl := K.flow(6, 6)
+	for c in sorted:
+		fl.add_child(X.card_widget(c, Callable(), 96.0))
+	col.add_child(fl)
+	return t
+
+
+func _atlas(known: Array) -> Control:
+	var v := K.vbox(8)
+	if known.is_empty():
+		var t0 := K.ticket()
+		t0.add_child(K.ink("Rozmawiaj z pasażerami. Każdy pochodzi z jakiegoś miejsca, a każde miejsce należy do jednego z siedmiu żywiołów. Żywioły działają tylko na kartach."))
+		v.add_child(t0)
+		return v
+	var lore: Dictionary = X.content().get("factionLore", {})
+	for f in X.xdata().get("factions", []):
+		var mine := []
+		for pl in known:
+			var pd := X.place(pl)
+			if str(pd.get("faction", "")) == f.id:
+				mine.append(pd)
+		if mine.is_empty():
+			continue
+		var t := K.ticket()
+		var col := K.vbox(3)
+		t.add_child(col)
+		var hd := K.hbox(8)
+		var sw := ColorRect.new()
+		sw.color = Color(str(f.color))
+		sw.custom_minimum_size = Vector2(14, 14)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hd.add_child(sw)
+		hd.add_child(K.head("%s · %d" % [f.name, mine.size()]))
+		var ab := X.ability(f.id)
+		hd.tooltip_text = "Na kartach: %s. %s" % [ab.get("name", ""), ab.get("desc", "")]
+		hd.mouse_filter = Control.MOUSE_FILTER_STOP
+		col.add_child(hd)
+		var ll: Array = lore.get(f.id, [])
+		if not ll.is_empty():
+			col.add_child(K.lbl(str(ll[0]), 12, Pal.TUSZ, "maszyna", true))
+		for pd in mine:
+			var tp := "miasto" if str(pd.get("type", "")) == "miasto" else "wieś"
+			col.add_child(K.ink("• %s (%s): %s" % [str(pd.get("name", "")), tp, str(pd.get("where", ""))]))
+		v.add_child(t)
+	return v

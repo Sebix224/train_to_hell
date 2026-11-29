@@ -1,0 +1,618 @@
+extends Control
+## Stół demona: wszystkie etapy spotkania (port renderDemon z ui.js).
+
+const K = preload("res://scenes/ui/theme_kit.gd")
+const DieScript = preload("res://scenes/ui/die.gd")
+const XD = preload("res://scenes/ui/x_dice.gd")
+const X = preload("res://scenes/ui/x_widgets.gd")
+
+var ui
+var tribute_sel := {}
+var tribute_meat := 0
+var story_page := 0
+var _tribute_key := ""
+var _last_stage := ""
+var tribute_bound := 0
+var _card_res: Dictionary = {}
+var _card_fresh := false
+var _card_say := ""
+var _busy_until := 0
+
+var _margin: MarginContainer
+var _img: TextureRect
+var _meta: Label
+var _say: Label
+var _body: VBoxContainer
+var _actions: HBoxContainer
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var grad := Gradient.new()
+	grad.set_color(0, Pal.SUKNO)
+	grad.set_color(1, Pal.CZERN)
+	grad.add_point(0.72, Pal.SUKNO_2)
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.18)
+	gt.fill_to = Vector2(1.15, 1.0)
+	gt.width = 256
+	gt.height = 256
+	var bg := TextureRect.new()
+	bg.texture = gt
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var sc := ScrollContainer.new()
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sc)
+	_margin = MarginContainer.new()
+	_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_margin.add_theme_constant_override("margin_top", 16)
+	_margin.add_theme_constant_override("margin_bottom", 20)
+	sc.add_child(_margin)
+	var wrap := K.vbox(14)
+	_margin.add_child(wrap)
+
+	var head := K.hbox(16)
+	_img = K.tex(Sprites.demon(264, "calm"), 132)
+	head.add_child(_img)
+	var hv := K.vbox(4)
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_meta = K.lbl("", 12, Pal.LAMPA)
+	hv.add_child(_meta)
+	_say = K.lbl("", 26, Pal.KARTON_3, "gotyk", true)
+	hv.add_child(_say)
+	head.add_child(hv)
+	wrap.add_child(head)
+	_body = K.vbox(12)
+	wrap.add_child(_body)
+	_actions = K.hbox(8)
+	_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	wrap.add_child(_actions)
+	resized.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	var side := maxf(16.0, (size.x - 840.0) * 0.5)
+	_margin.add_theme_constant_override("margin_left", int(side))
+	_margin.add_theme_constant_override("margin_right", int(side))
+
+
+func set_say(text: String) -> void:
+	_say.text = text
+
+
+func clear() -> void:
+	for c in _body.get_children():
+		_body.remove_child(c)
+		c.queue_free()
+	for c in _actions.get_children():
+		_actions.remove_child(c)
+		c.queue_free()
+
+
+func on_changed(d: Dictionary) -> void:
+	var r = Game.run
+	if d.get("stage") == "tribute":
+		var key := "%d|%d" % [int(r.station), int(r.demonVisits)]
+		if key != _tribute_key:
+			_tribute_key = key
+			tribute_sel = {}
+			tribute_meat = 0
+			tribute_bound = 0
+			auto_select()
+	if d.get("stage") == "story" and _last_stage != "story":
+		story_page = 0
+	if d.get("stage") == "cards" and _last_stage != "cards":
+		_card_res = {}
+		_card_say = ""
+	if visible and r != null and not r.over and r.get("demon") != null:
+		render()
+
+
+func auto_select() -> void:
+	var r = Game.run
+	var d: Dictionary = r.demon
+	var need_p := int(d.need) - tribute_meat - int(floor(tribute_bound * 0.5))
+	tribute_sel = {}
+	for p in _sorted_passengers():
+		if tribute_sel.size() >= need_p:
+			break
+		tribute_sel[int(p.id)] = true
+
+
+func _sorted_passengers() -> Array:
+	var list: Array = Game.run.passengers.duplicate()
+	list.sort_custom(func(a, b): return (0 if a.job == "pomocnik" else 1) < (0 if b.job == "pomocnik" else 1))
+	return list
+
+
+func _box(children: Array) -> PanelContainer:
+	var p := K.panel(Color(0, 0, 0, 0.3), 14, 10)
+	var v := K.vbox(6)
+	p.add_child(v)
+	for c in children:
+		v.add_child(c)
+	return p
+
+
+func _text(t: String, size: int = 15, color: Color = Pal.KARTON_3, center: bool = false) -> Label:
+	var l := K.lbl(t, size, color, "maszyna", true)
+	if center:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _inline(t: String, size: int = 15) -> Label:
+	var l := K.lbl(t, size, Pal.KARTON_3)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
+func _total(t: String) -> Label:
+	var l := K.lbl(t, 42, Pal.LAMPA, "dane")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _act(label: String, kind: String, cb: Callable) -> void:
+	_actions.add_child(K.btn(label, kind, cb))
+
+
+func _da(action: String, p: Dictionary = {}) -> Callable:
+	return func(): Game.demon_act(action, p)
+
+
+func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable) -> Button:
+	var b := K.btn("", "person_on" if on else "person", cb)
+	b.custom_minimum_size = Vector2(96, 104)
+	var v := K.vbox(1)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 4
+	v.offset_right = -4
+	v.offset_top = 4
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var img := K.tex(Sprites.portrait(look, 64), 56)
+	img.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(img)
+	var n := K.lbl(nm, 10, Pal.TUSZ)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.clip_text = true
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(n)
+	var j := K.lbl(job, 10, Pal.TUSZ, "maszyna_b")
+	j.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	j.clip_text = true
+	v.add_child(j)
+	b.add_child(v)
+	b.tooltip_text = "%s · %s" % [nm, job]
+	if on:
+		var x := K.lbl("✕", 16, Pal.KREW, "maszyna_b")
+		x.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		x.offset_left = -18
+		x.offset_top = 0
+		b.add_child(x)
+	return b
+
+
+func render() -> void:
+	var r = Game.run
+	if r == null or r.over or r.get("demon") == null:
+		return
+	var d: Dictionary = r.demon
+	clear()
+	var mood := "calm"
+	var say := str(d.get("line", ""))
+	var stage: String = d.stage
+
+	match stage:
+		"greet":
+			_act("Usiądź", "lamp_big", _da("continue"))
+			if d.get("canFinal", false):
+				_act("Pokaż klucz", "ghost_big", _da("final"))
+		"betrayal":
+			mood = "grin"
+			var lost := K.flow(14, 4)
+			var loot: Dictionary = d.get("loot", {})
+			for k in loot.keys():
+				if float(loot[k]) >= 1.0:
+					var h := K.hbox(3)
+					h.add_child(K.icon(k, 18))
+					h.add_child(K.lbl("−" + Pal.fmt(loot[k]), 15, Pal.KARTON_3, "dane"))
+					lost.add_child(h)
+			_body.add_child(_box([_text("Podmieniec zniknął z Albumu i zabrał ze sobą część zapasów. Rzut demona urośnie o %d." % (d.traitors.size() * 2)), lost]))
+			_act("Dalej", "lamp_big", _da("continue"))
+		"roll":
+			say = "Kości nie kłamią. Kłamią tylko ci, którzy je rzucają."
+			_act("Rzuć kośćmi", "lamp_big", _da("roll"))
+		"rolled":
+			var dice := K.hbox(18)
+			dice.alignment = BoxContainer.ALIGNMENT_CENTER
+			var i := 0
+			for v in d.dice:
+				var die = DieScript.new()
+				dice.add_child(die)
+				die.roll(int(v), i * 0.08 if _last_stage != "rolled" else 0.0)
+				if _last_stage == "rolled":
+					die.anim = 1.0
+				i += 1
+			var pad := Control.new()
+			pad.custom_minimum_size = Vector2(0, 8)
+			_body.add_child(pad)
+			_body.add_child(dice)
+			_body.add_child(_total(str(int(d.need))))
+			if float(d.get("hunger", 1.0)) > 1.0:
+				_body.add_child(_text("Oczka: %d. Głód demona: ×%s" % [int(d.sum), str(snappedf(float(d.hunger), 0.1)).replace(".", ",")], 14, Pal.KARTON_2, true))
+			_body.add_child(_text("Dziś daniną nie będą ludzie. Dziś zagrasz." if d.mode == "game" else "Tylu pasażerów chce demon.", 15, Pal.KARTON_3, true))
+			if int(d.need) >= 9:
+				mood = "grin"
+			_act("Dalej", "lamp_big", _da("continue"))
+		"tribute":
+			_render_tribute(r, d)
+		"cards":
+			mood = "grin"
+			say = _render_cards(r, d)
+			if not _card_res.is_empty() and int(_card_res.get("dmg", 0)) > 0 and int(_card_res.get("needAfter", 0)) < int(_card_res.get("needBefore", 0)):
+				mood = "angry"
+		"shortage":
+			mood = "grin"
+			_body.add_child(_total("−%d" % int(d.short)))
+			_body.add_child(_text("Brakuje ludzi. Demon przyjmie to, co masz.", 15, Pal.KARTON_3, true))
+			if not r.workers.is_empty():
+				var grid := K.flow(6, 6)
+				for w in r.workers:
+					var wid := int(w.id)
+					grid.add_child(_person(w.look, w.name, Data.jobs[w.job].name, false, _da("worker", {"id": wid})))
+				_body.add_child(_box([_text("Pracownik z Albumu spłaca 1."), grid]))
+			if float(r.items.get("osobliwosci", 0)) >= 1.0:
+				_act("Oddaj Osobliwość, spłaca 1 (masz %s)" % Pal.fmt(floorf(float(r.items.osobliwosci))), "ghost_big", _da("osobliwosc"))
+			if not Game.body_left().is_empty():
+				_act("Oddaj część siebie, spłaca 3", "ghost_big", _da("body"))
+			if Ext.can_give_train():
+				_act("Oddaj część pociągu, spłaca 2", "ghost_big", _da("train"))
+		"game_offer":
+			mood = "grin"
+			var g := _game_def(d.gameId)
+			var perks: Dictionary = Game.game_perks()
+			var pt := []
+			if int(perks.get("rerolls", 0)) > 0:
+				pt.append("Przerzuty: %d" % int(perks.rerolls))
+			if perks.get("peek", false):
+				pt.append("Podgląd")
+			if float(perks.get("edge", 0)) > 0.0:
+				pt.append("Przewaga: %d%%" % int(round(float(perks.edge) * 100.0)))
+			var stake_row := K.hbox(8)
+			stake_row.add_child(_inline("Stawka:"))
+			var tg := K.tag(str(d.stake.label), "warn")
+			stake_row.add_child(tg)
+			_body.add_child(_box([K.title(str(g.get("name", "")), 21), _text(str(g.get("desc", ""))), stake_row, _text("Wygrana znosi daninę i daje Osobliwość. " + " · ".join(pt), 12, Pal.KARTON_2)]))
+			_act("Zagraj", "lamp_big", _da("continue"))
+		"game", "final_game":
+			mood = "grin"
+			var g2 := _game_def(d.gameId)
+			if d.get("final") != null:
+				var f: Dictionary = d.final
+				say = "Ostatnia gra. Runda %d. Wygrane %d, przegrane %d." % [int(f.wins) + int(f.losses) + 1, int(f.wins), int(f.losses)]
+			else:
+				say = str(g2.get("name", ""))
+			_mount_game(d)
+		"game_win":
+			mood = "angry"
+			_body.add_child(_text("Danina zniesiona. Na stole zostaje Osobliwość.", 15, Pal.KARTON_3, true))
+			_act("Dalej", "lamp_big", _da("continue"))
+		"game_lost":
+			mood = "grin"
+			var row := K.hbox(8)
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_child(_inline("Tracisz:"))
+			row.add_child(K.tag(str(d.stake.label), "warn"))
+			_body.add_child(row)
+			_act("Dalej", "lamp_big", _da("continue"))
+		"rescue":
+			mood = "grin"
+			var res: Dictionary = d.rescue
+			var it: String = res.item
+			var line := K.hbox(10)
+			var ic := K.icon(it, 32)
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(ic)
+			line.add_child(_text("Tracisz: %s. Masz przy sobie: %s (%s). Możesz to odratować, póki jeszcze ciepłe." % [res.stake.label, Data.items[it].name, Pal.fmt(floorf(float(r.items.get(it, 0))))]))
+			_body.add_child(_box([line]))
+			_act("Odratuj", "lamp_big", _da("use"))
+			_act("Zostaw", "ghost_big", _da("decline"))
+		"story":
+			var fr: Dictionary = Data.find_by_id(Data.story.fragments, str(d.story))
+			var topic: Dictionary = Data.find_by_id(Data.story.topics, str(fr.topic))
+			var total := 0
+			for x in Data.story.fragments:
+				if x.topic == fr.topic:
+					total += 1
+			story_page = clampi(story_page, 0, fr.lines.size() - 1)
+			say = fr.lines[story_page]
+			var meta_l := K.lbl("%s · %d z %d" % [topic.get("name", ""), int(fr.order), total], 12, Pal.LAMPA)
+			meta_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_body.add_child(meta_l)
+			if story_page >= fr.lines.size() - 1:
+				var opts := K.vbox(8)
+				for i in fr.reply.options.size():
+					var o: Dictionary = fr.reply.options[i]
+					var b := K.btn(o.text, "choice_demon", _da("reply", {"i": i}))
+					opts.add_child(b)
+				_body.add_child(_box([_text(fr.reply.prompt), opts]))
+			else:
+				_act("Słuchaj dalej", "lamp_big", func():
+					story_page += 1
+					render())
+		"story_answer":
+			_act("Dalej", "lamp_big", _da("continue"))
+		"reward":
+			say = "Weź to. I tak nie wiesz, co to jest."
+			var rw: Dictionary = d.reward
+			var ic := K.icon("osobliwosci", 32)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			var names := []
+			for n in rw.names:
+				names.append(str(n))
+			_body.add_child(_box([ic, _text("Osobliwości +%d" % int(rw.n), 15, Pal.KARTON_3, true), _text(", ".join(names), 13, Pal.KARTON_2, true)]))
+			_act("Wracaj do wagonu", "lamp_big", _da("continue"))
+		"final_offer":
+			mood = "angry"
+			_body.add_child(_box([_text("Klucz obraca się w palcach demona. Stawką jest życie. Dwie wygrane otwierają kabinę. Dwie przegrane kończą pętlę.")]))
+			_act("Graj o kabinę", "lamp_big", _da("accept"))
+			_act("Jeszcze nie", "ghost_big", _da("decline"))
+		"final_between":
+			var f2: Dictionary = d.final
+			say = say if say != "" else "Jeszcze raz."
+			_body.add_child(_total("%d : %d" % [int(f2.wins), int(f2.losses)]))
+			_act("Następna runda", "lamp_big", _da("continue"))
+		"victory":
+			say = "Otwórz. Wiem, co tam jest. Ty jeszcze nie."
+			mood = "angry"
+			_act("Otwórz drzwi kabiny", "lamp_big", func():
+				ui.ov.ending_page = 0
+				ui.ov.show_ending())
+		_:
+			pass
+
+	_img.texture = Sprites.demon(264, mood)
+	_meta.text = "Stacja %d · Demon losu" % int(r.station)
+	_say.text = say
+	_last_stage = stage
+
+
+func _game_def(id) -> Dictionary:
+	for g in Minigames.list:
+		if g.id == id:
+			return g
+	return {}
+
+
+func _mount_game(d: Dictionary) -> void:
+	var ctx := {
+		"perks": Game.game_perks(),
+		"stake": d.stake,
+		"say": set_say,
+		"sfx": func(n): Audio.sfx(n),
+	}
+	var node = Minigames.create(str(d.gameId), ctx)
+	node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(node)
+	node.finished.connect(func(win): Game.demon_act.call_deferred("result", {"win": win}), CONNECT_ONE_SHOT)
+
+
+func _render_tribute(r: Dictionary, d: Dictionary) -> void:
+	var accepted: bool = d.get("meat") != null and d.meat.get("accepted", false)
+	var per := int(d.meat.per) if d.get("meat") != null else 1
+	var max_meat := 0
+	if accepted:
+		max_meat = mini(int(d.need), int(floorf(float(r.items.get("mieso", 0)) / float(maxi(1, per)))))
+	tribute_meat = clampi(tribute_meat, 0, max_meat)
+	tribute_bound = clampi(tribute_bound, 0, Ext.bound_count())
+	var need_p := maxi(0, int(d.need) - tribute_meat - int(floor(tribute_bound * 0.5)))
+	while tribute_sel.size() > need_p:
+		tribute_sel.erase(tribute_sel.keys()[tribute_sel.size() - 1])
+
+	_body.add_child(_total(str(int(d.need))))
+	if accepted:
+		var row := K.hbox(10)
+		row.add_child(_text("Dziś przyjmie mięso. Cena: %d za pasażera. Masz %s." % [per, Pal.fmt(floorf(float(r.items.get("mieso", 0))))]))
+		var step := K.hbox(8)
+		var minus := K.btn("−", "lamp_dark", func():
+			tribute_meat = maxi(0, tribute_meat - 1)
+			render())
+		minus.custom_minimum_size = Vector2(34, 34)
+		minus.tooltip_text = "Mniej mięsa"
+		var val := K.lbl(str(tribute_meat), 26, Pal.KARTON_3, "dane")
+		val.custom_minimum_size = Vector2(30, 0)
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var plus := K.btn("+", "lamp_dark", func():
+			tribute_meat = mini(max_meat, tribute_meat + 1)
+			render())
+		plus.custom_minimum_size = Vector2(34, 34)
+		plus.tooltip_text = "Więcej mięsa"
+		plus.disabled = tribute_meat >= max_meat
+		step.add_child(minus)
+		step.add_child(val)
+		step.add_child(plus)
+		row.add_child(step)
+		_body.add_child(_box([row]))
+	else:
+		_body.add_child(_box([_text("Dziś demon nie chce mięsa.")]))
+	if Game.known("ukochana") and not r.get("usedHalve", false):
+		var hr := K.hbox(10)
+		hr.add_child(_text("Możesz wypowiedzieć jej imię. Raz na podróż danina spada o połowę."))
+		var hb := K.btn("Wypowiedz", "lamp_dark", _da("halve"))
+		hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hr.add_child(hb)
+		_body.add_child(_box([hr]))
+	_tribute_x(r, d)
+	var sel_row := K.hbox(10)
+	sel_row.add_child(_text("Wybrani: %d z %d. Brakujących wylosuje demon." % [tribute_sel.size(), need_p], 14))
+	sel_row.add_child(K.btn("Wybierz za mnie", "ghost_light", func():
+		auto_select()
+		render()))
+	_body.add_child(sel_row)
+	var grid := K.flow(6, 6)
+	for p in _sorted_passengers():
+		var pid := int(p.id)
+		var on: bool = tribute_sel.has(pid)
+		grid.add_child(_person(p.look, p.name, Data.jobs[p.job].name, on, func(): _toggle(pid)))
+	_body.add_child(grid)
+	_act("Oddaj", "lamp_big", func():
+		var ids := []
+		for k in tribute_sel.keys():
+			ids.append(int(k))
+		Game.demon_act("pay", {"ids": ids, "meat": tribute_meat, "bound": tribute_bound}))
+
+
+func _toggle(pid: int) -> void:
+	var d: Dictionary = Game.run.demon
+	if tribute_sel.has(pid):
+		tribute_sel.erase(pid)
+	elif tribute_sel.size() < int(d.need) - tribute_meat - int(floor(tribute_bound * 0.5)):
+		tribute_sel[pid] = true
+	render()
+
+
+# ================================================================ ROZBUDOWA: karty i związani zdrajcy
+
+func _tribute_x(r: Dictionary, d: Dictionary) -> void:
+	if Ext.cards_available():
+		var cr := K.hbox(10)
+		var ptv := int(r.get("x", {}).get("pt", 0))
+		cr.add_child(_text("Talia: %d kart. Karta zmniejsza daninę: k6 × punkty trasy (%d) przeciw głodowi demona. Zagrania: %d." % [Ext.deck().size(), ptv, Ext.cards_left()], 14))
+		var cb := K.btn("Zagraj kartami", "lamp_dark", _da("cards"), "Krótka gra losem: klikasz kartę, lecą trzy rodzaje kości.")
+		cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cr.add_child(cb)
+		_body.add_child(_box([cr]))
+	var bc: int = Ext.bound_count()
+	if bc > 0:
+		var row := K.hbox(10)
+		row.add_child(_text("Związani zdrajcy: %d. Każdy liczy się za pół pasażera (dwóch = jeden)." % bc, 14))
+		var step := K.hbox(8)
+		var minus := K.btn("−", "lamp_dark", func():
+			tribute_bound = maxi(0, tribute_bound - 1)
+			render())
+		minus.custom_minimum_size = Vector2(34, 34)
+		var val := K.lbl(str(tribute_bound), 26, Pal.KARTON_3, "dane")
+		val.custom_minimum_size = Vector2(30, 0)
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var plus := K.btn("+", "lamp_dark", func():
+			tribute_bound = mini(bc, tribute_bound + 1)
+			render())
+		plus.custom_minimum_size = Vector2(34, 34)
+		plus.disabled = tribute_bound >= bc
+		step.add_child(minus)
+		step.add_child(val)
+		step.add_child(plus)
+		row.add_child(step)
+		_body.add_child(_box([row]))
+
+
+func _cline(key: String, fallback: String) -> String:
+	var l: Array = X.content().get("cards", {}).get(key, [])
+	if l.is_empty():
+		return fallback
+	return str(l[randi() % l.size()])
+
+
+func _play_card(cid) -> void:
+	if Time.get_ticks_msec() < _busy_until:
+		return
+	var res: Dictionary = Ext.play_card(cid)
+	if res.is_empty():
+		return
+	_card_res = res
+	_card_fresh = true
+	_busy_until = Time.get_ticks_msec() + (150 if Game.reduced_motion else 1000)
+	var fid := str(res.get("fate", {}).get("id", ""))
+	if res.get("died", false):
+		_card_say = _cline("death", "Ta karta już nie wróci do talii.")
+	elif fid in ["szczescie", "wielki_los"]:
+		_card_say = _cline("luck", "Los ci sprzyja. Nie przyzwyczajaj się.")
+	else:
+		_card_say = _cline("hit", "Liczę. Zawsze liczę.")
+	render()
+
+
+## Etap gry kartami. Zwraca kwestię demona.
+## Kolejność: licznik daniny, ręka (żeby była widoczna bez przewijania), kości i wynik ostatniego zagrania.
+func _render_cards(r: Dictionary, d: Dictionary) -> String:
+	var res := _card_res
+	var need_now := int(d.need)
+	var total := _total(str(need_now))
+	_body.add_child(total)
+	var ptv := int(r.get("x", {}).get("pt", 0))
+	_body.add_child(_text("Danina do oddania · punkty trasy: %d · zostało zagrań: %d · talia: %d" % [ptv, Ext.cards_left(), Ext.deck().size()], 13, Pal.KARTON_2, true))
+	var hand: Array = Ext.hand()
+	var can: bool = Ext.cards_left() > 0 and need_now > 0
+	if hand.is_empty():
+		_body.add_child(_text("W ręce nie ma już kart.", 14, Pal.KARTON_2, true))
+	else:
+		var fl := HFlowContainer.new()
+		fl.alignment = FlowContainer.ALIGNMENT_CENTER
+		fl.add_theme_constant_override("h_separation", 10)
+		fl.add_theme_constant_override("v_separation", 10)
+		fl.mouse_filter = Control.MOUSE_FILTER_PASS
+		for c in hand:
+			var cid = c.get("cid")
+			var cb: Callable = (func(): _play_card(cid)) if can else Callable()
+			fl.add_child(X.card_widget(c, cb, 96.0, not can))
+		var hl := K.lbl("Ręka · kliknij kartę, żeby rzucić kośćmi" if can else "Ręka", 12, Pal.LAMPA)
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_body.add_child(hl)
+		_body.add_child(fl)
+	if not res.is_empty():
+		var dice := K.hbox(22)
+		dice.alignment = BoxContainer.ALIGNMENT_CENTER
+		var d6 = XD.make_die("d6", int(res.get("d6", 1)), "k6: %d" % int(res.get("d6", 1)))
+		var fate: Dictionary = res.get("fate", {})
+		var d9 = XD.make_die("d9", int(res.get("d9", 1)), str(fate.get("name", "")))
+		dice.add_child(d6)
+		dice.add_child(d9)
+		var track = XD.make_track(res.get("small", []), str(res.get("first", "red")))
+		var tv := K.vbox(2)
+		var tl := K.lbl("Kości wieku: czerwona odejmuje, niebieska dodaje. Dalsza działa pierwsza.", 11, Pal.KARTON_2)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tv.add_child(track)
+		tv.add_child(tl)
+		dice.add_child(tv)
+		_body.add_child(dice)
+		var head := K.lbl("−%s głodu" % Pal.fmt(int(res.get("dmg", 0))), 30, Pal.LAMPA, "dane")
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var lines := K.vbox(3)
+		for l in res.get("lines", []):
+			lines.add_child(_text(str(l), 14))
+		var box := _box([head, lines])
+		_body.add_child(box)
+		if _card_fresh:
+			_card_fresh = false
+			if not Game.reduced_motion:
+				d6.roll(0.0, 0.7)
+				d9.roll(0.08, 0.75)
+				track.roll(0.05, 0.9)
+				box.modulate.a = 0.0
+				total.text = str(int(res.get("needBefore", need_now)))
+				var tw := box.create_tween()
+				tw.tween_interval(0.85)
+				tw.tween_property(box, "modulate:a", 1.0, 0.2)
+				var tw2 := total.create_tween()
+				tw2.tween_interval(0.95)
+				tw2.tween_callback(func(): total.text = str(need_now))
+				tw2.tween_property(total, "modulate", Color(1.4, 1.4, 1.0), 0.12)
+				tw2.tween_property(total, "modulate", Color.WHITE, 0.3)
+	_act("Wróć do daniny" if need_now > 0 else "Danina spłacona, dalej", "lamp_big", _da("done"))
+	if _card_say != "":
+		return _card_say
+	return _cline("invite", "Pokaż, kogo mi kiedyś oddałeś. Zobaczymy, ile są warci teraz.")

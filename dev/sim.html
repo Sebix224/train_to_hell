@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Symulacja balansu</title>
+<style>body{background:#111;color:#ddd;font:13px monospace;padding:16px}pre{white-space:pre-wrap}</style></head>
+<body>
+<pre id="out">Liczę...</pre>
+<script src="../src/js/core/namespace.js"></script>
+<script src="../src/js/core/rng.js"></script>
+<script src="../src/js/data/items.js"></script>
+<script src="../src/js/data/stations.js"></script>
+<script src="../src/js/data/people.js"></script>
+<script src="../src/js/data/upgrades.js"></script>
+<script src="../src/js/data/meta.js"></script>
+<script src="../src/js/data/story.js"></script>
+<script src="../src/js/data/events.js"></script>
+<script src="../src/js/core/state.js"></script>
+<script src="../src/js/core/systems.js"></script>
+<script src="../src/js/games/minigames.js"></script>
+<script>
+/* Bot gra tak, jak rozsądny człowiek: klika ~4/s, kupuje najtańsze, robi zdjęcia fachowcom. */
+TTH.Save.save = function () {};
+const G = TTH.G, Sys = TTH.Systems;
+const PARAM = new URLSearchParams(location.search);
+const CPS = Number(PARAM.get('cps') || 4);
+const LOOPS = Number(PARAM.get('loops') || 40);
+const SEED = Number(PARAM.get('seed') || 1234);
+TTH.rng.setSeed(SEED);
+
+const JOB_PRIORITY = ['inzynier', 'zlomiarz', 'rzeznik', 'straznik', 'mechanik', 'lekarz', 'hazardzista', 'kucharz', 'konduktor', 'krawiec', 'uczony', 'fotograf', 'zlotnik', 'kieszonkowiec', 'pomocnik'];
+const GAME_WIN = { dice: .5, highlow: .42, oczko: .43, koperty: .66, bilety: .6 };
+
+function botEconomy() {
+  const r = G.run;
+  // Zdjęcia
+  const S = Sys.S();
+  while (r.items.film >= 1 && r.workers.length < S.albumCap && !r.flags.noPhotos) {
+    const cand = r.passengers.slice().sort((a, b) => JOB_PRIORITY.indexOf(a.job) - JOB_PRIORITY.indexOf(b.job))[0];
+    if (!cand || cand.job === 'pomocnik') break;
+    if (!Sys.photo(cand.id)) break;
+  }
+  // Prośby
+  r.passengers.filter((p) => p.need).forEach((p) => Sys.giveNeed(p.id));
+  // Podmieńcy: bot wykrywa tylko oznaczonych przez zwierzę
+  r.workers.filter((w) => w.traitor && w.hinted).forEach((w) => Sys.expose(w.id));
+  // Lojalność i awanse
+  r.workers.forEach((w) => {
+    if (w.loyalty < 50 && r.items.ubrania >= 3) Sys.giftWorker(w.id, 'ubrania');
+    const allKnown = Sys.BASE_TOPICS.every(Sys.known);
+    if (allKnown && w.job === 'inzynier' && w.level < 2) Sys.levelWorker(w.id);
+    if (!allKnown && r.items.osobliwosci >= w.level + 4 && r.items.pieniadze > 25 * w.level) Sys.levelWorker(w.id);
+  });
+  // Zwierzę
+  if (r.pet) {
+    Sys.clickPet();
+    ['hunt', 'watch', 'collect'].sort((a, b) => Sys.petCost(a) - Sys.petCost(b)).forEach((b) => Sys.petBuy(b));
+  }
+  // Warsztat
+  TTH.Gear.slice().sort((a, b) => sum(Sys.gearCost(a)) - sum(Sys.gearCost(b))).forEach((g) => Sys.buyGear(g.id));
+  TTH.TrainParts.forEach((p) => Sys.buyPart(p.id));
+  Object.keys(r.train).forEach((k) => { if (r.train[k].broken) Sys.repairPart(k); });
+  ['proteza', 'organ', 'czesci'].forEach((c) => { if (r.items[c] < 1) Sys.craft(c); });
+  if (r.items.drugi_bilet < 1 && r.items.osobliwosci >= 8) Sys.craft('drugi_bilet');
+  Object.keys(r.body).forEach((k) => Sys.fitBody(k));
+  r.quests.forEach((q, i) => { if (Sys.questProgress(q) >= q.target) Sys.claimQuest(i); });
+}
+function sum(c) { return Object.values(c).reduce((a, b) => a + b, 0); }
+
+function botDemon() {
+  const r = G.run; const d = r.demon;
+  switch (d.stage) {
+    case 'greet': Sys.demonAct(d.canFinal ? 'final' : 'continue'); break;
+    case 'final_offer': Sys.demonAct('accept'); break;
+    case 'betrayal': stats.betrayals++; Sys.demonAct('continue'); break;
+    case 'roll': Sys.demonAct('roll'); break;
+    case 'rolled': Sys.demonAct('continue'); break;
+    case 'tribute': {
+      if (Sys.known('ukochana') && !r.usedHalve) Sys.demonAct('halve');
+      let meat = 0;
+      if (d.meat.accepted) meat = Math.min(d.need, Math.floor(r.items.mieso / d.meat.per));
+      const ids = r.passengers.slice().sort((a, b) => JOB_PRIORITY.indexOf(b.job) - JOB_PRIORITY.indexOf(a.job)).slice(0, d.need - meat).map((p) => p.id);
+      Sys.demonAct('pay', { ids, meat });
+      break;
+    }
+    case 'shortage':
+      if (r.workers.length > 2) Sys.demonAct('worker', { id: r.workers[r.workers.length - 1].id });
+      else if (r.items.osobliwosci >= 1) Sys.demonAct('osobliwosc');
+      else if (r.workers.length) Sys.demonAct('worker', { id: r.workers[0].id });
+      else Sys.demonAct('body');
+      break;
+    case 'game_offer': Sys.demonAct('continue'); break;
+    case 'game':
+    case 'final_game': {
+      const p = Sys.gamePerks();
+      const base = GAME_WIN[d.gameId] + p.edge * .5 + p.rerolls * .08;
+      Sys.demonAct('result', { win: TTH.rng.chance(base) });
+      break;
+    }
+    case 'rescue': Sys.demonAct('use'); break;
+    case 'story': Sys.demonAct('reply', { i: 0 }); break;
+    default: Sys.demonAct('continue');
+  }
+}
+
+const stats = { betrayals: 0 };
+function playLoop() {
+  const m = G.meta;
+  // Pamięć: kupuje najtańsze
+  let bought = true;
+  while (bought) {
+    bought = false;
+    const opts = TTH.MetaUpgrades.filter((u) => !u.auto && (m.upgrades[u.id] || 0) < u.max && Sys.metaCost(u) <= m.echoes);
+    if (opts.length) { opts.sort((a, b) => Sys.metaCost(a) - Sys.metaCost(b)); Sys.buyMeta(opts[0].id); bought = true; }
+  }
+  Sys.startRun({ pet: TTH.rng.pick(['cat', 'dog', 'rabbit']) });
+  const r = G.run;
+  const dt = 0.1;
+  let clickAcc = 0, econ = 0, guard = 0;
+  while (!r.over && guard++ < 400000) {
+    if (r.phase === 'demon') { botDemon(); if (r.over) break; continue; }
+    if (r.phase === 'tunnel') { Sys.chooseBoon(r.tunnel.choices[0]); continue; }
+    if (r.eventId) {
+      const ev = TTH.Events.find((e) => e.id === r.eventId);
+      const idx = ev.choices.findIndex((c) => Sys.canChoose(c));
+      Sys.eventChoice(idx < 0 ? 0 : idx);
+      if (idx < 0) r.eventId = null;
+      continue;
+    }
+    Sys.tick(dt);
+    if (r.over) break;
+    clickAcc += CPS * dt;
+    while (clickAcc >= 1) {
+      clickAcc -= 1;
+      if (r.loot.length) Sys.clickLoot(r.loot[0].id, 0, 0);
+      else if (r.vermin.length) Sys.clickVermin(r.vermin[0].id, 0, 0);
+      else Sys.clickCar(0, 0);
+    }
+    econ += dt;
+    if (econ >= 1.5) { econ = 0; botEconomy(); }
+    if (m.part1Done) break;
+  }
+  return r;
+}
+
+function run() {
+  G.meta = TTH.newMeta();
+  const rows = [];
+  let total = 0;
+  for (let i = 0; i < LOOPS && !G.meta.part1Done; i++) {
+    const r = playLoop();
+    total += r.time;
+    const seen = Object.keys(G.meta.story.seen).length;
+    rows.push({
+      loop: i + 1, st: r.station, j: r.journey, min: +(r.time / 60).toFixed(1),
+      gain: G.death ? G.death.gain : 0, why: G.death ? G.death.reason : 'END',
+      pass: r.passengers.length, wrk: r.workers.length, meat: Math.floor(r.items.mieso), osob: Math.floor(r.items.osobliwosci),
+      click: +Sys.S().click.toFixed(1), lost: Object.values(r.body).filter((s) => s === 'lost').length,
+      seen, kn: Object.keys(G.meta.knowledge).length, won: r.stats.gamesWon, lostG: r.stats.gamesLost,
+    });
+  }
+  let txt = 'loop st j min gain why pass wrk meat osob click lost seen kn won lostG\n';
+  rows.forEach((r) => { txt += Object.values(r).join(' ') + '\n'; });
+  txt += `\nŁącznie jazdy: ${(total / 60).toFixed(0)} min, pętli: ${rows.length}, koniec części I: ${G.meta.part1Done}, zdrady: ${stats.betrayals}, Echa: ${G.meta.totalEchoes}`;
+  document.getElementById('out').textContent = txt;
+  window.__sim = { rows, part1: G.meta.part1Done, minutes: total / 60 };
+}
+try { run(); } catch (e) { document.getElementById('out').textContent = 'BŁĄD: ' + e.stack; window.__sim = { error: e.stack }; }
+</script>
+</body></html>

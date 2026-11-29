@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stół demona (dev)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Grenze+Gotisch:wght@400;600&family=Jersey+10&display=swap">
+<link rel="stylesheet" href="../src/css/minigames.css">
+<style>
+  :root {
+    color-scheme: dark;
+    --sciana:#1c322d; --sciana-2:#14241f; --karton:#d8c8a4; --karton-2:#c2ae84; --tusz:#231d15;
+    --lampa:#f0b04a; --krew:#8e2320; --sukno:#3b1214; --sniedz:#6fae9c; --czern:#0b0d0c;
+    --font-gotyk:'Grenze Gotisch',Georgia,serif; --font-maszyna:'Courier Prime','Courier New',monospace; --font-dane:'Jersey 10','Courier New',monospace;
+  }
+  html, body { margin: 0; background: var(--sciana-2); color: var(--karton); font-family: var(--font-maszyna); }
+  body { padding-block: 16px; padding-inline: 16px; }
+  main { display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin-inline: auto; }
+  h1 { margin: 0; font-family: var(--font-gotyk); color: var(--lampa); font-weight: 500; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button.dev, select, input[type=number] { font: inherit; padding: 6px 10px; }
+  #say { min-height: 2.8em; margin: 0; padding: 8px 10px; background: var(--czern); color: var(--lampa); font-family: var(--font-gotyk); font-size: 20px; }
+  #res { min-height: 1.4em; margin: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--karton-2); padding: 4px 6px; text-align: left; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stół demona (dev)</h1>
+  <div class="row" id="games"></div>
+  <div class="row">
+    <label>Przerzuty <input id="rerolls" type="number" min="0" max="3" value="0"></label>
+    <label><input id="peek" type="checkbox"> Podgląd</label>
+    <label>Przewaga <input id="edge" type="number" min="0" max="0.4" step="0.05" value="0"></label>
+    <label>Stawka
+      <select id="stake">
+        <option value="limb|Prawa ręka">Prawa ręka</option>
+        <option value="train|Hamulce">Hamulce</option>
+        <option value="innards|Wątroba">Wątroba</option>
+        <option value="life|Życie">Życie</option>
+      </select>
+    </label>
+  </div>
+  <p id="say" aria-live="polite">Wybierz grę.</p>
+  <div id="mount"></div>
+  <p id="res"></p>
+  <div class="row"><button class="dev" id="mc" type="button">Monte Carlo (40 000 partii na wiersz)</button></div>
+  <div class="wrap"><table id="out"></table></div>
+</main>
+
+<script src="../src/js/core/namespace.js"></script>
+<script src="../src/js/core/rng.js"></script>
+<script src="../src/js/games/minigames.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const sfxLog = [];
+
+  function perks() {
+    return { rerolls: +$('rerolls').value, peek: $('peek').checked, edge: +$('edge').value };
+  }
+
+  function start(id) {
+    const [kind, label] = $('stake').value.split('|');
+    $('res').textContent = '';
+    TTH.Minigames.play(id, $('mount'), {
+      rng: TTH.rng,
+      perks: perks(),
+      stake: { kind, label },
+      say: (t) => { $('say').textContent = t; },
+      sfx: (n) => { sfxLog.push(n); },
+    }).then((r) => {
+      $('res').textContent = 'Rozwiązano: win=' + r.win;
+      window.lastResult = r;
+    });
+  }
+
+  TTH.Minigames.list.forEach((g) => {
+    const b = document.createElement('button');
+    b.className = 'dev';
+    b.type = 'button';
+    b.textContent = g.name;
+    b.dataset.game = g.id;
+    b.addEventListener('click', () => start(g.id));
+    $('games').append(b);
+  });
+
+  const SCENARIOS = [
+    ['bez perków', { rerolls: 0, peek: false, edge: 0 }],
+    ['przerzut 1', { rerolls: 1, peek: false, edge: 0 }],
+    ['podgląd', { rerolls: 0, peek: true, edge: 0 }],
+    ['przewaga 10%', { rerolls: 0, peek: false, edge: 0.1 }],
+    ['przewaga 40%', { rerolls: 0, peek: false, edge: 0.4 }],
+  ];
+
+  function runMC(n) {
+    const rows = [];
+    for (const [name, p] of SCENARIOS) {
+      const row = { name };
+      for (const g of TTH.Minigames.list) row[g.id] = TTH.Minigames.simulate(g.id, n, p, TTH.rng);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  $('mc').addEventListener('click', () => {
+    const rows = runMC(40000);
+    const ids = TTH.Minigames.list.map((g) => g.id);
+    $('out').innerHTML =
+      '<tr><th>scenariusz</th>' + ids.map((i) => '<th>' + i + '</th>').join('') + '</tr>' +
+      rows.map((r) => '<tr><td>' + r.name + '</td>' + ids.map((i) => '<td>' + (r[i] * 100).toFixed(1) + '%</td>').join('') + '</tr>').join('');
+    window.mcRows = rows;
+  });
+</script>
+</body>
+</html>

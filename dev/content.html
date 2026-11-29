@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Walidacja treści</title>
+<style>
+  body { font: 14px/1.5 'Courier New', monospace; padding: 16px; background: #14241f; color: #d8c8a4; }
+  .err { color: #ff9a86; } .ok { color: #6fae9c; } .warn { color: #f0b04a; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Walidacja treści</h1>
+<pre id="out">Czekaj…</pre>
+<script src="../src/js/core/namespace.js"></script>
+<script src="../src/js/data/people.js"></script>
+<script src="../src/js/data/story.js"></script>
+<script src="../src/js/data/events.js"></script>
+<script>
+(function () {
+  const errors = [], warns = [], info = [];
+  const err = (m) => errors.push(m);
+  const warn = (m) => warns.push(m);
+  const isStr = (s) => typeof s === 'string' && s.length > 0;
+  const atLeast = (name, arr, n) => {
+    if (!Array.isArray(arr)) return err(name + ': to nie tablica');
+    if (arr.length < n) err(name + ': ' + arr.length + ' < ' + n);
+    arr.forEach((s, i) => { if (!isStr(s)) err(name + '[' + i + ']: pusty/nie string'); });
+  };
+
+  /* ── PEOPLE ── */
+  const P = TTH.People;
+  atLeast('People.f', P.f, 60); atLeast('People.m', P.m, 60);
+  if (P.surnames.length < 80) err('People.surnames: ' + P.surnames.length);
+  P.surnames.forEach((s, i) => { if (!(isStr(s) || (s && isStr(s.m) && isStr(s.f)))) err('surname ' + i); });
+  atLeast('People.otherworld', P.otherworld, 40);
+  atLeast('People.quirks', P.quirks, 40); atLeast('People.needLines', P.needLines, 12);
+  if (P.worlds.length < 8) err('People.worlds < 8');
+  const wid = new Set();
+  P.worlds.forEach((w) => { if (!isStr(w.id) || !isStr(w.name) || !isStr(w.desc)) err('world ' + w.id); if (wid.has(w.id)) err('dup world ' + w.id); wid.add(w.id); });
+
+  /* ── STORY ── */
+  const S = TTH.Story;
+  if (S.intro.pages.length < 4 || S.intro.pages.length > 6) err('intro.pages ' + S.intro.pages.length);
+  atLeast('intro.pages', S.intro.pages, 4); atLeast('loopWake', S.loopWake, 8); atLeast('tunnel', S.tunnel, 8);
+  const topicIds = ['dziecinstwo', 'ukochana', 'przeszlosc', 'powstanie', 'demon', 'nauka', 'maszynista'];
+  const topicCount = { dziecinstwo: 5, ukochana: 5, przeszlosc: 5, powstanie: 5, demon: 5, nauka: 3, maszynista: 2 };
+  topicIds.forEach((id) => { if (!S.topics.find((t) => t.id === id)) err('brak tematu ' + id); });
+  if (S.topics.length !== 7) err('topics != 7');
+  S.topics.forEach((t) => { ['id', 'name', 'perkName', 'perkDesc'].forEach((k) => { if (!isStr(t[k])) err('topic ' + t.id + '.' + k); }); });
+  const fid = new Set(), perTopic = {};
+  S.fragments.forEach((f) => {
+    const tag = 'fragment ' + f.id;
+    if (fid.has(f.id)) err('dup ' + tag); fid.add(f.id);
+    if (!topicIds.includes(f.topic)) err(tag + ': zły topic ' + f.topic);
+    (perTopic[f.topic] = perTopic[f.topic] || []).push(f.order);
+    if (!f.gate || typeof f.gate.minLoops !== 'number' || !Array.isArray(f.gate.needTopics)) err(tag + ': gate');
+    (f.gate.needTopics || []).forEach((n) => { if (!topicIds.includes(n)) err(tag + ': gate.needTopics ' + n); });
+    if (!Array.isArray(f.lines) || f.lines.length < 3 || f.lines.length > 6) err(tag + ': lines ' + (f.lines || []).length);
+    f.lines.forEach((l) => { if (!isStr(l)) err(tag + ': line'); });
+    if (!f.reply || !isStr(f.reply.prompt)) err(tag + ': reply.prompt');
+    const o = f.reply.options;
+    if (!Array.isArray(o) || o.length < 2 || o.length > 3) err(tag + ': options');
+    o.forEach((x) => {
+      if (!isStr(x.text) || !isStr(x.answer)) err(tag + ': option');
+      if (![-1, 0, 1, 2].includes(x.favor)) err(tag + ': favor ' + x.favor);
+    });
+  });
+  if (S.fragments.length !== 30) err('fragments ' + S.fragments.length + ' != 30');
+  topicIds.forEach((t) => {
+    const o = (perTopic[t] || []).slice().sort((a, b) => a - b);
+    if (o.length !== topicCount[t]) err('temat ' + t + ': ' + o.length);
+    o.forEach((v, i) => { if (v !== i + 1) err('temat ' + t + ': order ' + v); });
+  });
+  const L = S.lines;
+  ['greet', 'greetHurt', 'rollLow', 'rollMid', 'rollHigh', 'meatYes', 'meatNo', 'paid', 'shortPaid', 'gameInvite', 'win', 'lose', 'traitor', 'rescue', 'finalInvite']
+    .forEach((k) => atLeast('lines.' + k, L[k], 6));
+  ['limb', 'train', 'innards', 'life'].forEach((k) => atLeast('lines.stake.' + k, L.stake[k], 4));
+  ['vanish', 'appear', 'changed', 'traitorHint'].forEach((k) => atLeast('black.' + k, S.black[k], 6));
+  atLeast('death.life', S.death.life, 5); atLeast('death.tribute', S.death.tribute, 5);
+  if (S.ending.pages.length < 6 || S.ending.pages.length > 9) err('ending.pages ' + S.ending.pages.length);
+  S.ending.pages.forEach((p, i) => { if (!isStr(p.title) || !isStr(p.text)) err('ending ' + i); });
+  atLeast('ending.teaser', S.ending.teaser, 1);
+
+  /* ── EVENTS ── */
+  const ITEMS = ['kartki', 'gwozdzie', 'sprezyny', 'plyty', 'kable', 'ubrania', 'pieniadze', 'zloto', 'film', 'mieso', 'osobliwosci', 'proteza', 'organ', 'czesci', 'drugi_bilet'];
+  const JOBS = ['inzynier', 'mechanik', 'lekarz', 'rzeznik', 'krawiec', 'konduktor', 'kieszonkowiec', 'zlomiarz', 'hazardzista', 'straznik', 'uczony', 'fotograf', 'kucharz', 'zlotnik'];
+  const BUFFS = ['crit', 'loot', 'meat', 'vermin', 'calm'];
+  const FX = ['item', 'passengers', 'loyalty', 'favor', 'bond', 'echoes', 'limb', 'trainBreak', 'buff', 'worker', 'loseWorker', 'spawnVermin'];
+  const PH = ['travel', 'stop', 'black', 'any'];
+  const fxUsed = {}, phases = {}, eid = new Set();
+  const inRange = (v, a, b) => Math.abs(v) >= a && Math.abs(v) <= b;
+  if (TTH.Events.length < 45) err('Events ' + TTH.Events.length);
+  TTH.Events.forEach((e) => {
+    const tag = 'event ' + e.id;
+    if (eid.has(e.id)) err('dup ' + tag); eid.add(e.id);
+    if (!isStr(e.title) || !isStr(e.text)) err(tag + ': tytuł/tekst');
+    if (!(e.weight > 0)) err(tag + ': weight');
+    if (!PH.includes(e.phase)) err(tag + ': phase ' + e.phase);
+    phases[e.phase] = (phases[e.phase] || 0) + 1;
+    if (typeof e.minStation !== 'number') err(tag + ': minStation');
+    if (typeof e.once !== 'boolean') err(tag + ': once');
+    if (!Array.isArray(e.choices) || e.choices.length < 2 || e.choices.length > 3) err(tag + ': choices ' + e.choices.length);
+    e.choices.forEach((c) => {
+      if (!isStr(c.label)) err(tag + ': label');
+      if (c.cost) Object.keys(c.cost).forEach((k) => { if (!ITEMS.includes(k) || !(c.cost[k] > 0)) err(tag + ': cost ' + k); });
+      if (c.needsJob && !JOBS.includes(c.needsJob)) err(tag + ': job ' + c.needsJob);
+      if (!Array.isArray(c.outcomes) || !c.outcomes.length) err(tag + ': outcomes');
+      c.outcomes.forEach((o) => {
+        if (!(o.w > 0)) err(tag + ': w');
+        if (!isStr(o.text)) err(tag + ': text');
+        if (!Array.isArray(o.fx)) return err(tag + ': fx');
+        o.fx.forEach((f) => {
+          if (!FX.includes(f.t)) return err(tag + ': nieznany fx ' + f.t);
+          fxUsed[f.t] = (fxUsed[f.t] || 0) + 1;
+          if (f.t === 'item') {
+            if (!ITEMS.includes(f.id)) err(tag + ': item ' + f.id);
+            if (typeof f.n !== 'number') err(tag + ': item n');
+            const common = ['kartki', 'gwozdzie', 'sprezyny', 'plyty', 'kable', 'ubrania', 'pieniadze'];
+            if (common.includes(f.id) && !inRange(f.n, 5, 40)) err(tag + ': skala ' + f.id + ' ' + f.n);
+            if ((f.id === 'film' || f.id === 'zloto') && !inRange(f.n, 1, 3)) err(tag + ': skala ' + f.id + ' ' + f.n);
+            if (f.id === 'osobliwosci' && Math.abs(f.n) !== 1) err(tag + ': osobliwosci ' + f.n);
+            if (f.id === 'mieso' && !inRange(f.n, 3, 15)) err(tag + ': mieso ' + f.n);
+          }
+          if (f.t === 'passengers' && !inRange(f.n, 1, 4)) err(tag + ': passengers ' + f.n);
+          if (['loyalty', 'favor', 'bond', 'echoes', 'spawnVermin'].includes(f.t) && typeof f.n !== 'number') err(tag + ': n ' + f.t);
+          if (f.t === 'buff' && (!BUFFS.includes(f.id) || !(f.dur > 0) || typeof f.mag !== 'number')) err(tag + ': buff');
+          if (f.t === 'worker' && !JOBS.includes(f.job)) err(tag + ': worker ' + f.job);
+        });
+      });
+      /* limb/trainBreak tylko jako mniejszościowy wynik świadomego ryzyka */
+      if (c.outcomes.length === 1 && c.outcomes[0].fx.some((f) => f.t === 'limb' || f.t === 'trainBreak')) err(tag + ': pewna strata limb/trainBreak');
+    });
+  });
+  FX.forEach((t) => { if (!fxUsed[t]) err('nieużyty fx: ' + t); });
+  PH.forEach((p) => { if (!phases[p]) err('brak fazy ' + p); });
+
+  /* ── OMENS ── */
+  const ADD = ['vanish', 'board', 'gameChance', 'meatAccept', 'crit'], MUL = ['vermin', 'loot', 'leg', 'fare', 'spoil', 'blackLoot'];
+  if (TTH.Omens.length !== 12) err('Omens ' + TTH.Omens.length);
+  const oid = new Set();
+  TTH.Omens.forEach((o) => {
+    if (oid.has(o.id)) err('dup omen ' + o.id); oid.add(o.id);
+    if (!isStr(o.name) || !isStr(o.desc)) err('omen ' + o.id);
+    Object.keys(o.mods).forEach((k) => {
+      if (!ADD.includes(k) && !MUL.includes(k)) err('omen ' + o.id + ': ' + k);
+      if (MUL.includes(k) && (o.mods[k] < 0.5 || o.mods[k] > 2)) warn('omen ' + o.id + ': duży mnożnik ' + k);
+    });
+  });
+
+  /* ── STYL: rodzaj bohatera, myślniki ── */
+  const seen = [];
+  (function walk(v, path) {
+    if (typeof v === 'string') seen.push([path, v]);
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, path + '[' + i + ']'));
+    else if (v && typeof v === 'object') Object.keys(v).forEach((k) => walk(v[k], path + '.' + k));
+  })({ Story: TTH.Story, Events: TTH.Events, Omens: TTH.Omens, quirks: P.quirks, needLines: P.needLines }, '');
+  seen.forEach(([p, s]) => {
+    if (s.includes('—')) err('myślnik: ' + p);
+    const g = s.match(/\p{L}+(łeś|łaś)(?!\p{L})/gu);
+    /* Kwestie bohatera (options[].text) zwracają się do demona, jemu rodzaj męski wolno */
+    if (g && !/\.options\[\d+\]\.text$/.test(p)) warn('rodzaj 2 os.: ' + g.join(',') + ' @ ' + p);
+    if (/nie .{1,40}, lecz /i.test(s)) warn('"nie X, lecz Y": ' + p);
+  });
+  S.fragments.forEach((f) => f.reply.options.forEach((o) => {
+    const g = o.text.match(/\p{L}+(łem|łam|łbym|łabym)\b/gu);
+    if (g) err('rodzaj 1 os. w odpowiedzi ' + f.id + ': ' + g.join(','));
+  }));
+  TTH.Events.forEach((e) => e.choices.forEach((c) => {
+    const g = c.label.match(/\p{L}+(łem|łam|łbym|łabym)\b/gu);
+    if (g) err('rodzaj 1 os. w wyborze ' + e.id + ': ' + g.join(','));
+  }));
+
+  info.push('imiona f/m: ' + P.f.length + '/' + P.m.length + ', nazwiska: ' + P.surnames.length + ', inne światy: ' + P.otherworld.length);
+  info.push('światy: ' + P.worlds.length + ', dziwactwa: ' + P.quirks.length + ', potrzeby: ' + P.needLines.length);
+  info.push('fragmenty: ' + S.fragments.length + ' ' + JSON.stringify(Object.fromEntries(Object.entries(perTopic).map(([k, v]) => [k, v.length]))));
+  info.push('wydarzenia: ' + TTH.Events.length + ' ' + JSON.stringify(phases));
+  info.push('fx: ' + JSON.stringify(fxUsed));
+  info.push('omeny: ' + TTH.Omens.length);
+
+  const out = document.getElementById('out');
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  out.innerHTML = info.map(esc).join('\n') + '\n\n'
+    + '<span class="' + (errors.length ? 'err' : 'ok') + '">BŁĘDY: ' + errors.length + '</span>\n'
+    + errors.map((e) => '<span class="err">' + esc(e) + '</span>').join('\n') + '\n\n'
+    + '<span class="warn">OSTRZEŻENIA: ' + warns.length + '</span>\n'
+    + warns.map((e) => '<span class="warn">' + esc(e) + '</span>').join('\n');
+  window.__contentReport = { errors, warns, info };
+})();
+</script>
+</body>
+</html>

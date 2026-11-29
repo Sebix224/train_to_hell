@@ -1,0 +1,2458 @@
+{
+ "places": [
+  {
+   "id": "kamienna_wola",
+   "name": "Kamienna Wola",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w kotlinie między dwiema graniami"
+  },
+  {
+   "id": "skalnik",
+   "name": "Skalnik",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "przy starych szybach kopalni"
+  },
+  {
+   "id": "gran_dolna",
+   "name": "Grań Dolna",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "na grani, gdzie kamień śpiewa nocą"
+  },
+  {
+   "id": "wawozie",
+   "name": "Wąwozie",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w wąwozie, do którego słońce nie zagląda"
+  },
+  {
+   "id": "ziarnowo",
+   "name": "Ziarnowo",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "pod przełęczą zasypaną piargiem"
+  },
+  {
+   "id": "glazowice",
+   "name": "Głazowice",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "u stóp bazaltowej ściany"
+  },
+  {
+   "id": "ruda_stara",
+   "name": "Ruda Stara",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "na płaskowyżu z czerwonej gliny"
+  },
+  {
+   "id": "korzeniec",
+   "name": "Korzeniec",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w jaskiniach wykutych przez przodków"
+  },
+  {
+   "id": "piargi",
+   "name": "Piargi",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "na skalnym progu nad doliną"
+  },
+  {
+   "id": "turnia_mala",
+   "name": "Turnia Mała",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "między głazami wielkimi jak domy"
+  },
+  {
+   "id": "lessowo",
+   "name": "Lessowo",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "na zboczu, gdzie kopie się rudę"
+  },
+  {
+   "id": "jaskinne",
+   "name": "Jaskinne",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w cieniu gór, które się nie kończą"
+  },
+  {
+   "id": "bazaltow",
+   "name": "Bazaltów",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w kotlinie między dwiema graniami"
+  },
+  {
+   "id": "kamieniolom_siodmy",
+   "name": "Kamieniołom Siódmy",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "przy starych szybach kopalni"
+  },
+  {
+   "id": "zlebiny",
+   "name": "Żlebiny",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "na grani, gdzie kamień śpiewa nocą"
+  },
+  {
+   "id": "gliniany_grodek",
+   "name": "Gliniany Gródek",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w wąwozie, do którego słońce nie zagląda"
+  },
+  {
+   "id": "krzemien",
+   "name": "Krzemień",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "pod przełęczą zasypaną piargiem"
+  },
+  {
+   "id": "ostre_skalki",
+   "name": "Ostre Skałki",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "u stóp bazaltowej ściany"
+  },
+  {
+   "id": "podgorze_ciche",
+   "name": "Podgórze Ciche",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "na płaskowyżu z czerwonej gliny"
+  },
+  {
+   "id": "zapadla_sztolnia",
+   "name": "Zapadła Sztolnia",
+   "type": "wies",
+   "faction": "ziemia",
+   "where": "w jaskiniach wykutych przez przodków"
+  },
+  {
+   "id": "granitowo",
+   "name": "Granitowo",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "w wąwozie, do którego słońce nie zagląda"
+  },
+  {
+   "id": "kamienny_grod",
+   "name": "Kamienny Gród",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "na grani, gdzie kamień śpiewa nocą"
+  },
+  {
+   "id": "bazaltowa_brama",
+   "name": "Bazaltowa Brama",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "przy starych szybach kopalni"
+  },
+  {
+   "id": "sztolnia_krolewska",
+   "name": "Sztolnia Królewska",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "w kotlinie między dwiema graniami"
+  },
+  {
+   "id": "gornogrod",
+   "name": "Górnogród",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "w cieniu gór, które się nie kończą"
+  },
+  {
+   "id": "skalisty_tron",
+   "name": "Skalisty Tron",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "na zboczu, gdzie kopie się rudę"
+  },
+  {
+   "id": "ruda_wielka",
+   "name": "Ruda Wielka",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "między głazami wielkimi jak domy"
+  },
+  {
+   "id": "opoka",
+   "name": "Opoka",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "na skalnym progu nad doliną"
+  },
+  {
+   "id": "gniewna_gran",
+   "name": "Gniewna Grań",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "w jaskiniach wykutych przez przodków"
+  },
+  {
+   "id": "krysztalow",
+   "name": "Kryształów",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "na płaskowyżu z czerwonej gliny"
+  },
+  {
+   "id": "glebokie_szyby",
+   "name": "Głębokie Szyby",
+   "type": "miasto",
+   "faction": "ziemia",
+   "where": "u stóp bazaltowej ściany"
+  },
+  {
+   "id": "obloczne",
+   "name": "Obłoczne",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na szczycie ponad chmurami"
+  },
+  {
+   "id": "wietrznik",
+   "name": "Wietrznik",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na zboczu wystawionym na halny"
+  },
+  {
+   "id": "ptasi_szczyt",
+   "name": "Ptasi Szczyt",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "między wiatrakami bez końca"
+  },
+  {
+   "id": "podniebie",
+   "name": "Podniebie",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na wiszących mostach między szczytami"
+  },
+  {
+   "id": "mgliska",
+   "name": "Mgliska",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "nad przepaścią, w której mieszka wiatr"
+  },
+  {
+   "id": "halne",
+   "name": "Halne",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "w chmurach, przywiązane linami do skał"
+  },
+  {
+   "id": "lotnia",
+   "name": "Lotnia",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "w gnieździe orłów na turni"
+  },
+  {
+   "id": "zawieja",
+   "name": "Zawieja",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "w obłokach, gdzie dzieci puszczają latawce"
+  },
+  {
+   "id": "przewiew",
+   "name": "Przewiew",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "nad morzem mgieł"
+  },
+  {
+   "id": "nadchmurze",
+   "name": "Nadchmurze",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na najwyższym tarasie świata"
+  },
+  {
+   "id": "skrzydlowo",
+   "name": "Skrzydłowo",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na przełęczy, gdzie zawsze wieje"
+  },
+  {
+   "id": "wiatrolom",
+   "name": "Wiatrołom",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na chmurze, która nigdy nie pada"
+  },
+  {
+   "id": "chmurna_kepa",
+   "name": "Chmurna Kępa",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na szczycie ponad chmurami"
+  },
+  {
+   "id": "latawce",
+   "name": "Latawce",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na zboczu wystawionym na halny"
+  },
+  {
+   "id": "orle_gniazdo",
+   "name": "Orle Gniazdo",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "między wiatrakami bez końca"
+  },
+  {
+   "id": "lekkie",
+   "name": "Lekkie",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "na wiszących mostach między szczytami"
+  },
+  {
+   "id": "szczytno_gorne",
+   "name": "Szczytno Górne",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "nad przepaścią, w której mieszka wiatr"
+  },
+  {
+   "id": "powiewy",
+   "name": "Powiewy",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "w chmurach, przywiązane linami do skał"
+  },
+  {
+   "id": "wiszaca_wolka",
+   "name": "Wisząca Wólka",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "w gnieździe orłów na turni"
+  },
+  {
+   "id": "szumne_turnie",
+   "name": "Szumne Turnie",
+   "type": "wies",
+   "faction": "powietrze",
+   "where": "w obłokach, gdzie dzieci puszczają latawce"
+  },
+  {
+   "id": "chmurogrod",
+   "name": "Chmurogród",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "na wiszących mostach między szczytami"
+  },
+  {
+   "id": "wieza_wiatrow",
+   "name": "Wieża Wiatrów",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "między wiatrakami bez końca"
+  },
+  {
+   "id": "zawieszone_miasto",
+   "name": "Zawieszone Miasto",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "na zboczu wystawionym na halny"
+  },
+  {
+   "id": "podniebna_przystan",
+   "name": "Podniebna Przystań",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "na szczycie ponad chmurami"
+  },
+  {
+   "id": "wiatrogrod",
+   "name": "Wiatrogród",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "na chmurze, która nigdy nie pada"
+  },
+  {
+   "id": "szczyt_siedmiu_mgiel",
+   "name": "Szczyt Siedmiu Mgieł",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "na przełęczy, gdzie zawsze wieje"
+  },
+  {
+   "id": "latarnia_oblokow",
+   "name": "Latarnia Obłoków",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "na najwyższym tarasie świata"
+  },
+  {
+   "id": "wysokie_mosty",
+   "name": "Wysokie Mosty",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "nad morzem mgieł"
+  },
+  {
+   "id": "niebogrod",
+   "name": "Niebogród",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "w obłokach, gdzie dzieci puszczają latawce"
+  },
+  {
+   "id": "orla_stolica",
+   "name": "Orla Stolica",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "w gnieździe orłów na turni"
+  },
+  {
+   "id": "miasto_latawcow",
+   "name": "Miasto Latawców",
+   "type": "miasto",
+   "faction": "powietrze",
+   "where": "w chmurach, przywiązane linami do skał"
+  },
+  {
+   "id": "szronowo",
+   "name": "Szronowo",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w śniegach, gdzie nie ma lata"
+  },
+  {
+   "id": "zaspy",
+   "name": "Zaspy",
+   "type": "wies",
+   "faction": "lod",
+   "where": "na krańcu białej równiny"
+  },
+  {
+   "id": "lodowa_wolka",
+   "name": "Lodowa Wólka",
+   "type": "wies",
+   "faction": "lod",
+   "where": "u podnóża zamarzniętego wodospadu"
+  },
+  {
+   "id": "mroznik",
+   "name": "Mroźnik",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w dolinie wiecznej zawieruchy"
+  },
+  {
+   "id": "sopel",
+   "name": "Sopel",
+   "type": "wies",
+   "faction": "lod",
+   "where": "na skraju polarnej nocy"
+  },
+  {
+   "id": "snieznica",
+   "name": "Śnieżnica",
+   "type": "wies",
+   "faction": "lod",
+   "where": "na lodowcu, który powoli płynie"
+  },
+  {
+   "id": "zimne_doly",
+   "name": "Zimne Doły",
+   "type": "wies",
+   "faction": "lod",
+   "where": "przy szczelinie, z której świeci błękit"
+  },
+  {
+   "id": "biala_polana",
+   "name": "Biała Polana",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w krainie, gdzie śnieg pada w górę"
+  },
+  {
+   "id": "szadz",
+   "name": "Szadź",
+   "type": "wies",
+   "faction": "lod",
+   "where": "pod czapą lodu grubą na milę"
+  },
+  {
+   "id": "kra",
+   "name": "Kra",
+   "type": "wies",
+   "faction": "lod",
+   "where": "między lodowymi iglicami"
+  },
+  {
+   "id": "firnowo",
+   "name": "Firnowo",
+   "type": "wies",
+   "faction": "lod",
+   "where": "nad zamarzniętym jeziorem"
+  },
+  {
+   "id": "lodnik",
+   "name": "Lodnik",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w zaspach wysokich jak wieże"
+  },
+  {
+   "id": "zamarzle",
+   "name": "Zamarzłe",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w śniegach, gdzie nie ma lata"
+  },
+  {
+   "id": "biale_zawieje",
+   "name": "Białe Zawieje",
+   "type": "wies",
+   "faction": "lod",
+   "where": "na krańcu białej równiny"
+  },
+  {
+   "id": "gololedz",
+   "name": "Gołoledź",
+   "type": "wies",
+   "faction": "lod",
+   "where": "u podnóża zamarzniętego wodospadu"
+  },
+  {
+   "id": "sryz",
+   "name": "Śryż",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w dolinie wiecznej zawieruchy"
+  },
+  {
+   "id": "szkliste_pole",
+   "name": "Szkliste Pole",
+   "type": "wies",
+   "faction": "lod",
+   "where": "na skraju polarnej nocy"
+  },
+  {
+   "id": "nocne_sniegi",
+   "name": "Nocne Śniegi",
+   "type": "wies",
+   "faction": "lod",
+   "where": "na lodowcu, który powoli płynie"
+  },
+  {
+   "id": "mroz_wielki",
+   "name": "Mróz Wielki",
+   "type": "wies",
+   "faction": "lod",
+   "where": "przy szczelinie, z której świeci błękit"
+  },
+  {
+   "id": "przymrozek",
+   "name": "Przymrozek",
+   "type": "wies",
+   "faction": "lod",
+   "where": "w krainie, gdzie śnieg pada w górę"
+  },
+  {
+   "id": "lodogrod",
+   "name": "Lodogród",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "w dolinie wiecznej zawieruchy"
+  },
+  {
+   "id": "biala_twierdza",
+   "name": "Biała Twierdza",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "u podnóża zamarzniętego wodospadu"
+  },
+  {
+   "id": "lodowiec_krolewski",
+   "name": "Lodowiec Królewski",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "na krańcu białej równiny"
+  },
+  {
+   "id": "szronowa_stolica",
+   "name": "Szronowa Stolica",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "w śniegach, gdzie nie ma lata"
+  },
+  {
+   "id": "mrozna_przystan",
+   "name": "Mroźna Przystań",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "w zaspach wysokich jak wieże"
+  },
+  {
+   "id": "wieczna_zima",
+   "name": "Wieczna Zima",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "nad zamarzniętym jeziorem"
+  },
+  {
+   "id": "lodowe_miasto",
+   "name": "Lodowe Miasto",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "między lodowymi iglicami"
+  },
+  {
+   "id": "sniezny_grod",
+   "name": "Śnieżny Gród",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "pod czapą lodu grubą na milę"
+  },
+  {
+   "id": "sopelnia",
+   "name": "Sopelnia",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "w krainie, gdzie śnieg pada w górę"
+  },
+  {
+   "id": "zamarzle_wieze",
+   "name": "Zamarzłe Wieże",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "przy szczelinie, z której świeci błękit"
+  },
+  {
+   "id": "polarny_krag",
+   "name": "Polarny Krąg",
+   "type": "miasto",
+   "faction": "lod",
+   "where": "na lodowcu, który powoli płynie"
+  },
+  {
+   "id": "przybrzeze",
+   "name": "Przybrzeże",
+   "type": "wies",
+   "faction": "woda",
+   "where": "nad szarym oceanem"
+  },
+  {
+   "id": "rybaki",
+   "name": "Rybaki",
+   "type": "wies",
+   "faction": "woda",
+   "where": "w delcie tysiąca kanałów"
+  },
+  {
+   "id": "slone_laki",
+   "name": "Słone Łąki",
+   "type": "wies",
+   "faction": "woda",
+   "where": "nad cichą rzeką bez mostów"
+  },
+  {
+   "id": "zatoczka",
+   "name": "Zatoczka",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na wyspie, którą przypływ zabiera co noc"
+  },
+  {
+   "id": "mokradla",
+   "name": "Mokradła",
+   "type": "wies",
+   "faction": "woda",
+   "where": "przy latarni bez latarnika"
+  },
+  {
+   "id": "szuwary",
+   "name": "Szuwary",
+   "type": "wies",
+   "faction": "woda",
+   "where": "przy ujściu wielkiej rzeki"
+  },
+  {
+   "id": "fale_dolne",
+   "name": "Fale Dolne",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na palach pośrodku rozlewiska"
+  },
+  {
+   "id": "brzegi",
+   "name": "Brzegi",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na klifie nad wzburzonym morzem"
+  },
+  {
+   "id": "rzecznik",
+   "name": "Rzecznik",
+   "type": "wies",
+   "faction": "woda",
+   "where": "nad zatoką pełną wraków"
+  },
+  {
+   "id": "trzcinowo",
+   "name": "Trzcinowo",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na skraju bagien i trzcin"
+  },
+  {
+   "id": "mielizna",
+   "name": "Mielizna",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na brzegu słonego jeziora"
+  },
+  {
+   "id": "odplyw",
+   "name": "Odpływ",
+   "type": "wies",
+   "faction": "woda",
+   "where": "nad morzem, które pachnie żelazem"
+  },
+  {
+   "id": "przyplywy",
+   "name": "Przypływy",
+   "type": "wies",
+   "faction": "woda",
+   "where": "nad szarym oceanem"
+  },
+  {
+   "id": "topiele",
+   "name": "Topiele",
+   "type": "wies",
+   "faction": "woda",
+   "where": "w delcie tysiąca kanałów"
+  },
+  {
+   "id": "ciche_jeziorko",
+   "name": "Ciche Jeziorko",
+   "type": "wies",
+   "faction": "woda",
+   "where": "nad cichą rzeką bez mostów"
+  },
+  {
+   "id": "wodnice",
+   "name": "Wodnice",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na wyspie, którą przypływ zabiera co noc"
+  },
+  {
+   "id": "lachy",
+   "name": "Łachy",
+   "type": "wies",
+   "faction": "woda",
+   "where": "przy latarni bez latarnika"
+  },
+  {
+   "id": "rozlewisko",
+   "name": "Rozlewisko",
+   "type": "wies",
+   "faction": "woda",
+   "where": "przy ujściu wielkiej rzeki"
+  },
+  {
+   "id": "wysepka",
+   "name": "Wysepka",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na palach pośrodku rozlewiska"
+  },
+  {
+   "id": "muszlowo",
+   "name": "Muszlowo",
+   "type": "wies",
+   "faction": "woda",
+   "where": "na klifie nad wzburzonym morzem"
+  },
+  {
+   "id": "portgrod",
+   "name": "Portgród",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "na wyspie, którą przypływ zabiera co noc"
+  },
+  {
+   "id": "morska_brama",
+   "name": "Morska Brama",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "nad cichą rzeką bez mostów"
+  },
+  {
+   "id": "przystan_glebin",
+   "name": "Przystań Głębin",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "w delcie tysiąca kanałów"
+  },
+  {
+   "id": "zatoka_krolewska",
+   "name": "Zatoka Królewska",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "nad szarym oceanem"
+  },
+  {
+   "id": "slonogrod",
+   "name": "Słonogród",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "nad morzem, które pachnie żelazem"
+  },
+  {
+   "id": "wielkie_jezioro",
+   "name": "Wielkie Jezioro",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "na brzegu słonego jeziora"
+  },
+  {
+   "id": "nadrzeczne_mosty",
+   "name": "Nadrzeczne Mosty",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "na skraju bagien i trzcin"
+  },
+  {
+   "id": "latarnia_morz",
+   "name": "Latarnia Mórz",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "nad zatoką pełną wraków"
+  },
+  {
+   "id": "perlowo",
+   "name": "Perłowo",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "na klifie nad wzburzonym morzem"
+  },
+  {
+   "id": "glebia",
+   "name": "Głębia",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "na palach pośrodku rozlewiska"
+  },
+  {
+   "id": "kanalowo",
+   "name": "Kanałowo",
+   "type": "miasto",
+   "faction": "woda",
+   "where": "przy ujściu wielkiej rzeki"
+  },
+  {
+   "id": "zarowo",
+   "name": "Żarowo",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na pustyni, gdzie piasek parzy stopy"
+  },
+  {
+   "id": "spiekota",
+   "name": "Spiekota",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "przy szlaku karawan bez wody"
+  },
+  {
+   "id": "piaskownia",
+   "name": "Piaskownia",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "przy ognistej szczelinie w piasku"
+  },
+  {
+   "id": "wydmy",
+   "name": "Wydmy",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na spalonej równinie pod białym słońcem"
+  },
+  {
+   "id": "skwar",
+   "name": "Skwar",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "wśród suchych traw, które płoną same"
+  },
+  {
+   "id": "mala_oaza",
+   "name": "Mała Oaza",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "przy oazie z jedną studnią"
+  },
+  {
+   "id": "suche_studnie",
+   "name": "Suche Studnie",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na skraju pustyni luster"
+  },
+  {
+   "id": "popielnik",
+   "name": "Popielnik",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "w dolinie wiecznego skwaru"
+  },
+  {
+   "id": "spalone_pole",
+   "name": "Spalone Pole",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "w kanionie czerwonym od żaru"
+  },
+  {
+   "id": "ognisko",
+   "name": "Ognisko",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na solnisku, gdzie nie rośnie nic"
+  },
+  {
+   "id": "krzesiwo",
+   "name": "Krzesiwo",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "wśród wydm, które co rok zmieniają miejsce"
+  },
+  {
+   "id": "goraca_wolka",
+   "name": "Gorąca Wólka",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "pod słońcem, które nie zachodzi"
+  },
+  {
+   "id": "sloneczne_doly",
+   "name": "Słoneczne Doły",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na pustyni, gdzie piasek parzy stopy"
+  },
+  {
+   "id": "pustynka",
+   "name": "Pustynka",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "przy szlaku karawan bez wody"
+  },
+  {
+   "id": "iskrzyce",
+   "name": "Iskrzyce",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "przy ognistej szczelinie w piasku"
+  },
+  {
+   "id": "zagiew",
+   "name": "Żagiew",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na spalonej równinie pod białym słońcem"
+  },
+  {
+   "id": "kurzawa",
+   "name": "Kurzawa",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "wśród suchych traw, które płoną same"
+  },
+  {
+   "id": "wypalone",
+   "name": "Wypalone",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "przy oazie z jedną studnią"
+  },
+  {
+   "id": "rozzarzone",
+   "name": "Rozżarzone",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "na skraju pustyni luster"
+  },
+  {
+   "id": "zlote_pustkowie",
+   "name": "Złote Pustkowie",
+   "type": "wies",
+   "faction": "ogien",
+   "where": "w dolinie wiecznego skwaru"
+  },
+  {
+   "id": "sloncogrod",
+   "name": "Słońcogród",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "na spalonej równinie pod białym słońcem"
+  },
+  {
+   "id": "zlota_wydma",
+   "name": "Złota Wydma",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "przy ognistej szczelinie w piasku"
+  },
+  {
+   "id": "piaskowa_stolica",
+   "name": "Piaskowa Stolica",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "przy szlaku karawan bez wody"
+  },
+  {
+   "id": "zar_wielki",
+   "name": "Żar Wielki",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "na pustyni, gdzie piasek parzy stopy"
+  },
+  {
+   "id": "miasto_luster",
+   "name": "Miasto Luster",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "pod słońcem, które nie zachodzi"
+  },
+  {
+   "id": "oaza_krolewska",
+   "name": "Oaza Królewska",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "wśród wydm, które co rok zmieniają miejsce"
+  },
+  {
+   "id": "plomienna_brama",
+   "name": "Płomienna Brama",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "na solnisku, gdzie nie rośnie nic"
+  },
+  {
+   "id": "skwarna_twierdza",
+   "name": "Skwarna Twierdza",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "w kanionie czerwonym od żaru"
+  },
+  {
+   "id": "spiekle_wieze",
+   "name": "Spiekłe Wieże",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "w dolinie wiecznego skwaru"
+  },
+  {
+   "id": "ognisty_targ",
+   "name": "Ognisty Targ",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "na skraju pustyni luster"
+  },
+  {
+   "id": "pustynny_grod",
+   "name": "Pustynny Gród",
+   "type": "miasto",
+   "faction": "ogien",
+   "where": "przy oazie z jedną studnią"
+  },
+  {
+   "id": "gromy",
+   "name": "Gromy",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "na burzowej równinie"
+  },
+  {
+   "id": "piorunowo",
+   "name": "Piorunowo",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "pod niebem, które nigdy się nie przejaśnia"
+  },
+  {
+   "id": "burzanka",
+   "name": "Burzanka",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "między iglicami wyższymi niż chmury"
+  },
+  {
+   "id": "iskrowa_wolka",
+   "name": "Iskrowa Wólka",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "wśród masztów łapiących burze"
+  },
+  {
+   "id": "grzmotnik",
+   "name": "Grzmotnik",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "w dolinie wiecznej nawałnicy"
+  },
+  {
+   "id": "blyskawe",
+   "name": "Błyskawe",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "u stóp iglicy piorunów"
+  },
+  {
+   "id": "ozonowo",
+   "name": "Ozonowo",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "przy wieży, która gromadzi grzmoty"
+  },
+  {
+   "id": "male_iglice",
+   "name": "Małe Iglice",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "pod chmurą, która grzmi od stu lat"
+  },
+  {
+   "id": "trzaskawa",
+   "name": "Trzaskawa",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "na stepie, gdzie deszcz pada bokiem"
+  },
+  {
+   "id": "ulewne_pole",
+   "name": "Ulewne Pole",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "na płaskowyżu pełnym spalonych drzew"
+  },
+  {
+   "id": "gromnica",
+   "name": "Gromnica",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "na wzgórzu, w które bije co noc"
+  },
+  {
+   "id": "luna",
+   "name": "Łuna",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "na łące, gdzie trawa trzeszczy od iskier"
+  },
+  {
+   "id": "szumowiska",
+   "name": "Szumowiska",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "na burzowej równinie"
+  },
+  {
+   "id": "blaski",
+   "name": "Blaski",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "pod niebem, które nigdy się nie przejaśnia"
+  },
+  {
+   "id": "rozblysk",
+   "name": "Rozbłysk",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "między iglicami wyższymi niż chmury"
+  },
+  {
+   "id": "nawalnica",
+   "name": "Nawałnica",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "wśród masztów łapiących burze"
+  },
+  {
+   "id": "piorunochron",
+   "name": "Piorunochron",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "w dolinie wiecznej nawałnicy"
+  },
+  {
+   "id": "grzmiaca_laka",
+   "name": "Grzmiąca Łąka",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "u stóp iglicy piorunów"
+  },
+  {
+   "id": "blyski",
+   "name": "Błyski",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "przy wieży, która gromadzi grzmoty"
+  },
+  {
+   "id": "trzaski_dolne",
+   "name": "Trzaski Dolne",
+   "type": "wies",
+   "faction": "blyskawica",
+   "where": "pod chmurą, która grzmi od stu lat"
+  },
+  {
+   "id": "gromogrod",
+   "name": "Gromogród",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "wśród masztów łapiących burze"
+  },
+  {
+   "id": "iglica_piorunow",
+   "name": "Iglica Piorunów",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "między iglicami wyższymi niż chmury"
+  },
+  {
+   "id": "burzowa_stolica",
+   "name": "Burzowa Stolica",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "pod niebem, które nigdy się nie przejaśnia"
+  },
+  {
+   "id": "miasto_stu_piorunow",
+   "name": "Miasto Stu Piorunów",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "na burzowej równinie"
+  },
+  {
+   "id": "wysoka_iglica",
+   "name": "Wysoka Iglica",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "na łące, gdzie trawa trzeszczy od iskier"
+  },
+  {
+   "id": "grzmiaca_brama",
+   "name": "Grzmiąca Brama",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "na wzgórzu, w które bije co noc"
+  },
+  {
+   "id": "lsniacy_grod",
+   "name": "Lśniący Gród",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "na płaskowyżu pełnym spalonych drzew"
+  },
+  {
+   "id": "nawalnicza_twierdza",
+   "name": "Nawałnicza Twierdza",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "na stepie, gdzie deszcz pada bokiem"
+  },
+  {
+   "id": "blyskowa_przystan",
+   "name": "Błyskowa Przystań",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "pod chmurą, która grzmi od stu lat"
+  },
+  {
+   "id": "wieze_gromu",
+   "name": "Wieże Gromu",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "przy wieży, która gromadzi grzmoty"
+  },
+  {
+   "id": "jasna_burza",
+   "name": "Jasna Burza",
+   "type": "miasto",
+   "faction": "blyskawica",
+   "where": "u stóp iglicy piorunów"
+  },
+  {
+   "id": "popielno",
+   "name": "Popielno",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "u stóp dymiącego wulkanu"
+  },
+  {
+   "id": "lawowa_wolka",
+   "name": "Lawowa Wólka",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "pod popiołem, który pada jak śnieg"
+  },
+  {
+   "id": "kraterek",
+   "name": "Kraterek",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na krawędzi wiecznie żarzącej się szczeliny"
+  },
+  {
+   "id": "siarkowo",
+   "name": "Siarkowo",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "w dolinie gejzerów i siarki"
+  },
+  {
+   "id": "zuzle",
+   "name": "Żużle",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na wyspie z gorącej skały"
+  },
+  {
+   "id": "magmowe_pole",
+   "name": "Magmowe Pole",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na zboczu krateru"
+  },
+  {
+   "id": "dymnik",
+   "name": "Dymnik",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "przy obsydianowym urwisku"
+  },
+  {
+   "id": "gejzery",
+   "name": "Gejzery",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "pod kraterem, który budzi się co sto lat"
+  },
+  {
+   "id": "wrzatek",
+   "name": "Wrzątek",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na czarnym polu zastygłej lawy"
+  },
+  {
+   "id": "pumeks",
+   "name": "Pumeks",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "przy jeziorze wrzącej wody"
+  },
+  {
+   "id": "wulkaniec",
+   "name": "Wulkaniec",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "nad rzeką płynnej skały"
+  },
+  {
+   "id": "czarny_stok",
+   "name": "Czarny Stok",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "w cieniu góry, która kaszle ogniem"
+  },
+  {
+   "id": "smoliste",
+   "name": "Smoliste",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "u stóp dymiącego wulkanu"
+  },
+  {
+   "id": "obsydianowo",
+   "name": "Obsydianowo",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "pod popiołem, który pada jak śnieg"
+  },
+  {
+   "id": "goracy_stok",
+   "name": "Gorący Stok",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na krawędzi wiecznie żarzącej się szczeliny"
+  },
+  {
+   "id": "maly_krater",
+   "name": "Mały Krater",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "w dolinie gejzerów i siarki"
+  },
+  {
+   "id": "spekane",
+   "name": "Spękane",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na wyspie z gorącej skały"
+  },
+  {
+   "id": "wylewy",
+   "name": "Wylewy",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "na zboczu krateru"
+  },
+  {
+   "id": "siarczanka",
+   "name": "Siarczanka",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "przy obsydianowym urwisku"
+  },
+  {
+   "id": "dymiace_doly",
+   "name": "Dymiące Doły",
+   "type": "wies",
+   "faction": "lawa",
+   "where": "pod kraterem, który budzi się co sto lat"
+  },
+  {
+   "id": "kraterogrod",
+   "name": "Kraterogród",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "w dolinie gejzerów i siarki"
+  },
+  {
+   "id": "obsydianowa_twierdza",
+   "name": "Obsydianowa Twierdza",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "na krawędzi wiecznie żarzącej się szczeliny"
+  },
+  {
+   "id": "wulkan_krolewski",
+   "name": "Wulkan Królewski",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "pod popiołem, który pada jak śnieg"
+  },
+  {
+   "id": "popielna_stolica",
+   "name": "Popielna Stolica",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "u stóp dymiącego wulkanu"
+  },
+  {
+   "id": "miasto_pod_kraterem",
+   "name": "Miasto pod Kraterem",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "w cieniu góry, która kaszle ogniem"
+  },
+  {
+   "id": "magmogrod",
+   "name": "Magmogród",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "nad rzeką płynnej skały"
+  },
+  {
+   "id": "siarkowa_brama",
+   "name": "Siarkowa Brama",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "przy jeziorze wrzącej wody"
+  },
+  {
+   "id": "czarne_wieze",
+   "name": "Czarne Wieże",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "na czarnym polu zastygłej lawy"
+  },
+  {
+   "id": "lawowa_przystan",
+   "name": "Lawowa Przystań",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "pod kraterem, który budzi się co sto lat"
+  },
+  {
+   "id": "dymiacy_tron",
+   "name": "Dymiący Tron",
+   "type": "miasto",
+   "faction": "lawa",
+   "where": "przy obsydianowym urwisku"
+  }
+ ],
+ "factionLore": {
+  "woda": [
+   "U nas mówią, że morze pamięta każdego, kto w nim pływał. Dlatego nikt nie pływa dwa razy.",
+   "Woda zawsze znajdzie drogę. Ten pociąg też, tylko nie mówi dokąd.",
+   "W naszych portach nie ma zegarów. Czas mierzy się przypływami.",
+   "Ludzie znad wody złoszczą się cicho i cieszą się cicho. Reszta świata uważa nas za smutnych.",
+   "Babka mówiła, że rzeka oddaje to, co zabrała, ale nigdy temu samemu człowiekowi.",
+   "Ludzie znad wody nie boją się utonąć. Boją się suszy.",
+   "Mamy przysłowie: kto nie widział sztormu, nie doceni mgły."
+  ],
+  "ogien": [
+   "Na pustyni nie pyta się, skąd jesteś. Pyta się, ile masz wody.",
+   "U nas ogień to rodzina. Rozpala się go przy narodzinach i gasi przy pogrzebie.",
+   "Kto urodził się w żarze, nie marznie nawet tutaj. Za to szybko się nudzi.",
+   "W południe na wydmach widać miasta, których nie ma. Mój ojciec do jednego doszedł.",
+   "Mówią o nas, że jesteśmy porywczy. To nieprawda. Po prostu szybciej kończymy rozmowy.",
+   "Słońce jest u nas tak blisko, że ludzie zdejmują przed nim kapelusze."
+  ],
+  "ziemia": [
+   "Ludzie ze skał nie wierzą w nic, czego nie da się postawić na stole.",
+   "W kopalniach śpiewa się po to, żeby góra wiedziała, że jeszcze żyjemy.",
+   "U nas dom stawia się raz. Jak się zawali, znaczy, że góra chciała go z powrotem.",
+   "Kamień jest cierpliwy. Próbujemy być jak kamień, ale nie zawsze wychodzi.",
+   "Dziadek mówił, że każda grań ma imię, tylko trzeba je usłyszeć w nocy.",
+   "Ludzie z gór kłaniają się nisko, żeby nie uderzyć głową w niebo."
+  ],
+  "powietrze": [
+   "Mieszkało się tak wysoko, że chmury przechodziły przez kuchnię. Matka zamykała przed nimi garnki.",
+   "U nas dzieci najpierw uczą się puszczać latawce, a dopiero potem chodzić.",
+   "Wiatr zawsze przynosi wiadomości. Najczęściej cudze.",
+   "Ludzie z obłoków mało ważą i mało obiecują. Za to dotrzymują.",
+   "Na naszych szczytach nie ma płotów. Wiatr i tak by je zabrał.",
+   "Mówi się, że kto zgubi się w chmurach, wraca lżejszy o jedno wspomnienie."
+  ],
+  "blyskawica": [
+   "U nas burza to święto. Wszyscy wychodzą na równinę i liczą sekundy.",
+   "Iglice piorunów buduje się wyżej niż domy. Domy są ważne, ale pioruny ważniejsze.",
+   "Kto przeżyje uderzenie, dostaje nowe imię. Mój wuj miał ich cztery.",
+   "Ludzie z burzowych stron mówią szybko i myślą jeszcze szybciej. Potem żałują, też szybko.",
+   "Powietrze przed burzą pachnie u nas jak nowa moneta.",
+   "Mamy przysłowie: piorun nie wybiera, ale zawsze trafia."
+  ],
+  "lod": [
+   "W śniegach nikt nie mówi głośno. Lawiny słuchają.",
+   "U nas dom ogrzewa się opowieściami. Drewna jest za mało.",
+   "Lód przechowuje wszystko. Pod jeziorem za naszą wsią leży cała armia.",
+   "Ludzie z zimnych stron są powolni. Powoli jedzą, powoli kochają i powoli zapominają.",
+   "Pierwszy śnieg się u nas wita, a ostatni żegna. Pomiędzy jest tylko zima.",
+   "Mróz nie zabija od razu. Najpierw przekonuje, że jest ciepło."
+  ],
+  "lawa": [
+   "Mieszka się pod kraterem, bo tam ziemia rodzi najlepiej. Raz na sto lat zabiera wszystko, ale sto lat to długo.",
+   "U nas popiół zmiata się z progu codziennie, jak gdzie indziej kurz.",
+   "Z obsydianu robi się lustra. Pokazują ludzi takimi, jakimi będą, a nie jakimi są.",
+   "Wulkan to nasz starszy brat. Kłóci się rzadko, ale głośno.",
+   "Ludzie z lawowych stron mają gorące ręce. Trudno nam długo trzymać kogoś za dłoń.",
+   "Kiedy góra dymi, nikt nie ucieka. Uciekają tylko obcy."
+  ]
+ },
+ "talk": {
+  "chatter": [
+   "Za oknem trzeci raz dziś świta. Kawa już nie pomaga.",
+   "Córka mówi, że w tym wagonie zawsze pachnie deszczem. Nie wiem, skąd to wie, nigdy nie widziała deszczu.",
+   "Proszę nie siadać na tym miejscu. Ktoś na nim jeszcze siedzi, tylko go nie widać.",
+   "Gram z sąsiadem w karty od trzech stacji. On wygrywa, ale wszystko zapisuje na mnie.",
+   "Ile kosztuje bilet do domu? Pytam z ciekawości.",
+   "W Szklanych Ogrodach kupiło się kwiaty. Zwiędły, zanim pociąg ruszył.",
+   "Czasem słychać, jak ktoś puka w dach. Najlepiej nie odpowiadać.",
+   "Ten wagon ma swój zapach: para, cudze płaszcze i trochę strachu.",
+   "Od wczoraj liczę łyżeczki w bufecie. Codziennie jest ich o jedną mniej.",
+   "Dzieci rosną tu szybciej. Albo wolniej. Trudno powiedzieć, bo nie ma kalendarza.",
+   "Ktoś zostawił na półce kapelusz. Od tamtej pory kapelusz wysiada na każdej stacji i wraca.",
+   "Czy można tu otworzyć okno? Pytam, bo ostatnim razem wpadła do środka cała jesień.",
+   "Mam w kieszeni monetę z kraju, którego nie ma na żadnej mapie. Chce ją ktoś?",
+   "Kiedyś czytało się gazety. Teraz gazety czytają nas, tak przynajmniej twierdzi pan w kapeluszu.",
+   "Konduktora nie widać, ale bilety ktoś kasuje. Dobrze, że to akurat ktoś miły.",
+   "W Zaułku Mosiężnym wszyscy się spieszą. Do pracy, która się nie kończy.",
+   "Gdyby ten pociąg miał wagon restauracyjny, dałoby się tu nawet żyć.",
+   "Śni się tu inaczej. Krócej i więcej.",
+   "Proszę uważać na schodki przy drzwiach. Czasem jest ich o jeden więcej.",
+   "Babka zawsze mówiła: nie ufaj pociągom bez maszynisty. Tylko że wtedy nie było innych.",
+   "Najgorsze w podróży jest to, że walizka pamięta, dokąd miała jechać.",
+   "Słyszy się, że demon lubi ludzi z poczuciem humoru. Wolę nie sprawdzać.",
+   "Ten pan naprzeciwko śpi od czterech stacji. Albo udaje. Obie wersje są niepokojące.",
+   "Na Odwrotnej wszystko jest na opak. Ostatnio wysiadła stamtąd para butów, a ludzie zostali.",
+   "Mówi się, że jak się dobrze nasłucha, koła stukają czyjeś imię.",
+   "Raz próbowało się policzyć wagony. Za każdym razem wychodzi inna liczba.",
+   "Napiłoby się czegoś ciepłego. Ale tu wszystko, co ciepłe, jest podejrzane.",
+   "Ktoś znowu narysował coś na zaparowanej szybie. Wygląda jak mapa.",
+   "W domu zostało niepodlane drzewo. Oby ktoś o nim pamiętał.",
+   "Proszę nie dziękować za drobiazgi. Tu wszystko jest liczone.",
+   "Kolana bolą na zmianę pogody, a tu pogoda zmienia się co kwadrans.",
+   "Lampy migają dokładnie wtedy, kiedy ktoś kłamie. Sprawdzone.",
+   "Wiezie się tu prezent dla kogoś. Tylko imię odbiorcy gdzieś się zapodziało.",
+   "Szkoda, że nie ma tu poczty. Napisałoby się list do siebie z wczoraj.",
+   "Jeśli zobaczy się dwa razy tę samą twarz, trzeba udawać, że to pierwszy raz.",
+   "Dzieci bawią się w demona. Wygrywa ten, kto pierwszy rzuci kośćmi.",
+   "W Szklanych Ogrodach nawet deszcz dzwoni.",
+   "Ten pociąg jest jak stara ciotka. Nic nie mówi, a wszystko wie.",
+   "Ktoś zjadł moje kanapki. Zostawił okruchy ułożone w przeprosiny.",
+   "Najdziwniejsze jest to, że wśród tego wszystkiego ludzie dalej kłócą się o miejsca przy oknie.",
+   "Słyszy się, że za Stacją Kości nic nie ma. A potem znowu jest Zaułek Mosiężny.",
+   "Proszę się nie przejmować tym mruczeniem. To kołysanka. Dla pociągu."
+  ],
+  "home": [
+   "Mój dom to {place}. Leży {where}.",
+   "{place}. Tak się nazywa miejsce, które zostało za oknem. Leży {where}.",
+   "Skąd? {place}, {where}. Kto tam był, wie, że nie ma za czym tęsknić. A i tak się tęskni.",
+   "Jeśli ktoś pyta o dom, odpowiadam krótko: {place}. Leży {where}.",
+   "Moje strony? {place}. To {where}, choć mapy rysują to inaczej.",
+   "Tam, skąd jestem, to miejsce nazywa się {place}. Leży {where}.",
+   "{place}, {where}. Ładnie tam o świcie. O ile świt jeszcze przychodzi.",
+   "Matka zawsze powtarzała, żeby nie zapominać nazwy: {place}. Leży {where}.",
+   "Dom jest tam, gdzie zostawia się klucz pod wycieraczką. Mój: {place}, {where}.",
+   "{place}. Niewiele osób o tym słyszało. Leży {where}, z dala od wszystkiego, co ważne.",
+   "Pochodzenie? Miejsce zwane {place}. Leży {where}.",
+   "Na bilecie wpisałoby się adres: {place}, {where}. Gdyby tylko ktoś o niego pytał."
+  ],
+  "rumor": [
+   "Proszę uważać na osobę, która przedstawia się jako {name}. Za dużo wie o piątej stacji.",
+   "{name} wstaje, gdy wszyscy śpią, i liczy pasażerów. Po co komu takie liczenie?",
+   "Słyszało się, jak {name} rozmawia z kimś, kogo nie ma w wagonie.",
+   "{name} nie daje biletu do skasowania. Mówi, że ma ważny. Do końca.",
+   "Ktoś widział, jak {name} chowa coś z naszych zapasów. Nikt nie chce się wtrącać.",
+   "Przy {name} lampy przygasają. Dzieci to widzą, dorośli udają, że nie.",
+   "{name} zna imiona wszystkich, którzy wysiedli na Bezimiennej. Co do jednego.",
+   "Pies sąsiada warczy tylko na jedną osobę w tym wagonie: {name}.",
+   "Na ostatniej czarnej stacji z rzędu, w którym siedzi {name}, nie zniknął nikt. Ciekawe, prawda?",
+   "{name} mówi o demonie jak o starym znajomym.",
+   "Przy każdej kłótni gdzieś blisko jest {name}. Nigdy w środku, zawsze obok.",
+   "{name} uśmiecha się, gdy ktoś płacze. Krótko, ale się uśmiecha."
+  ],
+  "rumorVague": [
+   "Ktoś w tym wagonie już kiedyś spotkał demona. Widać to po oczach, tylko nie wiem po czyich.",
+   "Jedna osoba w tym wagonie nigdy nie śpi. Nie wiem która, ale słychać ją nocą.",
+   "Mówi się, że zdrajcy zawsze siadają plecami do kabiny.",
+   "Ktoś podbiera nam rzeczy. Pieniądze, chleb, guziki. Same drobiazgi, żeby nikt nie krzyczał.",
+   "Przy ostatnim liczeniu ktoś się nie zgadzał. Liczba się zgadzała, a ktoś nie.",
+   "Ktoś tu rozmawia z kośćmi. Słychać grzechot, kiedy wszyscy śpią.",
+   "Słyszało się, że zdrajca nie umie powiedzieć, skąd jest. Wystarczy zapytać.",
+   "Gdyby było tu więcej szacunku, łatwiej byłoby mówić. Na razie wszyscy milczą."
+  ],
+  "evasive": [
+   "Skąd jestem? Z tego samego miejsca co wszyscy. Z pociągu.",
+   "Dom? To chyba nie jest dobre pytanie na tę porę.",
+   "Lepiej opowiedzieć coś o sobie. O mnie i tak mówi się za dużo.",
+   "Każda stacja jest dobra. Piąta szczególnie.",
+   "Bilet mam. Ważny dłużej niż wszystkie inne.",
+   "Takich rzeczy się nie pamięta, kiedy się tyle jeździ.",
+   "Ten wagon jest moim domem. Od bardzo dawna.",
+   "Demon? Kto by się bał demona. To tylko ktoś, kto liczy.",
+   "Proszę nie pytać, skąd jestem. Lepiej zapytać, dokąd jadę. Też nie odpowiem, ale pytanie jest lepsze.",
+   "Wszyscy w końcu wysiadają. Niektórzy po prostu wcześniej wiedzą, gdzie.",
+   "Czy tak się pyta wszystkich, czy tylko mnie?",
+   "Moje miasto zmieniło nazwę. Nowa jeszcze się nie przyjęła.",
+   "Kiedyś sprzedawało się tu bilety. Ale to było dawno i nieprawda."
+  ],
+  "worker": {
+   "biolog": [
+    "Liście z okna mają w sobie więcej życia niż połowa pasażerów. Proszę mi ich przynosić.",
+    "Płyn stazy działa jak zimowy sen. Tkanka nie umiera, tylko czeka.",
+    "Pod mikroskopem demon wyglądałby pewnie jak każdy inny organizm. Szkoda, że nie da się go położyć na szkiełku.",
+    "Mięso tych gryzoni ma dziwne komórki. Jakby rosło w kilku światach naraz.",
+    "Dobra fiolka i odrobina szczęścia zatrzymają prawie wszystko. Oprócz pociągu.",
+    "Rozmowa pomaga mi myśleć. Proszę wracać częściej."
+   ],
+   "lekarz": [
+    "Pokażę, jak uciskać ranę. Tutaj przydaje się to częściej niż kawałek chleba.",
+    "Bez ręki da się żyć. Bez serca da się żyć do następnej stacji. Potem już nie.",
+    "Proszę się nie bać zastrzyków. Bać się trzeba tego, co demon nazywa leczeniem.",
+    "Każda proteza jest gorsza od ręki. Każda ręka jest lepsza od braku ręki. Tak wygląda cała moja wiedza.",
+    "Zapisuję wszystkich, którym demon coś zabrał. Lista ma już więcej stron niż mój podręcznik.",
+    "Wystarczy dobrze spać i nie oddawać organów. Prosta recepta, trudna do spełnienia."
+   ],
+   "inzynier": [
+    "Ten pociąg jest zbudowany z części, które do siebie nie pasują. I działa. To przeraża mnie najbardziej.",
+    "Proszę mi przynieść książkę, jakąkolwiek. Ze schematów można się nauczyć wiele, ze spisu treści też.",
+    "Mechaniczne serce to tylko pompa z ambicjami. Zrobię je, jeśli będzie z czego.",
+    "Każdą część pociągu da się odbudować. Pytanie, czy pociąg zechce ją przyjąć z powrotem.",
+    "Sprężyny z tego świata są leniwe. Te z Zaułka Mosiężnego pracują nawet w nocy.",
+    "Drzwi kabiny maszynisty mają zamek, którego nie da się rozebrać. Próbowało się."
+   ],
+   "other": [
+    "Dobrze, że ktoś tu jeszcze rozmawia jak człowiek.",
+    "Ma się dobrze. Na ile można mieć się dobrze w albumie.",
+    "W albumie jest ciasno, ale spokojnie. Nikt nie znika.",
+    "Proszę pamiętać, że też mam imię. Czasem ktoś zapomina.",
+    "Pracuje się tu dziwnie. Za mało rąk, za dużo stacji.",
+    "Dziękuję za rozmowę. Od razu lżej."
+   ]
+  }
+ },
+ "stowaways": [
+  {
+   "id": "gap01",
+   "story": "Bilet zabrał demon na ostatniej Stacji Kości. Powiedział, że ładnie pachnie.",
+   "honest": true,
+   "truth": "Prawda. Demon lubi zabierać drobiazgi i z niczego się nie tłumaczy."
+  },
+  {
+   "id": "gap02",
+   "story": "Maszynista sam mnie wpuścił. Uprzejmy człowiek, wąsy jak szczotki.",
+   "honest": false,
+   "truth": "Kłamstwo. Maszynisty nikt nie widział, a kabina jest zamknięta."
+  },
+  {
+   "id": "gap03",
+   "story": "Jedzie się ze Szklanych Ogrodów prosto do Zaułka Mosiężnego, bez przystanków po drodze.",
+   "honest": false,
+   "truth": "Kłamstwo. Po Szklanych Ogrodach są jeszcze Odwrotna i Stacja Kości."
+  },
+  {
+   "id": "gap04",
+   "story": "Bilet jest, tylko z cudzym nazwiskiem. Ta osoba zniknęła na Bezimiennej, a bilet został na ławce.",
+   "honest": true,
+   "truth": "Prawda. Po zniknięciu na czarnym przystanku zostają rzeczy, nawet bilety."
+  },
+  {
+   "id": "gap05",
+   "story": "Bilet został w płaszczu, a płaszcz na Bezimiennej. Wysiadło tam wtedy pół wagonu, płaszcz razem z nimi.",
+   "honest": true,
+   "truth": "Prawda. Na czarnych przystankach rzeczy znikają razem z ludźmi."
+  },
+  {
+   "id": "gap06",
+   "story": "W Szklanych Ogrodach wszystko jest przezroczyste. Bilet też był. Nie widać go, ale jest.",
+   "honest": true,
+   "truth": "Prawda, choć trudno to sprawdzić. Szklane Ogrody naprawdę robią takie rzeczy."
+  },
+  {
+   "id": "gap07",
+   "story": "W Zaułku Mosiężnym jest tak cicho. Żadnych maszyn, żadnej pary, sam las.",
+   "honest": false,
+   "truth": "Kłamstwo. Zaułek Mosiężny to świat pary i mosiądzu."
+  },
+  {
+   "id": "gap08",
+   "story": "Bilet skasowała mi pani w czapce, która chodzi po wagonach. Pewnie gdzieś tu jest.",
+   "honest": false,
+   "truth": "Kłamstwo. Nikt poza tobą nie kasuje tu biletów."
+  },
+  {
+   "id": "gap09",
+   "story": "Bilet był, tylko zjadł go kozioł. Proszę nie pytać, skąd kozioł w Szklanych Ogrodach. Bardzo elegancki kozioł.",
+   "honest": true,
+   "truth": "Prawda, choć dziwna. Nic w tej historii nie przeczy temu, co wiadomo o świecie."
+  },
+  {
+   "id": "gap10",
+   "story": "Na Odwrotnej nagle było się w wagonie. Nikt o nic nie pytał i nikt nie dał biletu.",
+   "honest": true,
+   "truth": "Prawda. Na czarnych przystankach ludzie pojawiają się w wagonie bez pytania i bez biletów."
+  },
+  {
+   "id": "gap11",
+   "story": "Wsiadło się w Szklanych Ogrodach. Kamienne miasto, ciężkie mury, ani jednej szyby.",
+   "honest": false,
+   "truth": "Kłamstwo. Szklane Ogrody to świat szkła, a nie kamienia."
+  },
+  {
+   "id": "gap12",
+   "story": "Wsiadło się na Zielonej Przełęczy, zaraz za Zaułkiem Mosiężnym.",
+   "honest": false,
+   "truth": "Kłamstwo. Po Zaułku Mosiężnym jest Bezimienna, a Zielonej Przełęczy nie ma na trasie."
+  },
+  {
+   "id": "gap13",
+   "story": "Jedzie się do ostatniej stacji. Podobno jest tam mój dom.",
+   "honest": false,
+   "truth": "Kłamstwo. Ten pociąg nie ma ostatniej stacji."
+  },
+  {
+   "id": "gap14",
+   "story": "Jedzie się na Stację Kości na wesele. Cała rodzina już tam czeka.",
+   "honest": false,
+   "truth": "Kłamstwo. Na Stację Kości nikt nie jedzie z własnej woli, a już na pewno nie na wesele."
+  },
+  {
+   "id": "gap15",
+   "story": "Jedzie się z Zaułka Mosiężnego do Szklanych Ogrodów, do pracy. Pieniądze skończyły się w połowie miesiąca, a miesiąc tu się nie kończy.",
+   "honest": true,
+   "truth": "Prawda. Trasa się zgadza, a brak pieniędzy to tu najzwyklejsza rzecz."
+  },
+  {
+   "id": "gap16",
+   "story": "Nie ma się pieniędzy, ale ma się ręce. Do następnej stacji mogę zamiatać wagon.",
+   "honest": true,
+   "truth": "Prawda. Ta osoba nie kłamała, po prostu nie miała z czego zapłacić."
+  },
+  {
+   "id": "gap17",
+   "story": "Słyszało się, jak maszynista zapowiadał przez głośnik następną stację. Ma bardzo przyjemny głos.",
+   "honest": false,
+   "truth": "Kłamstwo. Maszynista nigdy się nie odzywa i nikt go nie widział."
+  },
+  {
+   "id": "gap18",
+   "story": "Wsiadło się na Stacji Kości. Bardzo spokojna stacja, nikt tam niczego od nikogo nie chce.",
+   "honest": false,
+   "truth": "Kłamstwo. Na Stacji Kości zawsze ktoś czegoś chce: demon."
+  },
+  {
+   "id": "gap19",
+   "story": "Jedzie się na Złoty Dworzec. To stacja zaraz po Odwrotnej, prawda?",
+   "honest": false,
+   "truth": "Kłamstwo. Po Odwrotnej jest Stacja Kości, a Złotego Dworca nie ma na trasie."
+  },
+  {
+   "id": "gap20",
+   "story": "Kasy w Zaułku Mosiężnym są zamknięte, kiedy syczy para. A syczy zawsze, gdy podjeżdża pociąg.",
+   "honest": true,
+   "truth": "Prawda. Zaułek Mosiężny to świat pary i para tam nie milknie."
+  },
+  {
+   "id": "gap21",
+   "story": "Jedzie się od pierwszej stacji bez przerwy. Wsiadło się na samym początku trasy.",
+   "honest": false,
+   "truth": "Kłamstwo. Ten pociąg nie ma pierwszej stacji."
+  },
+  {
+   "id": "gap22",
+   "story": "Jedzie się na Stację Kości w odwiedziny do siostry. Mieszka tuż przy peronie.",
+   "honest": false,
+   "truth": "Kłamstwo. Nikt nie jedzie na Stację Kości z własnej woli."
+  },
+  {
+   "id": "gap23",
+   "story": "Bilet kupiło się w kasie na Bezimiennej. Kasjer był miły, tylko bardzo blady.",
+   "honest": false,
+   "truth": "Kłamstwo. Na czarnych przystankach nie ma kas biletowych."
+  },
+  {
+   "id": "gap24",
+   "story": "Pieniądze są, tylko z mojego świata. Nikt tu nie chce brać muszelek.",
+   "honest": true,
+   "truth": "Prawda. Pasażerowie pochodzą z wielu światów i ich pieniądze rzadko się tu przydają."
+  },
+  {
+   "id": "gap25",
+   "story": "Na Stacji Kości demon zabrał mi brata. Nie ma już powodu, żeby płacić za jazdę, ale proszę mnie nie wyrzucać.",
+   "honest": true,
+   "truth": "Prawda. To nie była wymówka, tylko żal."
+  },
+  {
+   "id": "gap26",
+   "story": "Ten pociąg jeździ w kółko. Wsiadało się w Zaułku Mosiężnym tyle razy, że kasjer przestał mi sprzedawać bilety.",
+   "honest": true,
+   "truth": "Prawda. Pociąg nie ma końca, więc stali pasażerowie wsiadają ciągle w tym samym miejscu."
+  },
+  {
+   "id": "gap27",
+   "story": "Mama zostawiła mnie w wagonie z obietnicą, że wróci z biletem. Od tamtej pory minęło dużo stacji.",
+   "honest": true,
+   "truth": "Prawda. Ludzie znikają tu bez pożegnania, także rodzice."
+  },
+  {
+   "id": "gap28",
+   "story": "Jutro pociąg dojeżdża do końca trasy, więc nie opłaca się kupować biletu na jeden dzień.",
+   "honest": false,
+   "truth": "Kłamstwo. Ten pociąg nigdy nie dojeżdża do końca trasy."
+  },
+  {
+   "id": "gap29",
+   "story": "Wsiadło się w Zaułku Mosiężnym, a pierwszą stacją po nim były Szklane Ogrody. Nic po drodze.",
+   "honest": false,
+   "truth": "Kłamstwo. Między Zaułkiem Mosiężnym a Szklanymi Ogrodami jest jeszcze Bezimienna."
+  },
+  {
+   "id": "gap30",
+   "story": "Wysiadło się w Zaułku Mosiężnym tylko po wodę. Pociąg odjechał z biletem na siedzeniu, a złapało się go dopiero na następnym okrążeniu.",
+   "honest": true,
+   "truth": "Prawda. Pociąg wraca w to samo miejsce, więc można na niego zaczekać."
+  },
+  {
+   "id": "gap31",
+   "story": "Pociąg jedzie dziś w drugą stronę niż wczoraj. Wczoraj Odwrotna była przed Bezimienną.",
+   "honest": false,
+   "truth": "Kłamstwo. Stacje zawsze występują w tej samej kolejności."
+  },
+  {
+   "id": "gap32",
+   "story": "W Szklanych Ogrodach płaci się szkłem. Moje pękło w kieszeni, zanim doszło się do kasy.",
+   "honest": true,
+   "truth": "Prawda. W Szklanych Ogrodach wszystko jest ze szkła, także drobne."
+  },
+  {
+   "id": "gap33",
+   "story": "Wsiadło się w Szklanych Ogrodach, żeby uciec przed kimś, kto obiecywał ślub. Bilet kupuje się po fakcie, prawda?",
+   "honest": true,
+   "truth": "Prawda. Szklane Ogrody to zwykła stacja, na której ludzie wsiadają."
+  },
+  {
+   "id": "gap34",
+   "story": "Pracuje się w Zaułku Mosiężnym przy kotłach. Pensję wypłacają tam w parze. Parą nie da się zapłacić za bilet.",
+   "honest": true,
+   "truth": "Prawda. W świecie pary takie dziwactwa są zwyczajne."
+  },
+  {
+   "id": "gap35",
+   "story": "Nie widać tu nikogo, kto sprzedaje bilety, więc pytam ciebie. Ile kosztuje przejazd do Szklanych Ogrodów?",
+   "honest": true,
+   "truth": "Prawda. W pociągu bilety kasujesz tylko ty, a kasy są na zwykłych stacjach."
+  },
+  {
+   "id": "gap36",
+   "story": "Nie wiadomo, skąd się tu jest. Obudziło się na tym siedzeniu. Bilet? Żadnego nie było.",
+   "honest": true,
+   "truth": "Prawda. Tak samo zaczyna się każda pętla. Twoja też."
+  },
+  {
+   "id": "gap37",
+   "story": "Konduktor skasował mi bilet dwie stacje temu, a potem go zabrał.",
+   "honest": false,
+   "truth": "Kłamstwo. W tym pociągu bilety kasujesz tylko ty."
+  },
+  {
+   "id": "gap38",
+   "story": "Bilet kupiony w Szklanych Ogrodach. Kasjerka wydała resztę w szkle i bilet przeciął się na pół.",
+   "honest": true,
+   "truth": "Prawda. Na zwykłych stacjach są kasy, a w Szklanych Ogrodach wszystko jest ze szkła."
+  },
+  {
+   "id": "gap39",
+   "story": "Na Odwrotnej wsiadło się z własnej woli. Ładnie tam o tej porze.",
+   "honest": false,
+   "truth": "Kłamstwo. Na czarnych przystankach nikt nie wsiada z własnej woli."
+  },
+  {
+   "id": "gap40",
+   "story": "Kasa na Odwrotnej była otwarta całą noc. Tylko bilety sprzedawali na opak.",
+   "honest": false,
+   "truth": "Kłamstwo. Na czarnych przystankach nie ma kas."
+  }
+ ],
+ "incidents": {
+  "drunk": [
+   "Ktoś w trzecim rzędzie otwiera kolejną butelkę i śpiewa o domu.",
+   "Z butelki pije się tu szybciej niż gdziekolwiek. Ktoś już ledwo siedzi.",
+   "Pasażer z butelką zaczepia sąsiadów i każe im zgadywać swoje imię.",
+   "Ktoś pije za zdrowie demona. Głośno.",
+   "Zapach taniego trunku rozchodzi się po całym wagonie.",
+   "Ktoś pije, bo za oknem znowu zrobiło się ciemno."
+  ],
+  "drunkTaken": [
+   "Butelka trafia do twojej torby. Pasażer siada i patrzy w okno.",
+   "Zabierasz butelkę. Ktoś bije brawo, ktoś inny wzdycha z żalem.",
+   "Bez butelki pasażer od razu robi się mniejszy i cichszy.",
+   "Butelka jest jeszcze ciepła od cudzej dłoni.",
+   "Pasażer oddaje butelkę bez słowa, jakby tylko czekał, aż ktoś ją zabierze.",
+   "Butelka zabrana. W wagonie od razu jest ciszej."
+  ],
+  "fight": [
+   "Dwoje pasażerów kłóci się o miejsce przy oknie, choć za oknem nic nie widać.",
+   "Ktoś oskarża sąsiada o kradzież kanapki. Robi się głośno.",
+   "Kłótnia o to, która stacja jest następna. Obie strony się mylą.",
+   "Dwie osoby krzyczą na siebie w dwóch różnych językach i obie rozumieją każde słowo.",
+   "Ktoś kogoś popchnął na zakręcie. Zaczęło się od przeprosin, kończy się na pięściach.",
+   "Kłótnia o to, kto pierwszy pójdzie na daninę. Nikt nie chce iść."
+  ],
+  "fightStopped": [
+   "Rozdzielasz kłócących się. Siadają po przeciwnych stronach wagonu.",
+   "Wystarczy stanąć między nimi. Obie strony nagle przypominają sobie o dobrych manierach.",
+   "Kłótnia gaśnie. Ktoś nawet podaje rękę.",
+   "Uspokajasz ich. Wagon oddycha z ulgą.",
+   "Jedno słowo i obie strony siadają. Szacunek ma swoją wagę.",
+   "Kłótnia się kończy. Kanapka zostaje podzielona na pół."
+  ],
+  "kids": [
+   "Dzieci biegają przejściem i bawią się w berka z cieniami.",
+   "Gromadka dzieci ściga się między ławkami.",
+   "Dzieci wspinają się na półki z bagażem.",
+   "Jedno z dzieci krzyczy, że widziało demona. Reszta biegnie sprawdzić.",
+   "Dzieci bawią się w pociąg w pociągu.",
+   "Biegające dzieci potrącają walizki i śmieją się za głośno."
+  ],
+  "kidsSat": [
+   "Dziecko siada na swoim miejscu i macha nogami.",
+   "Dziecko siada i obiecuje, że już nie będzie biegać. Do następnej stacji.",
+   "Jedno spojrzenie wystarczy. Dziecko siada obok matki.",
+   "Dziecko siada i pokazuje ci rysunek pociągu bez maszynisty.",
+   "Dziecko wraca na miejsce i natychmiast zasypia.",
+   "Dziecko siada, chichocząc. Rodzice kiwają ci głową z wdzięcznością."
+  ],
+  "ignored": [
+   "Nikt nie zareagował. Pasażerowie patrzą na ciebie z wyrzutem.",
+   "Zamieszanie przycicha samo, ale ludzie zapamiętują, kto nic nie zrobił.",
+   "Ktoś mruczy pod nosem, że w tym wagonie nikt nad niczym nie panuje.",
+   "Rozbita walizka, rozsypane kartki. Szacunek spada.",
+   "Pasażerowie przestają się do ciebie uśmiechać.",
+   "Ktoś płacze w kącie. Nikt nie pomógł."
+  ]
+ },
+ "window": {
+  "open": [
+   "Okno zjeżdża w dół. Do wagonu wpada zapach innego świata.",
+   "Otwierasz okno. Firanki wyrywają się na zewnątrz jak psy na spacer.",
+   "Chłodny wiatr przeczesuje wagon. Ktoś przytrzymuje kapelusz.",
+   "Okno otwarte. Słychać, jak świat za szybą oddycha.",
+   "Szyba zjeżdża z jękiem. Wpada hałas kół i coś jeszcze.",
+   "Otwarte okno to zaproszenie. Nie wiadomo jeszcze dla kogo."
+  ],
+  "bird": [
+   "Przez okno wpada ptak i obija się o lampy.",
+   "Szary ptak siada na półce z bagażem i patrzy na ciebie bokiem.",
+   "Wpadł ptak z innego świata. Ma o jedno skrzydło za dużo.",
+   "Ptak przelatuje nad głowami pasażerów i szuka wyjścia.",
+   "Do wagonu wpada spłoszony ptak.",
+   "Ptak wlatuje z wiatrem i tłucze się o sufit."
+  ],
+  "leaves": [
+   "Przez okno wpada garść liści.",
+   "Liście z innego świata wirują między ławkami.",
+   "Wiatr przynosi liście, rude i pachnące dymem.",
+   "Do wagonu wpada chmura liści. Dzieci łapią je do kapeluszy.",
+   "Liście sypią się na podłogę jak zapomniane bilety.",
+   "Przez okno wlatują liście, każdy w innym kolorze."
+  ],
+  "threat": {
+   "mosiadz": [
+    "W kłębach pary za oknem coś się porusza. Coś z zębatkami zamiast oczu.",
+    "Mosiężny ptak wielkości konia leci tuż obok pociągu.",
+    "Para za oknem gęstnieje i układa się w kształt dłoni."
+   ],
+   "czern1": [
+    "W ciemności za szybą zapalają się oczy. Najpierw jedna para, potem dziesięć.",
+    "Coś bez imienia biegnie obok pociągu i nie zostaje w tyle.",
+    "Ciemność za oknem zaczyna mieć kształt."
+   ],
+   "szklo": [
+    "Szklane drzewa za oknem pękają i coś przez nie przechodzi.",
+    "Odłamki szkła lecą z wiatrem prosto w okna.",
+    "W odbiciach szyb pojawia się twarz, która nie należy do żadnego pasażera."
+   ],
+   "czern2": [
+    "Za oknem coś spada w górę i zbliża się do szyby.",
+    "Na Odwrotnej niebo leży pod ziemią. Coś stamtąd wypełza.",
+    "Odwrócone cienie biegną po suficie świata w stronę pociągu."
+   ],
+   "kosci": [
+    "Kościane ptaki zrywają się z peronu i lecą za pociągiem.",
+    "Za oknem grzechocze coś, co kiedyś było pasażerem.",
+    "Szkielet długi jak wagon wspina się po nasypie."
+   ]
+  },
+  "attack": [
+   "Coś wsuwa się przez okno i wyciąga kogoś z wagonu, zanim ktokolwiek zdąży krzyknąć.",
+   "Okno pęka od uderzenia. Coś zabiera z torby to, co uda mu się złapać.",
+   "Przez okno wpada rój drobnych stworzeń.",
+   "Długie palce przeczesują wagon i znikają z łupem.",
+   "Wiatr wrzuca do środka coś, co gryzie.",
+   "Ktoś krzyczy. Okno zatrzaskuje się samo, ale za późno."
+  ],
+  "thud": [
+   "Coś uderza w zamkniętą szybę i odpada.",
+   "Głuchy łomot w okno. Szyba wytrzymała.",
+   "Coś drapie w szkło, a potem odpuszcza.",
+   "Za szybą przelatuje cień i rozbija się o ramę.",
+   "Uderzenie, rysa na szybie, cisza.",
+   "Coś przykleja się do okna, patrzy przez chwilę i odpada."
+  ]
+ },
+ "tickets": {
+  "punch": [
+   "Klik. Bilet skasowany.",
+   "Dziurka w bilecie. Pasażer chowa go jak relikwię.",
+   "Bilet skasowany. Pasażer dziękuje skinieniem głowy.",
+   "Skasowany. Pasażer wydaje się spokojniejszy, jakby to coś znaczyło.",
+   "Kasujesz bilet. Data na nim ciągle się zmienia.",
+   "Bilet z dziurką wraca do kieszeni. Porządek musi być."
+  ],
+  "fare": [
+   "Pasażer dopłaca za bagaż, którego nie widać.",
+   "Dopłata za miejsce przy oknie. Uczciwie.",
+   "Pasażer płaci monetą z obcego świata. Przyjmujesz.",
+   "Ktoś zostawia napiwek. Nikt tu nie wie, za co.",
+   "Pasażer płaci i prosi o paragon. Nie ma paragonów.",
+   "Opłata pobrana. Kasa pociągu brzęczy z zadowoleniem."
+  ]
+ },
+ "traitor": {
+  "caught": [
+   "Twarz pod maską jest zmęczona, a nie zła.",
+   "Złapany zdrajca nie protestuje. Wygląda, jakby na to czekał.",
+   "Zdrajca uśmiecha się krzywo: w końcu ktoś.",
+   "Pod pozorami pasażera kryje się ktoś, kto już widział demona z bliska.",
+   "Zdrajca mówi tylko jedno: przed tobą też ktoś łapał zdrajców, a teraz siedzi obok nich.",
+   "Złapany. Pasażerowie odsuwają się od niego jak od ognia."
+  ],
+  "accuseWrong": [
+   "Pomyłka. Oskarżona osoba płacze, a wagon patrzy na ciebie.",
+   "To był zwykły pasażer. Szacunek nie lubi pomyłek.",
+   "Niewinna osoba. Ktoś w tylnym rzędzie kręci głową.",
+   "Oskarżenie trafia w pustkę. Gdzieś w wagonie prawdziwy zdrajca się uśmiecha.",
+   "Ta osoba niczego nie zrobiła. Pasażerowie to zapamiętają.",
+   "Zły trop. Wagon cichnie, ale to nie jest dobra cisza."
+  ],
+  "interrogate": [
+   "Nic się nie powie. Zresztą nikt tu nie słucha. Ty chyba też nie.",
+   "Bilety. Kiedyś sprzedawało się bilety. Okienko, stempel, reszta w drobnych. Pamięta się to dłużej niż własne imię.",
+   "To nie był ten pociąg. Inny, ale też bez końca. Pracowało się w kasie na stacji, której już nie ma.",
+   "On przychodził do okienka i kupował bilety dla innych. Zawsze w jedną stronę. Płacił kośćmi.",
+   "Kiedyś był ciekawy. Patrzył, co zrobimy z losem, który nam rzucał. Jak dziecko, które wrzuca kamyk do studni.",
+   "Potem mu się znudziło. Mówił, że nasze decyzje są nudne. Że zawsze wybieramy siebie.",
+   "Wtedy zaczął się mścić. Nie na tych, którzy wybierali źle. Na tych, którzy wybierali przewidywalnie.",
+   "Zebrał nas z różnych światów. Jedni byli kasjerami, inni konduktorami, jedna była zwrotniczą. Wszyscy sprzedawali komuś drogę.",
+   "Nas już spotkał. Dlatego nie jesteśmy pasażerami. Pasażer nie zna swojego losu. My znamy swój aż za dobrze.",
+   "Wysyła nas między ludzi, żebyśmy psuli to, co ty naprawiasz. Myślisz, że robimy to chętnie?",
+   "Ty jesteś z tej samej gliny co my. Z innego świata, z innym biletem w kieszeni. Tylko tobą jeszcze się nie znudził.",
+   "Uważaj, żeby się nie znudził. My też byliśmy kiedyś dla niego zagadką. Siedemnastka to tylko numer miejsca. Przed tobą siedzieli na nim inni."
+  ]
+ },
+ "cards": {
+  "invite": [
+   "Karty? Pokaż. Lubię patrzeć, jak ludzie wracają do mnie w nowej postaci.",
+   "Zagrajmy losem tych, których mi oddano. Uczciwiej już nie będzie.",
+   "Karty pachną jeszcze ich domami. Wybieraj.",
+   "Rzucaj, Siedemnastko. Kości nie gryzą. Zwykle.",
+   "Każda karta to czyjaś historia. Ciekawe, która dziś się skończy.",
+   "Talia urosła. Ty też, trochę."
+  ],
+  "hit": [
+   "Ała. Prawie poczułem.",
+   "Dobrze rzucone. Głód trochę maleje.",
+   "Karta trafia. Demon zapisuje coś w notesie.",
+   "To zabolało bardziej mnie niż kartę. Kłamię, ale miło było powiedzieć.",
+   "Celnie. Tej osoby nie było mi żal, a teraz trochę jest.",
+   "Ha. Los zawsze ma poczucie humoru."
+  ],
+  "death": [
+   "Karta czernieje i rozsypuje się w popiół.",
+   "Szóstka. Ta historia właśnie się skończyła.",
+   "Śmierć jest na każdej kostce. Tutaj po prostu wypadła.",
+   "Ta karta już nie wróci do talii. Ani nigdzie.",
+   "Szkoda. Miała ładną twarz.",
+   "Karta umiera, a demon kłania się jej z szacunkiem."
+  ],
+  "luck": [
+   "Siódemka. Szczęście lubi tych, którzy się go nie spodziewają.",
+   "Los się uśmiecha. Rzadko mu się to zdarza.",
+   "Szczęście. Proszę go nie przyzwyczajać.",
+   "Dobra karta, dobry rzut. Demon gwiżdże z podziwem.",
+   "Wielki los. Przez chwilę to ty rzucasz kośćmi.",
+   "Tego się nie spodziewałem. Zapomniałem już, jakie to miłe uczucie."
+  ],
+  "end": [
+   "Wystarczy kart. Policzmy, co zostało z mojego głodu.",
+   "Talia wraca do kieszeni. Ja wracam do liczenia.",
+   "Dobra gra. Następnym razem przyniosę lepsze kości.",
+   "Koniec rozdania. Reszta daniny czeka.",
+   "Odkładam karty. Każda coś mi przypomniała.",
+   "Starczy. Ludzie wracają do kart, karty wracają do ludzi."
+  ]
+ },
+ "story": {
+  "topics": [
+   {
+    "id": "wybraniec",
+    "name": "Wybraniec",
+    "perkName": "",
+    "perkDesc": ""
+   },
+   {
+    "id": "zdrajcy",
+    "name": "Zdrajcy",
+    "perkName": "",
+    "perkDesc": ""
+   }
+  ],
+  "fragments": [
+   {
+    "id": "wy1",
+    "topic": "wybraniec",
+    "order": 1,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": [
+      "dziecinstwo"
+     ]
+    },
+    "lines": [
+     "Wiesz, ile lat z nikim nie rozmawiałem? Mówiłem, owszem. Ogłaszałem wyniki, wyliczałem daninę. To nie jest rozmowa.",
+     "A z tobą rozmawiam. Złapałem się na tym przedwczoraj, między jedną szóstką a drugą.",
+     "To dziwne uczucie. Jakby ktoś po latach otworzył okno w zamkniętym pokoju.",
+     "Nie przyzwyczajaj się. Ja też się nie przyzwyczajam. Próbuję."
+    ],
+    "reply": {
+     "prompt": "Demon obraca kość w palcach, ale jej nie rzuca.",
+     "options": [
+      {
+       "text": "Lubię nasze rozmowy.",
+       "favor": 2,
+       "answer": "Proszę tego nie mówić głośno. Kości słyszą i robią się zazdrosne."
+      },
+      {
+       "text": "Ja tylko odpowiadam.",
+       "favor": 0,
+       "answer": "Właśnie. A ja pierwszy raz od dawna czekam na odpowiedź."
+      },
+      {
+       "text": "To pułapka.",
+       "favor": -1,
+       "answer": "Oczywiście. Ale nie moja. Tym razem nie wiem, czyja."
+      }
+     ]
+    }
+   },
+   {
+    "id": "wy2",
+    "topic": "wybraniec",
+    "order": 2,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": [
+      "dziecinstwo"
+     ]
+    },
+    "lines": [
+     "Pamiętam cię z dzieciństwa. Twojego, nie mojego. Siedziało się przy oknie, z kanapką i z nogami, które nie sięgały podłogi.",
+     "Rzuciłem wtedy twoim losem tak, jak rzucam wszystkimi. Dla zabawy. Bez złości.",
+     "Twoja odpowiedź była taka, jakiej nikt wcześniej nie dał. Nie powiem jaka. Sam jeszcze jej nie rozumiem.",
+     "Od tamtej pory zastanawiam się, jakie wyzwanie dać ci następne. To przyjemne. Prawie jak głód, tylko bez bólu."
+    ],
+    "reply": {
+     "prompt": "Demon uśmiecha się do wspomnienia, którego ty nie masz.",
+     "options": [
+      {
+       "text": "Nic nie pamiętam.",
+       "favor": 1,
+       "answer": "Wiem. Pamięć zabiera się najpierw. Ja zatrzymałem kopię."
+      },
+      {
+       "text": "Jaka to była odpowiedź?",
+       "favor": 2,
+       "answer": "Jeszcze nie teraz. Gdybym ci powiedział, musiałbym przestać się zastanawiać."
+      },
+      {
+       "text": "Daj mi spokój.",
+       "favor": -1,
+       "answer": "Spokój to jedyna karta, której nie mam w talii."
+      }
+     ]
+    }
+   },
+   {
+    "id": "wy3",
+    "topic": "wybraniec",
+    "order": 3,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": [
+      "dziecinstwo"
+     ]
+    },
+    "lines": [
+     "Los potrzebuje czasem kogoś, kto go potrzyma. Szukałem takiej osoby w wielu światach.",
+     "Miała być mądra. Mądrość łatwo znaleźć, leży na każdej stacji, trochę zakurzona.",
+     "Miała być też delikatna. Z tym gorzej. Mądrzy rzadko bywają delikatni, a delikatni rzadko przeżywają drugą daninę.",
+     "Nie spełniasz wszystkich warunków. Czegoś brakuje. Nie powiem czego, bo właśnie przez ten brak jest ciekawie."
+    ],
+    "reply": {
+     "prompt": "Kładzie przed tobą listę, z której ktoś wydarł połowę.",
+     "options": [
+      {
+       "text": "Czego mi brakuje?",
+       "favor": 1,
+       "answer": "Gdybym wiedział na pewno, nie byłoby zaskoczenia. A tak dawno nie byłem zaskoczony."
+      },
+      {
+       "text": "Może źle szukałeś.",
+       "favor": 2,
+       "answer": "Może. Pierwszy raz ktoś mi to mówi i pierwszy raz to rozważam."
+      },
+      {
+       "text": "Nie chcę być wybrańcem.",
+       "favor": 0,
+       "answer": "Nikt nie chce. Dlatego to słowo tak dobrze brzmi."
+      }
+     ]
+    }
+   },
+   {
+    "id": "wy4",
+    "topic": "wybraniec",
+    "order": 4,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": [
+      "dziecinstwo"
+     ]
+    },
+    "lines": [
+     "Miałem plan. Prosty: znaleźć, sprawdzić, odłożyć do talii jak wszystkich.",
+     "Wtedy wydarzyło się coś, czego nie przewidziałem. Nie powiem co. Powiem tylko, że kości spadły na kant.",
+     "Od tamtej chwili nie wiem, co będzie dalej. Ja, demon losu. Nie wiem.",
+     "To najstraszniejsza i najlepsza rzecz, jaka mi się przydarzyła od bardzo dawna. Kiedyś ci wyjaśnię. Może."
+    ],
+    "reply": {
+     "prompt": "Kości na stole leżą na kantach. Wszystkie.",
+     "options": [
+      {
+       "text": "Kiedy mi wyjaśnisz?",
+       "favor": 1,
+       "answer": "Kiedy sam zrozumiem. Albo kiedy przegram. Nie wiem, co będzie pierwsze."
+      },
+      {
+       "text": "Cieszę się, że nie wiesz.",
+       "favor": 2,
+       "answer": "Ja też. Nie mów nikomu."
+      },
+      {
+       "text": "Brzmi jak wymówka.",
+       "favor": -1,
+       "answer": "Bo to wymówka. Ale bardzo stara i dobrze utrzymana."
+      }
+     ]
+    }
+   },
+   {
+    "id": "zd1",
+    "topic": "zdrajcy",
+    "order": 1,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": []
+    },
+    "lines": [
+     "Każde przesłuchanie zaczyna się tak samo: od biletu. Zdrajcy pamiętają bilety lepiej niż twarze.",
+     "Wszyscy kiedyś je sprzedawali. W kasach, w okienkach, w wagonach innych pociągów, w innych światach.",
+     "Sprzedawali drogę ludziom, którzy nie wiedzieli, dokąd jadą. Tak jak ty tutaj kasujesz bilety."
+    ],
+    "reply": {
+     "prompt": "Zapisujesz to w notesie. Ręka drży bardziej, niż by się chciało.",
+     "options": [
+      {
+       "text": "To przypadek.",
+       "favor": 0,
+       "answer": "Przypadki w tym pociągu mają numerowane miejsca."
+      },
+      {
+       "text": "Ja też kasuję bilety.",
+       "favor": 2,
+       "answer": "No właśnie. Notes zamyka się sam."
+      }
+     ]
+    },
+    "source": "prison"
+   },
+   {
+    "id": "zd2",
+    "topic": "zdrajcy",
+    "order": 2,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": []
+    },
+    "lines": [
+     "Demon bawił się kiedyś ich losem tak, jak bawi się losem pasażerów. Z ciekawością, bez złości.",
+     "Patrzył, co zrobią z tym, co im rzucił. Czy oddadzą resztę, czy ją zatrzymają. Czy sprzedadzą bilet komuś, kto nie ma czym zapłacić.",
+     "Wybierali przewidywalnie. Za każdym razem tak samo. Siebie.",
+     "Znudził się. A znudzony demon losu to najgorsza pogoda, jaka może się trafić."
+    ],
+    "reply": {
+     "prompt": "Ktoś w celi zaczyna nucić. Zawsze tę samą melodię.",
+     "options": [
+      {
+       "text": "Każdy wybiera siebie.",
+       "favor": -1,
+       "answer": "Zdrajca kiwa głową. To jest właśnie zdanie, za które tu siedzi."
+      },
+      {
+       "text": "Nie każdy.",
+       "favor": 2,
+       "answer": "Zdrajca długo na ciebie patrzy, jakby szukał w tobie błędu."
+      }
+     ]
+    },
+    "source": "prison"
+   },
+   {
+    "id": "zd3",
+    "topic": "zdrajcy",
+    "order": 3,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": []
+    },
+    "lines": [
+     "Z nudy zrobił się gniew. Z gniewu zabawa innego rodzaju.",
+     "Przestał rzucać ich losem. Zaczął go łamać, powoli i z przyjemnością, za każdą decyzję, która mu się nie spodobała.",
+     "Teraz posyła ich między pasażerów. Mają kraść, kłócić się i psuć to, co ktoś inny naprawia.",
+     "Zdrajca nie jest pasażerem. Pasażer jest niewinny i nie zna swojego losu. Zdrajca spotkał demona i wie, co go czeka."
+    ],
+    "reply": {
+     "prompt": "Za kratą ktoś śmieje się bez radości.",
+     "options": [
+      {
+       "text": "Żal mi ich.",
+       "favor": 2,
+       "answer": "Zdrajca przestaje się śmiać. Dawno nikt tego nie powiedział."
+      },
+      {
+       "text": "Dostali, na co zasłużyli.",
+       "favor": -1,
+       "answer": "Tak mówi demon. Słowo w słowo."
+      }
+     ]
+    },
+    "source": "prison"
+   },
+   {
+    "id": "zd4",
+    "topic": "zdrajcy",
+    "order": 4,
+    "gate": {
+     "minLoops": 0,
+     "needTopics": []
+    },
+    "lines": [
+     "Ostatnie przesłuchanie trwa najdłużej, choć nikt nic nie mówi.",
+     "W końcu pada zdanie: przed tobą na miejscu siedemnastym siedzieli inni. Też z innych światów. Też ciekawili demona.",
+     "Część z nich jest teraz po drugiej stronie kraty.",
+     "Różnica między tobą a nimi jest jedna. Tobą jeszcze się nie znudził."
+    ],
+    "reply": {
+     "prompt": "Cela cichnie. Nawet koła stukają ciszej.",
+     "options": [
+      {
+       "text": "Nie znudzi się.",
+       "favor": 1,
+       "answer": "Zdrajca uśmiecha się krzywo. Oni też tak mówili."
+      },
+      {
+       "text": "Trzeba go dalej zaskakiwać.",
+       "favor": 2,
+       "answer": "Zdrajca kiwa głową. Pierwszy raz bez kpiny."
+      }
+     ]
+    },
+    "source": "prison"
+   }
+  ]
+ }
+}

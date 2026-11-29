@@ -1,0 +1,21 @@
+TRAIN TO HELL
+
+Uruchom TrainToHell.exe.
+
+Jeśli Windows pokaże „System Windows ochronił ten komputer”,
+kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
+Gra nie ma podpisu cyfrowego, dlatego pojawia się to ostrzeżenie.
+
+Sterowanie:
+  Lewy przycisk myszy / Spacja  szukaj w wagonie, klikaj bilety, „?”, dzieci, ptaki
+  1–9   zakładki (9 = Ekwipunek)
+  W     okno
+  D     odjazd z postoju
+  M     dźwięk
+  F11   pełny ekran
+  Esc   menu i ustawienia
+
+Zapis gry:  %APPDATA%\Godot\app_userdata\Train to Hell\save.json
+Log:        %APPDATA%\Godot\app_userdata\Train to Hell\logs\godot.log
+
+Błędy i uwagi: https://github.com/Sebix224/train_to_hell/issues

@@ -1,0 +1,45 @@
+<title>Train to Hell</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Grenze+Gotisch:wght@500;800&family=Jersey+10&display=swap">
+<style>
+/*__CSS__*/
+</style>
+
+<div id="app">
+  <header id="hud">
+    <div class="brand">Train to Hell</div>
+    <ol id="route" aria-label="Trasa pięciu stacji"></ol>
+    <div id="hud-stats"></div>
+    <button id="btn-sound" class="icon-btn" data-a="sound" aria-label="Dźwięk">♪</button>
+  </header>
+
+  <main id="left">
+    <div id="stage">
+      <canvas id="scene" aria-label="Wnętrze wagonu. Klikaj, aby szukać przedmiotów."></canvas>
+      <div id="fx"></div>
+      <div id="stage-top">
+        <div id="leg-card"></div>
+        <div id="tip"></div>
+      </div>
+      <div id="banner" aria-live="polite"></div>
+      <div id="toasts" aria-live="polite"></div>
+      <button id="btn-depart" class="btn lamp" data-a="depart" hidden>Odjazd</button>
+    </div>
+    <div id="shelf"></div>
+    <div id="ticker" aria-live="off"></div>
+  </main>
+
+  <aside id="panel">
+    <nav id="tabs" aria-label="Panele"></nav>
+    <section id="tab-body" tabindex="-1"></section>
+  </aside>
+</div>
+
+<div id="overlay" hidden></div>
+<div id="demon" hidden></div>
+
+<script>
+/*__JS__*/
+</script>

@@ -1,0 +1,37 @@
+name: Błąd w grze
+description: Coś nie działa, zawiesza się albo wygląda źle
+labels: ["błąd"]
+body:
+  - type: textarea
+    id: co
+    attributes:
+      label: Co się stało?
+      description: Opisz, co widzisz. Zrzut ekranu bardzo pomaga (wklej go tutaj).
+    validations:
+      required: true
+  - type: textarea
+    id: kroki
+    attributes:
+      label: Co robiłeś tuż przed błędem?
+      placeholder: "Np. stacja 10, demon, zagrałem kartę i ekran się zatrzymał."
+  - type: dropdown
+    id: wersja
+    attributes:
+      label: Gdzie grasz?
+      options:
+        - Windows (.exe)
+        - Przeglądarka
+        - Godot (z kodu)
+    validations:
+      required: true
+  - type: input
+    id: wydanie
+    attributes:
+      label: Wersja gry
+      placeholder: "np. v0.1.0 (nazwa wydania, z którego pobrałeś grę)"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (opcjonalnie)
+      description: Zawartość pliku %APPDATA%\Godot\app_userdata\Train to Hell\logs\godot.log
+      render: text
