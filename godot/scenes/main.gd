@@ -9,7 +9,12 @@ const RowListScript = preload("res://scenes/ui/row_list.gd")
 const RouteScript = preload("res://scenes/ui/route_strip.gd")
 const LegScript = preload("res://scenes/ui/leg_card.gd")
 const X = preload("res://scenes/ui/x_widgets.gd")
+const LobbyScript = preload("res://scenes/ui/lobby.gd")
+const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
+const IntroScript = preload("res://scenes/ui/lobby_intro.gd")
+const PauseScript = preload("res://scenes/ui/menu_pause.gd")
 const STAGE_PATH := "res://scenes/train/stage_view.tscn"
+const HUD_PATH := "res://scenes/ui/v2_hud.gd"
 
 const KIND_LABEL := {"safe": "stacja bezpieczna", "black": "czarny przystanek", "demon": "tu czeka demon"}
 
@@ -17,6 +22,14 @@ var panels
 var ov
 var demon
 var stage
+## Pasek HUD v2 od UI-GRA (V2.md §6), jeśli istnieje.
+var hud
+var lobby
+var pause
+## intro | lobby | wake | game
+var mode := "lobby"
+var _wake
+var _intro
 
 var api_ready := false
 var tab := "wagon"
@@ -50,8 +63,6 @@ var _arc: AspectRatioContainer
 var _left_col: VBoxContainer
 var _shelf: GridContainer
 var _overlay_slot: CenterContainer
-var _settings: Control
-var _settings_box: VBoxContainer
 # rozbudowa
 var _xbar: VBoxContainer
 var _win_btn: Button
@@ -73,62 +84,95 @@ func _ready() -> void:
 		if a.begins_with("--shot") or a == "--tour":
 			_tour_mode = true
 
+	# Ostatni zapis od razu w pamięci: lobby pokazuje z niego kolekcję, „Graj” wczytuje go jeszcze raz.
 	var loaded := false
 	if Save.has_method("load_game"):
 		loaded = Save.load_game()
 	if not loaded and Game.has_method("new_meta"):
 		Game.meta = Game.new_meta()
+		Game.run = null
 	if Game.run != null and Game.run.get("over", false):
 		Game.run = null
-	_apply_settings(true)
+	_sync_settings()
 
 	panels = PanelsScript.new(self)
 	ov = OverlaysScript.new(self)
 	_build()
 	_connect_bus()
-	ov.show_title()
+	_set_cursor()
+	if _tour_mode or not IntroScript.available():
+		show_lobby()
+	else:
+		show_intro()
 
 
 # ---------------------------------------------------------------- ustawienia
 
+## Ustawienia są globalne (autoload Settings). Kopia w Game.meta.settings zostaje dla starego kodu,
+## który jeszcze stamtąd czyta (np. Audio przy pierwszej klatce).
 func settings() -> Dictionary:
 	if not Game.meta.has("settings") or typeof(Game.meta.settings) != TYPE_DICTIONARY:
 		Game.meta["settings"] = {"muted": false}
 	return Game.meta.settings
 
 
-func _apply_settings(startup: bool) -> void:
+func _sync_settings() -> void:
+	if typeof(Game.meta) != TYPE_DICTIONARY or Game.meta.is_empty():
+		return
 	var s := settings()
-	Game.reduced_motion = bool(s.get("reduced", false))
-	Audio.set_muted(bool(s.get("muted", false)))
-	if Audio.has_method("set_volume"):
-		Audio.set_volume(float(s.get("volume", 0.8)))
-	if startup and not _tour_mode and bool(s.get("fullscreen", false)):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	for k in ["volume", "muted", "fullscreen", "reduced"]:
+		s[k] = Settings.get_value(k)
+	Game.reduced_motion = bool(Settings.get_value("reduced"))
+
+
+## Wywoływane przez panel ustawień po każdej zmianie.
+func on_settings_changed() -> void:
+	_sync_settings()
+	if _sound_btn != null:
+		_update_sound_btn()
+	_update_tab_tips()
+
+
+## Zmiana z klawisza (M, F11): panel ustawień, jeśli otwarty, musi się przerysować.
+func _settings_external_change() -> void:
+	on_settings_changed()
+	if pause != null:
+		pause.refresh_settings()
+	if lobby != null:
+		lobby.refresh_settings()
 
 
 func toggle_fullscreen() -> void:
-	var s := settings()
 	var full := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
-	s["fullscreen"] = full
-	if _settings.visible:
-		_build_settings()
+	Settings.set_value("fullscreen", full)
+	_settings_external_change()
 
 
 func toggle_sound() -> void:
-	var s := settings()
-	s["muted"] = not bool(s.get("muted", false))
-	Audio.set_muted(s.muted)
-	_update_sound_btn()
-	if _settings.visible:
-		_build_settings()
+	Settings.set_value("muted", not bool(Settings.get_value("muted")))
+	_settings_external_change()
 
 
 func _update_sound_btn() -> void:
-	var muted := bool(settings().get("muted", false))
+	var muted := bool(Settings.get_value("muted"))
+	var key := Settings.key_text("dzwiek")
 	_sound_btn.modulate = Color(1, 1, 1, 0.4 if muted else 1.0)
-	_sound_btn.tooltip_text = "Dźwięk wyłączony (M)" if muted else "Dźwięk włączony (M)"
+	_sound_btn.tooltip_text = ("Dźwięk wyłączony (%s)" if muted else "Dźwięk włączony (%s)") % key
+
+
+## Kursor: stylizowany kasownik (Sprites.cursor_texture od GRAFIKI), jeśli już jest.
+func _set_cursor() -> void:
+	if not Sprites.has_method("cursor_texture"):
+		return
+	var t = Sprites.cursor_texture()
+	if not (t is Texture2D):
+		return
+	var hs = Sprites.get("CURSOR_HOTSPOT")
+	var h := Vector2.ZERO
+	if typeof(hs) == TYPE_VECTOR2 or typeof(hs) == TYPE_VECTOR2I:
+		h = Vector2(hs)
+	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]:
+		Input.set_custom_mouse_cursor(t, shape, h)
 
 
 # ---------------------------------------------------------------- budowa układu
@@ -171,25 +215,13 @@ func _build() -> void:
 	_overlay.add_child(_overlay_slot)
 	add_child(_overlay)
 
-	_settings = Control.new()
-	_settings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_settings.visible = false
-	_settings.mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim2 := ColorRect.new()
-	dim2.color = Color(Pal.CZERN, 0.8)
-	dim2.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_settings.add_child(dim2)
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_settings.add_child(cc)
-	var sp := K.panel(Pal.CZERN, 26, 22, 1, Pal.KARTON_2)
-	sp.custom_minimum_size = Vector2(520, 0)
-	cc.add_child(sp)
-	_settings_box = K.vbox(10)
-	sp.add_child(_settings_box)
-	add_child(_settings)
+	pause = PauseScript.new(self)
+	add_child(pause)
+	lobby = LobbyScript.new(self)
+	add_child(lobby)
 
 	_update_sound_btn()
+	_update_tab_tips()
 	set_tab("wagon")
 
 
@@ -208,7 +240,7 @@ func _build_hud() -> Control:
 	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_route)
 	_stats_box = K.hbox(14)
-	for t in ["stacja", "podróż", "w wagonie", "szacunek", "PT"]:
+	for t in ["stacja", "podróż", "pasażerowie", "szacunek", "PT"]:
 		var v := K.vbox(0)
 		var num := K.lbl("0", 21, Pal.KARTON_3, "dane")
 		v.add_child(num)
@@ -220,7 +252,7 @@ func _build_hud() -> Control:
 	_sound_btn.custom_minimum_size = Vector2(32, 32)
 	_sound_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_sound_btn)
-	var menu := K.btn("≡", "ghost_light", func(): toggle_settings(), "Menu i ustawienia (Esc)")
+	var menu := K.btn("≡", "ghost_light", func(): open_pause(), "Pauza i menu (Esc)")
 	menu.custom_minimum_size = Vector2(32, 32)
 	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(menu)
@@ -341,6 +373,17 @@ func _build_left() -> Control:
 	_stage_wrap.add_child(_depart)
 	_build_xbar()
 
+	# HUD v2 (UI-GRA): stamina, autokliker, turbo, cykl, miejsca, sloty kasowania, QTE omdlenia
+	var hud_script = load(HUD_PATH) if ResourceLoader.exists(HUD_PATH) else null
+	if hud_script is Script and hud_script.can_instantiate():
+		hud = hud_script.new(self)
+		if hud is Control:
+			hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_stage_wrap.add_child(hud)
+		else:
+			hud = null
+
 	# podpowiedź nad pasażerem
 	_hover_lbl = K.panel(Color(Pal.CZERN, 0.88), 7, 3, 1, Pal.KARTON_2)
 	_hover_lbl.add_child(K.lbl("", 12, Pal.KARTON_3))
@@ -407,6 +450,8 @@ func _build_right() -> Control:
 		i += 1
 		var id: String = t[0]
 		var b := K.btn(t[1], "tab", func(): set_tab(id), "%s (%d)" % [t[1], i])
+		b.set_meta("idx", i)
+		b.set_meta("name", t[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var badge := K.panel(Pal.KREW_2, 3, 0)
 		var bl := K.lbl("", 9, Pal.KARTON_3, "maszyna_b")
@@ -475,7 +520,7 @@ func _on_arrived(e: Dictionary) -> void:
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1)
 	var r = Game.run
-	if api_ready and r != null and not r.over:
+	if mode == "game" and not pause.visible and api_ready and r != null and not r.over:
 		Game.tick(dt)
 		_update_hud()
 		_panel_t -= dt
@@ -554,7 +599,7 @@ func _update_hud() -> void:
 
 func _update_hover() -> void:
 	var r = Game.run
-	if _hover_pid < 0 or r == null or _overlay.visible or demon.visible:
+	if _hover_pid < 0 or r == null or _overlay.visible or demon.visible or mode != "game" or pause.visible:
 		_hover_lbl.visible = false
 		return
 	var txt := ""
@@ -577,8 +622,22 @@ func _update_hover() -> void:
 
 # ---------------------------------------------------------------- panele
 
+## Widoczność zakładki: PanelsScript.tab_visible (UI-GRA), a bez niej stara reguła Ekwipunku.
+func _tab_visible(id: String) -> bool:
+	if panels != null and panels.has_method("tab_visible"):
+		return bool(panels.tab_visible(id))
+	return id != "inv" or Ext.inv_unlocked()
+
+
+func _update_tab_tips() -> void:
+	for k in _tab_btns.keys():
+		var b: Button = _tab_btns[k]
+		var key := Settings.key_text("tab_%d" % int(b.get_meta("idx", 0)))
+		b.tooltip_text = "%s (%s)" % [str(b.get_meta("name", k)), key] if key != "" else str(b.get_meta("name", k))
+
+
 func set_tab(id: String) -> void:
-	if id == "inv" and not Ext.inv_unlocked():
+	if id != "wagon" and not _tab_visible(id):
 		return
 	tab = id
 	for k in _tab_btns.keys():
@@ -597,8 +656,12 @@ func refresh_panel(_force: bool = false) -> void:
 	for k in _tab_btns.keys():
 		var b: Button = _tab_btns[k]
 		var n: int = panels.badge(k) + panels.xbadge(k)
-		if k == "inv":
-			b.visible = Ext.inv_unlocked()
+		var vis: bool = k == "wagon" or _tab_visible(k)
+		if b.visible != vis:
+			b.visible = vis
+			if not vis and tab == k:
+				set_tab("wagon")
+				return
 		var badge: Control = b.get_meta("badge")
 		badge.visible = n > 0
 		var bl: Label = b.get_meta("badge_lbl")
@@ -696,64 +759,19 @@ func hide_demon() -> void:
 	demon.clear()
 
 
+## Zgodność ze starym kodem: „ustawienia” to teraz pauza (w grze) albo podekran lobby.
 func toggle_settings() -> void:
-	if _settings.visible:
-		_settings.visible = false
-	else:
-		_build_settings()
-		_settings.visible = true
-
-
-func _build_settings() -> void:
-	for c in _settings_box.get_children():
-		_settings_box.remove_child(c)
-		c.queue_free()
-	var s := settings()
-	_settings_box.add_child(K.title("Ustawienia", 34, Pal.KARTON))
-	var vol_row := K.hbox(10)
-	vol_row.add_child(K.lbl("Głośność", 14, Pal.KARTON))
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.05
-	slider.value = float(s.get("volume", 0.8))
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.custom_minimum_size = Vector2(220, 24)
-	slider.focus_mode = Control.FOCUS_NONE
-	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	slider.value_changed.connect(func(v):
-		settings()["volume"] = v
-		if Audio.has_method("set_volume"):
-			Audio.set_volume(v))
-	vol_row.add_child(slider)
-	_settings_box.add_child(vol_row)
-	_settings_box.add_child(_check("Wycisz dźwięk  [M]", bool(s.get("muted", false)), func(_on): toggle_sound()))
-	_settings_box.add_child(_check("Pełny ekran  [F11]", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, func(_on): toggle_fullscreen()))
-	_settings_box.add_child(_check("Ogranicz ruch (bez wstrząsów i animacji kości)", bool(s.get("reduced", false)), func(on):
-		settings()["reduced"] = on
-		Game.reduced_motion = on))
-	_settings_box.add_child(K.lbl("Skróty: Spacja szperaj · 1–9 zakładki · W okno · D odjazd · M dźwięk · F11 pełny ekran · Esc menu", 12, Pal.KARTON_2, "maszyna", true))
-	var btns := K.hbox(8)
-	btns.alignment = BoxContainer.ALIGNMENT_END
-	btns.add_child(K.btn("Wróć  [Esc]", "lamp_dark", func(): toggle_settings()))
-	if Game.run != null and not Game.run.get("over", false) and not overlay_visible():
-		btns.add_child(K.btn("Ekran tytułowy", "ghost_light", func():
-			_settings.visible = false
-			Save.save()
-			hide_demon()
-			ov.show_title()))
-	btns.add_child(K.btn("Wyjdź z gry", "ghost_light", func(): quit_game()))
-	_settings_box.add_child(btns)
-
-
-func _check(text: String, on: bool, cb: Callable) -> CheckBox:
-	var c := CheckBox.new()
-	c.text = text
-	c.button_pressed = on
-	c.focus_mode = Control.FOCUS_NONE
-	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	c.toggled.connect(cb)
-	return c
+	if mode == "game":
+		if pause.visible:
+			pause.close()
+		else:
+			open_pause()
+			pause.open("settings")
+	elif mode == "lobby":
+		if lobby.sub == "settings":
+			lobby.close_sub()
+		else:
+			lobby.show_sub("settings")
 
 
 func quit_game() -> void:
@@ -761,21 +779,185 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
+# ---------------------------------------------------------------- intro, lobby, pauza
+
+func show_intro() -> void:
+	mode = "intro"
+	lobby.visible = false
+	_intro = IntroScript.new()
+	_intro.finished.connect(_on_intro_done)
+	add_child(_intro)
+
+
+func _on_intro_done() -> void:
+	if _intro != null:
+		_intro.queue_free()
+		_intro = null
+	show_lobby()
+	if not Game.reduced_motion:
+		lobby.modulate.a = 0.0
+		lobby.create_tween().tween_property(lobby, "modulate:a", 1.0, 0.8)
+
+
+func show_lobby() -> void:
+	mode = "lobby"
+	_hover_pid = -1
+	pause.close()
+	hide_demon()
+	hide_overlay()
+	lobby.modulate.a = 1.0
+	lobby.open()
+
+
+func lobby_visible() -> bool:
+	return lobby != null and lobby.visible
+
+
+## „Graj”: ostatni zapis, a jeśli slot jest pusty, nowa gra w nim.
+func lobby_play() -> void:
+	var i := int(Save.last_slot())
+	if Save.load_slot(i):
+		_enter_loaded()
+	else:
+		lobby_new_game(i)
+
+
+func lobby_load_slot(i: int) -> void:
+	if Save.load_slot(i):
+		_enter_loaded()
+	else:
+		lobby.refresh()
+
+
+func lobby_new_game(i: int) -> void:
+	Save.new_game(i)
+	_sync_settings()
+	start_wake()
+
+
+func lobby_delete_slot(i: int) -> void:
+	Save.delete_slot(i)
+	if i == int(Save.current):
+		Game.meta = Game.new_meta()
+		Game.run = null
+		Game.death = null
+		_sync_settings()
+	lobby.refresh()
+
+
+func _enter_loaded() -> void:
+	_sync_settings()
+	lobby.visible = false
+	mode = "game"
+	hide_overlay()
+	hide_demon()
+	clear_log()
+	clear_panels()
+	if Game.run != null and not Game.run.get("over", false):
+		set_tab("wagon")
+		resume_game()
+	elif not Game.meta.get("seenIntro", false):
+		start_wake()
+	else:
+		ov.show_loop_sheet()
+
+
+## Nowa gra: ciemność, głos demona, klikanie, opis, kartki z kieszeni, potem pokój.
+func start_wake() -> void:
+	mode = "wake"
+	lobby.visible = false
+	pause.close()
+	hide_overlay()
+	hide_demon()
+	if _wake != null:
+		_wake.queue_free()
+	_wake = WakeScript.new(self)
+	_wake.finished.connect(_on_wake_done)
+	add_child(_wake)
+
+
+func _on_wake_done() -> void:
+	Game.meta["seenIntro"] = true
+	if _wake != null:
+		_wake.queue_free()
+		_wake = null
+	mode = "game"
+	start_run("dog", "")
+	ov.show_room_look()
+
+
+func open_pause() -> void:
+	if mode != "game":
+		return
+	_hover_pid = -1
+	pause.open("menu")
+
+
+func resume_from_pause() -> void:
+	pause.close()
+
+
+func save_manual() -> void:
+	if mode != "game" or Game.meta.is_empty():
+		return
+	Save.save_slot(int(Save.current))
+	var t := "Zapisano grę (zapis %d)." % int(Save.current)
+	toast(t)
+	pause.say(t)
+	Audio.sfx("good")
+
+
+func exit_to_lobby() -> void:
+	_save_now()
+	pause.close()
+	show_lobby()
+
+
+func _on_escape() -> void:
+	match mode:
+		"intro":
+			if _intro != null:
+				_intro.finish()
+		"lobby":
+			lobby.back()
+		"wake":
+			if _wake != null:
+				_wake.skip_voice()
+		"game":
+			if pause.visible:
+				pause.back()
+			else:
+				open_pause()
+
+
+func _key_capture() -> bool:
+	for p in [lobby.settings_panel if lobby != null else null, pause.settings_panel if pause != null else null]:
+		if p != null and is_instance_valid(p) and p.capturing != "":
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- przebieg gry
 
 func start_intro_or_loop() -> void:
 	if not Game.meta.get("seenIntro", false):
-		ov.intro_i = 0
-		ov.show_intro()
+		start_wake()
 	else:
 		ov.show_loop_sheet()
 
 
 func start_run(pet: String, challenge: String) -> void:
+	mode = "game"
+	pause.close()
+	hide_demon()
 	hide_overlay()
 	clear_log()
 	clear_panels()
 	Game.start_run({"pet": pet, "challengeId": challenge if challenge != "" else null})
+	# Konduktor budzi się w swoim pokoju
+	if Cond.has_method("ensure"):
+		Cond.ensure()
+	Cond.go("pokoj")
 	set_tab("wagon")
 	after_start()
 
@@ -784,7 +966,10 @@ func after_start() -> void:
 	refresh_panel(true)
 	_update_hud()
 	if Game.daily_status().can:
-		toast("Kartka z kalendarza czeka w Zadaniach.")
+		toast("Paczka od pasażerów czeka w Zadaniach.")
+	if int(Game.meta.get("loops", 0)) > 0:
+		toast("Budzisz się w pokoju. Do wagonu: %s." % Settings.key_text("wagon_prawo"))
+
 
 
 func resume_game() -> void:
@@ -834,7 +1019,7 @@ func _mark_seen() -> void:
 func claim_daily() -> void:
 	var rw = Game.claim_daily()
 	if rw != null:
-		toast("Kartka z kalendarza: " + Game.reward_text(rw))
+		toast("Paczka od pasażerów: " + Game.reward_text(rw))
 	Audio.sfx("coin")
 	refresh_panel(true)
 
@@ -846,39 +1031,96 @@ func ask_abandon() -> void:
 		Game.die("tribute"))
 
 
-func ask_wipe() -> void:
-	ov.show_confirm("Usunąć zapis?", "Cały postęp zniknie razem z Echami i opowieściami demona. Tego nie da się cofnąć.", "Zostaw", func(): ov.show_title(), "Usuń wszystko", func():
-		Save.wipe()
-		Game.meta = Game.new_meta()
-		Game.run = null
-		Game.death = null
-		_apply_settings(false)
-		ov.show_title())
-
-
+## Zapis tylko w trakcie gry: w lobby slot mógł zostać właśnie usunięty.
 func _save_now() -> void:
-	if api_ready and not Game.meta.is_empty():
+	if api_ready and mode == "game" and not Game.meta.is_empty():
 		Save.save()
+
+
+# ---------------------------------------------------------------- miejsca w pociągu
+
+func _loc() -> String:
+	return str(Cond.location()) if Cond.has_method("location") else "wagon"
+
+
+func _cond_ready() -> bool:
+	return FileAccess.get_file_as_string("res://autoload/cond.gd").begins_with("# COND_READY")
+
+
+## Pociąg w linii: pokój ◄ wagon 1 … wagon N ► toaleta. Q/E i drzwi idą po kolei (Cond.door).
+func move_place(d: int) -> void:
+	if Cond.has_method("door"):
+		Cond.door(d)
+		return
+	var loc := _loc()
+	var n := maxi(1, int(Cond.wagons()))
+	if loc == "pokoj":
+		if d > 0:
+			Cond.set_wagon(0)
+		return
+	if loc == "toaleta":
+		if d < 0:
+			Cond.set_wagon(n - 1)
+		return
+	var w := int(Cond.wagon()) + d
+	if w < 0:
+		Cond.go("pokoj")
+	elif w >= n:
+		Cond.go("toaleta")
+	else:
+		Cond.set_wagon(w)
+
+
+## R / U: do pokoju albo toalety, a drugi raz z powrotem do wagonu.
+func go_place(loc: String) -> void:
+	Cond.go("wagon" if _loc() == loc else loc)
+
+
+func _door(hit: Dictionary, d: int) -> void:
+	var to := str(hit.get("to", ""))
+	if to == "":
+		move_place(d)
+	elif to == "wagon" and hit.has("wagon"):
+		Cond.set_wagon(int(hit.wagon))
+	else:
+		Cond.go(to)
+
+
+func _toggle_turbo() -> void:
+	if not Cond.turbo_unlocked():
+		toast("Turbo odblokuje się w kolejnej pętli albo na stacji 30.")
+		return
+	Cond.toggle_turbo()
+	toast("Turbo ×3 włączone." if Cond.turbo() else "Turbo wyłączone.")
+
+
+func _hud_open(what: String) -> void:
+	if hud != null and hud.has_method("open"):
+		hud.open(what)
+	elif what == "journal":
+		set_tab("log")
 
 
 # ---------------------------------------------------------------- wejście
 
 func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 	var r = Game.run
-	if not api_ready or r == null or r.over:
+	if not api_ready or r == null or r.over or mode != "game" or pause.visible:
 		return
 	match str(hit.get("type", "car")):
 		"vermin":
 			Game.click_vermin(int(hit.id), logical.x, logical.y)
 		"loot":
 			Game.click_loot(int(hit.id), logical.x, logical.y)
-		"pet":
+		"pet", "coco":
 			Game.click_pet()
 		"need":
 			if Game.give_need(int(hit.id)) and stage.has_method("floater"):
 				stage.floater(logical, "Dziękuję", "good")
 		"ticket":
-			Ext.punch(int(hit.id), logical.x, logical.y)
+			# Kasowanie trwa (Cond). Dopóki Cond jest zaślepką, działa stare kasowanie od razu.
+			if not Cond.punch_start(int(hit.id), logical.x, logical.y) and not _cond_ready():
+				Ext.punch(int(hit.id), logical.x, logical.y)
 		"stow":
 			ov.show_stow(int(hit.id))
 		"drunk", "fight":
@@ -891,8 +1133,21 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			Ext.click_flyer(int(hit.id), logical.x, logical.y)
 		"window":
 			Ext.toggle_window(int(hit.get("id", -1)))
+		"bed":
+			Cond.rest()
+		"journal":
+			_hud_open("journal")
+		"mirror":
+			_hud_open("mirror")
+		"cabinet":
+			_hud_open("cabinet")
+		"door_left":
+			_door(hit, -1)
+		"door_right":
+			_door(hit, 1)
 		_:
-			Game.click_car(logical.x, logical.y)
+			if _loc() == "wagon":
+				Game.click_car(logical.x, logical.y)
 
 
 func _on_placeholder_input(e: InputEvent) -> void:
@@ -903,41 +1158,63 @@ func _on_placeholder_input(e: InputEvent) -> void:
 
 func playing() -> bool:
 	var r = Game.run
-	return api_ready and r != null and not r.over and not _overlay.visible and not demon.visible and not _settings.visible
+	return mode == "game" and not pause.visible and api_ready and r != null and not r.over and not _overlay.visible and not demon.visible
 
 
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey) or not e.pressed or e.echo:
 		return
-	var k: int = e.keycode
-	if k == KEY_F11:
+	if _key_capture():
+		return
+	var vp := get_viewport()
+	if e.is_action_pressed("pelny_ekran"):
 		toggle_fullscreen()
-		get_viewport().set_input_as_handled()
+		vp.set_input_as_handled()
 		return
-	if k == KEY_ESCAPE:
-		toggle_settings()
-		get_viewport().set_input_as_handled()
-		return
-	if k == KEY_M:
+	if e.is_action_pressed("dzwiek"):
 		toggle_sound()
-		get_viewport().set_input_as_handled()
+		vp.set_input_as_handled()
+		return
+	if e.is_action_pressed("pauza") or e.keycode == KEY_ESCAPE or e.physical_keycode == KEY_ESCAPE:
+		_on_escape()
+		vp.set_input_as_handled()
+		return
+	if mode != "game" or pause.visible:
+		return
+	if e.is_action_pressed("zapisz"):
+		save_manual()
+		vp.set_input_as_handled()
 		return
 	if not playing():
 		return
-	if k == KEY_SPACE:
-		Game.click_car(randf_range(120.0, 360.0), randf_range(90.0, 180.0))
-		get_viewport().set_input_as_handled()
-	elif k == KEY_D:
+	var done := true
+	if e.is_action_pressed("szukaj"):
+		if _loc() == "wagon":
+			Game.click_car(randf_range(120.0, 360.0), randf_range(90.0, 180.0))
+	elif e.is_action_pressed("odjazd"):
 		Game.depart_now()
-		get_viewport().set_input_as_handled()
-	elif k >= KEY_1 and k <= KEY_9:
-		var ti: int = k - KEY_1
-		if ti < PanelsScript.TABS.size():
-			set_tab(PanelsScript.TABS[ti][0])
-		get_viewport().set_input_as_handled()
-	elif k == KEY_W:
+	elif e.is_action_pressed("okno"):
 		Ext.toggle_window(-1)
-		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("turbo"):
+		_toggle_turbo()
+	elif e.is_action_pressed("wagon_lewo"):
+		move_place(-1)
+	elif e.is_action_pressed("wagon_prawo"):
+		move_place(1)
+	elif e.is_action_pressed("pokoj"):
+		go_place("pokoj")
+	elif e.is_action_pressed("toaleta"):
+		go_place("toaleta")
+	else:
+		done = false
+		for i in 9:
+			if e.is_action_pressed("tab_%d" % (i + 1)):
+				if i < PanelsScript.TABS.size():
+					set_tab(PanelsScript.TABS[i][0])
+				done = true
+				break
+	if done:
+		vp.set_input_as_handled()
 
 
 func _notification(what: int) -> void:
@@ -946,6 +1223,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		if playing():
 			show_offline()
+
 
 
 # ================================================================ ROZBUDOWA (EXPANSION.md)
@@ -1014,7 +1292,7 @@ func _update_xbar() -> void:
 		return
 	var w: Dictionary = Ext.window()
 	var travel: bool = r.phase == "travel"
-	_xbar.visible = travel or r.phase == "stop"
+	_xbar.visible = (travel or r.phase == "stop") and _loc() == "wagon"
 	var open: bool = w.get("open", false)
 	var txt := ("Zamknij okno  [W]" if open else "Otwórz okno  [W]")
 	if _win_btn.text != txt:

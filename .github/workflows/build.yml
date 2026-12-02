@@ -62,6 +62,8 @@ jobs:
         run: |
           ~/godot/godot --headless --path godot res://tests/ext_selftest.tscn | tee selftest.log
           grep -q "WYNIK: OK" selftest.log
+          ~/godot/godot --headless --path godot res://tests/v2_selftest.tscn | tee v2_selftest.log
+          grep -q "WYNIK: OK" v2_selftest.log
 
       - name: Export Windows
         run: |

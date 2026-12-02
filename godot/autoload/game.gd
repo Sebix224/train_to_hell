@@ -93,6 +93,8 @@ func make_passenger(forced_job: String = "") -> Dictionary:
 	var look := make_look()
 	var job: String = forced_job
 	if job == "":
+		job = Cond.special_job()
+	if job == "":
 		job = Rng.weighted(Data.jobs.keys(), func(j): return Data.jobs[j].weight)
 	var a := int(look.age)
 	var age_num: int = Rng.irange(17, 29) if a == 0 else (Rng.irange(30, 58) if a == 1 else Rng.irange(59, 88))
@@ -137,7 +139,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 	var pet = null
 	if not flags.get("noPet", false):
 		var start := mu("m_pet")
-		pet = {"kind": opts.get("pet", "cat"), "bond": 0.0, "collect": start, "hunt": start, "watch": start, "moodT": 0.0, "bought": 0}
+		pet = {"kind": opts.get("pet", "dog"), "bond": 0.0, "collect": start, "hunt": start, "watch": start, "moodT": 0.0, "bought": 0}
 		var bonus: String = Data.pet_species[pet.kind].bonus
 		pet[bonus] = int(pet[bonus]) + 1
 
@@ -222,7 +224,10 @@ func body_v(part: String, ok: float, proteza: float, lost: float) -> float:
 	var s: String = run.body[part]
 	if s == "ok":
 		return ok
-	return proteza if s == "proteza" else lost
+	if s == "proteza":
+		# Lepsze protezy (drzewko: Ciało) zbliżają protezę do zdrowej części
+		return proteza + (ok - proteza) * minf(0.9, 0.15 * mu("v_limbs"))
+	return lost
 
 
 func worker_levels(job: String) -> int:
@@ -372,7 +377,7 @@ func add_passengers(n: int, forced_job: String = "") -> int:
 		if run.passengers.size() >= int(S.capacity):
 			break
 		var p := make_passenger(forced_job)
-		p.seat = free_seat()
+		Cond.place(p)
 		run.passengers.append(p)
 		added += 1
 	return added
@@ -434,11 +439,13 @@ func collect_loot(l: Dictionary, x, y) -> void:
 # =====================================================================
 
 func clickable() -> bool:
-	return run != null and not run.over and run.eventId == null and (run.phase == "travel" or run.phase == "stop" or run.phase == "black")
+	return run != null and not run.over and run.eventId == null and (run.phase == "travel" or run.phase == "stop" or run.phase == "black") and Cond.can_act()
 
 
 func click_car(x, y) -> void:
-	if not clickable():
+	if not clickable() or Cond.location() != "wagon":
+		return
+	if not Cond.on_click():
 		return
 	var crit := Rng.chance(float(S.crit))
 	var res := roll_loot(current_table(), float(S.click) * (float(S.critMult) if crit else 1.0))
@@ -455,6 +462,7 @@ func click_loot(id, x, y) -> void:
 		return
 	var l: Dictionary = run.loot[i]
 	run.loot.remove_at(i)
+	Cond.on_click()
 	collect_loot(l, x, y)
 
 
@@ -483,6 +491,8 @@ func click_vermin(id, x, y) -> void:
 		return
 	var i := _find(run.vermin, id)
 	if i < 0:
+		return
+	if not Cond.on_click():
 		return
 	hurt_vermin(run.vermin[i], float(S.dmg), x, y, true)
 	Bus.hit.emit({"x": x, "y": y})
@@ -1042,7 +1052,7 @@ func apply_fx(fx) -> void:
 					r.passengers.append(np)
 					photo_free(np.id)
 				else:
-					np.seat = free_seat()
+					Cond.place(np)
 					r.passengers.append(np)
 			"loseWorker":
 				if not r.workers.is_empty():
@@ -1137,6 +1147,7 @@ func depart() -> void:
 	r.loot.clear()
 	r.lootPlan = 0
 	Ext.on_depart()
+	Cond.on_depart()
 	Bus.departed.emit({"station": r.station})
 	Bus.sfx.emit("whistle")
 	Save.save()
@@ -1164,6 +1175,7 @@ func arrive() -> void:
 	else:
 		enter_demon()
 	Ext.on_arrive(kind)
+	Cond.on_arrive(kind)
 	Bus.arrived.emit({"station": r.station, "st": st, "kind": kind})
 	check_challenge()
 
@@ -1179,6 +1191,7 @@ func enter_stop() -> void:
 	var fare: float = r.passengers.size() * 0.6 * float(S.fareMul)
 	add("pieniadze", fare)
 	Ext.on_stop(fare)
+	Cond.on_stop(fare)
 
 	var unpaid := 0
 	for w in r.workers:
@@ -1218,7 +1231,7 @@ func enter_black() -> void:
 
 func apply_black() -> void:
 	var r = run
-	var base: int = Rng.weighted([0, 1, 2, 3, 4, 5, 6, 7], func(n): return [1, 3, 5, 5, 3, 2, 1, 1][n])
+	var base: int = Cond.planned_vanish(int(r.station))
 	var calm := buff("calm")
 	var vanish_n: int = maxi(0, int(round((base + om("vanish") + (int(r.journey) - 1) * 0.8 - part_l("lampy") * 0.4) * (1.0 - minf(0.9, calm)))))
 	var appear_n: int = Rng.weighted([0, 1, 2, 3, 4, 5], func(n): return [2, 4, 5, 4, 2, 1][n])
@@ -1246,7 +1259,7 @@ func apply_black() -> void:
 			w.hinted = Rng.chance(float(S.vigil))
 			traitors += 1
 			if w.hinted:
-				_log("Twoje zwierzę warczy na portret: %s." % w.name, "bad")
+				_log("Coco warczy na portret: %s." % w.name, "bad")
 
 	var rot: float = float(r.items.mieso) * float(S.spoil)
 	add("mieso", -rot)
@@ -1260,14 +1273,15 @@ func apply_black() -> void:
 
 func meat_price() -> int:
 	var r = run
-	return maxi(2, 4 + 2 * (int(r.journey) - 1) + int(floor(float(r.station) / 15.0)) - (1 if known("powstanie") else 0) - int(floor(worker_levels("kucharz") / 2.0)))
+	var p := maxi(2, 4 + 2 * (int(r.journey) - 1) + int(floor(float(r.station) / 15.0)) - (1 if known("powstanie") else 0) - int(floor(worker_levels("kucharz") / 2.0)))
+	return maxi(1, p - mu("v_meat"))
 
 
 func meat_chance() -> float:
 	var r = run
 	if r.flags.get("noMeat", false):
 		return 0.0
-	return clampf(0.55 + int(r.favor) * 0.05 + (0.15 if known("przeszlosc") else 0.0) + om("meatAccept"), 0.1, 0.95)
+	return clampf(0.55 + int(r.favor) * 0.05 + (0.15 if known("przeszlosc") else 0.0) + om("meatAccept") + Cond.demon_mood(int(r.station)), 0.1, 0.95)
 
 
 func game_chance() -> float:
@@ -1349,6 +1363,7 @@ func roll_dice() -> void:
 	d.dice = []
 	for i in count:
 		d.dice.append(Rng.irange(1, 6))
+	d.luck = Cond.adjust_dice(d.dice)
 	var sum := 0
 	for v in d.dice:
 		sum += int(v)
@@ -1465,6 +1480,7 @@ func apply_stake_loss() -> void:
 	var r = run
 	var d: Dictionary = r.demon
 	var s: Dictionary = d.stake
+	Cond.add_pech("stake")
 	if s.kind == "life":
 		if float(r.items.drugi_bilet) >= 1.0:
 			d.rescue = {"item": "drugi_bilet", "stake": s}
@@ -1584,6 +1600,7 @@ func to_reward() -> void:
 func leave_demon() -> void:
 	var r = run
 	Ext.on_leave_demon()
+	Cond.on_leave_demon()
 	r.demon = null
 	r.cycles = int(r.cycles) + 1
 	if int(r.cycles) >= int(r.journeyCycles):
@@ -2034,6 +2051,8 @@ func tick(dt: float) -> void:
 	var r = run
 	if r == null or r.over:
 		return
+	var real := dt
+	dt *= Cond.time_scale()
 	calc()
 	if r.eventId != null:
 		return
@@ -2049,6 +2068,7 @@ func tick(dt: float) -> void:
 		r.pet.moodT = float(r.pet.moodT) - dt
 	production(dt)
 	Ext.tick(dt)
+	Cond.tick(dt, real)
 	automation(dt)
 	update_loot(dt)
 	refill_quests()
@@ -2069,7 +2089,7 @@ func tick(dt: float) -> void:
 				spawn_vermin()
 			r.timers.loot = float(r.timers.loot) - dt
 			if r.timers.loot <= 0.0:
-				r.timers.loot = float(Rng.irange(9, 16))
+				r.timers.loot = float(Rng.irange(9, 16)) / Cond.item_rate()
 				spawn_loot("car")
 			update_vermin(dt)
 			update_needs(dt)
@@ -2114,7 +2134,11 @@ func view():
 				if w.traitor and w.hinted:
 					mood = "alert"
 	var ps := []
+	var here_wagon := Cond.wagon()
+	var in_wagon := Cond.location() == "wagon"
 	for p in r.passengers:
+		if not in_wagon or int(p.get("wagon", 0)) != here_wagon:
+			continue
 		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt}
 		Ext.decorate_view_passenger(e, p)
 		ps.append(e)
@@ -2139,6 +2163,7 @@ func view():
 		"dim": r.train.has("lampy") and r.train.lampy.broken,
 		"reduced": reduced_motion,
 		"x": Ext.view_x(),
+		"v2": Cond.view_v2(),
 	}
 
 

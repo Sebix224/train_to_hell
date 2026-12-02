@@ -28,6 +28,9 @@ var people: Dictionary
 var odd_names: Array
 ## Rozbudowa: reguły (expansion_rules.json) + treść w x.c (expansion_content.json)
 var x: Dictionary = {}
+## Wersja 0.2: drzewko ulepszeń (tree.json) i reguły nowych systemów (v2_rules.json)
+var tree: Dictionary = {}
+var v2: Dictionary = {}
 
 
 func _init() -> void:
@@ -61,6 +64,7 @@ func _init() -> void:
 	people = d.people
 	odd_names = d.oddNames
 	_load_expansion()
+	_load_v2()
 
 
 ## Stacja o numerze absolutnym n (1, 2, 3...). Cykl pięciu stacji.
@@ -113,3 +117,29 @@ func item_name(id: String) -> String:
 	if x.has("items") and x.items.has(id):
 		return x.items[id].name
 	return id
+
+
+## Wersja 0.2: drzewko (dokleja gałęzie do istniejących ulepszeń i dodaje nowe), reguły i nowa fabuła.
+func _load_v2() -> void:
+	var t = _read_json("res://data/tree.json")
+	if typeof(t) == TYPE_DICTIONARY:
+		tree = t
+		var place: Dictionary = t.get("place", {})
+		for u in meta_upgrades:
+			if place.has(u.id):
+				for k in place[u.id].keys():
+					u[k] = place[u.id][k]
+		var have := {}
+		for u in meta_upgrades:
+			have[u.id] = true
+		for n in t.get("nodes", []):
+			if not have.has(n.id):
+				meta_upgrades.append(n)
+	var r = _read_json("res://data/v2_rules.json")
+	v2 = r if typeof(r) == TYPE_DICTIONARY else {}
+	for k in v2.get("jobs", {}).keys():
+		jobs[k] = v2.jobs[k]
+	# Nowa fabuła zastępuje całą starą (łącznie z tematami z rozbudowy), gdy plik istnieje
+	var st = _read_json("res://data/story_v2.json")
+	if typeof(st) == TYPE_DICTIONARY and st.has("fragments") and st.has("topics"):
+		story = st

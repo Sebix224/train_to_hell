@@ -1,6 +1,6 @@
 # Train to Hell
 
-Klikerowy roguelite o pociągu, który nie ma ani pierwszej, ani ostatniej stacji. Co pięć przystanków demon losu rzuca kośćmi i liczy pasażerów. Kasujesz bilety, rozpoznajesz zdrajców, budujesz pociąg i swoje ciało od nowa, grasz z demonem kartami z oddanych ludzi i powoli poznajesz jego historię.
+Klikerowy roguelite o pociągu, który jedzie przez tunel czasoprzestrzenny i nikt go nie prowadzi. Jesteś konduktorem. Co pięć przystanków demon losu rzuca kośćmi i liczy pasażerów. Kasujesz bilety, pilnujesz własnych sił i zdrowia, rozpoznajesz zdrajców, odbudowujesz pociąg i swoje ciało, grasz z demonem kartami z oddanych ludzi i szukasz sposobu, żeby zamknąć tunel.
 
 ## Zagraj
 
@@ -16,13 +16,19 @@ Strona na itch.io (z dobrowolnymi wpłatami): materiały i instrukcja publikacji
 | Klawisz | Działanie |
 |---|---|
 | LPM / Spacja | Szukaj przedmiotów w wagonie |
-| LPM na biletach, „?”, dzieciach, ptakach, zwierzętach | Skasuj, wysłuchaj, uspokój, złap, zabij |
-| 1–9 | Zakładki panelu (9 = Ekwipunek) |
+| LPM na biletach, „?”, dzieciach, ptakach, zwierzętach | Skasuj (trwa), wysłuchaj, uspokój, złap, zabij |
+| Q / E | Poprzedni / następny wagon (za pierwszym jest twój pokój, za ostatnim toaleta) |
+| R / U | Pokój (łóżko, dziennik, Coco) / toaleta (lustro, apteczka) |
+| T | Turbo ×3 (po odblokowaniu w drzewku) |
+| 1–9 | Zakładki panelu |
 | W | Okno: otwórz lub zamknij |
 | D | Odjazd z postoju |
 | M | Dźwięk |
 | F11 | Pełny ekran |
-| Esc | Menu i ustawienia |
+| Ctrl+S | Zapisz grę |
+| Esc | Pauza: kontynuuj, zapisz, wyjdź do lobby, wyjdź do pulpitu |
+
+Klawisze można zmienić w lobby: **Ustawienia**. Gra ma 4 sloty zapisu (**Zapisy**), a **Graj** wczytuje ostatni.
 
 ## Dla twórców
 
@@ -32,7 +38,7 @@ Główna wersja gry jest w folderze `godot/` (Godot 4.4, GDScript, bez zewnętrz
 2. W Godocie wybierz **Importuj** i wskaż `godot/project.godot`.
 3. Naciśnij **F5**.
 
-Szczegóły: [godot/README.md](godot/README.md), kontrakt modułów [godot/GODOT.md](godot/GODOT.md), rozbudowa [godot/EXPANSION.md](godot/EXPANSION.md).
+Szczegóły: [godot/README.md](godot/README.md), kontrakt modułów [godot/GODOT.md](godot/GODOT.md), rozbudowa [godot/EXPANSION.md](godot/EXPANSION.md), wersja 0.2 [godot/V2.md](godot/V2.md).
 
 **Nowa wersja do testów:** w GitHubie wybierz **Releases → Draft a new release**, nadaj tag (np. `v0.2.0`) i opublikuj. GitHub Actions samo zbuduje wersję na Windows i dołączy zip do wydania. Każdy push na `main` buduje grę (artefakt w zakładce Actions) i odświeża wersję przeglądarkową.
 
@@ -40,6 +46,7 @@ Testy bez okna:
 
 ```
 Godot_v4.4-stable_win64_console.exe --headless --path godot res://tests/ext_selftest.tscn
+Godot_v4.4-stable_win64_console.exe --headless --path godot res://tests/v2_selftest.tscn
 Godot_v4.4-stable_win64_console.exe --headless --path godot res://tests/sim.tscn -- --loops=40 --seed=1
 ```
 

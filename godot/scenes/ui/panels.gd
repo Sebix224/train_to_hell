@@ -1,11 +1,15 @@
 extends RefCounted
-## Osiem paneli z prawej kolumny. Każdy zwraca listę specyfikacji wierszy dla row_list.gd.
+## Panele z prawej kolumny. Każdy zwraca listę specyfikacji wierszy dla row_list.gd.
+## Wersja 0.2 (UI-GRA): drzewko ulepszeń w Pamięci, Dziennik od stacji 6, apteczka, piec, laboratorium, dron, handel.
 
 const K = preload("res://scenes/ui/theme_kit.gd")
 const X = preload("res://scenes/ui/x_widgets.gd")
+const V = preload("res://scenes/ui/v2_kit.gd")
+const S2 = preload("res://scenes/ui/v2_sections.gd")
+const TreeScript = preload("res://scenes/ui/v2_tree.gd")
 
 const TABS := [
-	["wagon", "Wagon"], ["album", "Album"], ["pet", "Zwierzę"], ["work", "Warsztat"],
+	["wagon", "Wagon"], ["album", "Album"], ["pet", "Coco"], ["work", "Warsztat"],
 	["body", "Ciało"], ["quest", "Zadania"], ["log", "Dziennik"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
 ]
 
@@ -15,6 +19,19 @@ var open_topics := {}
 
 func _init(main) -> void:
 	ui = main
+
+
+## Czy zakładka ma być widoczna (main ukrywa niewidoczne). „Dziennik” dopiero od stacji 6.
+static func tab_visible(id: String) -> bool:
+	match id:
+		"log":
+			return V.cb("journal_unlocked", [], true)
+	return true
+
+
+## Drzewko ulepszeń ze złotymi napisami (zakładka Pamięć i ekran śmierci).
+static func tree_view(notch: Color, after: Callable) -> Control:
+	return TreeScript.build(notch, after)
 
 
 func specs(tab: String) -> Array:
@@ -101,7 +118,12 @@ func _wagon() -> Array:
 		var resp := float(rx.get("respect", 30))
 		var ptv := int(rx.get("pt", 0))
 		out.append({"key": "w_resp", "sig": "%d|%d" % [int(resp), ptv], "make": func(): return _respect_ticket(resp, ptv)})
-	out.append(_note("w_note", "W wagonie %d z %d osób. Zdjęcie kosztuje kliszę i zamyka człowieka w Albumie jako małego pracownika, który nie zniknie na czarnej stacji. Klisz: %s. Album: %d/%d." % [r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
+	if V.cb("trade_open"):
+		out.append(_section("w_trade_t", "Handlarz na peronie"))
+		out.append({"key": "w_trade", "sig": S2.trade_sig(), "make": func(): return S2.trade(func(): ui.refresh_panel(true))})
+	var nw := maxi(1, int(V.c("wagons", [], 1)))
+	var where := "W pociągu" if nw > 1 else "W wagonie"
+	out.append(_note("w_note", "%s %d z %d osób. Zdjęcie kosztuje kliszę i zamyka człowieka w Albumie jako małego pracownika, który nie zniknie na czarnej stacji. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
 	var list: Array = r.passengers.duplicate()
 	list.sort_custom(func(a, b): return _wagon_key(a) < _wagon_key(b))
 	for p in list:
@@ -119,6 +141,8 @@ func _wagon() -> Array:
 
 func _wagon_key(p) -> float:
 	var k := 0.0
+	if int(p.get("wagon", 0)) != int(V.c("wagon", [], 0)):
+		k += 4e9
 	var urgent: bool = p.get("stow") != null or int(p.get("drunk", 0)) != 0 or int(p.get("fight", 0)) != 0
 	if urgent:
 		k -= 2e9
@@ -149,7 +173,10 @@ func _passenger_row(p: Dictionary, can_photo: bool) -> Control:
 	var home_txt := ""
 	if _place_known(p.get("home", "")):
 		home_txt = " · z: " + X.place_name(p.home)
-	line.add_child(K.ink("%d l. · %s%s" % [int(p.age), world_name(p.world), home_txt]))
+	var wtxt := ""
+	if int(V.c("wagons", [], 1)) > 1:
+		wtxt = "w. %d · " % (int(p.get("wagon", 0)) + 1)
+	line.add_child(K.ink("%s%d l. · %s%s" % [wtxt, int(p.age), world_name(p.world), home_txt]))
 	mid.add_child(line)
 	var flags := K.hbox(6)
 	if p.get("ticket", false):
@@ -265,6 +292,9 @@ func _pet() -> Array:
 		return out
 	var p: Dictionary = r.pet
 	out.append({"key": "pet_head", "sig": p.kind, "make": func(): return _pet_head(p.kind), "update": _pet_head_update})
+	var mech: bool = bool(V.v2view().get("mech", false))
+	if mech:
+		out.append({"key": "pet_mech", "sig": str(Prog.level("v_mechdog")), "make": func(): return _text_ticket("Mechaniczny pies", "Maszyna z drzewka (Automaty). Poluje, gdy Coco śpi albo choruje. Poziom: %d." % Prog.level("v_mechdog"), true)})
 	for b in Data.pet_branches.keys():
 		var d: Dictionary = Data.pet_branches[b]
 		var c := int(Game.pet_cost(b))
@@ -317,7 +347,12 @@ func _pet_head(kind: String) -> Control:
 	box.add_child(pet_btn)
 	var col := K.vbox(4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(K.title(Data.pet_species[kind].name, 21))
+	var tr := K.hbox(8)
+	tr.add_child(K.title("Coco", 24))
+	var sp := K.lbl(str(Data.pet_species[kind].name).to_lower() if Data.pet_species.has(kind) else "", 12, Pal.KARTON_2)
+	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.add_child(sp)
+	col.add_child(tr)
 	var bond := K.lbl("", 12, Pal.KARTON_2, "maszyna", true)
 	bond.name = "Bond"
 	col.add_child(bond)
@@ -379,7 +414,19 @@ func _work() -> Array:
 		var c: Dictionary = Game.craft_cost(d)
 		var sig := "%s|%d|%s" % [cid, int(_cnt(cid)), _aff(c)]
 		out.append({"key": "c_" + cid, "sig": sig, "make": func(): return _craft_row(d, c)})
+	_work_v2(out)
 	return out
+
+
+func _work_v2(out: Array) -> void:
+	var rf := func(): ui.refresh_panel(true)
+	for spec in [["piec", "Piec"], ["lab", "Laboratorium"]]:
+		var mid: String = spec[0]
+		out.append(_section("t_" + mid, spec[1]))
+		out.append({"key": "v2_" + mid, "sig": S2.machine_sig(mid), "make": func(): return S2.machine(mid, rf), "update": func(node): S2.machine_update(node, mid)})
+	if V.cb("drone_unlocked"):
+		out.append(_section("t_drone", "Dron"))
+		out.append({"key": "v2_drone", "sig": S2.drone_sig(), "make": func(): return S2.drone(rf)})
 
 
 func _gear_row(d: Dictionary, lvl: int, at_max: bool, c: Dictionary) -> Control:
@@ -423,6 +470,10 @@ func _body() -> Array:
 	var r = Game.run
 	var out := []
 	var body: Dictionary = r.body
+	var ill := not V.cd("illness").is_empty()
+	if ill:
+		out.append(_section("v2_med_t", "Choroba i apteczka"))
+		out.append({"key": "v2_med", "sig": S2.cabinet_sig(), "make": func(): return S2.cabinet(func(): ui.refresh_panel(true))})
 	var sig := "%d|%d|%d|%d" % [body.hash(), int(_cnt("proteza")), int(_cnt("organ")), int(_cnt("drugi_bilet"))]
 	out.append({"key": "body_head", "sig": sig, "make": func(): return _body_head(body)})
 	for k in Data.body_parts.keys():
@@ -434,6 +485,9 @@ func _body() -> Array:
 		var s2 := "%s|%s|%s|%s" % [k, st, str(_cnt(item) >= 1), str(can_heal)]
 		out.append({"key": "bp_" + k, "sig": s2, "make": func(): return _body_row(part, d, st, item, can_heal)})
 	_body_x(out)
+	if not ill:
+		out.append(_section("v2_med_t", "Zdrowie i apteczka"))
+		out.append({"key": "v2_med", "sig": S2.cabinet_sig(), "make": func(): return S2.cabinet(func(): ui.refresh_panel(true))})
 	return out
 
 
@@ -485,7 +539,7 @@ func _quest() -> Array:
 		var idx: int = i
 		var sig := "%d|%s|%d|%d" % [i, q.text, int(p), int(target)]
 		out.append({"key": "q%d" % i, "sig": sig, "make": func(): return _quest_row(q, idx, p, target, done)})
-	out.append(_section("d_t", "Kartka z kalendarza"))
+	out.append(_section("d_t", "Przydział konduktora"))
 	var st: Dictionary = Game.daily_status()
 	var can: bool = st.can
 	var streak := maxi(0, int(st.streak) + (0 if can else 1))
@@ -496,6 +550,7 @@ func _quest() -> Array:
 		if not c.is_empty():
 			out.append(_section("c_t", "Wyzwanie"))
 			out.append({"key": "chal", "sig": c.id, "make": func(): return _text_ticket(c.name, "%s Cel: stacja %d. Nagroda: %s." % [c.desc, int(c.goal), c.perkText], false)})
+	_odds_rows(out)
 	return out
 
 
@@ -517,12 +572,12 @@ func _daily_row(can: bool, day: int, streak: int) -> Control:
 	t.add_child(col)
 	var b := K.btn("Odbierz" if can else "Odebrano", "lamp" if can else "", func(): ui.claim_daily())
 	b.disabled = not can
-	col.add_child(K.spread(K.head("Seria: %d dni" % streak), b))
+	col.add_child(K.spread(K.head("Seria: %d %s" % [streak, "zmiana" if streak == 1 else ("zmiany" if streak > 1 and streak < 5 else "zmian")]), b))
 	for i in Data.daily_rewards.size():
 		var rw: Dictionary = Data.daily_rewards[i]
 		var row := K.hbox(8)
 		var now: bool = i == day
-		var dl := K.ink("Dzień %d" % (i + 1), 12, now, false)
+		var dl := K.ink("Zmiana %d" % (i + 1), 12, now, false)
 		dl.custom_minimum_size.x = 64
 		row.add_child(dl)
 		row.add_child(K.rewards(rw))
@@ -544,10 +599,14 @@ func _text_ticket(h: String, text: String, alt: bool) -> Control:
 # ---------------------------------------------------------------- Dziennik
 
 func _log() -> Array:
-	var r = Game.run
 	var out := []
-	var om: Dictionary = Game.omen()
-	out.append({"key": "omen", "sig": str(om.get("id", "")), "make": func(): return _text_ticket("Omen: " + str(om.get("name", "")), str(om.get("desc", "")), true)})
+	if not V.cb("journal_unlocked", [], true):
+		out.append(_note("j_lock", "Dziennik leży w twoim pokoju. Pierwsze strony zapełnią się na stacji 6."))
+		return out
+	out.append(_section("j_t", "Przystanki"))
+	out.append({"key": "j_list", "sig": S2.journal_sig(), "make": func(): return S2.journal()})
+	out.append(_section("n_t", "Kartki z kieszeni"))
+	out.append({"key": "j_notes", "sig": str(S2.notes_list().size()), "make": func(): return S2.notes()})
 	out.append(_section("s_t", "Co opowiedział demon"))
 	var seen: Dictionary = Game.meta.story.seen
 	for topic in Data.story.topics:
@@ -565,6 +624,15 @@ func _log() -> Array:
 		var is_open: bool = open_topics.get(tid, false)
 		var sig := "%s|%d|%s|%s" % [tid, got.size(), str(is_known), str(is_open)]
 		out.append({"key": "tp_" + tid, "sig": sig, "make": func(): return _topic_row(topic, frs, got, is_known, is_open)})
+	return out
+
+
+## Omen, rachunek losu i statystyki pętli (w Zadaniach, bo Dziennik otwiera się dopiero na stacji 6).
+func _odds_rows(out: Array) -> void:
+	var r = Game.run
+	var om: Dictionary = Game.omen()
+	out.append(_section("om_t", "Omen"))
+	out.append({"key": "omen", "sig": str(om.get("id", "")), "make": func(): return _text_ticket(str(om.get("name", "")), str(om.get("desc", "")), true)})
 	out.append(_section("o_t", "Rachunek losu"))
 	var odds: Array = Game.odds()
 	var S: Dictionary = Game.S
@@ -580,12 +648,16 @@ func _log() -> Array:
 		lines.append([o.name, v])
 	lines.append(["Siła kliknięcia", Pal.fmt(S.get("click", 1))])
 	lines.append(["Samoczynne szperanie na sekundę", Pal.fmt(S.get("auto", 0))])
+	var lk := V.cd("luck")
+	if float(lk.get("pech", 0.0)) > 0.0:
+		lines.append(["Pech (słabszy łup i krytyki)", "−" + V.pct(float(lk.pech))])
+	if float(lk.get("traveler", 0.0)) > 0.0:
+		lines.append(["Podróżnik przerzuca najwyższą kość", V.pct(float(lk.traveler))])
 	out.append({"key": "odds", "sig": str(lines), "make": func(): return _kv_ticket(lines)})
 	out.append(_section("l_t", "Ta pętla"))
 	var st: Dictionary = r.stats
-	var lines2 := [["Zabite zwierzęta", str(int(st.kills))], ["Oddani demonowi", str(int(st.tributePaid))], ["Wygrane gry", str(int(st.gamesWon))]]
+	var lines2 := [["Cykle", str(int(V.c("cycle", [], 0)))], ["Zabite zwierzęta", str(int(st.kills))], ["Oddani demonowi", str(int(st.tributePaid))], ["Wygrane gry", str(int(st.gamesWon))]]
 	out.append({"key": "loopst", "sig": str(lines2), "make": func(): return _kv_ticket(lines2)})
-	return out
 
 
 func _kv_ticket(lines: Array) -> Control:
@@ -637,29 +709,9 @@ func _topic_row(topic: Dictionary, frs: Array, got: Array, is_known: bool, is_op
 
 # ---------------------------------------------------------------- Pamięć
 
-## Wiersze ulepszeń Pamięci (używane też na ekranie śmierci).
+## Wiersze ulepszeń Pamięci (stare API ekranu śmierci): teraz jeden wiersz z drzewkiem.
 func memory_rows(notch: Color, after: Callable) -> Array:
-	var m: Dictionary = Game.meta
-	var out := []
-	for d in Data.meta_upgrades:
-		var uid: String = d.id
-		var lvl := int(m.upgrades.get(uid, 0))
-		var at_max := lvl >= int(d.max)
-		var c := int(Game.meta_cost(d))
-		var b: Button = null
-		if d.has("auto") and lvl > 0 and at_max:
-			var key: String = d.auto
-			var on: bool = m.auto.get(key, true) != false
-			b = K.btn("Włączone" if on else "Wyłączone", "ghost", func():
-				Game.toggle_auto(key)
-				after.call())
-		elif not at_max:
-			b = K.btn("%s Ech" % Pal.fmt(c), "", func():
-				Game.buy_meta(uid)
-				after.call())
-			b.disabled = float(m.echoes) < c
-		out.append(upgrade_row(d.name, lvl, int(d.max), d.desc, null, b, [], notch))
-	return out
+	return [tree_view(notch, after)]
 
 
 func _mem() -> Array:
@@ -667,8 +719,7 @@ func _mem() -> Array:
 	var out := []
 	var sig := "%d|%d|%d" % [int(m.echoes), int(m.loops), int(m.bestStation)]
 	out.append({"key": "echa", "sig": sig, "make": func(): return _echo_ticket()})
-	var msig := "%d|%s|%s" % [int(m.echoes), str(m.upgrades), str(m.auto)]
-	out.append({"key": "meta_list", "sig": msig, "make": func(): return _meta_list()})
+	out.append({"key": "tree", "sig": TreeScript.sig(), "make": func(): return tree_view(Pal.SCIANA, func(): ui.refresh_panel(true))})
 	out.append(_section("ab_t", "Zakończ pętlę"))
 	out.append({"key": "abandon", "sig": "a", "make": func(): return _abandon_row()})
 	return out
@@ -680,20 +731,13 @@ func _echo_ticket() -> Control:
 	var col := K.vbox(3)
 	t.add_child(col)
 	col.add_child(K.spread(K.head("Echa"), K.data_lbl(Pal.fmt(m.echoes), 28)))
-	col.add_child(K.ink("To, co zostaje po każdej pętli. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
+	col.add_child(K.ink("To, co zostaje po każdej pętli. Do tego +5 za pierwszą przeżytą wizytę u demona w pętli i +2 za każdą następną. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
 	return t
-
-
-func _meta_list() -> Control:
-	var v := K.vbox(8)
-	for row in memory_rows(Pal.SCIANA, func(): ui.refresh_panel(true)):
-		v.add_child(row)
-	return v
 
 
 func _abandon_row() -> Control:
 	var b := K.btn("Zakończ", "ghost", func(): ui.ask_abandon())
-	return upgrade_row("Wysiądź", 0, 1, "Możesz sam wysiąść tam, gdzie nie ma wyjścia. Echa dostaniesz jak po śmierci.", null, b)
+	return upgrade_row("Przerwij pętlę", 0, 1, "Konduktor nie wysiada, ale pętlę można przerwać. Echa dostaniesz jak po śmierci.", null, b)
 
 
 # ---------------------------------------------------------------- znaczki na zakładkach
@@ -726,6 +770,8 @@ func badge(id: String) -> int:
 			for k in r.body.keys():
 				if r.body[k] == "lost":
 					n4 += 1
+			if not V.cd("illness").is_empty():
+				n4 += 1
 			return n4
 		"pet":
 			if r.pet != null:
@@ -809,7 +855,7 @@ func _respect_ticket(resp: float, ptv: int) -> Control:
 
 func _pax_xsig(p: Dictionary) -> String:
 	var pid := int(p.id)
-	return "%s%s%d%d%s%s%s" % [str(p.get("ticket", false)), str(p.get("stow") != null), int(p.get("drunk", 0)), int(p.get("fight", 0)), str(Ext.can_talk(pid)), str(_place_known(p.get("home", ""))), str(X.xcount("herbata") >= 1)]
+	return "%s|%s%s%d%d%s%s%s" % [_punch_sig(p), str(p.get("ticket", false)), str(p.get("stow") != null), int(p.get("drunk", 0)), int(p.get("fight", 0)), str(Ext.can_talk(pid)), str(_place_known(p.get("home", ""))), str(X.xcount("herbata") >= 1)]
 
 
 func _with_pax_actions(t: Control, row: Control, p: Dictionary) -> Control:
@@ -820,7 +866,7 @@ func _with_pax_actions(t: Control, row: Control, p: Dictionary) -> Control:
 	col.add_child(row)
 	var fl := K.flow(6, 6)
 	if p.get("ticket", false):
-		fl.add_child(K.btn("Skasuj bilet", "lamp", _do(func(): Ext.punch(pid, null, null)), "Pieniądze, szacunek i 5 punktów trasy."))
+		fl.add_child(_punch_btn(p))
 	if p.get("stow") != null:
 		fl.add_child(K.btn("Wysłuchaj gapowicza", "lamp", func(): ui.ov.show_stow(pid), "Opowie, dlaczego nie ma biletu. Ty decydujesz, czy jedzie dalej."))
 	var has_tea := X.xcount("herbata") >= 1
@@ -836,6 +882,32 @@ func _with_pax_actions(t: Control, row: Control, p: Dictionary) -> Control:
 	fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
 	col.add_child(fl)
 	return t
+
+
+## Kasowanie trwa (Cond.punch_start). Pasażer z innego wagonu: najpierw przejdź do niego.
+func _punch_btn(p: Dictionary) -> Button:
+	var pid := int(p.id)
+	var pw := int(p.get("wagon", 0))
+	var here: bool = str(V.c("location", [], "wagon")) == "wagon" and pw == int(V.c("wagon", [], 0))
+	if not here:
+		return K.btn("Do wagonu %d" % (pw + 1), "lamp", _do(func(): V.c("set_wagon", [pw])), "Bilet skasujesz tylko na miejscu.")
+	var busy := _is_punching(pid)
+	var b := K.btn("Kasuję…" if busy else "Skasuj bilet", "lamp", _do(func(): V.c("punch_start", [pid, null, null], false)), "Kasowanie trwa %s. Pieniądze, szacunek i 5 punktów trasy." % V.sec(V.cf("punch_dur", [], 3.0)))
+	b.disabled = busy
+	return b
+
+
+func _is_punching(pid: int) -> bool:
+	for e in V.ca("punching"):
+		if int(e.get("pid", -1)) == pid:
+			return true
+	return false
+
+
+func _punch_sig(p: Dictionary) -> String:
+	if not p.get("ticket", false):
+		return ""
+	return "%d%s%d%s" % [int(p.get("wagon", 0)), str(V.c("location", [], "wagon")), int(V.c("wagon", [], 0)), str(_is_punching(int(p.id)))]
 
 
 # ---------------------------------------------------------------- Album

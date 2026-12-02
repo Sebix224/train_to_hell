@@ -69,15 +69,23 @@ static func build_theme() -> Theme:
 	var dim := Color(0, 0, 0, 0.25)
 	var light_dis := Color(Pal.KARTON_2, 0.55)
 	# przyciski na kartonie
-	_button(t, "Button", Pal.TUSZ, Pal.KREW, Pal.KREW.darkened(0.25), Pal.KARTON_3, Pal.KARTON_3, Pal.TUSZ_2)
+	_button(t, "Button", Pal.TUSZ, Pal.SUKNO, Pal.SUKNO_2, Pal.KARTON_3, Pal.KARTON_3, Pal.TUSZ_2)
 	_button(t, "BtnLamp", Pal.LAMPA, Pal.KARTON_3, Pal.KARTON_2, Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2)
 	_button(t, "BtnGhost", clear, dim, Color(0, 0, 0, 0.35), Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2, Pal.TUSZ)
 	# przyciski na ciemnym tle
-	_button(t, "BtnDark", Pal.TUSZ, Pal.KREW, Pal.KREW.darkened(0.25), Pal.KARTON_3, Pal.KARTON_3, light_dis)
+	_button(t, "BtnDark", Pal.TUSZ, Pal.SUKNO, Pal.SUKNO_2, Pal.KARTON_3, Pal.KARTON_3, light_dis)
 	_button(t, "BtnLampDark", Pal.LAMPA, Pal.KARTON_3, Pal.KARTON_2, Pal.TUSZ, Pal.TUSZ, light_dis)
 	_button(t, "BtnGhostLight", clear, Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.1), Pal.KARTON, Pal.KARTON_3, light_dis, Pal.KARTON_2)
 	# duże
-	_button(t, "BtnBig", Pal.TUSZ, Pal.KREW, Pal.KREW.darkened(0.25), Pal.KARTON_3, Pal.KARTON_3, light_dis, clear, 20, 9, 16)
+	_button(t, "BtnBig", Pal.TUSZ, Pal.SUKNO, Pal.SUKNO_2, Pal.KARTON_3, Pal.KARTON_3, light_dis, clear, 20, 9, 16)
+	# menu w lobby i pauzie: sam napis gotykiem, podświetlenie lampą
+	_button(t, "BtnMenu", clear, Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.09), Pal.KARTON, Pal.LAMPA, light_dis, clear, 14, 4, 36)
+	t.set_font("font", "BtnMenu", Pal.font("gotyk"))
+	var mfocus := flat(Color(0, 0, 0, 0), 0, clear, 14, 4)
+	mfocus.draw_center = false
+	t.set_stylebox("focus", "BtnMenu", mfocus)
+	# klawisz w ustawieniach
+	_button(t, "BtnKey", Pal.SCIANA_2, Pal.SCIANA_3, Pal.SCIANA, Pal.KARTON_3, Pal.LAMPA, light_dis, Pal.KARTON_2, 8, 3, 13)
 	_button(t, "BtnLampBig", Pal.LAMPA, Pal.KARTON_3, Pal.KARTON_2, Pal.TUSZ, Pal.TUSZ, light_dis, clear, 20, 9, 16)
 	_button(t, "BtnGhostBig", clear, Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.1), Pal.KARTON, Pal.KARTON_3, light_dis, Pal.KARTON_2, 20, 9, 16)
 	# wybory w nakładkach
@@ -201,7 +209,7 @@ static func data_lbl(text: String, size: int = 19, color: Color = Pal.TUSZ) -> L
 	return lbl(text, size, color, "dane")
 
 
-## kind: "" | lamp | ghost | dark | lamp_dark | ghost_light | big | lamp_big | ghost_big | choice | choice_dark | choice_demon | choice_on | tab | tab_on | person | person_on
+## kind: "" | lamp | ghost | dark | lamp_dark | ghost_light | big | lamp_big | ghost_big | choice | choice_dark | choice_demon | choice_on | tab | tab_on | person | person_on | menu | key
 static func btn(text: String, kind: String = "", cb: Callable = Callable(), tip: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
@@ -210,11 +218,14 @@ static func btn(text: String, kind: String = "", cb: Callable = Callable(), tip:
 		"ghost_light": "BtnGhostLight", "big": "BtnBig", "lamp_big": "BtnLampBig", "ghost_big": "BtnGhostBig",
 		"choice": "Choice", "choice_dark": "ChoiceDark", "choice_demon": "ChoiceDemon", "choice_on": "ChoiceOn",
 		"tab": "Tab", "tab_on": "TabOn", "person": "Person", "person_on": "PersonOn",
+		"menu": "BtnMenu", "key": "BtnKey",
 	}
 	b.theme_type_variation = map.get(kind, "")
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	b.focus_mode = Control.FOCUS_NONE
+	if kind == "menu":
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if kind.begins_with("choice"):
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

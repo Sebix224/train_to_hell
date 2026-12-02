@@ -1593,7 +1593,7 @@
    "Gdyby ten pociąg miał wagon restauracyjny, dałoby się tu nawet żyć.",
    "Śni się tu inaczej. Krócej i więcej.",
    "Proszę uważać na schodki przy drzwiach. Czasem jest ich o jeden więcej.",
-   "Babka zawsze mówiła: nie ufaj pociągom bez maszynisty. Tylko że wtedy nie było innych.",
+   "Babka zawsze mówiła: nie wsiadaj do pociągu, który jedzie sam. Tylko że wtedy takich nie było.",
    "Najgorsze w podróży jest to, że walizka pamięta, dokąd miała jechać.",
    "Słyszy się, że demon lubi ludzi z poczuciem humoru. Wolę nie sprawdzać.",
    "Ten pan naprzeciwko śpi od czterech stacji. Albo udaje. Obie wersje są niepokojące.",
@@ -1648,7 +1648,7 @@
   "rumorVague": [
    "Ktoś w tym wagonie już kiedyś spotkał demona. Widać to po oczach, tylko nie wiem po czyich.",
    "Jedna osoba w tym wagonie nigdy nie śpi. Nie wiem która, ale słychać ją nocą.",
-   "Mówi się, że zdrajcy zawsze siadają plecami do kabiny.",
+   "Mówi się, że zdrajcy zawsze siadają plecami do kierunku jazdy.",
    "Ktoś podbiera nam rzeczy. Pieniądze, chleb, guziki. Same drobiazgi, żeby nikt nie krzyczał.",
    "Przy ostatnim liczeniu ktoś się nie zgadzał. Liczba się zgadzała, a ktoś nie.",
    "Ktoś tu rozmawia z kośćmi. Słychać grzechot, kiedy wszyscy śpią.",
@@ -1693,7 +1693,7 @@
     "Mechaniczne serce to tylko pompa z ambicjami. Zrobię je, jeśli będzie z czego.",
     "Każdą część pociągu da się odbudować. Pytanie, czy pociąg zechce ją przyjąć z powrotem.",
     "Sprężyny z tego świata są leniwe. Te z Zaułka Mosiężnego pracują nawet w nocy.",
-    "Drzwi kabiny maszynisty mają zamek, którego nie da się rozebrać. Próbowało się."
+    "Przód składu to ślepa blacha. Żadnej lokomotywy, żadnej kabiny. Próbowało się zajrzeć."
    ],
    "other": [
     "Dobrze, że ktoś tu jeszcze rozmawia jak człowiek.",
@@ -1716,7 +1716,7 @@
    "id": "gap02",
    "story": "Maszynista sam mnie wpuścił. Uprzejmy człowiek, wąsy jak szczotki.",
    "honest": false,
-   "truth": "Kłamstwo. Maszynisty nikt nie widział, a kabina jest zamknięta."
+   "truth": "Kłamstwo. Nikt nie prowadzi tego pociągu."
   },
   {
    "id": "gap03",
@@ -1806,7 +1806,7 @@
    "id": "gap17",
    "story": "Słyszało się, jak maszynista zapowiadał przez głośnik następną stację. Ma bardzo przyjemny głos.",
    "honest": false,
-   "truth": "Kłamstwo. Maszynista nigdy się nie odzywa i nikt go nie widział."
+   "truth": "Kłamstwo. Nikt nie prowadzi tego pociągu, a głośniki milczą od zawsze."
   },
   {
    "id": "gap18",
@@ -1992,7 +1992,7 @@
    "Dziecko siada na swoim miejscu i macha nogami.",
    "Dziecko siada i obiecuje, że już nie będzie biegać. Do następnej stacji.",
    "Jedno spojrzenie wystarczy. Dziecko siada obok matki.",
-   "Dziecko siada i pokazuje ci rysunek pociągu bez maszynisty.",
+   "Dziecko siada i pokazuje ci rysunek pociągu, który nie ma przodu.",
    "Dziecko wraca na miejsce i natychmiast zasypia.",
    "Dziecko siada, chichocząc. Rodzice kiwają ci głową z wdzięcznością."
   ],
@@ -2080,7 +2080,7 @@
    "Dziurka w bilecie. Pasażer chowa go jak relikwię.",
    "Bilet skasowany. Pasażer dziękuje skinieniem głowy.",
    "Skasowany. Pasażer wydaje się spokojniejszy, jakby to coś znaczyło.",
-   "Kasujesz bilet. Data na nim ciągle się zmienia.",
+   "Kasujesz bilet. Numer cyklu na nim ciągle się zmienia.",
    "Bilet z dziurką wraca do kieszeni. Porządek musi być."
   ],
   "fare": [

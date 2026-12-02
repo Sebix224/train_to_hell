@@ -729,8 +729,8 @@
   },
   {
    "id": "klucz",
-   "name": "Klucz do kabiny",
-   "desc": "Wymaga wiedzy o pięciu tematach i inżyniera na poziomie 2. Otwiera ostatnią grę.",
+   "name": "Ładunek egzotyczny",
+   "desc": "Wymaga wiedzy o pięciu tematach i inżyniera na poziomie 2. Odwraca znak energii tunelu. Otwiera ostatnią grę z demonem.",
    "base": {
     "osobliwosci": 12,
     "plyty": 60,
@@ -3261,7 +3261,7 @@
    "phase": "travel",
    "minStation": 0,
    "once": false,
-   "text": "Twoje zwierzę znajduje pod siedzeniem coś, co kiedyś było kanapką. Albo planowało nią zostać.",
+   "text": "Coco znajduje pod siedzeniem coś, co kiedyś było kanapką. Albo planowało nią zostać.",
    "choices": [
     {
      "label": "Pozwól zjeść",
@@ -3914,7 +3914,7 @@
    "phase": "travel",
    "minStation": 12,
    "once": true,
-   "text": "Przy zamkniętych drzwiach na przód składu słychać stukanie. Trzy szybkie, dwa wolne.",
+   "text": "Przy ślepej blasze na przodzie składu słychać stukanie. Trzy szybkie, dwa wolne.",
    "choices": [
     {
      "label": "Odpowiedz tym samym",
@@ -4460,12 +4460,12 @@
   },
   {
    "id": "ulotki",
-   "title": "Rozdawana data",
+   "title": "Rozdawane terminy",
    "weight": 2,
    "phase": "stop",
    "minStation": 3,
    "once": false,
-   "text": "Kobieta przy wyjściu rozdaje ulotki. Na każdej jest czyjeś imię i jedna data, a stos jest bardzo gruby.",
+   "text": "Kobieta przy wyjściu rozdaje ulotki. Na każdej jest czyjeś imię i jedna liczba, jak numer cyklu, a stos jest bardzo gruby.",
    "choices": [
     {
      "label": "Weź cały plik",
@@ -4488,7 +4488,7 @@
      "outcomes": [
       {
        "w": 2,
-       "text": "Znajdujesz. Data jest dzisiejsza i ktoś ją przekreślił.",
+       "text": "Znajdujesz. Liczba to bieżący cykl i ktoś ją przekreślił.",
        "fx": [
         {
          "t": "echoes",
@@ -4877,7 +4877,7 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Twoje zwierzę tuli się do ciebie i długo drży.",
+       "text": "Coco tuli się do ciebie i długo drży.",
        "fx": [
         {
          "t": "bond",
@@ -4896,10 +4896,10 @@
    "phase": "black",
    "minStation": 0,
    "once": false,
-   "text": "Twoje zwierzę stoi nieruchomo i wpatruje się w pusty kąt wagonu. Sierść ma zjeżoną.",
+   "text": "Coco stoi nieruchomo i wpatruje się w pusty kąt wagonu. Sierść ma zjeżoną.",
    "choices": [
     {
-     "label": "Uspokój je",
+     "label": "Uspokój go",
      "outcomes": [
       {
        "w": 1,
@@ -5233,7 +5233,7 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Twoje zwierzę nadzoruje całą operację. Kruk odlatuje przez zamknięte okno.",
+       "text": "Coco nadzoruje całą operację. Kruk odlatuje przez zamknięte okno.",
        "fx": [
         {
          "t": "bond",
@@ -5695,7 +5695,7 @@
   },
   {
    "id": "bilet_z_data",
-   "title": "Bilet z datą jutrzejszą",
+   "title": "Bilet na następny cykl",
    "weight": 1,
    "phase": "any",
    "minStation": 25,
@@ -5710,7 +5710,7 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Drugi bilet ma twoje miejsce i datę, która jeszcze nie nastąpiła. Trzymasz go bardzo ostrożnie.",
+       "text": "Drugi bilet ma twoje miejsce i numer cyklu, który jeszcze się nie zaczął. Trzymasz go bardzo ostrożnie.",
        "fx": [
         {
          "t": "item",

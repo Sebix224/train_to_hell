@@ -1,11 +1,16 @@
 extends RefCounted
-## Nakładki: tytuł, intro, nowa pętla, wydarzenia, tunel, śmierć, zakończenie, bocznica, potwierdzenia.
+## Nakładki: nowa pętla, pokój po przebudzeniu, wydarzenia, tunel, śmierć, zakończenie, bocznica, potwierdzenia.
+## Ekran tytułowy zastąpiło lobby (scenes/ui/lobby.gd).
 
 const K = preload("res://scenes/ui/theme_kit.gd")
+const ROOM_LOOK_DEFAULT := [
+	"Wąskie łóżko, stolik przykręcony do ściany, okno, za którym nigdy nie jest tak samo.",
+	"Coco śpi w nogach łóżka. Na stoliku leży zeszyt, którego jeszcze nie otwierałeś.",
+]
 
 var ui
 var intro_i := 0
-var pick_pet := "cat"
+var pick_pet := "dog"
 var pick_challenge := ""
 var ending_page := 0
 
@@ -59,40 +64,32 @@ func _choice(text: String, sub: String, dark: bool, cb: Callable, enabled: bool 
 
 # ---------------------------------------------------------------- tytuł
 
+## Stare wejście do ekranu tytułowego: teraz lobby.
 func show_title() -> void:
-	var has_run: bool = Game.run != null and not Game.run.get("over", false)
-	var loops := int(Game.meta.get("loops", 0))
-	var box := K.vbox(16)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	var t := K.lbl("Train to Hell", 128, Pal.LAMPA, "gotyk")
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_color_override("font_shadow_color", Pal.KREW)
-	t.add_theme_constant_override("shadow_offset_y", 5)
-	t.add_theme_constant_override("shadow_offset_x", 0)
-	box.add_child(t)
-	var txt := K.lbl("Ten pociąg nie ma pierwszej ani ostatniej stacji. Co pięć przystanków demon rzuca kośćmi i liczy pasażerów.", 15, Pal.KARTON_3, "maszyna", true)
-	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	txt.custom_minimum_size = Vector2(480, 0)
-	var tc := CenterContainer.new()
-	tc.add_child(txt)
-	box.add_child(tc)
-	var row := K.hbox(10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	if not ui.api_ready:
-		row.add_child(K.lbl("Rdzeń gry jeszcze się buduje.", 14, Pal.KARTON_2))
-	elif has_run:
-		row.add_child(K.btn("Wróć do wagonu", "lamp_big", func(): ui.resume_game()))
-	else:
-		row.add_child(K.btn("Obudź się" if loops > 0 else "Wsiądź", "lamp_big", func(): ui.start_intro_or_loop()))
-	if ui.api_ready and (loops > 0 or has_run):
-		row.add_child(K.btn("Usuń zapis", "ghost_big", func(): ui.ask_wipe()))
-	row.add_child(K.btn("Ustawienia", "ghost_big", func(): ui.toggle_settings()))
-	row.add_child(K.btn("Wyjdź", "ghost_big", func(): ui.quit_game()))
-	box.add_child(row)
-	var keys := K.lbl("Spacja szperaj · 1–9 zakładki · W okno · D odjazd · M dźwięk · F11 pełny ekran · Esc menu", 12, Pal.KARTON_2)
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(keys)
-	ui.show_overlay(box)
+	ui.show_lobby()
+
+
+# ---------------------------------------------------------------- pokój po przebudzeniu
+
+func show_room_look() -> void:
+	var wake = Data.story.get("wake", {})
+	var lines: Array = ROOM_LOOK_DEFAULT
+	if typeof(wake) == TYPE_DICTIONARY and typeof(wake.get("roomLook")) == TYPE_ARRAY and not wake.roomLook.is_empty():
+		lines = wake.roomLook
+	var s := _sheet(true, 620)
+	var v: VBoxContainer = s[1]
+	v.add_child(_h2("Twój pokój", true))
+	for l in lines:
+		v.add_child(_p(str(l), true))
+	var hint := K.panel(Color(Pal.SCIANA_2, 0.9), 10, 6)
+	var hsb: StyleBoxFlat = hint.get_theme_stylebox("panel")
+	hsb.border_width_left = 3
+	hsb.border_color = Pal.LAMPA
+	hint.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. %s wraca do pokoju, %s prowadzi do toalety. Łóżko daje odpoczynek, zeszyt leży na stoliku." % [
+		Settings.key_text("wagon_prawo"), Settings.key_text("pokoj"), Settings.key_text("toaleta")], 13, Pal.KARTON_3, "maszyna", true))
+	v.add_child(hint)
+	_btns(v).add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): ui.hide_overlay()))
+	ui.show_overlay(s[0])
 
 
 # ---------------------------------------------------------------- intro i nowa pętla
@@ -122,36 +119,29 @@ func show_loop_sheet() -> void:
 	var s := _sheet(false, 680)
 	var v: VBoxContainer = s[1]
 	v.add_child(_h2("Kolejna pętla" if loops > 0 else "Pierwsza podróż", false))
-	var wake := "Coś ociera się o twoją nogę. Nie wiesz, czyje to zwierzę. Teraz jest twoje."
-	if loops > 0:
+	var wake := "Budzisz się w swoim pokoju. Coco już nie śpi i patrzy na drzwi."
+	if loops > 0 and Data.story.has("loopWake") and not Data.story.loopWake.is_empty():
 		wake = str(Rng.pick(Data.story.loopWake))
 	v.add_child(_p(wake, false))
 	var flags: Dictionary = {}
 	if pick_challenge != "":
 		flags = Data.find_by_id(Data.challenges, pick_challenge).get("flags", {})
+	# Zwierzak to zawsze pies Coco; wyboru gatunku już nie ma.
+	pick_pet = "dog"
+	var coco := K.hbox(12)
+	var pic := K.panel(Pal.KARTON_2, 4, 4)
+	pic.add_child(K.tex(Sprites.pet("dog", 72, 0), 72))
+	coco.add_child(pic)
+	var cv := K.vbox(2)
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cv.add_child(K.head("Coco", 18))
 	if flags.get("noPet", false):
-		v.add_child(_p("To wyzwanie odbiera ci towarzysza.", false))
+		cv.add_child(K.ink("To wyzwanie każe Coco zostać w pokoju. W tej pętli radzisz sobie sam.", 13))
 	else:
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 10)
-		for k in Data.pet_species.keys():
-			var sp: Dictionary = Data.pet_species[k]
-			var kind: String = k
-			var b := K.btn(sp.name + "\n" + sp.desc, "choice_on" if pick_pet == k else "choice", func():
-				pick_pet = kind
-				show_loop_sheet())
-			b.icon = Sprites.pet(k, 72, 0)
-			b.expand_icon = false
-			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			b.custom_minimum_size = Vector2(0, 150)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			b.add_theme_font_size_override("font_size", 12)
-			grid.add_child(b)
-		v.add_child(grid)
+		cv.add_child(K.ink("Twój pies. Słucha się, szuka, a czasem sam wie, gdzie kopać.", 13))
+	coco.add_child(cv)
+	v.add_child(coco)
 	if loops >= 1:
 		v.add_child(K.title("Wyzwanie (opcjonalne)", 21, Pal.TUSZ))
 		var col := GridContainer.new()
@@ -272,8 +262,15 @@ func show_death() -> void:
 	sc.custom_minimum_size = Vector2(0, clampf(vh - 420.0, 160.0, 360.0))
 	var list := K.vbox(6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for row in ui.panels.memory_rows(Pal.CZERN, func(): show_death()):
-		list.add_child(row)
+	if ui.panels.has_method("tree_view"):
+		# drzewko ulepszeń od UI-GRA (złote napisy)
+		var tree = ui.panels.tree_view(Pal.CZERN, func(): show_death())
+		if tree is Control:
+			tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			list.add_child(tree)
+	else:
+		for row in ui.panels.memory_rows(Pal.CZERN, func(): show_death()):
+			list.add_child(row)
 	var mm := MarginContainer.new()
 	mm.add_theme_constant_override("margin_right", 10)
 	mm.size_flags_horizontal = Control.SIZE_EXPAND_FILL

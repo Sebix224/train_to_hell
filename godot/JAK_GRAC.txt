@@ -6,16 +6,20 @@ Jeśli Windows pokaże „System Windows ochronił ten komputer”,
 kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
 Gra nie ma podpisu cyfrowego, dlatego pojawia się to ostrzeżenie.
 
-Sterowanie:
+Sterowanie (zmienisz je w lobby: Ustawienia):
   Lewy przycisk myszy / Spacja  szukaj w wagonie, klikaj bilety, „?”, dzieci, ptaki
-  1–9   zakładki (9 = Ekwipunek)
-  W     okno
-  D     odjazd z postoju
-  M     dźwięk
-  F11   pełny ekran
-  Esc   menu i ustawienia
+  Q / E   poprzedni / następny wagon
+  R / U   twój pokój / toaleta
+  T       turbo ×3 (po odblokowaniu)
+  1–9     zakładki
+  W       okno
+  D       odjazd z postoju
+  M       dźwięk
+  F11     pełny ekran
+  Ctrl+S  zapisz grę
+  Esc     pauza
 
-Zapis gry:  %APPDATA%\Godot\app_userdata\Train to Hell\save.json
+Zapisy gry: %APPDATA%\Godot\app_userdata\Train to Hell\slot_1.json … slot_4.json
 Log:        %APPDATA%\Godot\app_userdata\Train to Hell\logs\godot.log
 
 Błędy i uwagi: https://github.com/Sebix224/train_to_hell/issues

@@ -18,6 +18,10 @@ Dziękuję za pomoc. Gra jest w trakcie tworzenia, więc błędy, dziwne liczby 
 - Czy gra jest za łatwa, czy za trudna? Na której stacji umierasz w pierwszej pętli?
 - Czy rozumiesz grę kartami u demona i trzy rodzaje kości?
 - Czy gapowicze są do rozgryzienia? Czy kłamstwa są za proste albo niemożliwe do wyłapania?
+- Czy kasowanie biletów (trwa kilka sekund) i przełączanie wagonów daje się ogarnąć?
+- Jak często mdlejesz i czy szybkie klikanie przy omdleniu jest do zrobienia?
+- Czy wiadomo, skąd wziąć lek na chorobę (rozmowy z pasażerami, laboratorium, handlarz)?
+- Czy drzewko ulepszeń jest czytelne i czy autokliker pojawia się w dobrym momencie?
 - Literówki i niezręczne zdania w tekstach.
 - Wszystko, co się zawiesza, miga, nachodzi na siebie albo nie reaguje na kliknięcie.
 
@@ -26,11 +30,11 @@ Dziękuję za pomoc. Gra jest w trakcie tworzenia, więc błędy, dziwne liczby 
 Najlepiej przez [Issues → New issue](https://github.com/Sebix224/train_to_hell/issues/new/choose) (wystarczy darmowe konto GitHub). Formularz poprowadzi cię przez pytania. Możesz też po prostu wysłać wiadomość z opisem i zrzutem ekranu.
 
 Przydatne pliki (Windows):
-- zapis gry: `%APPDATA%\Godot\app_userdata\Train to Hell\save.json`
+- zapisy gry: `%APPDATA%\Godot\app_userdata\Train to Hell\slot_1.json` … `slot_4.json`
 - log: `%APPDATA%\Godot\app_userdata\Train to Hell\logs\godot.log`
 
 Wpisz ścieżkę w pasku adresu Eksploratora plików, żeby tam przejść.
 
 ## Od zera
 
-Postęp zapisuje się sam. Żeby zacząć od nowa, na ekranie tytułowym użyj **Usuń zapis**.
+Postęp zapisuje się sam, a Ctrl+S zapisuje od razu. Żeby zacząć od nowa, w lobby wybierz **Zapisy** i kliknij pusty slot albo usuń zajęty.

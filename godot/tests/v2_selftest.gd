@@ -1,0 +1,291 @@
+extends Node
+## Test logiki wersji 0.2 (Cond, Prog, Settings, zapis). Bez okna:
+## Godot --headless --path . res://tests/v2_selftest.tscn
+## Nie dotyka plików zapisu gracza (Save.enabled = false).
+
+var errors := 0
+var checks := 0
+
+
+func ok(cond: bool, what: String) -> void:
+	checks += 1
+	if not cond:
+		errors += 1
+		print("BŁĄD: ", what)
+
+
+func _ready() -> void:
+	Save.enabled = false
+	Settings.persist = false
+	Rng.set_seed(42)
+	_run_all()
+	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
+	get_tree().quit(1 if errors > 0 else 0)
+
+
+func _fresh(upgrades: Dictionary = {}) -> void:
+	Game.meta = Game.new_meta()
+	for k in upgrades.keys():
+		Game.meta.upgrades[k] = upgrades[k]
+	Game.start_run({"pet": "dog"})
+
+
+func _tick(sec: float, step: float = 0.1) -> void:
+	var t := 0.0
+	while t < sec:
+		Game.tick(step)
+		t += step
+
+
+func _run_all() -> void:
+	# --- Start i stan
+	_fresh()
+	var r = Game.run
+	ok(r.has("v2"), "run.v2 istnieje")
+	ok(Game.meta.has("v2"), "meta.v2 istnieje")
+	ok(r.pet != null and r.pet.kind == "dog", "zwierzak to pies")
+	ok(Cond.location() == "wagon" and Cond.wagons() == 1, "start w wagonie 1 z 1")
+	var all_w0 := true
+	for p in r.passengers:
+		if int(p.wagon) != 0:
+			all_w0 = false
+	ok(all_w0, "jeden wagon: wszyscy w wagonie 0")
+	ok(Cond.notes().size() == 2, "dwie kartki")
+	ok(String(Cond.notes()[0].text).find("Coco") >= 0, "kartka o Coco")
+	ok(Game.view().has("v2") and Game.view().v2.dogName == "Coco", "view.v2")
+
+	# --- Wagony
+	_fresh({"v_wagons": 1})
+	r = Game.run
+	Game.calc()
+	ok(int(Game.S.capacity) == int(Game.S.seatCap) * 2, "pojemność ×2 przy 2 wagonach")
+	var per := [0, 0]
+	for p in r.passengers:
+		per[int(p.wagon)] += 1
+	ok(per[0] > 0 and per[1] > 0, "pasażerowie w obu wagonach %s" % str(per))
+	var seats_ok := true
+	for w in 2:
+		var used := {}
+		for p in r.passengers:
+			if int(p.wagon) == w:
+				if used.has(int(p.seat)):
+					seats_ok = false
+				used[int(p.seat)] = true
+	ok(seats_ok, "miejsca unikalne w wagonie")
+	var vis: int = Game.view().passengers.size()
+	ok(vis == per[0], "widok pokazuje tylko wagon 0 (%d/%d)" % [vis, per[0]])
+	Cond.set_wagon(1)
+	ok(Game.view().passengers.size() == per[1], "widok wagonu 1")
+	Cond.door(1)
+	ok(Cond.location() == "toaleta", "drzwi prawe z ostatniego wagonu → toaleta")
+	ok(Game.view().passengers.is_empty(), "w toalecie nie widać pasażerów")
+	Cond.door(-1)
+	ok(Cond.location() == "wagon" and Cond.wagon() == 1, "z toalety do ostatniego wagonu")
+	Cond.set_wagon(0)
+	Cond.door(-1)
+	ok(Cond.location() == "pokoj", "drzwi lewe z wagonu 1 → pokój")
+	Cond.door(1)
+	ok(Cond.location() == "wagon" and Cond.wagon() == 0, "z pokoju do wagonu 1")
+
+	# --- Kasowanie
+	_fresh()
+	r = Game.run
+	ok(is_equal_approx(Cond.punch_dur(), 3.0), "kasowanie 3 s")
+	var p0: Dictionary = r.passengers[0]
+	var p1: Dictionary = r.passengers[1]
+	p0.ticket = true
+	p1.ticket = true
+	var cash0 := float(r.items.pieniadze)
+	ok(Cond.punch_start(p0.id), "start kasowania")
+	ok(not Cond.punch_start(p1.id), "jeden slot: drugi czeka")
+	ok(not Cond.punch_start(p0.id), "nie kasuje dwa razy")
+	_tick(1.5)
+	ok(p0.ticket, "po 1,5 s jeszcze nie skasowany")
+	ok(Game.view().v2.punching.size() == 1 and float(Game.view().v2.punching[0].frac) > 0.4, "pasek postępu")
+	_tick(1.7)
+	ok(not p0.ticket and float(r.items.pieniadze) > cash0, "skasowany po 3 s, pieniądze")
+	Game.meta.upgrades.k_speed = 5
+	Game.meta.upgrades.k_batch = 2
+	ok(is_equal_approx(Cond.punch_dur(), 2.0), "k_speed 5: 2,0 s")
+	ok(Cond.punch_slots() == 3, "k_batch 2: 3 sloty")
+
+	# --- Wytrzymałość i omdlenia
+	_fresh({"v_clicks": 1, "v_reaction": 1})
+	r = Game.run
+	var st0 := Cond.stamina()
+	for i in 20:
+		Game.click_car(0, 0)
+	ok(Cond.stamina() < st0, "klikanie męczy")
+	r.v2.stamina = 0.0
+	r.v2.faint.cd = 0.0
+	_tick(0.2)
+	ok(Cond.faint().state == "warning", "zero sił → ostrzeżenie")
+	ok(int(Cond.faint().need) == 10 and is_equal_approx(float(Cond.faint().time), 5.0), "QTE: 10 kliknięć, 5 s (drzewko)")
+	ok(not Game.clickable(), "przy omdleniu nie da się klikać wagonu")
+	for i in 10:
+		Cond.qte_click()
+	ok(Cond.faint().state == "none" and Cond.stamina() >= 40.0, "ocucenie")
+	r.v2.stamina = 0.0
+	r.v2.faint.cd = 0.0
+	_tick(0.2)
+	ok(Cond.faint().state == "warning", "drugie ostrzeżenie")
+	_tick(5.5)
+	ok(Cond.faint().state == "fainted", "brak klikania → omdlenie")
+	ok(float(r.v2.pech.s) > 0.0, "omdlenie daje pecha")
+	_tick(5.5)
+	ok(Cond.faint().state == "none" and Cond.location() == "pokoj", "pobudka w pokoju")
+	Cond.rest()
+	var before_rest := Cond.stamina()
+	_tick(2.0)
+	ok(Cond.stamina() > before_rest + 10.0, "łóżko regeneruje")
+
+	# --- Choroby i leki
+	_fresh()
+	r = Game.run
+	Cond._start_illness()
+	var ill := Cond.illness()
+	ok(not ill.is_empty() and ill.has("cure"), "choroba")
+	ok(not ill.known, "lek nieznany na start")
+	var cure: String = ill.cure
+	ok(not Cond.use_med(cure), "bez leku nie da się leczyć")
+	var recs := Cond.machine_recipes("lab")
+	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why).find("biochemik") >= 0, "laboratorium wymaga biochemika")
+	Cond.learn_cure(ill.id)
+	ok(Cond.illness().known, "pasażer zdradził sposób")
+	r.v2.meds[cure] = 2
+	ok(Cond.use_med(cure), "lek użyty")
+	ok(Cond.illness().is_empty() or float(Cond.illness().severity) < float(ill.severity), "lek działa")
+	r.v2.illness = {"id": "oparzenia", "severity": 1.0, "left": 2}
+	var click_ill := float(Game.calc().click)
+	r.v2.illness = {}
+	var click_ok := float(Game.calc().click)
+	ok(click_ill < click_ok, "oparzenia osłabiają klik")
+
+	# --- Laboratorium i piec
+	var bio: Dictionary = Game.make_passenger("biochemik")
+	r.workers.append(Game._new_worker(bio))
+	ok(Cond.lab_ok().ok, "biochemik w Albumie")
+	Ext._inv_add("lisc", 10)
+	r.items.ubrania = 5.0
+	ok(Cond.machine_start("lab", "masc") or not Cond.known_cure("oparzenia"), "laboratorium rusza (gdy lek znany)")
+	Cond.learn_cure("oparzenia")
+	ok(Cond.machine_start("lab", "masc"), "maść w laboratorium")
+	r.items.gwozdzie = 100.0
+	r.items.sprezyny = 20.0
+	ok(Cond.machine_start("piec", "czesci"), "piec rusza")
+	var czesci0 := float(r.items.czesci)
+	_tick(40.0, 0.5)
+	ok(float(r.items.czesci) > czesci0, "piec oddał części")
+	ok(int(r.v2.meds.get("masc", 0)) >= 1, "laboratorium oddało maść")
+
+	# --- Autokliker, turbo, dron
+	_fresh({"v_auto": 1, "v_auto_rate": 2, "x_turbo": 1, "v_drone": 2})
+	r = Game.run
+	ok(is_equal_approx(Cond.auto_rate(), 3.0), "autokliker 3/s")
+	var clicks_before := 0.0
+	for k in r.items.keys():
+		clicks_before += float(r.items[k])
+	_tick(3.0)
+	var clicks_after := 0.0
+	for k in r.items.keys():
+		clicks_after += float(r.items[k])
+	ok(clicks_after > clicks_before, "autokliker zbiera")
+	ok(Cond.time_scale() == 1.0, "turbo wyłączone")
+	Cond.toggle_turbo()
+	ok(Cond.time_scale() == 3.0, "turbo ×3")
+	var t0 := float(r.time)
+	Game.tick(0.1)
+	ok(is_equal_approx(float(r.time) - t0, 0.3), "czas gry ×3")
+	Cond.toggle_turbo()
+	r.v2.drone.cd = 0.0
+	ok(Cond.drone_launch(), "dron startuje")
+	_tick(6.0)
+	var scan := Cond.drone_scan()
+	ok(scan.has("stations") and scan.stations.size() == 2, "dron widzi 2 stacje")
+	ok(not Cond.drone_ready(), "dron się ładuje")
+
+	# --- Handel, dziennik, cykl, banknoty
+	_fresh()
+	r = Game.run
+	r.v2.plan["1"] = {"kind": "safe", "trader": true}
+	r.t = 999.0
+	_tick(0.2)
+	ok(r.phase == "stop" and int(r.station) == 1, "postój 1")
+	ok(Cond.trade_open() and Cond.trade_offers().size() >= 4, "handlarz na postoju")
+	r.items.pieniadze = 1000.0
+	var off: Dictionary = Cond.trade_offers()[0]
+	ok(Cond.trade_buy(off.oid) and off.sold, "zakup u handlarza")
+	ok(not Cond.journal_unlocked(), "dziennik zamknięty przed stacją 6")
+	r.station = 5
+	r.phase = "travel"
+	r.t = 999.0
+	_tick(0.2)
+	ok(int(r.station) == 6 and Cond.journal_unlocked(), "dziennik od stacji 6")
+	ok(Cond.cycle() == 2, "stacja 6 = cykl 2")
+	var j := Cond.journal()
+	ok(j.size() == 5, "dziennik: 5 przystanków")
+	Cond.maybe_banknote("mosiadz", 1000.0)
+	ok(Cond.banknotes().size() >= 1, "banknot w kolekcji")
+	ok(Cond.banknote_defs().size() == 15, "15 banknotów do zebrania")
+
+	# --- Demon: Echa i kości
+	_fresh()
+	r = Game.run
+	var e0 := int(Game.meta.echoes)
+	r.demonVisits = 1
+	r.demon = {"stage": "reward"}
+	Game.leave_demon()
+	ok(int(Game.meta.echoes) == e0 + 5, "+5 Ech za pierwszą wizytę")
+	Game.meta.upgrades.v_traveler = 5
+	Game.meta.upgrades.v_dice = 5
+	var dice := [6, 6]
+	Cond.adjust_dice(dice)
+	ok(int(dice[0]) <= 6 and int(dice[1]) <= 6, "kości po przerzucie")
+	ok(Game.meta_cost(Data.find_by_id(Data.meta_upgrades, "v_meat")) > 0, "węzeł v_meat istnieje")
+
+	# --- Drzewko
+	Game.meta = Game.new_meta()
+	Game.meta.echoes = 100
+	ok(not Prog.can_buy("v_auto").ok, "autokliker zablokowany przed demonem")
+	Game.meta.stats.demonVisits = 1
+	ok(Prog.can_buy("v_auto").ok, "autokliker po pierwszym demonie")
+	ok(not Prog.can_buy("a_loot").ok, "a_loot wymaga autoklikera")
+	ok(Prog.buy("v_auto") and Prog.level("v_auto") == 1, "zakup autoklikera")
+	ok(not Prog.can_buy("x_turbo").ok, "turbo zablokowane w 1. pętli")
+	Game.meta.loops = 1
+	ok(Prog.can_buy("x_turbo").ok, "turbo w 2. pętli")
+	var branches := {}
+	for b in Prog.branches():
+		branches[b.id] = true
+	var orphan := ""
+	for n in Prog.nodes():
+		if not n.has("branch") or not branches.has(String(n.branch)):
+			orphan = n.id
+	ok(orphan == "", "każdy węzeł ma gałąź (%s)" % orphan)
+
+	# --- Zapis i wczytanie (bez plików)
+	_fresh({"v_wagons": 2})
+	r = Game.run
+	r.v2.meds["masc"] = 3
+	r.v2.illness = {"id": "goraczka", "severity": 0.5, "left": 2}
+	Cond.set_wagon(2)
+	var text := Save.serialize()
+	var data = Save._normalize(JSON.parse_string(text), "")
+	ok(typeof(data.run.v2.wagon) == TYPE_INT and int(data.run.v2.wagon) == 2, "wagon po wczytaniu to int")
+	ok(typeof(data.run.passengers[0].wagon) == TYPE_INT, "wagon pasażera to int")
+	ok(int(data.run.v2.meds.masc) == 3 and String(data.run.v2.illness.id) == "goraczka", "leki i choroba zapisane")
+	Game.run = data.run
+	Game.resume()
+	_tick(1.0)
+	ok(Cond.wagon() == 2 and Game.view().v2.wagons == 3, "gra działa po wczytaniu")
+
+	# --- Ustawienia i klawisze
+	ok(Settings.actions().size() >= 13, "akcje klawiszy")
+	ok(InputMap.has_action("turbo") and InputMap.has_action("zapisz"), "akcje turbo i zapisz")
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_Y
+	var old_key := Settings.key_text("turbo")
+	Settings.rebind("turbo", k)
+	ok(Settings.key_text("turbo") != old_key, "zmiana klawisza")
+	Settings.reset_keys()
+	ok(Settings.key_text("turbo") == old_key, "reset klawiszy")

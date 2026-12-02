@@ -15,13 +15,13 @@ const AMB_GAIN := 0.55
 const AMB_HEADROOM := 0.45
 const FADE := 0.9
 
-const COOLDOWN := {"click": 0.03, "loot": 0.05, "coin": 0.05, "kill": 0.04, "crit": 0.06, "whistle": 0.8, "demon": 0.8, "black": 0.8, "door": 0.25}
+const COOLDOWN := {"click": 0.03, "loot": 0.05, "coin": 0.05, "kill": 0.04, "crit": 0.06, "whistle": 0.8, "demon": 0.8, "black": 0.8, "door": 0.25, "punch": 0.08, "tap": 0.04, "laugh": 0.05, "bell": 1.0, "heartbeat": 0.6}
 ## Losowanie wysokości przy odtwarzaniu (w JS losowane przy syntezie)
-const PITCH := {"click": [0.93, 1.08], "crit": [0.97, 1.05], "loot": [0.95, 1.1], "kill": [0.9, 1.12], "coin": [0.97, 1.05], "pet": [0.92, 1.12], "card": [0.96, 1.05], "thunk": [0.95, 1.05]}
-const SFX_NAMES := ["click", "crit", "loot", "kill", "thunk", "pet", "door", "whistle", "photo", "coin", "build", "levelup", "bad", "good", "dice", "card", "demon", "black"]
+const PITCH := {"click": [0.93, 1.08], "crit": [0.97, 1.05], "loot": [0.95, 1.1], "kill": [0.9, 1.12], "coin": [0.97, 1.05], "pet": [0.92, 1.12], "card": [0.96, 1.05], "thunk": [0.95, 1.05], "punch": [0.94, 1.06], "tap": [0.9, 1.15], "laugh": [0.88, 1.08]}
+const SFX_NAMES := ["click", "crit", "loot", "kill", "thunk", "pet", "door", "whistle", "photo", "coin", "build", "levelup", "bad", "good", "dice", "card", "demon", "black", "punch", "heartbeat", "faint", "bell", "laugh", "voice_wake", "tap", "whoosh"]
 const AMB_NAMES := ["travel", "stop", "black", "demon", "tunnel"]
 ## Kolejność generowania: najpierw to, co słychać od razu po starcie.
-const ORDER := ["s:click", "s:crit", "s:loot", "s:kill", "s:thunk", "s:pet", "s:door", "s:whistle", "a:travel", "s:photo", "s:coin", "s:build", "s:levelup", "s:bad", "s:good", "s:dice", "s:card", "a:stop", "s:demon", "s:black", "a:black", "a:demon", "a:tunnel"]
+const ORDER := ["s:click", "s:crit", "s:loot", "s:kill", "s:thunk", "s:pet", "s:door", "s:whistle", "a:travel", "s:photo", "s:coin", "s:build", "s:levelup", "s:bad", "s:good", "s:dice", "s:card", "a:stop", "s:demon", "s:black", "a:black", "a:demon", "a:tunnel", "s:punch", "s:tap", "s:heartbeat", "s:bell", "s:faint", "s:whoosh", "s:laugh", "s:voice_wake"]
 
 var muted := false
 var volume := 1.0
@@ -154,7 +154,7 @@ func sfx(name: String) -> void:
 	var st := _stream("s:" + name)
 	if st == null:
 		# Krótkie efekty liczymy od ręki, długie poczekają na wątek.
-		if ["click", "loot", "card", "thunk", "pet", "kill", "coin", "crit"].has(name):
+		if ["click", "loot", "card", "thunk", "pet", "kill", "coin", "crit", "punch", "tap"].has(name):
 			_store("s:" + name, _make_sfx(name, [false]))
 			st = _stream("s:" + name)
 		if st == null:
@@ -321,7 +321,7 @@ func _worker() -> void:
 # ---------------------------------------------------------------- efekty (port FX)
 
 func _make_sfx(name: String, abort: Array) -> Dictionary:
-	var lens := {"click": 0.12, "crit": 0.3, "loot": 0.2, "kill": 0.2, "photo": 0.32, "coin": 0.28, "build": 0.4, "levelup": 0.55, "bad": 0.42, "good": 0.4, "dice": 0.36, "card": 0.12, "thunk": 0.25, "demon": 1.25, "black": 1.3, "whistle": 1.25, "door": 0.6, "pet": 0.2}
+	var lens := {"click": 0.12, "crit": 0.3, "loot": 0.2, "kill": 0.2, "photo": 0.32, "coin": 0.28, "build": 0.4, "levelup": 0.55, "bad": 0.42, "good": 0.4, "dice": 0.36, "card": 0.12, "thunk": 0.25, "demon": 1.25, "black": 1.3, "whistle": 1.25, "door": 0.6, "pet": 0.2, "punch": 0.22, "tap": 0.08, "heartbeat": 0.9, "faint": 1.6, "bell": 2.6, "laugh": 1.3, "voice_wake": 3.6, "whoosh": 0.7}
 	var s := Synth.new(SFX_RATE, lens.get(name, 0.5) + 0.05)
 	s.abort = abort
 	match name:
@@ -383,6 +383,46 @@ func _make_sfx(name: String, abort: Array) -> Dictionary:
 			s.noise(0.05, {"freq": 300, "q": 1.4, "vol": 0.2, "when": 0.5})
 		"pet":
 			s.tone(340, 0.14, {"type": "triangle", "vol": 0.08, "to": 480})
+		"punch":
+			# kasownik: metaliczny szczęk i krótki syk „energii”
+			s.noise(0.03, {"freq": 3800, "q": 4, "vol": 0.2})
+			s.tone(210, 0.06, {"type": "square", "vol": 0.07, "to": 90})
+			s.noise(0.14, {"freq": 900, "q": 1.2, "vol": 0.05, "when": 0.05, "to": 2400})
+		"tap":
+			s.tone(520, 0.05, {"type": "triangle", "vol": 0.07, "to": 700})
+		"heartbeat":
+			s.tone(55, 0.18, {"type": "sine", "vol": 0.6, "to": 36})
+			s.tone(52, 0.22, {"type": "sine", "vol": 0.45, "to": 32, "when": 0.28})
+		"faint":
+			s.tone(330, 1.5, {"type": "sine", "vol": 0.12, "attack": 0.05, "to": 70})
+			s.tone(333, 1.5, {"type": "sine", "vol": 0.08, "attack": 0.05, "to": 66})
+			s.noise(1.4, {"freq": 2400, "q": 0.6, "vol": 0.05, "attack": 0.2, "to": 200})
+		"bell":
+			# dzwon starego zegara: niharmoniczne alikwoty i długie wybrzmienie
+			for pr in [[1.0, 0.16], [2.0, 0.07], [2.76, 0.06], [5.4, 0.03], [0.5, 0.05]]:
+				s.tone(392.0 * pr[0], 2.5, {"type": "sine", "vol": pr[1], "attack": 0.004})
+			s.noise(0.02, {"freq": 3000, "q": 2, "vol": 0.08})
+		"whoosh":
+			s.noise(0.6, {"freq": 400, "q": 1.2, "vol": 0.12, "attack": 0.2, "to": 2600})
+		"laugh":
+			# „ha-ha-ha” demona: opadające pulsy piłokształtne z szumem oddechu
+			var t := 0.0
+			for i in 6:
+				var f := 150.0 - i * 9.0
+				s.tone(f, 0.13, {"type": "sawtooth", "vol": 0.12, "attack": 0.015, "to": f * 0.82, "when": t})
+				s.tone(f * 1.5, 0.12, {"type": "square", "vol": 0.03, "attack": 0.015, "to": f * 1.2, "when": t})
+				s.noise(0.12, {"freq": 1200, "q": 1.5, "vol": 0.05, "when": t})
+				t += 0.19 - i * 0.008
+		"voice_wake":
+			# syntetyczny szept-głos: sylaby „wejk ap, wejk ap, tajm for ju…” jako formanty na niskim tonie
+			var syl := [[0.0, 0.26, 1.0], [0.34, 0.22, 0.8], [0.8, 0.26, 1.0], [1.14, 0.22, 0.8], [1.7, 0.2, 0.9], [1.94, 0.16, 0.7], [2.14, 0.16, 0.7], [2.34, 0.18, 0.8], [2.6, 0.2, 0.8], [2.86, 0.16, 0.7], [3.06, 0.3, 0.9]]
+			for e in syl:
+				var w: float = e[0]
+				var d: float = e[1]
+				var a: float = e[2]
+				s.tone(78.0 * a + 20.0, d, {"type": "sawtooth", "vol": 0.1, "attack": 0.03, "to": 70.0 * a + 14.0, "when": w})
+				s.noise(d, {"freq": 700.0 + 500.0 * a, "q": 4, "vol": 0.09, "attack": 0.03, "when": w})
+				s.noise(d * 0.8, {"freq": 2300.0, "q": 6, "vol": 0.04, "attack": 0.02, "when": w})
 		_:
 			return {}
 	return {"data": s.to_pcm16(), "rate": SFX_RATE, "loop": false}

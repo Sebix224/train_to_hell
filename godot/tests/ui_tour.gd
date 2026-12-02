@@ -1,14 +1,17 @@
 extends Node
 ## Przejście przez wszystkie ekrany UI ze zrzutami.
-## Uruchomienie: Godot --path . res://tests/ui_tour.tscn -- --shot=<folder> --tour [--quick] [--x = tylko rozbudowa]
-## Zapis gry jest wyłączony, więc test nie nadpisuje prawdziwego zapisu.
+## Uruchomienie: Godot --path . res://tests/ui_tour.tscn -- --shot=<folder> --tour [--quick] [--x = tylko rozbudowa] [--lobby = tylko lobby i start]
+## Zapis gry jest wyłączony, więc test nie nadpisuje prawdziwych zapisów (sloty tylko czyta).
+## Zmiana klawisza w teście zapisuje settings.cfg, więc na końcu klawisze wracają do domyślnych.
 
 var folder := ""
 var quick := false
 var xonly := false
+var lobby_only := false
 var main
 var errors := []
 var n := 0
+var _orig_slot := 1
 
 
 func _ready() -> void:
@@ -19,10 +22,14 @@ func _ready() -> void:
 			quick = true
 		elif a == "--x":
 			xonly = true
+		elif a == "--lobby":
+			lobby_only = true
 	if folder == "":
 		folder = OS.get_user_data_dir() + "/shots"
 	DirAccess.make_dir_recursive_absolute(folder)
 	Save.enabled = false
+	Settings.persist = false
+	_orig_slot = Save.last_slot()
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
 	main = load("res://scenes/main.tscn").instantiate()
@@ -30,8 +37,13 @@ func _ready() -> void:
 	await _wait(0.4)
 	if xonly:
 		await _xtour()
+	elif lobby_only:
+		await _lobby_tour()
 	else:
 		await _tour()
+	# profil (ostatni slot) wraca do stanu sprzed testu
+	Save.current = _orig_slot
+	Save._write_profile()
 	if OS.get_cmdline_user_args().has("--soak"):
 		await _soak()
 	print("TOUR_DONE shots=%d errors=%d" % [n, errors.size()])
@@ -110,22 +122,14 @@ func _tour() -> void:
 		main.toggle_settings()
 		await shot("settings_stub")
 		return
-	Game.meta = Game.new_meta()
-	Game.run = null
-	main.ov.show_title()
-	await shot("title")
-	await press("Wsiądź")
-	await shot("intro")
-	for i in 10:
-		if _find_button(main, "Dalej") != null:
-			await press("Dalej")
-	await press("Rozejrzyj się")
-	await shot("loop_sheet")
-	await press("Rusz")
-	await _wait(1.0)
+	await _lobby_tour()
+	var r = Game.run
+	if r == null:
+		errors.append("po starcie nowej gry nie ma pętli")
+		return
+	Cond.go("wagon")
 	for i in 12:
 		Game.click_car(150 + i * 15, 120 + i * 3)
-	var r = Game.run
 	for k in ["gwozdzie", "kartki", "sprezyny", "kable", "plyty", "pieniadze", "ubrania"]:
 		r.items[k] = 600.0
 	r.items.film = 4.0
@@ -258,11 +262,15 @@ func _tour() -> void:
 	await shot("settings")
 	main.toggle_settings()
 
-	# powrót z ekranu tytułowego i bocznica offline
-	main.ov.show_title()
-	await shot("title_with_run")
+	# wyjście do lobby i powrót (jak „Graj”, ale ze stanu w pamięci) z bocznicą offline
+	main.open_pause()
+	await press_in(main.pause, "Wyjdź do lobby")
+	await _wait(0.2)
+	if main.mode != "lobby":
+		errors.append("Wyjdź do lobby nie pokazało lobby")
+	await shot("lobby_with_run")
 	Game.meta.savedAt = Game.now_sec() - 3 * 3600.0
-	await press("Wróć do wagonu")
+	main._enter_loaded()
 	await _wait(0.2)
 	await shot("offline")
 	await press_in(main._overlay, "Wróć do wagonu")
@@ -272,14 +280,6 @@ func _tour() -> void:
 	await press("Odbierz")
 	await _wait(0.3)
 	await shot("quest_claimed")
-	# potwierdzenie usunięcia zapisu (bez usuwania)
-	main.ov.show_title()
-	await press("Usuń zapis")
-	await shot("wipe_confirm")
-	await press_in(main._overlay, "Zostaw")
-	await press("Wróć do wagonu")
-	if main.overlay_visible():
-		await press_in(main._overlay, "Wróć do wagonu")
 
 	# śmierć przez "Zakończ pętlę" i nowa pętla
 	main.set_tab("mem")
@@ -295,6 +295,7 @@ func _tour() -> void:
 	await press("Rusz")
 	await _wait(0.5)
 	r = Game.run
+	Cond.go("wagon")
 
 	# finał
 	for t in Game.BASE_TOPICS:
@@ -304,9 +305,9 @@ func _tour() -> void:
 	r.train["klucz"] = {"level": 1, "broken": false}
 	_arrive_at(4)
 	await _wait(2.6)
-	await press("Pokaż klucz")
+	await press("Pokaż Ładunek")
 	await shot("final_offer")
-	await press("Graj o kabinę")
+	await press("Graj o Ładunek")
 	await _wait(0.4)
 	Game.demon_act("result", {"win": true})
 	await _wait(0.2)
@@ -316,7 +317,7 @@ func _tour() -> void:
 	Game.demon_act("result", {"win": true})
 	await _wait(0.2)
 	await shot("victory")
-	await press("Otwórz drzwi kabiny")
+	await press("Odpal Ładunek")
 	await shot("ending_first")
 	for i in 20:
 		if _find_button(main, "Dalej") != null:
@@ -368,17 +369,9 @@ func _input_test() -> void:
 		get_viewport().push_input(ev, true)
 		await get_tree().process_frame
 	var c1 := int(r.stats.clicks)
-	var k := InputEventKey.new()
-	k.keycode = KEY_SPACE
-	k.pressed = true
-	get_viewport().push_input(k, true)
-	await get_tree().process_frame
+	await key(KEY_SPACE)
 	var c2 := int(r.stats.clicks)
-	var k3 := InputEventKey.new()
-	k3.keycode = KEY_3
-	k3.pressed = true
-	get_viewport().push_input(k3, true)
-	await get_tree().process_frame
+	await key(KEY_3)
 	print("INPUT mouse_click=%s space=%s tab3=%s" % [str(c1 > c0 or Game.run.stats.kills > 0), str(c2 > c1), main.tab])
 	if main.tab != "pet":
 		errors.append("klawisz 3 nie przełączył zakładki")
@@ -410,6 +403,7 @@ func _xtour() -> void:
 	Game.run = null
 	main.hide_overlay()
 	main.start_run("dog", "")
+	Cond.go("wagon")
 	await _wait(0.6)
 	var r = Game.run
 	Ext.ensure()
@@ -483,24 +477,20 @@ func _xtour() -> void:
 			tp = p
 	if tp != null:
 		main._on_stage_clicked({"type": "ticket", "id": int(tp.id)}, Vector2(200, 150))
-		if tp.get("ticket", false):
-			errors.append("klik w bilet nie skasował biletu")
+		var punching := false
+		for pp in Cond.punching():
+			if int(pp.get("pid", -1)) == int(tp.id):
+				punching = true
+		if tp.get("ticket", false) and not punching:
+			errors.append("klik w bilet nie skasował biletu ani nie zaczął kasowania")
 	var w0: bool = Ext.window().open
 	main._on_stage_clicked({"type": "window", "id": 1}, Vector2(180, 80))
 	if Ext.window().open == w0:
 		errors.append("klik w okno nie przełączył okna")
-	var kw := InputEventKey.new()
-	kw.keycode = KEY_W
-	kw.pressed = true
-	get_viewport().push_input(kw, true)
-	await get_tree().process_frame
+	await key(KEY_W)
 	if Ext.window().open != w0:
 		errors.append("klawisz W nie przełączył okna")
-	var k9 := InputEventKey.new()
-	k9.keycode = KEY_9
-	k9.pressed = true
-	get_viewport().push_input(k9, true)
-	await get_tree().process_frame
+	await key(KEY_9)
 	if main.tab != "inv":
 		errors.append("klawisz 9 nie otworzył Ekwipunku")
 	main.set_tab("wagon")
@@ -640,3 +630,200 @@ func _soak() -> void:
 		await _wait(0.4)
 	var after: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	print("SOAK orphans %d -> %d, tab switches %d, run_over=%s" % [int(before), int(after), i, str(Game.run == null or Game.run.over)])
+
+
+# ================================================================ LOBBY I START (wersja 0.2)
+
+## Klawisz jak z klawiatury: kod i kod fizyczny (akcje InputMap są na kodach fizycznych).
+func key(code: int, ctrl: bool = false) -> void:
+	for pressed in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = code
+		k.physical_keycode = code
+		k.ctrl_pressed = ctrl
+		k.pressed = pressed
+		get_viewport().push_input(k, true)
+		await get_tree().process_frame
+
+
+func _cond_ready() -> bool:
+	return FileAccess.get_file_as_string("res://autoload/cond.gd").begins_with("# COND_READY")
+
+
+func _lobby_tour() -> void:
+	main.show_lobby()
+	await _wait(0.5)
+	if main.mode != "lobby":
+		errors.append("start nie pokazał lobby")
+	await shot("lobby")
+	# Zapisy (prawdziwe sloty tylko do odczytu)
+	await press_in(main.lobby, "Zapisy")
+	await _wait(0.2)
+	await shot("lobby_saves")
+	var del := _find_button(main.lobby, "Usuń")
+	if del != null:
+		del.emit_signal("pressed")
+		await _wait(0.15)
+		await shot("lobby_saves_confirm")
+		await press_in(main.lobby, "Zostaw")
+	await key(KEY_ESCAPE)
+	if main.lobby.sub != "":
+		errors.append("Esc nie zamknął Zapisów")
+	# Kolekcja
+	await press_in(main.lobby, "Kolekcja")
+	await _wait(0.2)
+	await shot("lobby_collection")
+	# Ustawienia i zmiana klawisza
+	await press_in(main.lobby, "Ustawienia")
+	await _wait(0.2)
+	await shot("lobby_settings")
+	var sp = main.lobby.settings_panel
+	if sp == null:
+		errors.append("brak panelu ustawień w lobby")
+	else:
+		sp._key_btns["turbo"].emit_signal("pressed")
+		await _wait(0.1)
+		await shot("lobby_settings_capture")
+		await key(KEY_Y)
+		if Settings.key_text("turbo") != "Y":
+			errors.append("zmiana klawisza turbo na Y nie zadziałała (%s)" % Settings.key_text("turbo"))
+		var kq := InputEventKey.new()
+		kq.physical_keycode = KEY_Q
+		kq.keycode = KEY_Q
+		sp.capture_key("turbo", kq)
+		if Settings.key_text("turbo") != "Q" or Settings.key_text("wagon_lewo") != "Y":
+			errors.append("zamiana klawiszy nie zadziałała: turbo=%s wagon_lewo=%s" % [Settings.key_text("turbo"), Settings.key_text("wagon_lewo")])
+		await _wait(0.1)
+		await shot("lobby_settings_swap")
+		sp._key_btns["okno"].emit_signal("pressed")
+		await key(KEY_ESCAPE)
+		if sp.capturing != "" or main.lobby.sub != "settings":
+			errors.append("Esc przy zmianie klawisza nie anulował samej zmiany")
+		await press_in(main.lobby, "Przywróć domyślne")
+		if Settings.key_text("turbo") != "T" or Settings.key_text("wagon_lewo") != "Q":
+			errors.append("przywracanie domyślnych klawiszy nie zadziałało")
+		print("KEYS turbo=%s wagon_lewo=%s" % [Settings.key_text("turbo"), Settings.key_text("wagon_lewo")])
+	await key(KEY_ESCAPE)
+	if main.lobby.sub != "":
+		errors.append("Esc nie zamknął Ustawień")
+
+	# Nowa gra w pustym slocie (albo w 4., jeśli wszystkie zajęte; zapis i tak jest wyłączony)
+	var slot := 4
+	for s in Save.slots():
+		if s.empty:
+			slot = int(s.slot)
+			break
+	await press_in(main.lobby, "Zapisy")
+	var empty_btn := _find_button(main.lobby, "puste")
+	if empty_btn != null:
+		empty_btn.emit_signal("pressed")
+	else:
+		main.lobby_new_game(slot)
+	await _wait(0.4)
+	if main.mode != "wake" or main._wake == null:
+		errors.append("nowa gra nie zaczęła się od przebudzenia")
+		return
+	await shot("wake_dark")
+	await _wait(1.6)
+	await shot("wake_voice")
+	main._wake.skip_voice()
+	await _wait(0.5)
+	if main._wake.step != "click":
+		errors.append("po głosie nie ma przycisku do klikania (%s)" % main._wake.step)
+	await shot("wake_click_0")
+	for i in 7:
+		await press_in(main._wake, "KLIKAJ")
+	await shot("wake_click_7")
+	for i in 8:
+		await press_in(main._wake, "KLIKAJ")
+	await _wait(1.3)
+	if main._wake.step != "howto":
+		errors.append("15 kliknięć nie otworzyło opisu gry (%s)" % main._wake.step)
+	await shot("wake_howto")
+	var has_notes: bool = not main._wake._notes.is_empty()
+	await press_in(main._wake, "Sięgnij do kieszeni" if has_notes else "Otwórz oczy")
+	if has_notes:
+		await _wait(0.2)
+		await shot("wake_note_1")
+		for i in 4:
+			if main._wake != null and _find_button(main._wake, "Następna kartka") != null:
+				await press_in(main._wake, "Następna kartka")
+				await shot("wake_note_%d" % (i + 2))
+		if main._wake != null:
+			await press_in(main._wake, "Schowaj kartki")
+	await _wait(0.6)
+	if main.mode != "game" or Game.run == null:
+		errors.append("po przebudzeniu nie zaczęła się pętla")
+		return
+	if _cond_ready() and Cond.location() != "pokoj":
+		errors.append("gra nie zaczyna się w pokoju (%s)" % Cond.location())
+	await shot("room_look")
+	await press_in(main._overlay, "Rozejrzyj się")
+	await _wait(0.5)
+	await shot("room")
+
+	# Pauza: czas stoi, zapis, ustawienia, Esc wraca
+	var t0 := float(Game.run.time)
+	await key(KEY_ESCAPE)
+	if not main.pause.visible:
+		errors.append("Esc nie otworzył pauzy")
+	await _wait(0.5)
+	if absf(float(Game.run.time) - t0) > 0.001:
+		errors.append("czas gry płynie w pauzie")
+	await shot("pause")
+	await press_in(main.pause, "Zapisz grę")
+	await shot("pause_saved")
+	await press_in(main.pause, "Ustawienia")
+	await _wait(0.1)
+	await shot("pause_settings")
+	await key(KEY_ESCAPE)
+	if not main.pause.visible or main.pause._view != "menu":
+		errors.append("Esc w ustawieniach pauzy nie wrócił do menu pauzy")
+	await key(KEY_ESCAPE)
+	if main.pause.visible:
+		errors.append("drugi Esc nie zamknął pauzy")
+	# Ctrl+S
+	for c in main._toasts.get_children():
+		c.queue_free()
+	await get_tree().process_frame
+	await key(KEY_S, true)
+	await _wait(0.4)
+	var saved_toast := false
+	for c in main._toasts.get_children():
+		if c.get_child_count() > 0 and c.get_child(0) is Label and c.get_child(0).text.begins_with("Zapisano"):
+			saved_toast = true
+	if not saved_toast:
+		errors.append("Ctrl+S nie pokazał tostu o zapisie")
+	await shot("ctrl_s")
+	await _place_keys()
+
+
+## Q/E/R/U i turbo (sprawdzane, gdy pełny Cond już jest).
+func _place_keys() -> void:
+	if not _cond_ready():
+		print("PLACES pominięte: Cond to jeszcze zaślepka")
+		return
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	await key(KEY_R)
+	var a := Cond.location()
+	await key(KEY_R)
+	var b := Cond.location()
+	await key(KEY_U)
+	var c := Cond.location()
+	await key(KEY_Q)
+	var d := "%s%d" % [Cond.location(), Cond.wagon()]
+	for i in 8:
+		await key(KEY_Q)
+	var e := Cond.location()
+	await key(KEY_E)
+	var f := "%s%d" % [Cond.location(), Cond.wagon()]
+	print("PLACES R=%s R=%s U=%s Q=%s Q..=%s E=%s wagony=%d" % [a, b, c, d, e, f, Cond.wagons()])
+	if a != "pokoj" or b != "wagon" or c != "toaleta" or d != "wagon%d" % (Cond.wagons() - 1) or e != "pokoj" or f != "wagon0":
+		errors.append("klawisze miejsc działają źle: R=%s R=%s U=%s Q=%s Q..=%s E=%s" % [a, b, c, d, e, f])
+	var t0: bool = Cond.turbo()
+	await key(KEY_T)
+	if Cond.turbo_unlocked() and Cond.turbo() == t0:
+		errors.append("T nie przełączył turbo")
+	if Cond.turbo() != t0:
+		Cond.toggle_turbo()

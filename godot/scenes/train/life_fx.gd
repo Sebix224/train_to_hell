@@ -273,8 +273,8 @@ func draw_out2(ci: CanvasItem) -> void:
 
 
 func draw_in(ci: CanvasItem) -> void:
-	var gold := Color("#c49433")
-	var gold_d := Color("#7a5a24")
+	var gold := Color("#9774c4")
+	var gold_d := Color("#69567a")
 	for i in 4:
 		var x0 := win_x0(i)
 		var amt: float = open_amt[i]
@@ -290,13 +290,13 @@ func draw_in(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(x0 + 9, sy, WIN_W - 18, SY + SH - sy), Color(0.86, 0.94, 0.92, 0.08 * amt))
 			ci.draw_rect(Rect2(x0 + 14, sy + 4, 1, minf(30.0, SY + SH - sy - 6)), Color(1, 1, 1, 0.22 * amt))
 			# rama skrzydła okna
-			ci.draw_rect(Rect2(x0, sy - 1, WIN_W, 3), Color("#0d1815"))
-			ci.draw_rect(Rect2(x0, sy - 1, WIN_W, 1), Color("#3a5a4f"))
+			ci.draw_rect(Rect2(x0, sy - 1, WIN_W, 3), Color("#141518"))
+			ci.draw_rect(Rect2(x0, sy - 1, WIN_W, 1), Color("#4e515a"))
 			ci.draw_rect(Rect2(x0 + 36, sy - 3, 12, 2), gold)
 			_draw_curtains(ci, x0, amt, i)
 		if threat > 0.55 and i == threat_win and phase == "travel":
 			var pulse := 0.5 + 0.5 * sin(time * (10.0 + threat * 8.0))
-			var c := Color(0.85, 0.15, 0.12, (0.25 + 0.55 * pulse) * (threat - 0.55) / 0.45)
+			var c := Color(0.66, 0.4, 1.0, (0.25 + 0.55 * pulse) * (threat - 0.55) / 0.45)
 			ci.draw_rect(Rect2(x0 - 3, SY - 3, WIN_W + 6, 2), c)
 			ci.draw_rect(Rect2(x0 - 3, SY + SH + 1, WIN_W + 6, 2), c)
 			ci.draw_rect(Rect2(x0 - 3, SY - 3, 2, SH + 6), c)
@@ -306,8 +306,8 @@ func draw_in(ci: CanvasItem) -> void:
 
 
 func _draw_curtains(ci: CanvasItem, x0: int, amt: float, i: int) -> void:
-	var cloth := Color("#5a1a1c")
-	var fold := Color("#3b1214")
+	var cloth := Color("#442a56")
+	var fold := Color("#2d1c38")
 	for side in 2:
 		var edge := float(x0 + 9) if side == 0 else float(x0 + WIN_W - 9)
 		var dir := 1.0 if side == 0 else -1.0
@@ -398,7 +398,7 @@ func draw_top(ci: CanvasItem) -> void:
 	var top := float(SY + 2)
 	var reach := 40.0 + attack * 120.0
 	var dark := Color(0.02, 0.02, 0.03, 0.88)
-	var bone := Color("#d9ccb0")
+	var bone := Color("#d3ced9")
 	for k in 4:
 		var bx := x0 + 14.0 + k * 18.0
 		var wob := 0.0 if reduced else sin(time * 7.0 + k * 1.7) * 6.0
@@ -423,22 +423,22 @@ func _img(w: int, h: int) -> Image:
 func _build_icons() -> void:
 	# bilet do skasowania 11×8
 	var t := _img(11, 8)
-	S.R(t, Color("#231d15"), 0, 0, 11, 8)
-	S.R(t, Color("#d8c8a4"), 1, 1, 9, 6)
-	S.R(t, Color("#8e2320"), 1, 2, 9, 1)
-	S.R(t, Color("#5b4d38"), 3, 4, 5, 1)
+	S.R(t, Color("#211f23"), 0, 0, 11, 8)
+	S.R(t, Color("#d0c9d8"), 1, 1, 9, 6)
+	S.R(t, Color("#693c87"), 1, 2, 9, 1)
+	S.R(t, Color("#56515b"), 3, 4, 5, 1)
 	S.clear(t, 8, 5, 1, 1)
-	S.R(t, Color("#231d15"), 8, 5, 1, 1)
+	S.R(t, Color("#211f23"), 8, 5, 1, 1)
 	icons["ticket"] = S.tex(t)
 	# gapowicz: dymek z „?” 13×15
 	var q := _img(13, 15)
-	S.R(q, Color("#231d15"), 1, 0, 11, 12)
-	S.R(q, Color("#231d15"), 0, 1, 13, 10)
-	S.R(q, Color("#d8e4ef"), 1, 1, 11, 10)
-	S.R(q, Color("#231d15"), 5, 12, 3, 1)
-	S.R(q, Color("#231d15"), 6, 13, 1, 2)
-	S.R(q, Color("#d8e4ef"), 6, 11, 1, 1)
-	var qc := Color("#2e4f86")
+	S.R(q, Color("#211f23"), 1, 0, 11, 12)
+	S.R(q, Color("#211f23"), 0, 1, 13, 10)
+	S.R(q, Color("#e7e1ef"), 1, 1, 11, 10)
+	S.R(q, Color("#211f23"), 5, 12, 3, 1)
+	S.R(q, Color("#211f23"), 6, 13, 1, 2)
+	S.R(q, Color("#e7e1ef"), 6, 11, 1, 1)
+	var qc := Color("#2e4686")
 	S.R(q, qc, 5, 2, 3, 1)
 	S.R(q, qc, 4, 3, 1, 1)
 	S.R(q, qc, 8, 3, 1, 2)
@@ -448,22 +448,22 @@ func _build_icons() -> void:
 	icons["stow"] = S.tex(q)
 	# trop zwierzęcia: pomarańczowy wykrzyknik 3×7
 	var h := _img(3, 7)
-	S.R(h, Color("#f0b04a"), 1, 0, 1, 4)
-	S.R(h, Color("#f0b04a"), 1, 5, 1, 2)
-	S.R(h, Color("#7a4a14"), 0, 0, 1, 4)
+	S.R(h, Color("#bc95f0"), 1, 0, 1, 4)
+	S.R(h, Color("#bc95f0"), 1, 5, 1, 2)
+	S.R(h, Color("#664f7a"), 0, 0, 1, 4)
 	icons["hint"] = S.tex(h)
 	# gniewny dymek kłótni 11×9
 	var g := _img(11, 9)
-	S.R(g, Color("#231d15"), 0, 1, 11, 6)
-	S.R(g, Color("#231d15"), 1, 0, 9, 8)
-	S.R(g, Color("#f3d6cf"), 1, 1, 9, 6)
-	var rc := Color("#c23a30")
+	S.R(g, Color("#211f23"), 0, 1, 11, 6)
+	S.R(g, Color("#211f23"), 1, 0, 9, 8)
+	S.R(g, Color("#eee7f3"), 1, 1, 9, 6)
+	var rc := Color("#9054b8")
 	S.R(g, rc, 2, 2, 1, 3)
 	S.R(g, rc, 4, 3, 3, 1)
 	S.R(g, rc, 5, 2, 1, 3)
 	S.R(g, rc, 8, 2, 1, 3)
 	S.R(g, rc, 8, 5, 1, 1)
-	S.R(g, Color("#231d15"), 2, 8, 2, 1)
+	S.R(g, Color("#211f23"), 2, 8, 2, 1)
 	icons["angry"] = S.tex(g)
 
 
@@ -490,9 +490,9 @@ func _threat(id: String, frame: int) -> Texture2D:
 
 ## Mosiężny sęp: mechaniczny ptak z zębatymi skrzydłami i czerwonym okiem.
 func _paint_vulture(img: Image, f: int) -> void:
-	var brass := Color("#b8862f")
-	var dark := Color("#3e2712")
-	var hi := Color("#f4d48f")
+	var brass := Color("#8d6db8")
+	var dark := Color("#352c3e")
+	var hi := Color("#e5d8f4")
 	var wy := 6 if f == 0 else 38
 	S.P(img, dark, [18, 22, 30, 22, 6, wy, 2, wy + 2])
 	S.P(img, brass, [19, 22, 29, 22, 7, wy + 1, 4, wy + 2])
@@ -507,8 +507,8 @@ func _paint_vulture(img: Image, f: int) -> void:
 	S.E(img, dark, 33, 17, 5, 5)
 	S.E(img, brass, 33, 17, 4, 4)
 	S.P(img, hi, [36, 17, 43, 19, 36, 21])
-	S.R(img, Color("#ff4030"), 33, 15, 2, 2)
-	S.R(img, Color("#fff0c0"), 33, 15, 1, 1)
+	S.R(img, Color("#ba65f2"), 33, 15, 2, 2)
+	S.R(img, Color("#f6edff"), 33, 15, 1, 1)
 	S.P(img, dark, [16, 26, 6, 34, 8, 36, 18, 29])
 	for k in 3:
 		S.R(img, dark, 21 + k * 3, 30, 1, 5)
@@ -516,9 +516,9 @@ func _paint_vulture(img: Image, f: int) -> void:
 
 ## Ręce z ciemności: kłąb czerni z wieloma oczami i wyciągniętymi palcami.
 func _paint_hands(img: Image, f: int) -> void:
-	var black := Color("#020304")
-	var rim := Color("#31464a")
-	var eye := Color("#e6efe9")
+	var black := Color("#040404")
+	var rim := Color("#40434a")
+	var eye := Color("#eae6ef")
 	S.E(img, rim, 24, 26, 15, 13)
 	S.E(img, black, 24, 26, 14, 12)
 	for side in [-1, 1]:
@@ -540,9 +540,9 @@ func _paint_hands(img: Image, f: int) -> void:
 
 ## Szklany rój: odłamki zbiegające się w kształt twarzy.
 func _paint_shards(img: Image, f: int) -> void:
-	var light := Color("#e6f6f1")
-	var mid := Color("#a4dcd6")
-	var dark := Color("#23413f")
+	var light := Color("#ede7f6")
+	var mid := Color("#c7ccdc")
+	var dark := Color("#363841")
 	var r := RandomNumberGenerator.new()
 	r.seed = 91 + f
 	for i in 16:
@@ -553,15 +553,15 @@ func _paint_shards(img: Image, f: int) -> void:
 		var s := 2.0 + r.randf() * 3.0
 		S.P(img, dark, [cx - s - 1, cy + s + 1, cx + 1, cy - s * 1.6 - 1, cx + s + 1, cy + s])
 		S.P(img, mid if i % 3 else light, [cx - s, cy + s, cx, cy - s * 1.6, cx + s, cy + s - 1])
-	S.R(img, Color("#ff4030"), 19, 21, 2, 2)
-	S.R(img, Color("#ff4030"), 27, 21, 2, 2)
+	S.R(img, Color("#ba65f2"), 19, 21, 2, 2)
+	S.R(img, Color("#ba65f2"), 27, 21, 2, 2)
 
 
 ## Odwrócony: blada postać wisząca głową w dół, z długimi rękami.
 func _paint_inverted(img: Image, f: int) -> void:
-	var pale := Color("#d5d1c6")
-	var shadow := Color("#55524c")
-	var red := Color("#a03a30")
+	var pale := Color("#cec8d5")
+	var shadow := Color("#545255")
+	var red := Color("#794b98")
 	S.R(img, shadow, 20, 0, 3, 12)
 	S.R(img, shadow, 26, 0, 3, 12)
 	S.R(img, pale, 21, 0, 2, 12)
@@ -585,8 +585,8 @@ func _paint_inverted(img: Image, f: int) -> void:
 
 ## Kościane wrony: trzy białe ptaki z czerwonymi oczami.
 func _paint_crows(img: Image, f: int) -> void:
-	var bone := Color("#d9ccb0")
-	var dark := Color("#3b1214")
+	var bone := Color("#d3ced9")
+	var dark := Color("#2d1c38")
 	for b in [[12, 14], [32, 12], [22, 30]]:
 		var cx: int = b[0]
 		var cy: int = b[1]
@@ -597,32 +597,32 @@ func _paint_crows(img: Image, f: int) -> void:
 		S.P(img, bone, [cx, cy, cx + 8, cy + wy, cx + 7, cy + wy + 1, cx, cy + 1])
 		S.E(img, dark, cx, cy + 1, 3, 3)
 		S.E(img, bone, cx, cy + 1, 2, 2)
-		S.R(img, Color("#ff4030"), cx, cy, 1, 1)
+		S.R(img, Color("#ba65f2"), cx, cy, 1, 1)
 
 
 func _bird(wid: String, frame: int, flip: bool) -> Texture2D:
 	var key := wid + str(frame) + str(flip)
 	if _bird_tex.has(key):
 		return _bird_tex[key]
-	var body := Color("#6b4a2c")
-	var belly := Color("#c9a77a")
+	var body := Color("#5f516b")
+	var belly := Color("#bdb3c9")
 	match wid:
 		"szklo":
-			body = Color("#3f7a80")
-			belly = Color("#d8f0ec")
+			body = Color("#676d80")
+			belly = Color("#e7e9f0")
 		"kosci":
-			body = Color("#a4957a")
-			belly = Color("#e6dcc4")
+			body = Color("#9e98a4")
+			belly = Color("#e1dce6")
 		"czern1", "czern2":
-			body = Color("#2a2826")
-			belly = Color("#6a6458")
+			body = Color("#29272a")
+			belly = Color("#67656a")
 	var img := _img(12, 9)
 	var dark: Color = S.shade(body, -0.4)
 	S.E(img, body, 6, 5, 4, 2)
 	S.R(img, belly, 4, 6, 4, 1)
 	S.R(img, body, 9, 3, 2, 2)
-	S.R(img, Color("#f0b04a"), 11, 4, 1, 1)
-	S.R(img, Color("#0b0d0c"), 10, 3, 1, 1)
+	S.R(img, Color("#bc95f0"), 11, 4, 1, 1)
+	S.R(img, Color("#0c0c0d"), 10, 3, 1, 1)
 	S.R(img, dark, 1, 4, 2, 1)
 	if frame == 0:
 		S.P(img, dark, [4, 4, 8, 4, 5, 0, 3, 0])
@@ -640,18 +640,18 @@ func _leaf(wid: String, frame: int) -> Texture2D:
 	var key := wid + str(frame)
 	if _leaf_tex.has(key):
 		return _leaf_tex[key]
-	var col := Color("#6a9a4a")
+	var col := Color("#7c839a")
 	match wid:
 		"mosiadz":
-			col = Color("#c98a3a")
+			col = Color("#9c7ac9")
 		"szklo":
-			col = Color("#6fae9c")
+			col = Color("#969cae")
 		"czern1":
-			col = Color("#4a5358")
+			col = Color("#535458")
 		"czern2":
-			col = Color("#8a877f")
+			col = Color("#85828a")
 		"kosci":
-			col = Color("#c46a4a")
+			col = Color("#9967ba")
 	var img := _img(7, 7)
 	var d: Color = S.shade(col, -0.35)
 	match frame:

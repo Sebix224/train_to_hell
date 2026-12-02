@@ -1,0 +1,1393 @@
+# COND_READY
+extends Node
+## Konduktor (wersja 0.2, V2.md §4): miejsca i wagony, kasowanie biletów w czasie, wytrzymałość i omdlenia,
+## choroby i leki, autokliker, turbo, dron, handel, piec i laboratorium, dziennik, banknoty, pech, niebo, cykle.
+## Stan: Game.run.v2 (bieżąca pętla) i Game.meta.v2 (trwały: banknoty, dziennik, znane leki).
+## Reguły liczbowe: data/v2_rules.json (Data.v2).
+
+const LOCS := ["wagon", "pokoj", "toaleta"]
+const QUEUE_MAX := 3
+const NOTES_FALLBACK := [
+	{"title": "Kartka pierwsza", "text": "Dostałem zwierzę. Wybrałem psa i nadałem mu imię Coco. Nigdy nie chciałem mieć zwierzaka, ale teraz to mój jedyny przyjaciel. Nawet mi pomaga. Nie wiem, skąd ma ten instynkt, ale słucha się i jest wychowany. Mój syn zawsze chciał mieć psa, a ja się na to nie zgadzałem…"},
+	{"title": "Kartka druga", "text": "Chyba szaleję. Nie wiem, co się dzieje, ale czasami słyszę bicie dzwonu, jak w starych zegarach. Moja babcia miała taki zegar. Tęsknię za nią, za jej ciastami, obiadami i opowieściami. Czas był tam dziwny, niezgodny z zegarem, ale ten zegar zawsze dzwonił, a babcia przynosiła mi przepyszne desery. Nie wiem, co się z nią teraz dzieje i czy w ogóle jeszcze żyje. W jakim ja jestem czasie? Kiedy i gdzie jestem? Mam jednak nadzieję, że do niej dołączę, gdziekolwiek jest."},
+]
+
+
+# =====================================================================
+# Stan
+# =====================================================================
+
+func _R() -> Dictionary:
+	return Data.v2
+
+
+func _rule(path: Array, def = null):
+	var v = Data.v2
+	for k in path:
+		if typeof(v) != TYPE_DICTIONARY or not v.has(k):
+			return def
+		v = v[k]
+	return v
+
+
+func _ensure_meta() -> void:
+	var m: Dictionary = Game.meta
+	if not m.has("v2") or typeof(m.v2) != TYPE_DICTIONARY:
+		m.v2 = {}
+	var defs := {"banknotes": {}, "journal": {}, "cures": {}, "journalOpen": false}
+	for k in defs.keys():
+		if not m.v2.has(k):
+			m.v2[k] = defs[k]
+
+
+func ensure() -> void:
+	_ensure_meta()
+	var r = Game.run
+	if r == null:
+		return
+	if not r.has("v2") or typeof(r.v2) != TYPE_DICTIONARY:
+		r.v2 = {}
+	var v: Dictionary = r.v2
+	var defs := {
+		"location": "wagon", "wagon": 0, "punching": [], "stamina": float(_rule(["stamina", "max"], 100.0)),
+		"idle": 0.0, "resting": false,
+		"faint": {"state": "none", "t": 0.0, "need": 12, "done": 0, "time": 4.0, "cd": 30.0},
+		"illness": {}, "meds": {}, "auto": {"on": true, "acc": 0.0}, "turbo": false,
+		"drone": {"cd": 0.0, "anim": 0.0, "scan": {}}, "plan": {}, "trade": {"station": -1, "offers": []},
+		"machines": {"piec": [], "lab": []}, "cycle": 1, "pech": {"t": 0.0, "s": 0.0},
+		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
+		"petT": 60.0, "oid": 1,
+	}
+	for k in defs.keys():
+		if not v.has(k):
+			v[k] = defs[k]
+	for p in r.passengers:
+		if not p.has("wagon"):
+			p.wagon = 0
+
+
+func _v():
+	var r = Game.run
+	if r == null:
+		return null
+	if not r.has("v2"):
+		ensure()
+	return r.v2
+
+
+func _ev(kind: String, info: Dictionary = {}) -> void:
+	Bus.v2_event.emit(kind, info)
+
+
+func _log(text: String, kind: String = "info") -> void:
+	Bus.log_msg.emit(text, kind)
+
+
+func _story(path: Array) -> Array:
+	var v = Data.story
+	for k in path:
+		if typeof(v) != TYPE_DICTIONARY or not v.has(k):
+			return []
+		v = v[k]
+	return v if typeof(v) == TYPE_ARRAY else []
+
+
+func _say(path: Array, fallback: String) -> String:
+	var v = Data.story
+	for k in path:
+		if typeof(v) != TYPE_DICTIONARY or not v.has(k):
+			return fallback
+		v = v[k]
+	if typeof(v) == TYPE_STRING:
+		return v
+	if typeof(v) == TYPE_ARRAY and not v.is_empty():
+		return String(Rng.pick(v))
+	return fallback
+
+
+func mu(id: String) -> int:
+	return Game.mu(id)
+
+
+# =====================================================================
+# Miejsca i wagony
+# =====================================================================
+
+func location() -> String:
+	var v = _v()
+	return String(v.location) if v != null else "wagon"
+
+
+func go(loc: String) -> void:
+	var v = _v()
+	if v == null or not (loc in LOCS) or String(v.faint.state) == "fainted":
+		return
+	if String(v.location) == loc:
+		return
+	v.location = loc
+	v.resting = false
+	_ev("location", {"location": loc, "wagon": int(v.wagon)})
+	Bus.sfx.emit("door")
+
+
+func wagon() -> int:
+	var v = _v()
+	return int(v.wagon) if v != null else 0
+
+
+func wagons() -> int:
+	return 1 + mu("v_wagons")
+
+
+func set_wagon(i: int) -> void:
+	var v = _v()
+	if v == null or String(v.faint.state) == "fainted":
+		return
+	var ni := clampi(i, 0, wagons() - 1)
+	var changed: bool = ni != int(v.wagon) or String(v.location) != "wagon"
+	v.wagon = ni
+	v.location = "wagon"
+	v.resting = false
+	if changed:
+		_ev("location", {"location": "wagon", "wagon": ni})
+		Bus.sfx.emit("door")
+
+
+## Przejście przez drzwi: pokój ← wagon 1 … wagon N → toaleta. dir = -1 (lewe) albo +1 (prawe).
+func door(dir: int) -> void:
+	var v = _v()
+	if v == null:
+		return
+	match location():
+		"pokoj":
+			if dir > 0:
+				set_wagon(0)
+		"toaleta":
+			if dir < 0:
+				set_wagon(wagons() - 1)
+		_:
+			var w := int(v.wagon) + dir
+			if w < 0:
+				go("pokoj")
+			elif w >= wagons():
+				go("toaleta")
+			else:
+				set_wagon(w)
+
+
+## Pojemność jednego wagonu (Game.S.capacity to już suma wszystkich wagonów).
+func seat_cap() -> int:
+	return int(Game.S.get("seatCap", Game.S.get("capacity", 24)))
+
+
+## Wsadza nowego pasażera do najluźniejszego wagonu.
+func place(p: Dictionary) -> void:
+	var r = Game.run
+	var n := wagons()
+	var counts := []
+	counts.resize(n)
+	counts.fill(0)
+	for q in r.passengers:
+		var w := int(q.get("wagon", 0))
+		if w >= 0 and w < n:
+			counts[w] += 1
+	var best := 0
+	for i in n:
+		if counts[i] < counts[best]:
+			best = i
+	p.wagon = best
+	var used := {}
+	for q in r.passengers:
+		if int(q.get("wagon", 0)) == best:
+			used[int(q.seat)] = true
+	var s := 0
+	while used.has(s):
+		s += 1
+	p.seat = s
+
+
+func wagon_info() -> Array:
+	var r = Game.run
+	var n := wagons()
+	var out := []
+	for i in n:
+		out.append({"people": 0, "tickets": 0, "alert": 0})
+	if r == null:
+		return out
+	for p in r.passengers:
+		var w := int(p.get("wagon", 0))
+		if w < 0 or w >= n:
+			continue
+		out[w].people += 1
+		if p.get("ticket", false):
+			out[w].tickets += 1
+		if int(p.get("drunk", 0)) != 0 or int(p.get("fight", 0)) != 0 or p.get("stow") != null:
+			out[w].alert += 1
+	return out
+
+
+# =====================================================================
+# Kasowanie biletów
+# =====================================================================
+
+func punch_dur() -> float:
+	var d := maxf(float(_rule(["punch", "min"], 1.0)), float(_rule(["punch", "base"], 3.0)) - float(_rule(["punch", "step"], 0.2)) * mu("k_speed"))
+	d *= Game.body_v("prawa_reka", 1.0, 1.1, 1.35)
+	var ill := illness()
+	if not ill.is_empty() and String(ill.effect) == "sleep":
+		d *= 1.0 + 0.3 * float(ill.severity)
+	return d
+
+
+func punch_slots() -> int:
+	return 1 + mu("k_batch")
+
+
+func punching() -> Array:
+	var v = _v()
+	return v.punching if v != null else []
+
+
+func _is_punching(pid) -> bool:
+	for e in punching():
+		if int(e.pid) == int(pid):
+			return true
+	return false
+
+
+func punch_start(pid, x = null, y = null) -> bool:
+	var v = _v()
+	if v == null or not can_act() or location() != "wagon":
+		return false
+	var p: Dictionary = Ext._passenger(pid)
+	if p.is_empty() or not p.get("ticket", false) or int(p.get("wagon", 0)) != int(v.wagon):
+		return false
+	if not _punch(p, x, y):
+		return false
+	_spend(float(_rule(["punch", "stamina"], 1.2)))
+	return true
+
+
+func _punch(p: Dictionary, x = null, y = null) -> bool:
+	var v = _v()
+	if _is_punching(p.id):
+		return false
+	if v.punching.size() >= punch_slots():
+		_ev("punch", {"full": true})
+		return false
+	v.punching.append({"pid": p.id, "t": 0.0, "dur": punch_dur(), "x": x, "y": y})
+	Bus.sfx.emit("punch")
+	return true
+
+
+func _tick_punch(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	for i in range(v.punching.size() - 1, -1, -1):
+		var e: Dictionary = v.punching[i]
+		var p: Dictionary = Ext._passenger(e.pid)
+		if p.is_empty() or not p.get("ticket", false):
+			v.punching.remove_at(i)
+			continue
+		e.t = float(e.t) + dt
+		if float(e.t) >= float(e.dur):
+			v.punching.remove_at(i)
+			Ext.punch(e.pid, e.get("x"), e.get("y"))
+			maybe_banknote(_here_world(), 0.5)
+			_ev("punch", {"pid": e.pid, "done": true})
+
+
+# =====================================================================
+# Wytrzymałość i omdlenia
+# =====================================================================
+
+func stamina() -> float:
+	var v = _v()
+	return float(v.stamina) if v != null else 100.0
+
+
+func resting() -> bool:
+	var v = _v()
+	return v != null and bool(v.resting)
+
+
+func can_act() -> bool:
+	var v = _v()
+	return v == null or String(v.faint.state) == "none"
+
+
+func _spend(n: float) -> void:
+	var v = _v()
+	if v == null:
+		return
+	var mult := 1.0 - 0.1 * mu("v_stamina")
+	var ill := illness()
+	if not ill.is_empty() and String(ill.effect) == "fever":
+		mult *= 1.3
+	v.stamina = maxf(0.0, float(v.stamina) - n * mult)
+	v.idle = 0.0
+	v.resting = false
+
+
+## Ręczne kliknięcie gracza (wagon, znalezisko, zwierzę). Zwraca false, gdy klik „nie trafia” (mdłości).
+func on_click() -> bool:
+	_spend(float(_rule(["stamina", "click"], 0.12)))
+	var ill := illness()
+	if not ill.is_empty() and String(ill.effect) == "miss" and Rng.chance(float(ill.power) * float(ill.severity)):
+		_ev("miss", {})
+		return false
+	return true
+
+
+func rest() -> void:
+	var v = _v()
+	if v == null or not can_act():
+		return
+	if location() != "pokoj":
+		go("pokoj")
+	v.resting = true
+	_ev("rest", {"on": true})
+
+
+func faint() -> Dictionary:
+	var v = _v()
+	if v == null:
+		return {"state": "none", "t": 0.0, "need": 12, "done": 0, "time": 4.0}
+	return v.faint
+
+
+func _start_warning() -> void:
+	var v: Dictionary = Game.run.v2
+	var need := maxi(4, int(_rule(["stamina", "qteNeed"], 12)) - 2 * mu("v_clicks"))
+	var time := float(_rule(["stamina", "qteTime"], 4.0)) + mu("v_reaction")
+	v.faint = {"state": "warning", "t": 0.0, "need": need, "done": 0, "time": time, "cd": 0.0}
+	v.resting = false
+	v.punching.clear()
+	if Game.run.has("x"):
+		Game.run.x.window.open = false
+	_ev("faint", {"state": "warning", "text": _say(["faint", "warn"], "Ciemnieje ci przed oczami. Rozetrzyj liście na skroniach, szybko!")})
+	Bus.sfx.emit("heartbeat")
+
+
+func qte_click() -> void:
+	var v = _v()
+	if v == null or String(v.faint.state) != "warning":
+		return
+	v.faint.done = int(v.faint.done) + 1
+	if int(v.faint.done) >= int(v.faint.need):
+		_faint_saved()
+
+
+func _faint_saved() -> void:
+	var v: Dictionary = Game.run.v2
+	var power := 1.0 + 0.25 * mu("v_medpower")
+	var st := float(_rule(["stamina", "saved"], 40.0)) * power
+	if Ext.inv_count("lisc") >= 1.0:
+		Ext._inv_take("lisc", 1)
+		st += 20.0 * power
+	v.stamina = minf(float(_rule(["stamina", "max"], 100.0)), st)
+	v.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 25.0}
+	_ev("faint", {"state": "saved", "text": _say(["faint", "saved"], "Zapach liści wraca cię do wagonu. Jeszcze stoisz.")})
+	Bus.sfx.emit("good")
+
+
+func _faint_fail() -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	v.faint = {"state": "fainted", "t": 0.0, "need": 0, "done": 0, "time": float(_rule(["stamina", "fainted"], 5.0)), "cd": 0.0}
+	v.punching.clear()
+	var text := _say(["faint", "fainted"], "Podłoga wagonu jest zimna. Potem nie ma nic.")
+	var roll := Rng.next()
+	if roll < 0.35 and float(r.items.pieniadze) > 1.0:
+		var cash := floorf(float(r.items.pieniadze) * (0.1 + Rng.next() * 0.15))
+		Game.add("pieniadze", -cash)
+		text += " Ktoś przeszukał ci kieszenie: brakuje %s pieniędzy." % Pal.fmt(cash)
+	elif roll < 0.6 and r.has("x") and not r.x.inv.is_empty():
+		var k: String = Rng.pick(r.x.inv.keys())
+		var n := ceilf(float(r.x.inv[k]) * 0.5)
+		Ext._inv_take(k, n)
+		text += " Zniknęło: %s ×%s." % [Data.item_name(k), Pal.fmt(n)]
+	elif roll < 0.8 and r.phase == "travel":
+		r.t = maxf(float(r.t), float(r.legDur) * 0.85)
+		Ext._respect(-3.0)
+		text += " Przejazd minął bez ciebie. Nikt nie skasował biletów."
+	else:
+		Ext._respect(-6.0)
+		text += " Pasażerowie widzieli, jak padasz. Szacunek spada."
+	add_pech("faint")
+	_ev("faint", {"state": "fainted", "text": text})
+	_log(text, "bad")
+	Bus.sfx.emit("faint")
+
+
+func _faint_wake() -> void:
+	var v: Dictionary = Game.run.v2
+	v.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 30.0}
+	v.stamina = float(_rule(["stamina", "woke"], 35.0))
+	v.location = "pokoj"
+	_ev("location", {"location": "pokoj", "wagon": int(v.wagon)})
+	_ev("faint", {"state": "woke", "text": "Budzisz się na łóżku w swoim pokoju. Coco liże ci rękę."})
+
+
+func _tick_stamina(dt: float, real: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	var f: Dictionary = v.faint
+	match String(f.state):
+		"warning":
+			f.t = float(f.t) + real
+			if float(f.t) >= float(f.time):
+				_faint_fail()
+			return
+		"fainted":
+			f.t = float(f.t) + real
+			if float(f.t) >= float(f.time):
+				_faint_wake()
+			return
+	var mx := float(_rule(["stamina", "max"], 100.0))
+	var ill := illness()
+	var sleep_k := 1.0
+	if not ill.is_empty() and String(ill.effect) == "sleep":
+		sleep_k = 1.0 - float(ill.power) * float(ill.severity)
+	v.idle = float(v.idle) + dt
+	var s := float(v.stamina)
+	if String(v.location) == "wagon":
+		s -= float(_rule(["stamina", "drain"], 0.05)) * dt * (1.0 - 0.1 * mu("v_stamina"))
+	if not ill.is_empty() and String(ill.effect) == "fever":
+		s -= float(ill.power) * float(ill.severity) * dt
+	if bool(v.resting) and String(v.location) == "pokoj":
+		s += float(_rule(["stamina", "bedRegen"], 14.0)) * sleep_k * dt
+	elif float(v.idle) > float(_rule(["stamina", "idleAfter"], 1.5)):
+		s += float(_rule(["stamina", "idleRegen"], 2.0)) * sleep_k * dt
+	v.stamina = clampf(s, 0.0, mx)
+	f.cd = maxf(0.0, float(f.cd) - dt)
+	if float(f.cd) > 0.0 or not (r.phase == "travel" or r.phase == "stop" or r.phase == "black") or r.eventId != null:
+		return
+	if float(v.stamina) <= 0.0:
+		_start_warning()
+		return
+	var risk := 0.0
+	if float(v.stamina) < float(_rule(["stamina", "riskBelow"], 20.0)):
+		risk += float(_rule(["stamina", "riskPerSec"], 0.03)) * (1.0 - 0.1 * mu("v_stamina"))
+	if not ill.is_empty() and String(ill.effect) == "fever":
+		risk += 0.004 * float(ill.severity)
+	if risk > 0.0 and Rng.chance(risk * dt):
+		_start_warning()
+
+
+# =====================================================================
+# Choroby i leki
+# =====================================================================
+
+func illness() -> Dictionary:
+	var v = _v()
+	if v == null or v.illness.is_empty():
+		return {}
+	var id := String(v.illness.id)
+	var def: Dictionary = _rule(["illnesses", id], {})
+	var st: Dictionary = Data.story.get("illness", {}).get(id, {})
+	return {
+		"id": id, "name": def.get("name", id), "severity": float(v.illness.severity), "cyclesLeft": int(v.illness.left),
+		"known": known_cure(id), "cure": String(def.get("cure", "")), "alt": String(def.get("alt", "")),
+		"effect": String(def.get("effect", "")), "power": float(def.get("power", 0.0)),
+		"symptoms": st.get("symptom", []), "mirror": String(st.get("mirror", "")),
+	}
+
+
+func known_cure(ill_id: String) -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.cures.get(ill_id, false))
+
+
+func learn_cure(ill_id: String, text: String = "") -> void:
+	_ensure_meta()
+	if known_cure(ill_id):
+		return
+	Game.meta.v2.cures[ill_id] = true
+	var name := String(_rule(["illnesses", ill_id, "name"], ill_id))
+	_ev("theory", {"illness": ill_id, "text": text})
+	_log("Wiesz już, jak leczyć: %s. Przepis trafia do laboratorium." % name.to_lower(), "good")
+
+
+func _start_illness() -> void:
+	var v: Dictionary = Game.run.v2
+	var ids: Array = _rule(["illnesses"], {}).keys()
+	if ids.is_empty():
+		return
+	var id: String = Rng.pick(ids)
+	var cyc: Array = _rule(["illnessCycles"], [2, 3])
+	var left := maxi(1, Rng.irange(int(cyc[0]), int(cyc[1])) - (1 if mu("v_immunity") >= 3 else 0))
+	v.illness = {"id": id, "severity": 0.35, "left": left}
+	var st: Dictionary = Data.story.get("illness", {}).get(id, {})
+	var sym: Array = st.get("symptom", [])
+	var text := String(Rng.pick(sym)) if not sym.is_empty() else "Coś jest nie tak z twoim ciałem. Skoki między światami zostawiają ślad."
+	_ev("illness", {"id": id, "text": text})
+	_log(text, "bad")
+	Bus.sfx.emit("bad")
+
+
+func _cure() -> void:
+	var v: Dictionary = Game.run.v2
+	var id := String(v.illness.get("id", ""))
+	v.illness = {}
+	_ev("illness", {"id": "", "cured": id, "text": "Objawy mijają. Lustro znowu pokazuje tylko zmęczenie."})
+
+
+func use_med(id: String) -> bool:
+	var v = _v()
+	if v == null:
+		return false
+	var def: Dictionary = _rule(["meds", id], {})
+	if def.is_empty() or int(v.meds.get(id, 0)) < 1:
+		return false
+	if v.illness.is_empty():
+		_ev("med", {"id": id, "ok": false, "text": "Nic ci nie dolega. Lek zostaje w apteczce."})
+		return false
+	v.meds[id] = int(v.meds[id]) - 1
+	var ill_id := String(v.illness.id)
+	if String(def.get("illness", "")) != ill_id:
+		_ev("med", {"id": id, "ok": false, "text": "%s nie pomaga. To nie ta choroba." % String(def.name)})
+		Bus.sfx.emit("bad")
+		return true
+	var power := (0.35 if id == "oklad" else 0.6) * (1.0 + 0.25 * mu("v_medpower"))
+	v.illness.severity = float(v.illness.severity) - power
+	Game.meta.v2.cures[ill_id] = true
+	if float(v.illness.severity) <= 0.0:
+		_cure()
+		_ev("med", {"id": id, "ok": true, "text": "%s działa. Choroba ustępuje." % String(def.name)})
+	else:
+		_ev("med", {"id": id, "ok": true, "text": "%s pomaga, ale objawy jeszcze wracają." % String(def.name)})
+	Bus.sfx.emit("good")
+	return true
+
+
+func meds() -> Array:
+	var v = _v()
+	var out := []
+	var defs: Dictionary = _rule(["meds"], {})
+	for id in defs.keys():
+		var d: Dictionary = defs[id]
+		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known_cure(String(d.illness)), "cures": String(d.illness)})
+	return out
+
+
+func med_name(id: String) -> String:
+	return String(_rule(["meds", id, "name"], Data.item_name(id)))
+
+
+## Wołane z Ext.talk: pasażer może zdradzić, jak leczyć chorobę.
+func on_talk(res: Dictionary) -> void:
+	var v = _v()
+	if v == null or String(res.get("kind", "")) == "evasive":
+		return
+	var target := ""
+	if not v.illness.is_empty() and not known_cure(String(v.illness.id)) and Rng.chance(0.35):
+		target = String(v.illness.id)
+	elif Rng.chance(0.06):
+		var unknown := []
+		for id in _rule(["illnesses"], {}).keys():
+			if not known_cure(id):
+				unknown.append(id)
+		if not unknown.is_empty():
+			target = Rng.pick(unknown)
+	if target == "":
+		return
+	var th: Array = Data.story.get("illness", {}).get(target, {}).get("theory", [])
+	var text := String(Rng.pick(th)) if not th.is_empty() else "Mówi, że zna sposób na to, co łapie się między światami."
+	res.kind = "theory"
+	res.text = text
+	res.illness = target
+	learn_cure(target, text)
+
+
+# =====================================================================
+# Autokliker i turbo
+# =====================================================================
+
+func auto_unlocked() -> bool:
+	return mu("v_auto") > 0
+
+
+func auto_rate() -> float:
+	if not auto_unlocked():
+		return 0.0
+	return float(_rule(["auto", "base"], 1.0)) + float(_rule(["auto", "step"], 1.0)) * mu("v_auto_rate")
+
+
+func auto_on() -> bool:
+	var v = _v()
+	return auto_unlocked() and v != null and bool(v.auto.on)
+
+
+func toggle_auto() -> void:
+	var v = _v()
+	if v == null or not auto_unlocked():
+		return
+	v.auto.on = not bool(v.auto.on)
+	_ev("autoclick", {"on": v.auto.on})
+
+
+func _tick_auto(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if not auto_on() or not Game.clickable():
+		v.auto.acc = 0.0
+		return
+	v.auto.acc = float(v.auto.acc) + auto_rate() * dt
+	var guard := 0
+	while float(v.auto.acc) >= 1.0 and guard < 20:
+		v.auto.acc = float(v.auto.acc) - 1.0
+		guard += 1
+		_auto_click()
+
+
+func _auto_click() -> void:
+	var r = Game.run
+	var power := float(_rule(["auto", "power"], 0.6))
+	if mu("v_auto_kids") > 0 and r.has("x"):
+		for k in r.x.kids:
+			if not k.sat:
+				Ext.click_kid(k.id, null, null)
+				return
+	if mu("v_auto_tickets") > 0 and punching().size() < punch_slots():
+		for p in r.passengers:
+			if p.get("ticket", false) and not _is_punching(p.id):
+				if _punch(p):
+					return
+	if not r.loot.is_empty():
+		var l: Dictionary = r.loot[0]
+		r.loot.remove_at(0)
+		Game.collect_loot(l, null, null)
+		return
+	if not r.vermin.is_empty():
+		Game.hurt_vermin(r.vermin[0], float(Game.S.dmg) * power, null, null, false)
+		return
+	var res := Game.roll_loot(Game.current_table(), float(Game.S.click) * power)
+	_gain_here(res, 0.2 + Rng.next() * 0.6, 0.3 + Rng.next() * 0.5, "auto")
+
+
+## Napis „+łup” na podłodze tylko wtedy, gdy gracz jest w wagonie (automaty pracują i pod jego nieobecność).
+func _gain_here(res: Dictionary, u: float, v: float, source: String) -> void:
+	var g := {"item": res.id, "n": res.n, "x": null, "y": null, "kind": "item", "source": source}
+	if location() == "wagon":
+		g.u = u
+		g.v = v
+	Bus.gain.emit(g)
+
+
+func turbo_unlocked() -> bool:
+	return mu("x_turbo") > 0
+
+
+func turbo() -> bool:
+	var v = _v()
+	return turbo_unlocked() and v != null and bool(v.turbo)
+
+
+func toggle_turbo() -> void:
+	var v = _v()
+	if v == null or not turbo_unlocked():
+		return
+	v.turbo = not bool(v.turbo)
+	_ev("turbo", {"on": v.turbo})
+
+
+## Mnożnik czasu symulacji (Game.tick). Turbo nie działa przy omdleniu ani u demona.
+func time_scale() -> float:
+	var r = Game.run
+	if r == null or not turbo() or not can_act():
+		return 1.0
+	if r.phase == "travel" or r.phase == "stop" or r.phase == "black":
+		return 3.0
+	return 1.0
+
+
+# =====================================================================
+# Plan stacji, dron
+# =====================================================================
+
+func _plan(n: int) -> Dictionary:
+	var v = _v()
+	var key := str(n)
+	if v.plan.has(key):
+		return v.plan[key]
+	var st := Data.station_at(n)
+	var kind := Game.kind_of(st) if Game.run != null else String(st.kind)
+	var p := {"kind": kind}
+	match kind:
+		"safe":
+			p.trader = Rng.chance(float(_rule(["trade", "chance"], 0.6)))
+		"black":
+			p.vanish = int(Rng.weighted([0, 1, 2, 3, 4, 5, 6, 7], func(k): return [1, 3, 5, 5, 3, 2, 1, 1][k]))
+		"demon":
+			p.hungry = Rng.chance(0.5)
+	v.plan[key] = p
+	# sprzątanie starych wpisów
+	for k in v.plan.keys():
+		if int(k) < n - 6:
+			v.plan.erase(k)
+	return p
+
+
+func planned_vanish(n: int) -> int:
+	var p := _plan(n)
+	return int(p.get("vanish", 2))
+
+
+## Modyfikator szansy, że demon przyjmie mięso (dron widział, czy jest syty).
+func demon_mood(n: int) -> float:
+	var p := _plan(n)
+	return -0.1 if bool(p.get("hungry", false)) else 0.1
+
+
+func drone_unlocked() -> bool:
+	return mu("v_drone") > 0
+
+
+func drone_ready() -> bool:
+	var v = _v()
+	return drone_unlocked() and v != null and float(v.drone.cd) <= 0.0 and float(v.drone.anim) <= 0.0
+
+
+func drone_launch() -> bool:
+	var v = _v()
+	if not drone_ready():
+		return false
+	v.drone.anim = float(_rule(["drone", "scan"], 5.0))
+	_ev("drone", {"state": "out"})
+	Bus.sfx.emit("whoosh")
+	return true
+
+
+func drone_acc() -> float:
+	var lvl := mu("v_drone")
+	return clampf(float(_rule(["drone", "acc"], 0.55)) + float(_rule(["drone", "accStep"], 0.15)) * (lvl - 1) + 0.04 * mu("v_machines"), 0.0, 0.98)
+
+
+func _drone_compute() -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	var rng := mu("v_drone")
+	var acc := drone_acc()
+	var base := int(r.station)
+	var out := []
+	for i in range(1, rng + 1):
+		var n := base + i
+		var st := Data.station_at(n)
+		var p := _plan(n)
+		var right := Rng.chance(acc)
+		var guess := ""
+		match String(p.kind):
+			"safe":
+				var tr: bool = bool(p.get("trader", false))
+				if not right:
+					tr = not tr
+				guess = "Na peronie stoi handlarz." if tr else "Handlarza nie widać."
+			"black":
+				var van := int(p.get("vanish", 2))
+				if not right:
+					van = maxi(0, van + (Rng.irange(1, 3) * (1 if Rng.chance(0.5) else -1)))
+				guess = "Zniknie około %d osób." % van
+			"demon":
+				var h: bool = bool(p.get("hungry", false))
+				if not right:
+					h = not h
+				guess = "Demon wygląda na głodnego. Mięso przyjmie niechętnie." if h else "Demon wygląda na sytego. Mięso przyjmie chętniej."
+		out.append({"n": n, "name": st.name, "kind": String(p.kind), "world": st.world, "guess": guess, "sure": acc})
+	v.drone.scan = {"stations": out, "acc": acc, "range": rng, "at": int(r.station)}
+	v.drone.cd = float(_rule(["drone", "cooldown"], 40.0)) * pow(0.85, mu("v_machines"))
+	_ev("drone", {"state": "done"})
+
+
+func drone_scan() -> Dictionary:
+	var v = _v()
+	if v == null or not drone_unlocked():
+		return {}
+	var s: Dictionary = v.drone.scan.duplicate()
+	s.busy = float(v.drone.anim) > 0.0
+	s.cd = float(v.drone.cd)
+	return s
+
+
+func _tick_drone(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	if float(v.drone.anim) > 0.0:
+		v.drone.anim = float(v.drone.anim) - dt
+		if float(v.drone.anim) <= 0.0:
+			v.drone.anim = 0.0
+			_drone_compute()
+	elif float(v.drone.cd) > 0.0:
+		v.drone.cd = maxf(0.0, float(v.drone.cd) - dt)
+
+
+# =====================================================================
+# Handel
+# =====================================================================
+
+func trade_open() -> bool:
+	var r = Game.run
+	var v = _v()
+	return v != null and r.phase == "stop" and int(v.trade.station) == int(r.station) and not v.trade.offers.is_empty()
+
+
+func _gen_offers() -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	var stock: Array = _rule(["trade", "stock"], []).duplicate()
+	var lvl := mu("v_trade")
+	var offers := []
+	var pick: Array = Rng.shuffle(stock).slice(0, 4)
+	if Game.has_job("lowca") or mu("v_hunter") > 0:
+		var hm = _rule(["trade", "hunterMeat"])
+		if hm != null:
+			pick.append(hm)
+	for s in pick:
+		var n := maxi(1, int(round(Rng.irange(int(s.n[0]), int(s.n[1])) * (1.0 + 0.1 * lvl))))
+		var price := maxi(1, int(round(float(s.price) * n * (0.9 + Rng.next() * 0.3) * (1.0 - 0.1 * lvl))))
+		offers.append({"oid": int(v.oid), "item": s.item, "name": item_name(s.item), "n": n, "price": price, "sold": false})
+		v.oid = int(v.oid) + 1
+	v.trade = {"station": int(r.station), "offers": offers}
+	_ev("trade", {"open": true, "text": _say(["trader", "greet"], "Na peronie rozkłada się handlarz. Konduktor nie wysiada, więc on podchodzi do okna.")})
+
+
+func trade_offers() -> Array:
+	var v = _v()
+	if v == null or not trade_open():
+		return []
+	return v.trade.offers
+
+
+func trade_buy(oid) -> bool:
+	if not trade_open():
+		return false
+	var v = _v()
+	for o in v.trade.offers:
+		if int(o.oid) != int(oid) or o.sold:
+			continue
+		if float(Game.run.items.pieniadze) < float(o.price):
+			_ev("trade", {"text": _say(["trader", "noMoney"], "Handlarz kręci głową. Za mało.")})
+			Bus.sfx.emit("bad")
+			return false
+		if not _give(String(o.item), float(o.n)):
+			_log("Nie masz miejsca w ekwipunku na: %s." % String(o.name), "bad")
+			return false
+		Game.add("pieniadze", -float(o.price))
+		o.sold = true
+		_ev("trade", {"text": _say(["trader", "deal"], "Handlarz podaje towar przez okno.")})
+		Bus.sfx.emit("coin")
+		return true
+	return false
+
+
+func sell_price(item: String) -> float:
+	var base = _rule(["trade", "sell", item])
+	if base == null:
+		return 0.0
+	return float(base) * (1.0 + 0.1 * mu("v_trade"))
+
+
+## Co można sprzedać: [{item, name, have, price}] (price za sztukę).
+func trade_sellable() -> Array:
+	var out := []
+	for item in _rule(["trade", "sell"], {}).keys():
+		var have := _have_n(item)
+		if have >= 1.0:
+			out.append({"item": item, "name": item_name(item), "have": int(floor(have)), "price": sell_price(item)})
+	return out
+
+
+func trade_sell(item: String, n: int) -> bool:
+	if not trade_open() or n <= 0:
+		return false
+	var price := sell_price(item)
+	if price <= 0.0 or _have_n(item) < float(n):
+		return false
+	Ext._pay({item: n})
+	var money := floorf(price * n)
+	Game.add("pieniadze", money)
+	_ev("trade", {"text": "Sprzedajesz: %s ×%d za %s." % [item_name(item), n, Pal.fmt(money)]})
+	Bus.sfx.emit("coin")
+	return true
+
+
+func _have_n(item: String) -> float:
+	if Data.items.has(item):
+		return float(Game.run.items.get(item, 0))
+	return Ext.inv_count(item)
+
+
+## Daje przedmiot: lek do apteczki, zasób na półkę, resztę do ekwipunku.
+func _give(item: String, n: float) -> bool:
+	var v = _v()
+	if _rule(["meds", item]) != null:
+		v.meds[item] = int(v.meds.get(item, 0)) + int(n)
+		return true
+	if Data.items.has(item):
+		Game.add(item, n)
+		return true
+	return Ext._inv_add(item, n)
+
+
+func item_name(id: String) -> String:
+	if _rule(["meds", id]) != null:
+		return med_name(id)
+	return Data.item_name(id)
+
+
+# =====================================================================
+# Piec i laboratorium
+# =====================================================================
+
+func lab_ok() -> Dictionary:
+	if Game.run == null:
+		return {"ok": false, "why": ""}
+	if not Game.has_job("biochemik"):
+		return {"ok": false, "why": "Laboratorium prowadzi biochemik. Zrób mu zdjęcie do Albumu."}
+	return {"ok": true, "why": ""}
+
+
+func machine_speed(machine: String) -> float:
+	var s := (1.0 + 0.15 * mu("v_smelt")) * (1.0 + 0.15 * mu("v_machines"))
+	if machine == "lab":
+		s *= 1.0 + 0.25 * maxi(0, Game.worker_levels("biochemik") - 1)
+	return s
+
+
+func machine_recipes(machine: String) -> Array:
+	var v = _v()
+	var out := []
+	if v == null:
+		return out
+	var q: Array = v.machines.get(machine, [])
+	for def in _rule(["machines", machine], []):
+		var why := ""
+		if machine == "lab" and not lab_ok().ok:
+			why = lab_ok().why
+		elif def.has("illness") and not known_cure(String(def.illness)):
+			why = "Nikt jeszcze nie zdradził, jak to zrobić. Rozmawiaj z pasażerami."
+		elif q.size() >= QUEUE_MAX:
+			why = "Kolejka pełna"
+		elif not Ext._have(def["in"]):
+			why = "Brakuje materiałów"
+		out.append({"def": def, "ok": why == "", "why": why, "time": float(def.time) / machine_speed(machine)})
+	return out
+
+
+func machine_start(machine: String, rid: String) -> bool:
+	var v = _v()
+	for e in machine_recipes(machine):
+		if String(e.def.id) != rid or not e.ok:
+			continue
+		Ext._pay(e.def["in"])
+		v.machines[machine].append({"rid": rid, "t": 0.0, "dur": float(e.time)})
+		_ev("machine", {"machine": machine, "rid": rid, "done": false})
+		Bus.sfx.emit("build")
+		return true
+	return false
+
+
+func machine_queue(machine: String) -> Array:
+	var v = _v()
+	var out := []
+	if v == null:
+		return out
+	for e in v.machines.get(machine, []):
+		var def := _recipe(machine, String(e.rid))
+		out.append({"rid": e.rid, "name": def.get("name", e.rid), "t": float(e.t), "dur": float(e.dur), "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0)})
+	return out
+
+
+func _recipe(machine: String, rid: String) -> Dictionary:
+	for def in _rule(["machines", machine], []):
+		if String(def.id) == rid:
+			return def
+	return {}
+
+
+func _tick_machines(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	for machine in v.machines.keys():
+		var q: Array = v.machines[machine]
+		if q.is_empty():
+			continue
+		if machine == "lab" and not lab_ok().ok:
+			continue
+		var e: Dictionary = q[0]
+		e.t = float(e.t) + dt
+		if float(e.t) < float(e.dur):
+			continue
+		var def := _recipe(machine, String(e.rid))
+		var ok := true
+		for k in def.get("out", {}).keys():
+			if not _give(k, float(def.out[k])):
+				ok = false
+		if not ok:
+			e.t = float(e.dur)
+			continue
+		q.remove_at(0)
+		_ev("machine", {"machine": machine, "rid": e.rid, "done": true})
+		_log("%s: gotowe — %s." % ["Piec" if machine == "piec" else "Laboratorium", String(def.get("name", e.rid))], "good")
+		Bus.sfx.emit("good")
+
+
+# =====================================================================
+# Dziennik, banknoty, kartki, cykle
+# =====================================================================
+
+func journal_unlocked() -> bool:
+	_ensure_meta()
+	if bool(Game.meta.v2.journalOpen):
+		return true
+	return Game.run != null and int(Game.run.station) >= 6
+
+
+func journal() -> Array:
+	_ensure_meta()
+	var out := []
+	var src: Dictionary = Data.story.get("journal", {}).get("stations", {})
+	for st in Data.stations:
+		var lines: Array = src.get(st.world, [])
+		var total := lines.size()
+		var n := mini(total, int(Game.meta.v2.journal.get(st.world, 0)))
+		var shown := lines.slice(0, n)
+		var parts := PackedStringArray()
+		for l in shown:
+			parts.append(String(l))
+		out.append({"world": st.world, "name": st.name, "frags": n, "total": total, "text": " ".join(parts), "lines": shown})
+	return out
+
+
+func _journal_add(world: String) -> void:
+	var m: Dictionary = Game.meta.v2
+	var add := 1
+	if Game.has_job("historyk"):
+		add += 1
+	if Rng.chance(0.2 * mu("v_journal")):
+		add += 1
+	var total: int = Data.story.get("journal", {}).get("stations", {}).get(world, []).size()
+	if total == 0:
+		total = 5
+	var before := int(m.journal.get(world, 0))
+	if before >= total:
+		return
+	m.journal[world] = mini(total, before + add)
+	_ev("journal", {"world": world, "frags": int(m.journal[world]), "total": total})
+
+
+func banknotes() -> Dictionary:
+	_ensure_meta()
+	return Game.meta.v2.banknotes
+
+
+## Wszystkie banknoty do kolekcji: [{id, world, nominal, name, lore, have}].
+func banknote_defs() -> Array:
+	_ensure_meta()
+	var out := []
+	var lore: Dictionary = Data.story.get("banknotes", {})
+	for w in _rule(["banknotes", "worlds"], []):
+		for nom in _rule(["banknotes", "nominals"], [1, 5, 20]):
+			var id := "%s_%d" % [w, int(nom)]
+			var l: Dictionary = lore.get(w, {})
+			out.append({"id": id, "world": w, "nominal": int(nom), "name": String(l.get("name", w)), "lore": String(l.get("lore", "")), "have": int(Game.meta.v2.banknotes.get(id, 0))})
+	return out
+
+
+func _here_world() -> String:
+	var r = Game.run
+	return String(Data.station_at(maxi(1, int(r.station))).world)
+
+
+func maybe_banknote(world: String, mult: float = 1.0) -> void:
+	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.08)) * mult):
+		return
+	_ensure_meta()
+	var noms: Array = _rule(["banknotes", "nominals"], [1, 5, 20])
+	var ws: Array = _rule(["banknotes", "weights"], [60, 30, 10])
+	var idx: int = Rng.weighted(range(noms.size()), func(i): return float(ws[i]))
+	var nom := int(noms[idx])
+	var id := "%s_%d" % [world, nom]
+	var first: bool = not Game.meta.v2.banknotes.has(id)
+	Game.meta.v2.banknotes[id] = int(Game.meta.v2.banknotes.get(id, 0)) + 1
+	Game.add("pieniadze", float(nom))
+	var l: Dictionary = Data.story.get("banknotes", {}).get(world, {})
+	_ev("banknote", {"id": id, "world": world, "nominal": nom, "first": first})
+	_log("Wśród monet trafia się banknot: %s, %d. %s" % [String(l.get("name", world)), nom, "Nowy w kolekcji." if first else ""], "good")
+
+
+func notes() -> Array:
+	var n: Array = Data.story.get("notes", [])
+	return n if n.size() >= 2 else NOTES_FALLBACK
+
+
+func cycle() -> int:
+	var v = _v()
+	return int(v.cycle) if v != null else 0
+
+
+# =====================================================================
+# Pech i szczęście
+# =====================================================================
+
+func add_pech(_src: String = "") -> void:
+	var v = _v()
+	if v == null:
+		return
+	var lvl := mu("v_pech")
+	var was := float(v.pech.s) > 0.0
+	v.pech.t = float(_rule(["pech", "dur"], 40.0)) * (1.0 - 0.15 * lvl)
+	v.pech.s = float(_rule(["pech", "power"], 0.3)) * (1.0 - 0.15 * lvl)
+	if not was:
+		_ev("pech", {"on": true})
+		_log("Pech. Przez chwilę wszystko idzie gorzej: mniej łupu, mniej krytyków.", "bad")
+
+
+func luck() -> Dictionary:
+	var v = _v()
+	var travel := 0.0
+	if Game.run != null:
+		travel = minf(0.8, (0.25 * Game.worker_levels("podroznik") if Game.has_job("podroznik") else 0.0) + 0.1 * mu("v_traveler"))
+	return {
+		"pech": float(v.pech.s) if v != null else 0.0, "pechT": float(v.pech.t) if v != null else 0.0,
+		"dice": 0.08 * mu("v_dice"), "d9": 0.15 * mu("v_d9"), "traveler": travel,
+		"cardsDmg": 0.2 * mu("v_cards_dmg"), "hand": mu("v_cards_hand"),
+	}
+
+
+## Kości daniny: dobra ręka przerzuca wysokie oczka, podróżnik przerzuca najwyższą kość.
+func adjust_dice(dice: Array) -> Array:
+	var lk := luck()
+	var notes_out := []
+	for i in dice.size():
+		if int(dice[i]) >= 5 and Rng.chance(float(lk.dice)):
+			var old := int(dice[i])
+			dice[i] = mini(old, Rng.irange(1, 6))
+			notes_out.append("Szczęśliwa ręka: %d → %d" % [old, int(dice[i])])
+	if not dice.is_empty() and Rng.chance(float(lk.traveler)):
+		var hi := 0
+		for i in dice.size():
+			if int(dice[i]) > int(dice[hi]):
+				hi = i
+		var old2 := int(dice[hi])
+		dice[hi] = mini(old2, Rng.irange(1, 6))
+		if int(dice[hi]) != old2:
+			notes_out.append("Podróżnik przerzuca kość: %d → %d" % [old2, int(dice[hi])])
+	return notes_out
+
+
+# =====================================================================
+# Haki wołane z Game i Ext
+# =====================================================================
+
+func calc_hook(S: Dictionary) -> void:
+	var r = Game.run
+	var v = _v()
+	# Wagony: pojemność wagonu i suma
+	S.seatCap = int(S.capacity)
+	S.capacity = int(S.capacity) * wagons()
+	# Specjaliści: łowca
+	var hunters := Game.worker_levels("lowca")
+	var hunt_k := 1.0 + 0.2 * mu("v_hunter")
+	S.meatMul = float(S.meatMul) * (1.0 + 0.15 * hunters) * hunt_k * (1.0 + 0.1 * mu("v_pet_base"))
+	S.qty = float(S.qty) * (1.0 + 0.04 * mu("v_pet_base"))
+	# Coco idzie z tobą do pokoju i toalety, wtedy w wagonie poluje tylko maszyna
+	var coco: float = float(S.petDps)
+	if v != null and String(v.location) != "wagon":
+		coco = 0.0
+	var mech := 0.0
+	if mu("v_mechdog") > 0 and r != null and r.pet != null:
+		mech = 0.8 * (1.0 + 0.25 * (mu("v_mechdog") - 1)) * (1.0 + 0.15 * mu("v_machines"))
+	S.petDps = coco + mech + 0.5 * hunters * hunt_k
+	if v == null:
+		return
+	# Choroba
+	var ill := illness()
+	if not ill.is_empty() and String(ill.effect) == "click":
+		S.click = float(S.click) * (1.0 - float(ill.power) * float(ill.severity))
+		S.autoPower = maxf(1.0, float(S.click) * 0.4)
+	# Pech
+	var s := float(v.pech.s)
+	if s > 0.0:
+		S.qty = float(S.qty) * (1.0 - s)
+		S.crit = float(S.crit) * (1.0 - s)
+
+
+func special_job() -> String:
+	var lvl := mu("v_classes")
+	if lvl <= 0 or not Rng.chance(minf(0.6, 0.12 * lvl)):
+		return ""
+	var list: Array = _rule(["specialJobs"], [])
+	var ok := []
+	for j in list:
+		if Data.jobs.has(j):
+			ok.append(j)
+	return String(Rng.pick(ok)) if not ok.is_empty() else ""
+
+
+func item_rate() -> float:
+	return 1.0 + 0.2 * mu("v_items")
+
+
+func on_arrive(kind: String) -> void:
+	var r = Game.run
+	var v = _v()
+	if v == null:
+		return
+	var n := int(r.station)
+	v.punching.clear()
+	# Nowy cykl (dzień): co 5 stacji
+	if n > 1 and (n - 1) % 5 == 0:
+		v.cycle = int(v.cycle) + 1
+		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "Ktoś w wagonie mówi: „Nowy dzień”. Nikt nie wie, skąd to wie.")})
+		Bus.sfx.emit("bell")
+		_cycle_illness()
+	elif not v.illness.is_empty():
+		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08)
+	# Dziennik
+	if n >= 6 and not bool(Game.meta.v2.journalOpen):
+		Game.meta.v2.journalOpen = true
+		_ev("journal", {"unlock": true, "text": _say(["journal", "unlock"], "Na stole w twoim pokoju leży dziennik. Nie pamiętasz, żebyś go kładł.")})
+	if journal_unlocked():
+		_journal_add(String(Data.station_at(n).world))
+	# Lekarz albo biochemik w Albumie rozpoznaje chorobę
+	if not v.illness.is_empty() and not known_cure(String(v.illness.id)) and (Game.has_job("lekarz") or Game.has_job("biochemik")) and Rng.chance(0.5):
+		var th: Array = Data.story.get("illness", {}).get(String(v.illness.id), {}).get("theory", [])
+		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "Specjalista z Albumu rozpoznaje objawy.")
+	if kind == "safe" and bool(_plan(n).get("trader", false)):
+		_gen_offers()
+
+
+func _cycle_illness() -> void:
+	var v: Dictionary = Game.run.v2
+	if not v.illness.is_empty():
+		v.illness.left = int(v.illness.left) - 1
+		if int(v.illness.left) <= 0:
+			_cure()
+		return
+	if int(v.cycle) < int(_rule(["illnessFromCycle"], 2)):
+		return
+	if Rng.chance(float(_rule(["illnessChance"], 0.4)) * (1.0 - 0.12 * mu("v_immunity"))):
+		_start_illness()
+
+
+func on_stop(fare: float) -> void:
+	if fare > 0.0:
+		maybe_banknote(_here_world(), 1.5)
+
+
+func on_depart() -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.trade = {"station": -1, "offers": []}
+	if drone_unlocked() and float(v.drone.anim) <= 0.0:
+		v.drone.cd = 0.0
+		drone_launch()
+
+
+## Echa za przeżytą wizytę u demona: 5 za pierwszą w pętli (wystarczy na autokliker), potem 2.
+func demon_echoes() -> int:
+	var r = Game.run
+	return 5 if r == null or int(r.demonVisits) <= 1 else 2
+
+
+func on_leave_demon() -> void:
+	var m: Dictionary = Game.meta
+	var n := demon_echoes()
+	m.echoes = int(m.echoes) + n
+	m.totalEchoes = int(m.totalEchoes) + n
+	_ev("echoes", {"n": n, "why": "demon"})
+	_log("Przeżyłeś wizytę u demona: +%d Ech. Wydasz je w drzewku ulepszeń (zakładka Pamięć)." % n, "good")
+	maybe_banknote("kosci", 4.0)
+
+
+func night() -> bool:
+	var v = _v()
+	if v == null:
+		return false
+	return not bool(v.sky.sun.on)
+
+
+func _tick_sky(dt: float) -> void:
+	var sky: Dictionary = Game.run.v2.sky
+	sky.next = float(sky.next) - dt
+	if float(sky.next) > 0.0:
+		return
+	sky.next = float(Rng.irange(int(_rule(["sky", "min"], 12)), int(_rule(["sky", "max"], 40))))
+	var which := "sun" if Rng.chance(0.5) else "moon"
+	var b: Dictionary = sky[which]
+	b.on = not bool(b.on)
+	if b.on:
+		b.x = 0.1 + Rng.next() * 0.8
+		b.y = 0.06 + Rng.next() * 0.3
+	_ev("sky", {"which": which, "on": b.on})
+
+
+func _tick_pet(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	var lvl := mu("v_pet_count")
+	if lvl <= 0 or r.pet == null or not (r.phase == "travel" or r.phase == "stop"):
+		return
+	v.petT = float(v.petT) - dt
+	if float(v.petT) > 0.0:
+		return
+	v.petT = maxf(15.0, float(_rule(["petFind", "base"], 60)) - float(_rule(["petFind", "step"], 8)) * lvl)
+	var res := Game.roll_loot(Game.current_table(), maxf(1.0, float(Game.S.click)) * 2.0)
+	_gain_here(res, 0.5, 0.85, "pet")
+	_log("Coco przynosi znalezisko: %s ×%s." % [Data.item_name(res.id), Pal.fmt(res.n)], "good")
+
+
+## Wołane z Game.tick po Ext.tick. dt = czas symulacji (z turbo), real = czas rzeczywisty.
+func tick(dt: float, real: float) -> void:
+	var r = Game.run
+	var v = _v()
+	if v == null or r.over:
+		return
+	_tick_stamina(dt, real)
+	if String(v.faint.state) == "none":
+		_tick_punch(dt)
+		_tick_auto(dt)
+	_tick_machines(dt)
+	_tick_drone(dt)
+	_tick_sky(dt)
+	_tick_pet(dt)
+	if float(v.pech.t) > 0.0:
+		v.pech.t = float(v.pech.t) - dt
+		if float(v.pech.t) <= 0.0:
+			v.pech.t = 0.0
+			v.pech.s = 0.0
+			_ev("pech", {"on": false})
+
+
+# =====================================================================
+# Widok
+# =====================================================================
+
+func view_v2() -> Dictionary:
+	var v = _v()
+	if v == null:
+		return {"location": "wagon", "wagon": 0, "wagons": 1, "punching": [], "sky": {"sun": {"x": 0.3, "y": 0.2, "on": false}, "moon": {"x": 0.7, "y": 0.3, "on": false}}, "faint": 0.0, "illness": "", "ill": 0.0, "dogName": "Coco", "mech": false, "drone": 0.0}
+	var pun := []
+	for e in v.punching:
+		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0)})
+	var f: Dictionary = v.faint
+	var fv := 0.0
+	match String(f.state):
+		"warning":
+			fv = clampf(0.35 + 0.65 * float(f.t) / maxf(0.1, float(f.time)) - 0.5 * float(f.done) / maxf(1.0, float(f.need)), 0.15, 0.95)
+		"fainted":
+			fv = 1.0
+	var sky: Dictionary = v.sky
+	var dr := 0.0
+	if float(v.drone.anim) > 0.0:
+		dr = 1.0 - float(v.drone.anim) / maxf(0.1, float(_rule(["drone", "scan"], 5.0)))
+	return {
+		"location": String(v.location), "wagon": int(v.wagon), "wagons": wagons(), "punching": pun,
+		"sky": {"sun": {"x": float(sky.sun.x), "y": float(sky.sun.y), "on": bool(sky.sun.on)}, "moon": {"x": float(sky.moon.x), "y": float(sky.moon.y), "on": bool(sky.moon.on)}},
+		"faint": fv, "faintState": String(f.state),
+		"illness": String(v.illness.get("id", "")), "ill": clampf(float(v.illness.get("severity", 0.0)), 0.0, 1.0),
+		"dogName": "Coco", "mech": mu("v_mechdog") > 0, "drone": dr,
+		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
+		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
+		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
+		"cycle": int(v.cycle), "pech": float(v.pech.s), "journal": journal_unlocked(),
+	}

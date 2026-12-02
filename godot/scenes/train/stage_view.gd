@@ -7,7 +7,7 @@ signal hovered(passenger_id: int)
 
 const LOGICAL := Vector2i(480, 270)
 const TrainView = preload("res://scenes/train/train_view.gd")
-const FL_COLORS := {"item": "#f3e6c4", "crit": "#f0b04a", "meat": "#ef7a70", "bad": "#ff7a6a", "good": "#8fe0c8"}
+const FL_COLORS := {"item": "#ece6f3", "crit": "#bc95f0", "meat": "#c08ce3", "bad": "#c98cf2", "good": "#c1c8e0"}
 const FL_LIFE := 0.95
 const FL_MAX := 40
 
@@ -127,6 +127,9 @@ func _attract_view(dt: float) -> Dictionary:
 		"phase": "travel", "stationKind": "safe", "worldId": "szklo", "travelT": fmod(_attract_t / 30.0, 1.0) * 0.8 + 0.1,
 		"dayT": fmod(_attract_t / 18.0, 1.0), "blackout": 0.0, "demon": 0.0, "tension": 0.0,
 		"passengers": _attract, "vermin": [], "loot": [], "pet": null, "dim": false, "reduced": false,
+		"v2": {"location": "wagon", "wagon": 0, "wagons": 1, "sky": {
+			"sun": {"x": 0.3 + 0.4 * fmod(_attract_t / 40.0, 1.0), "y": 0.25, "on": fmod(_attract_t, 60.0) < 34.0},
+			"moon": {"x": 0.75, "y": 0.2, "on": fmod(_attract_t, 60.0) >= 34.0}}},
 	}
 
 
@@ -194,9 +197,9 @@ func _label_settings(kind: String) -> LabelSettings:
 	var ls := LabelSettings.new()
 	ls.font = Pal.font("dane")
 	ls.font_size = maxi(8, roundi((13.0 if kind == "crit" else 8.5) * scale_k))
-	ls.font_color = Color(FL_COLORS.get(kind, "#f3e6c4"))
+	ls.font_color = Color(FL_COLORS.get(kind, "#ece6f3"))
 	ls.outline_size = maxi(2, roundi(scale_k * 1.2))
-	ls.outline_color = Color("#0b0d0c")
+	ls.outline_color = Color("#0c0c0d")
 	_settings[kind] = ls
 	return ls
 
@@ -268,6 +271,9 @@ func _label(item: String, n) -> String:
 
 
 func _on_gain(g: Dictionary) -> void:
+	# W pokoju i toalecie nie widać, co się dzieje w wagonie
+	if Cond.location() != "wagon":
+		return
 	var pos := Vector2(-1, -1)
 	if g.get("x") != null and g.get("y") != null:
 		pos = Vector2(float(g.x), float(g.y))

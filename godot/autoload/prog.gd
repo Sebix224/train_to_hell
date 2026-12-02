@@ -1,0 +1,67 @@
+extends Node
+## Drzewko ulepszeń (wersja 0.2). Węzły = Data.meta_upgrades z gałęzią, wymaganiami i warunkiem odblokowania
+## (data/tree.json). Punkty to Echa: po śmierci oraz za przeżyte wizyty u demona (Cond.demon_echoes).
+
+
+func nodes() -> Array:
+	return Data.meta_upgrades
+
+
+func branches() -> Array:
+	return Data.tree.get("branches", [])
+
+
+func node(id: String) -> Dictionary:
+	return Data.find_by_id(Data.meta_upgrades, id)
+
+
+func level(id: String) -> int:
+	return Game.mu(id)
+
+
+func cost(id: String) -> int:
+	var d := node(id)
+	return Game.meta_cost(d) if not d.is_empty() else 0
+
+
+## Wymagania i warunek odblokowania spełnione (koszt nie gra roli).
+func unlocked(id: String) -> bool:
+	return _why_locked(node(id)) == ""
+
+
+func _why_locked(d: Dictionary) -> String:
+	if d.is_empty():
+		return "Nie ma takiego ulepszenia"
+	for r in d.get("requires", []):
+		if Game.mu(r) < 1:
+			return "Najpierw: " + node(r).get("name", r)
+	var u: Dictionary = d.get("unlock", {})
+	var st: Dictionary = Game.meta.get("stats", {})
+	if u.has("demonVisits") and int(st.get("demonVisits", 0)) < int(u.demonVisits):
+		return "Odblokuje się po pierwszym spotkaniu z demonem"
+	if u.has("loops") and int(Game.meta.get("loops", 0)) < int(u.loops) and int(Game.meta.get("bestStation", 0)) < 30:
+		return "Odblokuje się w kolejnej pętli albo po dotarciu do stacji 30"
+	if u.has("station") and int(Game.meta.get("bestStation", 0)) < int(u.station):
+		return "Odblokuje się na stacji %d" % int(u.station)
+	return ""
+
+
+func can_buy(id: String) -> Dictionary:
+	var d := node(id)
+	var why := _why_locked(d)
+	if why != "":
+		return {"ok": false, "why": why}
+	if Game.mu(id) >= int(d.max):
+		return {"ok": false, "why": "Maksymalny poziom"}
+	if int(Game.meta.echoes) < cost(id):
+		return {"ok": false, "why": "Za mało Ech"}
+	return {"ok": true, "why": ""}
+
+
+func buy(id: String) -> bool:
+	if not can_buy(id).ok:
+		return false
+	var ok := Game.buy_meta(id)
+	if ok:
+		Bus.v2_event.emit("unlock", {"what": id})
+	return ok

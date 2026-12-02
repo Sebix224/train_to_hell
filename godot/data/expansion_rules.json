@@ -22,13 +22,13 @@
   {"id": "sznur", "name": "Sznur", "in": {"kable": 4, "ubrania": 2}, "out": {"sznur": 1}}
  ],
  "factions": [
-  {"id": "woda", "name": "Woda", "color": "#3f7fb5"},
-  {"id": "ogien", "name": "Ogień", "color": "#e0702a"},
-  {"id": "ziemia", "name": "Ziemia", "color": "#8a7440"},
-  {"id": "powietrze", "name": "Powietrze", "color": "#a9c7d8"},
-  {"id": "blyskawica", "name": "Błyskawica", "color": "#e8d44a"},
-  {"id": "lod", "name": "Lód", "color": "#bfe6f0"},
-  {"id": "lawa", "name": "Lawa", "color": "#9c2a16"}
+  {"id": "woda", "name": "Woda", "color": "#3a5596"},
+  {"id": "ogien", "name": "Ogień", "color": "#8d44b8"},
+  {"id": "ziemia", "name": "Ziemia", "color": "#6e6672"},
+  {"id": "powietrze", "name": "Powietrze", "color": "#a7adbd"},
+  {"id": "blyskawica", "name": "Błyskawica", "color": "#b89ef7"},
+  {"id": "lod", "name": "Lód", "color": "#d6deec"},
+  {"id": "lawa", "name": "Lawa", "color": "#5c2366"}
  ],
  "fate": [
   {"face": 1, "id": "pech", "name": "Pech", "desc": "Obrażenia o połowę."},

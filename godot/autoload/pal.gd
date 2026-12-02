@@ -1,22 +1,38 @@
 extends Node
 ## Paleta, fonty i formatowanie liczb. Wspólne dla sceny, UI i minigier.
 
-const SCIANA := Color("#1c322d")
-const SCIANA_2 := Color("#14241f")
-const SCIANA_3 := Color("#27443c")
-const KARTON := Color("#d8c8a4")
-const KARTON_2 := Color("#c2ae84")
-const KARTON_3 := Color("#e6d9bb")
-const TUSZ := Color("#231d15")
-const TUSZ_2 := Color("#5b4d38")
-const LAMPA := Color("#f0b04a")
-const KREW := Color("#8e2320")
-const KREW_2 := Color("#c23a30")
-const SUKNO := Color("#3b1214")
-const SUKNO_2 := Color("#2a0c0e")
-const SNIEDZ := Color("#6fae9c")
-const CZERN := Color("#0b0d0c")
-const ZLE := Color("#e0735f")
+## Paleta 0.2: szarości, biel, czerń i fiolet. Bez żółtego, zielonego i czerwonego
+## (wyjątek: ZLOTO tylko na napisy w drzewku ulepszeń). Nazwy stałych zostają dla zgodności.
+const SCIANA := Color("#211d2b")      # ściany i tła paneli: ciemny fiolet z szarością
+const SCIANA_2 := Color("#17141f")
+const SCIANA_3 := Color("#2f2a3c")
+const KARTON := Color("#d6d2dc")      # papier biletów i kart: chłodna biel z popiołem
+const KARTON_2 := Color("#b4afbd")
+const KARTON_3 := Color("#ebe8f0")
+const TUSZ := Color("#16131c")        # atrament: czerń z fioletem
+const TUSZ_2 := Color("#4a4458")
+const LAMPA := Color("#9b7fe0")       # akcent (dawniej bursztyn): jasny fiolet
+const KREW := Color("#4b2770")        # dawna czerwień: ciemny fiolet
+const KREW_2 := Color("#7a48b5")
+const SUKNO := Color("#24152f")       # sukno demona
+const SUKNO_2 := Color("#170d20")
+const SNIEDZ := Color("#b3bfd6")      # „dobrze”: srebro
+const CZERN := Color("#0a090d")
+const ZLE := Color("#c99af2")         # „źle”: liliowy
+
+## Nowe barwy 0.2
+const FIOLET := Color("#6b46b0")
+const FIOLET_2 := Color("#3a2463")
+const LILIA := Color("#c3aef0")
+const SREBRO := Color("#c4cad8")
+const POPIEL := Color("#7c7887")
+const GRANAT := Color("#1d2547")
+const BIEL := Color("#f2f0f6")
+## Złoto: wyłącznie napisy w drzewku ulepszeń
+const ZLOTO := Color("#d9b45a")
+const ZLOTO_2 := Color("#a8862f")
+## Drobne czerwone detale (pasek, but, pomidor) — nigdy tła
+const CZERWIEN_DETAL := Color("#b3262e")
 
 ## Pliki fontów, jeśli ktoś je doda do res://fonts. Bez nich używane są fonty systemowe.
 const FONT_FILES := {

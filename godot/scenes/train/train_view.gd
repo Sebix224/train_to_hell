@@ -15,7 +15,7 @@ const PET_Y := 252.0
 const DEMON_POS := Vector2(402, 254)
 const BEATS := [0.17, 0.46, 0.17, 0.27]
 const VSIZE := {"szczur": [18, 8, 14], "gacek": [16, 8, 7], "wij": [22, 5, 16], "kruk": [18, 13, 9], "dzik": [34, 17, 7]}
-const PALL := ["#f3e6c4", "#c2ae84", "#f0b04a", "#fff4dc", "#c9493f", "#8e2320", "#ff6a50", "#3b1214", "#8fe0c8", "#6fae9c", "#05070a", "#31464a"]
+const PALL := ["#ece6f3", "#b9b1c2", "#bc95f0", "#faf5ff", "#9961bf", "#693c87", "#c27bf2", "#2d1c38", "#c1c8e0", "#969cae", "#05060a", "#40434a"]
 const PIDX := {"item": 0, "crit": 2, "meat": 4, "bad": 6, "good": 8, "void": 10}
 const PN := 200
 const ON := 22
@@ -25,11 +25,11 @@ shader_type canvas_item;
 uniform float T;
 vec3 stop_c(int i) {
 	if (i == 0) return vec3(6.0, 4.0, 14.0) / 255.0;
-	if (i == 1) return vec3(38.0, 12.0, 70.0) / 255.0;
-	if (i == 2) return vec3(20.0, 74.0, 92.0) / 255.0;
-	if (i == 3) return vec3(111.0, 174.0, 156.0) / 255.0;
-	if (i == 4) return vec3(216.0, 150.0, 62.0) / 255.0;
-	return vec3(246.0, 206.0, 138.0) / 255.0;
+	if (i == 1) return vec3(34.0, 14.0, 66.0) / 255.0;
+	if (i == 2) return vec3(26.0, 34.0, 92.0) / 255.0;
+	if (i == 3) return vec3(104.0, 92.0, 170.0) / 255.0;
+	if (i == 4) return vec3(172.0, 146.0, 238.0) / 255.0;
+	return vec3(236.0, 230.0, 255.0) / 255.0;
 }
 void fragment() {
 	vec2 px = floor(UV * vec2(240.0, 57.0));
@@ -114,6 +114,30 @@ var pet_idle := 0.0
 var pet_flip := true
 var pet_heart := 0.0
 
+# 0.2: miejsca, niebo bez rytmu dnia, efekty konduktora
+const ILL_TINT := {"burn": Color("#7a3a6e"), "pale": Color("#cfcbe0"), "fever": Color("#8e4a8e"), "sick": Color("#5e5a68")}
+var still := false               # lobby: bez kołysania, migotania lamp i ruchu we wnętrzu
+var v2: Dictionary = {}
+var loc := "wagon"
+var wagon_i := 0
+var wagons_n := 1
+var _last_place := ""
+var sky_v2 := false
+var sun_a := 0.0
+var moon_a := 0.0
+var sun_pos := Vector2(120, 60)
+var moon_pos := Vector2(360, 66)
+var sun_broken := false
+var faint_a := 0.0
+var ill_a := 0.0
+var ill_kind := ""
+var mech_on := false
+var mech_x := 320.0
+var mech_goal := 320.0
+var mech_flip := false
+var mech_t := 0.0
+var drone_t := 0.0
+
 
 func _ready() -> void:
 	S = get_node("/root/Sprites")
@@ -176,6 +200,20 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 	if not ready_ok or view.is_empty():
 		return
 	v = view
+	var vv2 = v.get("v2")
+	v2 = vv2 if typeof(vv2) == TYPE_DICTIONARY else {}
+	loc = String(v2.get("location", "wagon"))
+	if not loc in ["wagon", "pokoj", "toaleta"]:
+		loc = "wagon"
+	wagon_i = int(v2.get("wagon", 0))
+	wagons_n = maxi(1, int(v2.get("wagons", 1)))
+	var place := "%s%d" % [loc, wagon_i]
+	if place != _last_place:
+		if _last_place != "":
+			# inny wagon albo miejsce: pasażerowie od razu na miejscach, bez wychodzenia drzwiami
+			crowd.map.clear()
+			crowd.first = true
+		_last_place = place
 	dt = clampf(dt, 0.0, 0.1)
 	cur_dt = dt
 	time += dt
@@ -185,14 +223,18 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 		shake(life.shake_req)
 		life.shake_req = 0.0
 	if life.flash_req:
-		flash(Color("#2a0000"), 0.35)
+		flash(Color("#1c0b28"), 0.35)
 		life.flash_req = false
-	crowd.sync(v.get("passengers", []), String(v.phase), workers)
+	if loc == "wagon":
+		crowd.sync(v.get("passengers", []), String(v.phase), workers)
 	var vx: Array = []
 	for m in v.get("vermin", []):
 		vx.append(map_u(float(m.u)))
-	crowd.update(dt, {"phase": String(v.phase), "speed": speed, "beat_idx": beat_idx, "reduced": reduced, "demon": float(v.get("demon", 0.0)), "vermin_x": vx})
-	_update_pet(dt)
+	if loc == "wagon":
+		crowd.update(dt, {"phase": String(v.phase), "speed": speed, "beat_idx": beat_idx, "reduced": reduced, "demon": float(v.get("demon", 0.0)), "vermin_x": vx})
+	if loc == "wagon" and not still:
+		_update_pet(dt)
+		_update_mech(dt)
 	_step_outside_fx(dt)
 	for id in ["in", "add1", "in2", "add2", "mul", "top"]:
 		layers[id].position = sway
@@ -253,6 +295,10 @@ func spawn(x: float, y: float, n: int, kind: String, spd: float) -> void:
 func pick(p: Vector2) -> Dictionary:
 	if v.is_empty():
 		return {"type": "car"}
+	if loc == "pokoj":
+		return _pick_room(p)
+	if loc == "toaleta":
+		return _pick_toilet(p)
 	var kid: int = life.pick_kid(p)
 	if kid >= 0:
 		return {"type": "kid", "id": kid}
@@ -296,6 +342,9 @@ func pick(p: Vector2) -> Dictionary:
 	var wi: int = life.pick_window(p)
 	if wi >= 0:
 		return {"type": "window", "id": wi}
+	var door := _pick_door(p, door_open < 0.3)
+	if not door.is_empty():
+		return door
 	return {"type": "car"}
 
 
@@ -372,6 +421,8 @@ func _update(dt: float) -> void:
 			beat_idx += 1
 		if beat_t < 0.045:
 			bump = 1
+	if still:
+		bump = 0
 	sway = Vector2(0, bump)
 	if not reduced and speed > 0.2:
 		var sw := sin(time * 1.3) * speed
@@ -383,6 +434,18 @@ func _update(dt: float) -> void:
 			sway.x += roundi((rnd.randf() - 0.5) * 2.0 * m)
 			sway.y += roundi((rnd.randf() - 0.5) * 2.0 * m)
 
+	faint_a = clampf(float(v2.get("faint", 0.0)), 0.0, 1.0)
+	ill_a = move_toward(ill_a, clampf(float(v2.get("ill", 0.0)), 0.0, 1.0), dt * 0.8)
+	ill_kind = S.ill_kind(String(v2.get("illness", "")))
+	mech_on = bool(v2.get("mech", false))
+	drone_t = clampf(float(v2.get("drone", 0.0)), 0.0, 1.0)
+	if ill_kind == "sick" and ill_a > 0.15 and not reduced and not still:
+		# zawroty głowy: wolne bujanie obrazu
+		sway.x += roundi(sin(time * 0.9) * ill_a * 2.2)
+		sway.y += roundi(sin(time * 0.63 + 1.0) * ill_a * 1.4)
+	if still:
+		sway = Vector2.ZERO
+		shake_t = 0.0
 	var dim := bool(v.get("dim", false))
 	for i in 4:
 		if rnd.randf() < (0.08 if dim else 0.02):
@@ -390,6 +453,8 @@ func _update(dt: float) -> void:
 		elif rnd.randf() < 0.12:
 			lamp_t[i] = 0.35 if dim else 0.9
 		lamp_a[i] += (lamp_t[i] - lamp_a[i]) * minf(1.0, dt * (2.0 if reduced else 20.0))
+		if still:
+			lamp_a[i] = 0.82
 
 	if phase == "black":
 		black_next -= dt
@@ -408,7 +473,7 @@ func _update(dt: float) -> void:
 
 	var w: Dictionary = art.world(cur_world)
 	var def: Dictionary = w.def
-	var b := 0.5 - 0.5 * cos(float(v.get("dayT", 0.0)) * TAU)
+	var b := _sky_update(dt, def)
 	bright = float(def.minB) + (float(def.maxB) - float(def.minB)) * b
 	if phase == "tunnel":
 		bright = 0.5
@@ -511,7 +576,7 @@ func _draw_world_layer(ci: CanvasItem, t: Texture2D, off: float, mod := Color.WH
 
 
 func _draw_out(ci: CanvasItem) -> void:
-	ci.draw_rect(Rect2(0, 0, W, H), Color("#050606"))
+	ci.draw_rect(Rect2(0, 0, W, H), Color("#060606"))
 	if v.is_empty() or String(v.phase) == "tunnel":
 		return
 	var w: Dictionary = art.world(cur_world)
@@ -521,13 +586,19 @@ func _draw_out(ci: CanvasItem) -> void:
 		ci.draw_texture_rect(w.skyD, Rect2(0, SY, W, SH), false, Color(1, 1, 1, b))
 	if b < 0.6:
 		ci.draw_texture(w.stars, Vector2(0, SY), Color(1, 1, 1, 1.0 - b / 0.6))
-	var day_t := float(v.get("dayT", 0.0))
-	var sun_p := (day_t - 0.25) * 2.0
-	if w.sun != null and sun_p > -0.1 and sun_p < 1.1:
-		ci.draw_texture(w.sun, Vector2(int(30 + 410 * sun_p), int(SY + 76 - sin(clampf(sun_p, 0.0, 1.0) * PI) * 66)))
-	var moon_p := (fmod(day_t + 0.5, 1.0) - 0.25) * 2.0
-	if w.moon != null and moon_p > -0.1 and moon_p < 1.1:
-		ci.draw_texture(w.moon, Vector2(int(30 + 410 * moon_p), int(SY + 70 - sin(clampf(moon_p, 0.0, 1.0) * PI) * 58)))
+	if sky_v2:
+		if String(w.def.sun) != "" and sun_a > 0.01:
+			_draw_sun(ci, w, sun_pos, sun_a)
+		if w.moon != null and moon_a > 0.01:
+			ci.draw_texture(w.moon, (moon_pos - Vector2(8, 8)).round(), Color(1, 1, 1, moon_a))
+	else:
+		var day_t := float(v.get("dayT", 0.0))
+		var sun_p := (day_t - 0.25) * 2.0
+		if String(w.def.sun) != "" and sun_p > -0.1 and sun_p < 1.1:
+			_draw_sun(ci, w, Vector2(int(42 + 410 * sun_p), int(SY + 88 - sin(clampf(sun_p, 0.0, 1.0) * PI) * 66)), 1.0)
+		var moon_p := (fmod(day_t + 0.5, 1.0) - 0.25) * 2.0
+		if w.moon != null and moon_p > -0.1 and moon_p < 1.1:
+			ci.draw_texture(w.moon, Vector2(int(30 + 410 * moon_p), int(SY + 70 - sin(clampf(moon_p, 0.0, 1.0) * PI) * 58)))
 	_draw_world_layer(ci, w.far, scroll * 0.12)
 	_draw_world_layer(ci, w.mid, scroll * 0.38)
 
@@ -553,7 +624,9 @@ func _draw_out2(ci: CanvasItem) -> void:
 		_draw_world_layer(ci, w.near, scroll * 1.4)
 		if plat_shown:
 			ci.draw_texture(w.platform, Vector2(roundf(plat_x), SY))
-		life.draw_out2(ci)
+		if loc == "wagon":
+			life.draw_out2(ci)
+		_draw_drone(ci)
 	if fade > 0.0:
 		ci.draw_rect(Rect2(0, SY, W, SH), Color(0.008, 0.012, 0.012, minf(1.0, fade)))
 
@@ -565,7 +638,7 @@ func _draw_outside_fx(ci: CanvasItem, kind: String) -> void:
 		match kind:
 			"steam":
 				var lift := 1.0 - oy[i] / 90.0
-				var c := Color("#efe1c6")
+				var c := Color("#e9e4ef")
 				c.a = clampf(0.5 - lift * 0.3, 0.0, 1.0)
 				var r := 2 + int(lift * 5.0)
 				ci.draw_rect(Rect2(x - r, y - (r >> 1), r * 2, r), c)
@@ -573,65 +646,72 @@ func _draw_outside_fx(ci: CanvasItem, kind: String) -> void:
 			"eyes":
 				if sin(ot[i] * 0.8 + i * 1.7) > 0.84 and i % 2 == 0:
 					var ey := SY + 64 + (i * 7) % 34
-					ci.draw_rect(Rect2(x, ey, 1, 1), Color("#e8efe9"))
-					ci.draw_rect(Rect2(x + 4, ey, 1, 1), Color("#e8efe9"))
+					ci.draw_rect(Rect2(x, ey, 1, 1), Color("#ebe8ef"))
+					ci.draw_rect(Rect2(x + 4, ey, 1, 1), Color("#ebe8ef"))
 			"glint":
 				if sin(ot[i] * 2.2 + i * 2.1) > 0.8:
 					var gy := SY + (i * 13) % 80
 					ci.draw_rect(Rect2(x, gy - 2, 1, 5), Color.WHITE)
 					ci.draw_rect(Rect2(x - 2, gy, 5, 1), Color.WHITE)
 			"ash":
-				ci.draw_rect(Rect2(x, y, 1 + (i % 2), 1), Color("#26241f"))
+				ci.draw_rect(Rect2(x, y, 1 + (i % 2), 1), Color("#252426"))
 			"embers":
-				ci.draw_rect(Rect2(x, y, 1, 1 + (i % 2)), Color("#ff8a3a") if i % 3 else Color("#ffd06a"))
+				ci.draw_rect(Rect2(x, y, 1, 1 + (i % 2)), Color("#c293ff") if i % 3 else Color("#d1adff"))
 
 
 func _draw_in(ci: CanvasItem) -> void:
 	if v.is_empty():
 		return
+	if loc == "pokoj":
+		_draw_room(ci)
+		return
+	if loc == "toaleta":
+		_draw_toilet(ci)
+		return
 	ci.draw_texture(art.interior, Vector2.ZERO)
 	var off := floori(fmod(scroll * 1.8, 18.0))
 	var x := -off
 	while x < W:
-		ci.draw_rect(Rect2(x, 264, 7, 5), Color("#2a2620"))
+		ci.draw_rect(Rect2(x, 264, 7, 5), Color("#29272a"))
 		x += 18
-	ci.draw_rect(Rect2(0, 263, W, 1), Color("#5e5a50"))
+	ci.draw_rect(Rect2(0, 263, W, 1), Color("#5c5a5e"))
 	var open := roundi(door_open * 28.0)
 	if open > 0:
-		ci.draw_rect(Rect2(8, 38, 30, 174), Color("#050606"))
+		ci.draw_rect(Rect2(8, 38, 30, 174), Color("#060606"))
 		var acc: Color = art.world(cur_world).accent
 		acc.a = 0.28 + 0.32 * bright
 		ci.draw_rect(Rect2(10, 42, open, 170), acc)
 	var dw := 30 - open
 	if dw > 0:
 		ci.draw_texture_rect_region(art.door_tex, Rect2(8, 38, dw, 174), Rect2(open, 0, dw, 174))
+	_draw_plaques(ci)
 	life.draw_in(ci)
 
 
 func _draw_add1(ci: CanvasItem) -> void:
 	if v.is_empty():
 		return
-	if bright > 0.05 and String(v.phase) != "tunnel":
+	if loc == "wagon" and bright > 0.05 and String(v.phase) != "tunnel":
 		ci.draw_texture(art.spill, Vector2(0, 208), Color(1, 1, 1, bright * 0.09))
-	if not (slit_dim > 0.0 and not reduced):
-		var pulse := 0.65 + sin(time * 2.1) * 0.2 + float(v.get("tension", 0.0)) * 0.3
-		ci.draw_texture(art.slit_glow, Vector2(425, 96), Color(1, 1, 1, minf(1.0, pulse)))
+	if loc == "pokoj" and bright > 0.05 and String(v.phase) != "tunnel":
+		ci.draw_texture_rect(art.spill, Rect2(Art.ROOM_WIN.position.x - 40, 208, 220, 56), false, Color(1, 1, 1, bright * 0.08))
+	if not _door_dest(1).is_empty() and not (slit_dim > 0.0 and not reduced and not still):
+		var pulse := 0.55 + (0.0 if still else sin(time * 2.1) * 0.18) + float(v.get("tension", 0.0)) * 0.3
+		ci.draw_texture(art.slit_glow, Vector2(443, 24), Color(1, 1, 1, minf(1.0, pulse)))
 
 
 func _draw_in2(ci: CanvasItem) -> void:
 	if v.is_empty():
 		return
-	if not (slit_dim > 0.0 and not reduced):
-		ci.draw_rect(Rect2(438, 116, 1, 50), Color("#ffd98a"))
-		ci.draw_rect(Rect2(438, 130, 1, 16), Color("#fff4dc"))
-	else:
-		ci.draw_rect(Rect2(438, 116, 1, 50), Color("#6a4a20"))
+	if loc != "wagon":
+		_draw_place_lamps(ci)
+		return
 	for i in 4:
 		var xc: int = Art.CENTERS[i]
 		var a: float = lamp_a[i]
-		ci.draw_rect(Rect2(xc - 13, 8, 26, 2), Color("#2b2a1e"))
-		ci.draw_rect(Rect2(xc - 11, 10, 22, 4), Color("#ffd98a") if a > 0.4 else Color("#6a5a30"))
-		ci.draw_rect(Rect2(xc - 9, 11, 18, 1), Color("#fff4dc") if a > 0.7 else Color("#a88a4a"))
+		ci.draw_rect(Rect2(xc - 13, 8, 26, 2), Color("#29272b"))
+		ci.draw_rect(Rect2(xc - 11, 10, 22, 4), Color("#eedeff") if a > 0.4 else Color("#5f526a"))
+		ci.draw_rect(Rect2(xc - 9, 11, 18, 1), Color("#faf5ff") if a > 0.7 else Color("#8b74a8"))
 	var ctx := _crowd_ctx()
 	for e in crowd.seated():
 		crowd.draw_pax(ci, e, ctx)
@@ -642,6 +722,8 @@ func _draw_in2(ci: CanvasItem) -> void:
 		items.append([map_v(float(l.v)), 0, l])
 	if v.get("pet") != null:
 		items.append([PET_Y, 1, null])
+	if mech_on:
+		items.append([PET_Y - 1.0, 5, null])
 	for m in v.get("vermin", []):
 		items.append([map_v(float(m.v)), 2, m])
 	for e in crowd.walkers():
@@ -661,8 +743,11 @@ func _draw_in2(ci: CanvasItem) -> void:
 				crowd.draw_pax(ci, it[2], ctx)
 			4:
 				life.draw_kid(ci, it[2], art.shadow_s)
+			5:
+				_draw_mech(ci)
 	crowd.draw_bubbles(ci, art.need_bubble, reduced)
 	crowd.draw_flags(ci, life.icons, reduced)
+	_draw_punch(ci)
 	life.draw_air(ci)
 
 
@@ -673,6 +758,9 @@ func _crowd_ctx() -> Dictionary:
 func _draw_add2(ci: CanvasItem) -> void:
 	if v.is_empty():
 		return
+	if loc != "wagon":
+		_draw_place_glow(ci)
+		return
 	var base := 1.05 if String(v.phase) == "stop" else 0.92
 	for i in 4:
 		var a: float = minf(1.0, lamp_a[i] * base * (1.0 - demon_amt * 0.55))
@@ -682,13 +770,13 @@ func _draw_add2(ci: CanvasItem) -> void:
 func _draw_mul(ci: CanvasItem) -> void:
 	if demon_amt < 0.01:
 		return
-	ci.draw_rect(Rect2(-4, -4, W + 8, H + 8), Color.WHITE.lerp(Color("#a8282a"), minf(1.0, demon_amt) * 0.82))
+	ci.draw_rect(Rect2(-4, -4, W + 8, H + 8), Color.WHITE.lerp(Color("#5e4290"), minf(1.0, demon_amt) * 0.82))
 
 
 func _draw_top(ci: CanvasItem) -> void:
 	if v.is_empty():
 		return
-	if demon_amt >= 0.01:
+	if demon_amt >= 0.01 and loc == "wagon":
 		var tension := float(v.get("tension", 0.0))
 		var mood := "angry" if tension > 0.8 else ("grin" if tension > 0.45 else "calm")
 		var spr: Texture2D = S.demon_full(mood)
@@ -702,7 +790,7 @@ func _draw_top(ci: CanvasItem) -> void:
 		var lit := black_lit > 0.0
 		var strength := bo * 0.34 if lit else bo * 0.9
 		ci.draw_rect(Rect2(-4, -4, W + 8, H + 8), Color(0.024, 0.04, 0.055, strength))
-		if bo > 0.55 and not lit:
+		if bo > 0.55 and not lit and loc == "wagon":
 			crowd.draw_silhouettes(ci, _crowd_ctx())
 
 
@@ -721,6 +809,7 @@ func _draw_post(ci: CanvasItem) -> void:
 		p_y[i] += p_vy[i] * dt
 		var s := 2 if p_l[i] > 0.2 else 1
 		ci.draw_rect(Rect2(int(p_x[i]), int(p_y[i]), s, s), pcol[p_c[i]])
+	_draw_condition(ci)
 	if flash_t > 0.0:
 		flash_t -= dt
 		var c := flash_color
@@ -762,11 +851,11 @@ func _draw_vermin(ci: CanvasItem, m: Dictionary) -> void:
 		var bw: int = maxi(12, s[0] - 2)
 		var bx := roundi(cx - bw / 2.0)
 		var by := y - 5
-		ci.draw_rect(Rect2(bx - 1, by - 1, bw + 2, 4), Color("#0b0d0c"))
-		ci.draw_rect(Rect2(bx, by, bw, 2), Color("#5a1418"))
+		ci.draw_rect(Rect2(bx - 1, by - 1, bw + 2, 4), Color("#0c0c0d"))
+		ci.draw_rect(Rect2(bx, by, bw, 2), Color("#422656"))
 		var fw := roundi(bw * maxf(0.0, hp / mhp))
 		if fw > 0:
-			ci.draw_rect(Rect2(bx, by, fw, 2), Color("#e0645a"))
+			ci.draw_rect(Rect2(bx, by, fw, 2), Color("#b079d5"))
 
 
 func _draw_loot(ci: CanvasItem, l: Dictionary) -> void:
@@ -784,13 +873,13 @@ func _draw_loot(ci: CanvasItem, l: Dictionary) -> void:
 		if t < 1.0:
 			var sx := x + 2 + int(fmod(lid * 5.0, 12.0))
 			var sy := y + int(fmod(lid * 3.0, 9.0))
-			ci.draw_rect(Rect2(sx, sy - 1, 1, 3), Color("#fff4dc"))
-			ci.draw_rect(Rect2(sx - 1, sy, 3, 1), Color("#fff4dc"))
+			ci.draw_rect(Rect2(sx, sy - 1, 1, 3), Color("#faf5ff"))
+			ci.draw_rect(Rect2(sx - 1, sy, 3, 1), Color("#faf5ff"))
 
 
 func _draw_pet(ci: CanvasItem) -> void:
 	var p = v.get("pet")
-	var kind := String(p.get("kind", "cat"))
+	var kind := "dog"   # 0.2: pupil to zawsze pies Coco
 	var pose := "walk0"
 	var hop := 0.0
 	match pet_state:
@@ -815,8 +904,8 @@ func _draw_pet(ci: CanvasItem) -> void:
 	ci.draw_texture(spr, Vector2(x, y))
 	var face_x := roundi(pet_x) + (8 if pet_flip else -10)
 	if pet_state == "alert" and (reduced or int(time * 5.0) % 2 == 0):
-		ci.draw_rect(Rect2(face_x, y - 8, 2, 5), Color("#f0b04a"))
-		ci.draw_rect(Rect2(face_x, y - 2, 2, 2), Color("#f0b04a"))
+		ci.draw_rect(Rect2(face_x, y - 8, 2, 5), Color("#bc95f0"))
+		ci.draw_rect(Rect2(face_x, y - 2, 2, 2), Color("#bc95f0"))
 	if pet_state == "sleep" and not reduced:
 		var k := fmod(time * 0.5, 1.0)
 		ci.draw_texture(S.prop("z"), Vector2(face_x, y + 2 - roundi(k * 8.0)), Color(1, 1, 1, 1.0 - k))
@@ -825,3 +914,273 @@ func _draw_pet(ci: CanvasItem) -> void:
 		if pet_heart > 0.55:
 			pet_heart = 0.0
 			spawn(pet_x, y - 2, 2, "meat", 22)
+
+
+# =====================================================================
+# 0.2: niebo, miejsca w pociągu, efekty konduktora
+# =====================================================================
+
+
+## Jasność świata z nieba: słońce i księżyc pojawiają się w losowych chwilach (view.v2.sky).
+## Bez v2 zostaje dawny cykl dayT (testy, stare widoki).
+func _sky_update(dt: float, def: Dictionary) -> float:
+	var sky = v2.get("sky")
+	sky_v2 = typeof(sky) == TYPE_DICTIONARY
+	if not sky_v2:
+		sun_broken = bool(def.get("broken", false))
+		return 0.5 - 0.5 * cos(float(v.get("dayT", 0.0)) * TAU)
+	var s: Dictionary = sky.get("sun", {}) if typeof(sky.get("sun")) == TYPE_DICTIONARY else {}
+	var m: Dictionary = sky.get("moon", {}) if typeof(sky.get("moon")) == TYPE_DICTIONARY else {}
+	var s_on := bool(s.get("on", false)) and String(def.sun) != ""
+	var m_on := bool(m.get("on", false))
+	var rate := 9.0 if still or reduced else 0.6
+	var sp := Vector2(18.0 + clampf(float(s.get("x", 0.3)), 0.0, 1.0) * 444.0, SY + 12.0 + clampf(float(s.get("y", 0.3)), 0.0, 1.0) * 56.0)
+	var mp := Vector2(18.0 + clampf(float(m.get("x", 0.7)), 0.0, 1.0) * 444.0, SY + 12.0 + clampf(float(m.get("y", 0.3)), 0.0, 1.0) * 56.0)
+	if s_on:
+		sun_pos = sp if sun_a < 0.05 else sun_pos.lerp(sp, minf(1.0, dt * 1.5))
+	if m_on:
+		moon_pos = mp if moon_a < 0.05 else moon_pos.lerp(mp, minf(1.0, dt * 1.5))
+	sun_a = move_toward(sun_a, 1.0 if s_on else 0.0, dt * rate)
+	moon_a = move_toward(moon_a, 1.0 if m_on else 0.0, dt * rate)
+	sun_broken = bool(s.get("broken", def.get("broken", false)))
+	return clampf(sun_a + moon_a * 0.18, 0.0, 1.0)
+
+
+## Słońce całe albo rozbite: odłamki unoszą się obok rdzenia.
+func _draw_sun(ci: CanvasItem, w: Dictionary, p: Vector2, a: float) -> void:
+	var parts: Dictionary = art.sun_parts(String(w.def.sun), sun_broken)
+	var mod := Color(1, 1, 1, a)
+	ci.draw_texture(parts.core, (p + parts.off).round(), mod)
+	var shards: Array = parts.shards
+	for i in shards.size():
+		var off: Vector2 = parts.spots[i]
+		var bob := Vector2.ZERO
+		if not reduced:
+			bob = Vector2(sin(time * 0.55 + i * 1.9) * 2.0, cos(time * 0.42 + i * 1.3) * 2.5)
+		ci.draw_texture(shards[i], (p + off + bob).round(), mod)
+
+
+## Dron zwiadowczy za oknem (view.v2.drone 0..1 = postęp przelotu).
+func _draw_drone(ci: CanvasItem) -> void:
+	if drone_t <= 0.0 or drone_t >= 1.0:
+		return
+	var k := drone_t
+	var x := 24.0 + k * 470.0
+	var y := SY + 36.0 - sin(k * PI) * 22.0 + (0.0 if reduced else sin(time * 6.0) * 1.5)
+	var tex: Texture2D = S.drone_tex(0 if reduced else int(time * 16.0) % 2)
+	ci.draw_texture(tex, Vector2(x - 8, y - 4).round())
+	for i in 3:
+		var c := Color(0.78, 0.7, 0.98, 0.26 - i * 0.07)
+		ci.draw_rect(Rect2(roundf(x - 3 - i * 3), roundf(y + 5 + i * 4), 6 + i * 6, 1), c)
+	if reduced or int(time * 4.0) % 2 == 0:
+		ci.draw_rect(Rect2(roundf(x), roundf(y + 2), 1, 1), Color("#f4efff"))
+
+
+func _dest_label(d: Dictionary) -> String:
+	match String(d.get("to", "")):
+		"wagon":
+			return "WAGON %d" % (int(d.get("wagon", 0)) + 1)
+		"toaleta":
+			return "TOALETA"
+		"pokoj":
+			return "POKÓJ"
+	return ""
+
+
+## Dokąd prowadzą drzwi (jak Cond.door, pasek miejsc i klawisze Q/E): pokój ◄ wagon 1 … wagon N ► toaleta.
+func _door_dest(side: int) -> Dictionary:
+	var t := "door_right" if side > 0 else "door_left"
+	match loc:
+		"pokoj":
+			return {"type": t, "to": "wagon", "wagon": 0} if side > 0 else {}
+		"toaleta":
+			return {} if side > 0 else {"type": t, "to": "wagon", "wagon": wagons_n - 1}
+	if side > 0:
+		return {"type": t, "to": "wagon", "wagon": wagon_i + 1} if wagon_i + 1 < wagons_n else {"type": t, "to": "toaleta"}
+	return {"type": t, "to": "wagon", "wagon": wagon_i - 1} if wagon_i > 0 else {"type": t, "to": "pokoj"}
+
+
+func _pick_door(p: Vector2, left_ok: bool) -> Dictionary:
+	if Art.DOOR_R.has_point(p):
+		return _door_dest(1)
+	if left_ok and Art.DOOR_L.has_point(p):
+		return _door_dest(-1)
+	return {}
+
+
+func _pick_room(p: Vector2) -> Dictionary:
+	if Art.ROOM_JOURNAL.has_point(p):
+		return {"type": "journal"}
+	if Art.ROOM_COCO.has_point(p):
+		return {"type": "coco"}
+	if Art.ROOM_BED.has_point(p):
+		return {"type": "bed"}
+	var d := _pick_door(p, true)
+	return d if not d.is_empty() else {"type": "car"}
+
+
+func _pick_toilet(p: Vector2) -> Dictionary:
+	if Art.TOILET_MIRROR.has_point(p):
+		return {"type": "mirror"}
+	if Art.TOILET_CABINET.has_point(p):
+		return {"type": "cabinet"}
+	var d := _pick_door(p, true)
+	return d if not d.is_empty() else {"type": "car"}
+
+
+## Tabliczki: numer wagonu nad drzwiami wejściowymi i cel drzwi przejścia.
+func _draw_plaques(ci: CanvasItem) -> void:
+	if loc == "wagon":
+		ci.draw_texture(art.plaque("WAGON %d" % (wagon_i + 1)), Vector2(6, 21))
+	var d := _door_dest(1)
+	if not d.is_empty():
+		var t: Texture2D = art.plaque(_dest_label(d))
+		ci.draw_texture(t, Vector2(456 - t.get_width() / 2, 92))
+	if loc != "wagon":
+		var dl := _door_dest(-1)
+		if not dl.is_empty():
+			var tl: Texture2D = art.plaque(_dest_label(dl))
+			ci.draw_texture(tl, Vector2(23 - tl.get_width() / 2, 22))
+
+
+func _draw_room(ci: CanvasItem) -> void:
+	ci.draw_texture(art.room, Vector2.ZERO)
+	var c: Vector2 = Art.ROOM_CLOCK
+	var silver := Color("#c9c6d6")
+	# wahadło i wskazówki: czas w pociągu płynie dziwnie
+	var sw := 0.0 if still or reduced else sin(time * 2.2) * 0.3
+	var top := Vector2(c.x, c.y + 4)
+	var bob := top + Vector2(sin(sw) * 30.0, cos(sw) * 30.0)
+	ci.draw_line(top, bob, silver, 1.0)
+	ci.draw_rect(Rect2(roundf(bob.x) - 2, roundf(bob.y) - 2, 5, 5), Color("#9e97ad"))
+	ci.draw_rect(Rect2(roundf(bob.x) - 1, roundf(bob.y) - 2, 2, 1), Color("#e6e2ee"))
+	var face := Vector2(c.x + 0.5, c.y - 11.5)
+	var ha := -1.1 if still else time * 0.05 + sin(time * 0.31) * 0.6
+	var ma := 0.6 if still else time * 0.7 + sin(time * 0.17) * 2.0
+	ci.draw_line(face, face + Vector2(cos(ha), sin(ha)) * 4.0, Color("#121016"), 1.0)
+	ci.draw_line(face, face + Vector2(cos(ma), sin(ma)) * 6.0, Color("#3a2460"), 1.0)
+	# płomień świecy (zimny, biało-fioletowy)
+	var fl := 0 if still or reduced else int(time * 9.0) % 3
+	ci.draw_rect(Rect2(363, 159 - (1 if fl == 1 else 0), 2, 4), Color("#c3aef0"))
+	ci.draw_rect(Rect2(363, 160, 2, 2), Color("#f4efff"))
+	# konduktor odpoczywa w łóżku
+	if bool(v2.get("resting", false)):
+		var bx := 80.0
+		for i in 3:
+			var k2 := 0.0 if still or reduced else fmod(time * 0.5 + i * 0.33, 1.0)
+			ci.draw_texture(S.prop("z"), Vector2(bx + i * 6, 168 - i * 7 - roundi(k2 * 6.0)), Color(1, 1, 1, 1.0 - k2 * 0.7))
+	# Coco śpi na posłaniu
+	var dog: Texture2D = S.pet_tex("dog", "sleep", false)
+	ci.draw_texture(dog, Vector2(Art.COCO_POS.x - 13, Art.COCO_POS.y - 20))
+	if not still and not reduced:
+		var k := fmod(time * 0.45, 1.0)
+		ci.draw_texture(S.prop("z"), Vector2(Art.COCO_POS.x - 10, Art.COCO_POS.y - 20 - roundi(k * 9.0)), Color(1, 1, 1, 1.0 - k))
+	_draw_plaques(ci)
+
+
+func _draw_toilet(ci: CanvasItem) -> void:
+	ci.draw_texture(art.toilet, Vector2.ZERO)
+	var g: Rect2i = Art.MIRROR_GLASS
+	var base: Texture2D = S.reflection("")
+	var at := Vector2(g.position.x + (g.size.x - base.get_width()) / 2, g.position.y + g.size.y - base.get_height())
+	if ill_kind == "sick" and not reduced and not still:
+		at.x += roundi(sin(time * 1.1) * 1.5 * ill_a)
+	ci.draw_texture(base, at)
+	if ill_kind != "" and ill_a > 0.01:
+		ci.draw_texture(S.reflection(ill_kind), at, Color(1, 1, 1, minf(1.0, ill_a * 1.2)))
+	ci.draw_texture(art.mirror_glare, Vector2(g.position))
+	_draw_plaques(ci)
+
+
+func _draw_place_lamps(ci: CanvasItem) -> void:
+	var a: float = lamp_a[1]
+	if loc == "pokoj":
+		# żyrandol z kryształami
+		ci.draw_rect(Rect2(239, 0, 2, 8), Color("#463f54"))
+		ci.draw_rect(Rect2(230, 8, 20, 2), Color("#7e7690"))
+		for k in 4:
+			ci.draw_rect(Rect2(231 + k * 6, 10, 2, 3), Color("#e4dcff") if a > 0.5 else Color("#7a6a98"))
+		ci.draw_rect(Rect2(236, 10, 8, 4), Color("#f2ecff") if a > 0.4 else Color("#6a5a88"))
+	else:
+		# goła żarówka nad lustrem
+		ci.draw_rect(Rect2(239, 0, 2, 16), Color("#2a2533"))
+		ci.draw_rect(Rect2(237, 16, 6, 3), Color("#7e7690"))
+		ci.draw_rect(Rect2(237, 19, 6, 5), Color("#f4efff") if a > 0.4 else Color("#5a4f6e"))
+		ci.draw_rect(Rect2(238, 24, 4, 1), Color("#c3aef0") if a > 0.4 else Color("#3a3248"))
+
+
+func _draw_place_glow(ci: CanvasItem) -> void:
+	var a: float = minf(1.0, lamp_a[1] * 0.95 * (1.0 - demon_amt * 0.55))
+	if loc == "pokoj":
+		ci.draw_texture(art.glow, Vector2(240 - 75, 12), Color(1, 1, 1, a))
+		var fl := 1.0 if still or reduced else 0.85 + sin(time * 11.0) * 0.1
+		ci.draw_texture_rect(art.glow, Rect2(364 - 22, 150, 44, 62), false, Color(1, 1, 1, 0.55 * fl))
+	else:
+		ci.draw_texture(art.glow, Vector2(240 - 75, 22), Color(1, 1, 1, minf(1.0, a * 1.15)))
+
+
+## Paski postępu kasowania nad głowami (view.v2.punching: [{pid, frac}]).
+func _draw_punch(ci: CanvasItem) -> void:
+	var list = v2.get("punching", [])
+	if typeof(list) != TYPE_ARRAY:
+		return
+	for pr in list:
+		if typeof(pr) != TYPE_DICTIONARY:
+			continue
+		var e = crowd.map.get(int(pr.get("pid", -1)))
+		if e == null:
+			continue
+		var frac := clampf(float(pr.get("frac", 0.0)), 0.0, 1.0)
+		var x := roundi(e.pos.x - 10.0)
+		var y := roundi(e.pos.y - 43.0)
+		ci.draw_rect(Rect2(x - 1, y - 1, 22, 5), Color("#0a090d"))
+		ci.draw_rect(Rect2(x, y, 20, 3), Color("#2a2240"))
+		var fw := roundi(20.0 * frac)
+		if fw > 0:
+			ci.draw_rect(Rect2(x, y, fw, 3), Color("#8f6fe0"))
+			ci.draw_rect(Rect2(x, y, fw, 1), Color("#e4dcff"))
+			if fw < 20 and not reduced:
+				ci.draw_rect(Rect2(x + fw - 1, y - 1, 2, 5), Color("#f4efff"))
+		# kasownik przy pasku
+		ci.draw_rect(Rect2(x - 6, y - 1, 4, 5), Color("#0a090d"))
+		ci.draw_rect(Rect2(x - 5, y, 2, 3), Color("#c9c6d6"))
+
+
+func _update_mech(dt: float) -> void:
+	if not mech_on:
+		return
+	mech_t += dt
+	var verm: Array = v.get("vermin", [])
+	if verm.size() > 0:
+		mech_goal = clampf(map_u(float(verm[verm.size() - 1].u)), 20.0, 420.0)
+	elif absf(mech_goal - mech_x) < 2.0:
+		mech_goal = rnd.randf_range(150.0, 410.0)
+	var d := mech_goal - mech_x
+	if absf(d) > 1.5:
+		mech_x += signf(d) * minf(absf(d), (70.0 if verm.size() > 0 else 26.0) * dt)
+		mech_flip = d > 0.0
+
+
+func _draw_mech(ci: CanvasItem) -> void:
+	var moving := absf(mech_goal - mech_x) > 1.5
+	var f := 0 if reduced or not moving else int(mech_t * 8.0) % 2
+	var tex: Texture2D = S.mechdog_tex(f, mech_flip)
+	ci.draw_texture(art.shadow_s, Vector2(roundi(mech_x) - 9, PET_Y - 2))
+	ci.draw_texture(tex, Vector2(roundi(mech_x - 13.0), roundi(PET_Y - 20.0)))
+	if not reduced and int(mech_t * 2.0) % 3 == 0:
+		var ex := roundi(mech_x) + (9 if mech_flip else -10)
+		ci.draw_rect(Rect2(ex, PET_Y - 15, 1, 1), Color("#f4efff"))
+
+
+## Choroba (delikatna winieta w barwie objawu) i omdlenie (ekran gaśnie od brzegów).
+func _draw_condition(ci: CanvasItem) -> void:
+	if ill_a > 0.01 and ill_kind != "":
+		var pulse := 1.0 if reduced or still else 0.75 + 0.25 * sin(time * 1.7)
+		var col: Color = ILL_TINT.get(ill_kind, ILL_TINT["pale"])
+		col.a = clampf(ill_a * 0.5 * pulse, 0.0, 0.6)
+		ci.draw_texture(art.vignette_w, Vector2.ZERO, col)
+	if faint_a > 0.001:
+		ci.draw_texture(art.vignette, Vector2.ZERO, Color(1, 1, 1, minf(1.0, faint_a * 1.8)))
+		var beat := 0.0 if reduced else maxf(0.0, sin(time * 7.5)) * 0.08
+		var a := clampf(faint_a * faint_a * 1.05 + beat * faint_a, 0.0, 0.97)
+		ci.draw_rect(Rect2(-4, -4, W + 8, H + 8), Color(0.02, 0.012, 0.04, a))

@@ -5,6 +5,7 @@ const K = preload("res://scenes/ui/theme_kit.gd")
 const DieScript = preload("res://scenes/ui/die.gd")
 const XD = preload("res://scenes/ui/x_dice.gd")
 const X = preload("res://scenes/ui/x_widgets.gd")
+const V = preload("res://scenes/ui/v2_kit.gd")
 
 var ui
 var tribute_sel := {}
@@ -220,7 +221,7 @@ func render() -> void:
 		"greet":
 			_act("Usiądź", "lamp_big", _da("continue"))
 			if d.get("canFinal", false):
-				_act("Pokaż klucz", "ghost_big", _da("final"))
+				_act("Pokaż Ładunek", "ghost_big", _da("final"))
 		"betrayal":
 			mood = "grin"
 			var lost := K.flow(14, 4)
@@ -255,6 +256,7 @@ func render() -> void:
 			if float(d.get("hunger", 1.0)) > 1.0:
 				_body.add_child(_text("Oczka: %d. Głód demona: ×%s" % [int(d.sum), str(snappedf(float(d.hunger), 0.1)).replace(".", ",")], 14, Pal.KARTON_2, true))
 			_body.add_child(_text("Dziś daniną nie będą ludzie. Dziś zagrasz." if d.mode == "game" else "Tylu pasażerów chce demon.", 15, Pal.KARTON_3, true))
+			_luck_notes(d)
 			if int(d.need) >= 9:
 				mood = "grin"
 			_act("Dalej", "lamp_big", _da("continue"))
@@ -368,8 +370,8 @@ func render() -> void:
 			_act("Wracaj do wagonu", "lamp_big", _da("continue"))
 		"final_offer":
 			mood = "angry"
-			_body.add_child(_box([_text("Klucz obraca się w palcach demona. Stawką jest życie. Dwie wygrane otwierają kabinę. Dwie przegrane kończą pętlę.")]))
-			_act("Graj o kabinę", "lamp_big", _da("accept"))
+			_body.add_child(_box([_text("Demon waży Ładunek w dłoni. Stawką jest życie. Dwie wygrane i Ładunek wraca do ciebie, gotowy do odpalenia. Dwie przegrane kończą pętlę.")]))
+			_act("Graj o Ładunek", "lamp_big", _da("accept"))
 			_act("Jeszcze nie", "ghost_big", _da("decline"))
 		"final_between":
 			var f2: Dictionary = d.final
@@ -377,9 +379,9 @@ func render() -> void:
 			_body.add_child(_total("%d : %d" % [int(f2.wins), int(f2.losses)]))
 			_act("Następna runda", "lamp_big", _da("continue"))
 		"victory":
-			say = "Otwórz. Wiem, co tam jest. Ty jeszcze nie."
+			say = "Odpal go. Wiem, co się stanie. Ty jeszcze nie."
 			mood = "angry"
-			_act("Otwórz drzwi kabiny", "lamp_big", func():
+			_act("Odpal Ładunek", "lamp_big", func():
 				ui.ov.ending_page = 0
 				ui.ov.show_ending())
 		_:
@@ -426,7 +428,8 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 	_body.add_child(_total(str(int(d.need))))
 	if accepted:
 		var row := K.hbox(10)
-		row.add_child(_text("Dziś przyjmie mięso. Cena: %d za pasażera. Masz %s." % [per, Pal.fmt(floorf(float(r.items.get("mieso", 0))))]))
+		var cheap := Prog.level("v_meat") if Prog.has_method("level") else 0
+		row.add_child(_text("Dziś przyjmie mięso. Cena: %d za pasażera%s. Masz %s." % [per, (" (drzewko: −%d)" % cheap) if cheap > 0 else "", Pal.fmt(floorf(float(r.items.get("mieso", 0))))]))
 		var step := K.hbox(8)
 		var minus := K.btn("−", "lamp_dark", func():
 			tribute_meat = maxi(0, tribute_meat - 1)
@@ -556,6 +559,11 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 	var ptv := int(r.get("x", {}).get("pt", 0))
 	_body.add_child(_text("Danina do oddania · punkty trasy: %d · zostało zagrań: %d · talia: %d" % [ptv, Ext.cards_left(), Ext.deck().size()], 13, Pal.KARTON_2, true))
 	var hand: Array = Ext.hand()
+	var tree_fx := _card_tree_fx(hand.size())
+	if tree_fx != "":
+		var tf := K.lbl(tree_fx, 12, Pal.KARTON_2, "maszyna", true)
+		tf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_body.add_child(tf)
 	var can: bool = Ext.cards_left() > 0 and need_now > 0
 	if hand.is_empty():
 		_body.add_child(_text("W ręce nie ma już kart.", 14, Pal.KARTON_2, true))
@@ -616,3 +624,42 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 	if _card_say != "":
 		return _card_say
 	return _cline("invite", "Pokaż, kogo mi kiedyś oddałeś. Zobaczymy, ile są warci teraz.")
+
+
+# ================================================================ WERSJA 0.2: efekty drzewka przy stole
+
+## Kości po rzucie: szczęśliwa ręka, podróżnik (Cond.adjust_dice zapisuje notatki w d.luck), pech.
+func _luck_notes(d: Dictionary) -> void:
+	var lines: Array = []
+	var lk = d.get("luck")
+	if typeof(lk) == TYPE_ARRAY:
+		for l in lk:
+			lines.append(str(l))
+	var lu := V.cd("luck")
+	if float(lu.get("pech", 0.0)) > 0.0:
+		lines.append("Ciąży na tobie pech.")
+	if lines.is_empty():
+		return
+	var v := K.vbox(2)
+	for l in lines:
+		var t := K.lbl(str(l), 13, Pal.KARTON_2, "maszyna", true)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(t)
+	_body.add_child(v)
+
+
+## Ręka i mnożniki kart z drzewka.
+func _card_tree_fx(hand_n: int) -> String:
+	var lu := V.cd("luck")
+	var parts: Array = []
+	var extra := int(lu.get("hand", Prog.level("v_cards_hand") if Prog.has_method("level") else 0))
+	parts.append("Ręka: %d %s" % [hand_n, "karta" if hand_n == 1 else ("karty" if hand_n > 1 and hand_n < 5 else "kart")] + ((" (+%d z drzewka)" % extra) if extra > 0 else ""))
+	var dmg := float(lu.get("cardsDmg", 0.0))
+	if dmg > 0.0:
+		parts.append("obrażenia kart +%s" % V.pct(dmg))
+	var d9 := float(lu.get("d9", 0.0))
+	if d9 > 0.0:
+		parts.append("przerzut złej ściany k9: %s" % V.pct(d9))
+	if extra <= 0 and dmg <= 0.0 and d9 <= 0.0:
+		return ""
+	return " · ".join(parts)

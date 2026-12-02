@@ -19,3 +19,4 @@ signal exposed(info: Dictionary)                # {ok, name}
 signal escaped(info: Dictionary)                # {u, v}
 signal ending()
 signal x_event(kind: String, info: Dictionary)   # rozbudowa, patrz EXPANSION.md §10
+signal v2_event(kind: String, info: Dictionary)   # wersja 0.2, patrz V2.md §4

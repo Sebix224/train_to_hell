@@ -769,9 +769,9 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		return
 	if e.standing and e.state == "sit":
 		var px := anchor.x + (6 if not o.flip else -7)
-		ci.draw_rect(Rect2(px, 31, 1, anchor.y + 22 - 31), Color("#5a4420") if not mask else mod)
-		ci.draw_rect(Rect2(px + 1, 31, 1, anchor.y + 22 - 31), Color("#8a6a2a") if not mask else mod)
-		ci.draw_rect(Rect2(px - 1, 31, 4, 2), Color("#3f3016") if not mask else mod)
+		ci.draw_rect(Rect2(px, 31, 1, anchor.y + 22 - 31), Color("#4f425a") if not mask else mod)
+		ci.draw_rect(Rect2(px + 1, 31, 1, anchor.y + 22 - 31), Color("#6c558a") if not mask else mod)
+		ci.draw_rect(Rect2(px - 1, 31, 4, 2), Color("#372e3f") if not mask else mod)
 	_part(ci, e.look, legs_key, anchor, flip, mod, mask)
 	_part(ci, e.look, torso_key, up, flip, mod, mask)
 	if o.orient == "F":
@@ -783,7 +783,7 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 	if o.prop != "" and not mask:
 		_draw_prop(ci, e, o, up, mod)
 	if e.state == "taken" and not mask:
-		var red := Color(0.85, 0.12, 0.1, 0.45 * a)
+		var red := Color(0.42, 0.2, 0.72, 0.5 * a)
 		_part(ci, e.look, torso_key, up, flip, red, true)
 	if e.act == "doze" and e.state == "sit" and not mask and not ctx.get("reduced", false):
 		_draw_z(ci, e, up)
@@ -883,7 +883,7 @@ func draw_bubbles(ci: CanvasItem, bubble: Texture2D, reduced: bool) -> void:
 
 
 func draw_shimmer(ci: CanvasItem) -> void:
-	var col := Color("#f7ecc8")
+	var col := Color("#f0eaf7")
 	for id in map:
 		var e: Pax = map[id]
 		if e.shimmer <= 0.0 or int(e.shimmer * 16.0) % 2 != 0:
@@ -895,9 +895,9 @@ func draw_shimmer(ci: CanvasItem) -> void:
 
 ## Sylwetki w ciemności czarnej stacji: obrys + czerń + świecące oczy.
 func draw_silhouettes(ci: CanvasItem, ctx: Dictionary) -> void:
-	var rim := Color("#31464a")
-	var black := Color("#020304")
-	var eye := Color("#e6efe9")
+	var rim := Color("#40434a")
+	var black := Color("#040404")
+	var eye := Color("#eae6ef")
 	for id in map:
 		var e: Pax = map[id]
 		if e.state == "appear" and e.t < 0.35:

@@ -1,0 +1,69 @@
+{
+ "punch": {"base": 3.0, "step": 0.2, "min": 1.0, "stamina": 1.2},
+ "stamina": {
+  "max": 100.0, "click": 0.12, "drain": 0.05, "idleRegen": 2.0, "idleAfter": 1.5, "bedRegen": 14.0,
+  "riskBelow": 20.0, "riskPerSec": 0.03, "qteNeed": 12, "qteTime": 4.0, "fainted": 5.0, "saved": 40.0, "woke": 35.0
+ },
+ "illnesses": {
+  "oparzenia": {"name": "Oparzenia skóry", "cure": "masc", "effect": "click", "power": 0.3},
+  "bezsennosc": {"name": "Bezsenność i dezorientacja", "cure": "tabl_usp", "effect": "sleep", "power": 0.6},
+  "goraczka": {"name": "Gorączka i dreszcze", "cure": "tabl_gor", "alt": "oklad", "effect": "fever", "power": 0.06},
+  "mdlosci": {"name": "Mdłości i zawroty głowy", "cure": "tabl_mdl", "effect": "miss", "power": 0.25}
+ },
+ "illnessChance": 0.4,
+ "illnessFromCycle": 2,
+ "illnessCycles": [2, 3],
+ "meds": {
+  "masc": {"name": "Maść na oparzenia", "price": 14, "illness": "oparzenia"},
+  "tabl_usp": {"name": "Tabletki uspokajające", "price": 12, "illness": "bezsennosc"},
+  "tabl_gor": {"name": "Tabletki przeciwgorączkowe", "price": 12, "illness": "goraczka"},
+  "oklad": {"name": "Okłady", "price": 6, "illness": "goraczka"},
+  "tabl_mdl": {"name": "Tabletki na mdłości", "price": 12, "illness": "mdlosci"}
+ },
+ "machines": {
+  "piec": [
+   {"id": "czesci", "name": "Przetop na części", "in": {"gwozdzie": 20, "sprezyny": 6}, "out": {"czesci": 1}, "time": 20},
+   {"id": "plyty", "name": "Płyty z gwoździ", "in": {"gwozdzie": 30}, "out": {"plyty": 2}, "time": 15},
+   {"id": "szklo", "name": "Przetop butelek", "in": {"butelka": 2}, "out": {"szklo": 2}, "time": 10},
+   {"id": "proteza", "name": "Proteza", "in": {"plyty": 3, "sprezyny": 4, "czesci": 1}, "out": {"proteza": 1}, "time": 40}
+  ],
+  "lab": [
+   {"id": "masc", "name": "Maść na oparzenia", "in": {"lisc": 4, "ubrania": 1}, "out": {"masc": 1}, "time": 25, "illness": "oparzenia"},
+   {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "szklo": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},
+   {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
+   {"id": "oklad", "name": "Okłady", "in": {"ubrania": 2, "lisc": 2}, "out": {"oklad": 2}, "time": 12, "illness": "goraczka"},
+   {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 3}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"}
+  ]
+ },
+ "trade": {
+  "chance": 0.6,
+  "stock": [
+   {"item": "lisc", "n": [4, 8], "price": 2},
+   {"item": "film", "n": [1, 2], "price": 9},
+   {"item": "czesci", "n": [1, 1], "price": 16},
+   {"item": "sznur", "n": [1, 2], "price": 8},
+   {"item": "fiolka", "n": [1, 1], "price": 10},
+   {"item": "proteza", "n": [1, 1], "price": 40},
+   {"item": "masc", "n": [1, 2], "price": 14},
+   {"item": "tabl_usp", "n": [1, 2], "price": 12},
+   {"item": "tabl_gor", "n": [1, 2], "price": 12},
+   {"item": "oklad", "n": [2, 3], "price": 6},
+   {"item": "tabl_mdl", "n": [1, 2], "price": 12}
+  ],
+  "hunterMeat": {"item": "mieso", "n": [6, 12], "price": 1},
+  "sell": {"kartki": 0.15, "gwozdzie": 0.15, "sprezyny": 0.6, "plyty": 1.0, "kable": 0.8, "ubrania": 0.6, "zloto": 8, "osobliwosci": 5, "mieso": 0.5, "lisc": 0.8, "szklo": 1.2, "butelka": 0.4}
+ },
+ "banknotes": {"chance": 0.025, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
+ "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
+ "pech": {"dur": 40, "power": 0.3},
+ "auto": {"base": 1.0, "step": 1.0, "power": 0.6},
+ "petFind": {"base": 60, "step": 8},
+ "sky": {"min": 12, "max": 40},
+ "jobs": {
+  "biochemik": {"name": "Biochemik", "weight": 4, "desc": "Prowadzi laboratorium leków. Każdy poziom przyspiesza laboratorium o 25%."},
+  "historyk": {"name": "Historyk", "weight": 4, "desc": "Skleja fragmenty o przystankach w dzienniku: dodatkowy fragment co stację."},
+  "podroznik": {"name": "Podróżnik", "weight": 4, "desc": "Zna kości demona. Szansa, że najwyższa kość daniny zostanie przerzucona."},
+  "lowca": {"name": "Łowca", "weight": 4, "desc": "+15% mięsa na poziom i sam poluje na zwierzęta w wagonie."}
+ },
+ "specialJobs": ["inzynier", "biochemik", "historyk", "lekarz", "podroznik", "lowca"]
+}

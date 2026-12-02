@@ -5,23 +5,23 @@ extends Node
 
 # ---------- paleta osób ----------
 
-const SKIN := [Color("#f0c8a4"), Color("#dba67c"), Color("#b67c52"), Color("#875737"), Color("#583524")]
-const HAIR := [Color("#17120f"), Color("#4a2d1a"), Color("#8b5a2c"), Color("#d0a84e"), Color("#b5432a"), Color("#8f9597"), Color("#e6e2d8")]
-const TOP := [Color("#8a2f2c"), Color("#2e4f86"), Color("#3f7a52"), Color("#c0923a"), Color("#6d4a86"), Color("#d3ccb8"), Color("#38383f"), Color("#c0663a")]
-const PANTS := [Color("#2b2f3a"), Color("#4a3a2a"), Color("#3b4a3a"), Color("#6a6458"), Color("#1c1c20"), Color("#5a2f34")]
+const SKIN := [Color("#e8dcd7"), Color("#cbb8b0"), Color("#a38e85"), Color("#78655e"), Color("#4f403c")]
+const HAIR := [Color("#141218"), Color("#362b31"), Color("#5c4e56"), Color("#d4cedb"), Color("#5e3a80"), Color("#8c8e99"), Color("#e7e4ed")]
+const TOP := [Color("#5a3a7a"), Color("#2b3a6e"), Color("#5f6372"), Color("#8f78b8"), Color("#3d2a55"), Color("#cfcbd6"), Color("#323138"), Color("#7a5a9e")]
+const PANTS := [Color("#2b2e3a"), Color("#45414a"), Color("#44454a"), Color("#67656a"), Color("#1c1c20"), Color("#4a3856")]
 const HATS := [
-	[Color("#7a6742"), Color("#54462b")],
-	[Color("#131318"), Color("#8e2320")],
-	[Color("#a8324a"), Color("#7a2035")],
-	[Color("#d9cba8"), Color("#8e2320")],
+	[Color("#726a7a"), Color("#4e4954")],
+	[Color("#131318"), Color("#b3262e")],  # KEEP_COLOR czerwony pasek: drobny detal
+	[Color("#7f4fa0"), Color("#5b3674")],
+	[Color("#d2cbd9"), Color("#693c87")],
 ]
-const INK := Color("#1a1510")
-const WHITE_EYE := Color("#f2ede0")
-const SHOE := Color("#17130f")
-const LIP_F := Color("#a8433f")
-const BLUSH := Color("#e88f80")
-const MOUTH_IN := Color("#3a1210")
-const LAMPA := Color("#f0b04a")
+const INK := Color("#19171a")
+const WHITE_EYE := Color("#eae3f2")
+const SHOE := Color("#161517")
+const LIP_F := Color("#8358a0")
+const BLUSH := Color("#c095dc")
+const MOUTH_IN := Color("#2c1a37")
+const LAMPA := Color("#bc95f0")
 
 ## Płótno części postaci: wspólny układ współrzędnych, punkt zaczepienia w biodrze.
 const FW := 41
@@ -184,7 +184,7 @@ func look_hash(L: Dictionary) -> int:
 
 func _hair_color(L: Dictionary) -> Color:
 	if _li(L, "age", 1) == 2 and _li(L, "hair") < 5:
-		return Color("#b4b7b3")
+		return Color("#b5b3b7")
 	return HAIR[clampi(_li(L, "hair"), 0, 6)]
 
 
@@ -284,8 +284,8 @@ func _front_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 	R(img, g.top, cx - half - 1, tt + 1, half * 2 + 3, 3)
 	match _li(L, "topStyle"):
 		1:
-			R(img, Color("#e6dfcc"), cx - 2, tt, 5, 8)
-			R(img, Color("#8e2320"), cx, tt + 1, 1, 8)
+			R(img, Color("#e2dfe6"), cx - 2, tt, 5, 8)
+			R(img, Color("#693c87"), cx, tt + 1, 1, 8)
 			R(img, g.topD, cx - 3, tt, 1, 9)
 			R(img, g.topD, cx + 3, tt, 1, 9)
 		2:
@@ -318,8 +318,8 @@ func _side_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 	R(img, g.topD, cx - 4, tt + 1, 1, tH - 1)
 	match _li(L, "topStyle"):
 		1:
-			R(img, Color("#e6dfcc"), cx + w - 5, tt, 2, 6)
-			R(img, Color("#8e2320"), cx + w - 4, tt + 1, 1, 7)
+			R(img, Color("#e2dfe6"), cx + w - 5, tt, 2, 6)
+			R(img, Color("#693c87"), cx + w - 4, tt + 1, 1, 7)
 			R(img, g.topD, cx + w - 6, tt, 1, 8)
 		2:
 			var y := tt + 1
@@ -670,7 +670,7 @@ func _head_front(img: Image, L: Dictionary, g: Dictionary, dir: String, eyes: St
 			R(img, hc, cx + 5, ht + 3, 2, 2)
 	_hat_front(img, hat, cx, ht)
 	if _li(L, "glasses"):
-		var gc := Color("#e8e4da") if _li(L, "skin") >= 3 else Color("#17130f")
+		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		for gx in [cx - 5 + sh, cx + 1 + sh]:
 			R(img, gc, gx, ey - 1, 4, 1)
 			R(img, gc, gx, ey + 2, 4, 1)
@@ -771,7 +771,7 @@ func _head_back(img: Image, L: Dictionary, g: Dictionary) -> void:
 				R(img, c, cx - 6, ht - 2, 13, 13)
 				R(img, d, cx - 1, ht + 10, 3, 3)
 	if _li(L, "glasses"):
-		var gc := Color("#e8e4da") if _li(L, "skin") >= 3 else Color("#17130f")
+		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		R(img, gc, cx - 6, ey - 1, 1, 1)
 		R(img, gc, cx + 6, ey - 1, 1, 1)
 
@@ -890,7 +890,7 @@ func _head_profile(img: Image, L: Dictionary, g: Dictionary, eyes: String, mouth
 					R(img, d, x, ht - 1, 1, 1)
 					x += 3
 	if _li(L, "glasses"):
-		var gc := Color("#e8e4da") if _li(L, "skin") >= 3 else Color("#17130f")
+		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		R(img, gc, cx + 2, ey - 1, 4, 1)
 		R(img, gc, cx + 2, ey + 2, 4, 1)
 		R(img, gc, cx + 2, ey - 1, 1, 4)
@@ -905,53 +905,53 @@ func prop(id: String) -> Texture2D:
 		match id:
 			"paper":
 				img = new_img(15, 11)
-				R(img, Color("#e8e1cc"), 0, 0, 15, 11)
-				R(img, Color("#c9c0a6"), 7, 0, 1, 11)
+				R(img, Color("#e4e0e8"), 0, 0, 15, 11)
+				R(img, Color("#c4bfc9"), 7, 0, 1, 11)
 				for y in [2, 4, 6, 8]:
-					R(img, Color("#8c8472"), 1, y, 5, 1)
-					R(img, Color("#8c8472"), 9, y, 5, 1)
-				R(img, Color("#2d2924"), 1, 1, 5, 1)
-				R(img, Color("#8e2320"), 9, 1, 3, 1)
+					R(img, Color("#88858c"), 1, y, 5, 1)
+					R(img, Color("#88858c"), 9, y, 5, 1)
+				R(img, Color("#2c2a2d"), 1, 1, 5, 1)
+				R(img, Color("#693c87"), 9, 1, 3, 1)
 			"paperS":
 				img = new_img(4, 12)
-				P(img, Color("#e8e1cc"), [0, 1, 4, 0, 4, 11, 0, 12])
-				R(img, Color("#8c8472"), 1, 3, 2, 1)
-				R(img, Color("#8c8472"), 1, 6, 2, 1)
+				P(img, Color("#e4e0e8"), [0, 1, 4, 0, 4, 11, 0, 12])
+				R(img, Color("#88858c"), 1, 3, 2, 1)
+				R(img, Color("#88858c"), 1, 6, 2, 1)
 			"book":
 				img = new_img(7, 5)
-				R(img, Color("#8e2320"), 0, 0, 7, 5)
-				R(img, Color("#efe6cf"), 1, 1, 5, 3)
-				R(img, Color("#5a1418"), 3, 0, 1, 5)
+				R(img, Color("#693c87"), 0, 0, 7, 5)
+				R(img, Color("#eae6ef"), 1, 1, 5, 3)
+				R(img, Color("#422656"), 3, 0, 1, 5)
 			"bookS":
 				img = new_img(3, 6)
-				R(img, Color("#8e2320"), 0, 0, 3, 6)
-				R(img, Color("#efe6cf"), 1, 0, 2, 6)
+				R(img, Color("#693c87"), 0, 0, 3, 6)
+				R(img, Color("#eae6ef"), 1, 0, 2, 6)
 			"food":
 				img = new_img(4, 4)
-				R(img, Color("#c9493f"), 0, 1, 4, 3)
-				R(img, Color("#e07a6a"), 1, 1, 1, 1)
-				R(img, Color("#4a3628"), 2, 0, 1, 1)
+				R(img, Color("#9961bf"), 0, 1, 4, 3)
+				R(img, Color("#b584d5"), 1, 1, 1, 1)
+				R(img, Color("#45404a"), 2, 0, 1, 1)
 			"bread":
 				img = new_img(5, 3)
-				R(img, Color("#c48a2a"), 0, 0, 5, 3)
-				R(img, Color("#e8b860"), 1, 0, 3, 1)
+				R(img, Color("#946fc4"), 0, 0, 5, 3)
+				R(img, Color("#be9de8"), 1, 0, 3, 1)
 			"bottle":
 				img = new_img(3, 7)
-				R(img, Color("#2f5a3e"), 0, 2, 3, 5)
-				R(img, Color("#2f5a3e"), 1, 0, 1, 2)
-				R(img, Color("#7a4a14"), 1, 0, 1, 1)
-				R(img, Color("#8fc89a"), 0, 3, 1, 2)
+				R(img, Color("#4a4d5a"), 0, 2, 3, 5)
+				R(img, Color("#4a4d5a"), 1, 0, 1, 2)
+				R(img, Color("#664f7a"), 1, 0, 1, 1)
+				R(img, Color("#b2b7c8"), 0, 3, 1, 2)
 			"bottleLap":
 				img = new_img(7, 3)
-				R(img, Color("#2f5a3e"), 0, 0, 5, 3)
-				R(img, Color("#2f5a3e"), 5, 1, 2, 1)
-				R(img, Color("#7a4a14"), 6, 1, 1, 1)
-				R(img, Color("#8fc89a"), 1, 0, 2, 1)
+				R(img, Color("#4a4d5a"), 0, 0, 5, 3)
+				R(img, Color("#4a4d5a"), 5, 1, 2, 1)
+				R(img, Color("#664f7a"), 6, 1, 1, 1)
+				R(img, Color("#b2b7c8"), 1, 0, 2, 1)
 			_:
 				img = new_img(3, 3)
-				R(img, Color("#efe6cf"), 0, 0, 3, 1)
-				R(img, Color("#efe6cf"), 1, 1, 1, 1)
-				R(img, Color("#efe6cf"), 0, 2, 3, 1)
+				R(img, Color("#eae6ef"), 0, 0, 3, 1)
+				R(img, Color("#eae6ef"), 1, 1, 1, 1)
+				R(img, Color("#eae6ef"), 0, 2, 3, 1)
 		return img)
 
 
@@ -973,8 +973,8 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 	var hd := shade(hc, -0.3)
 	var ink := INK
 
-	R(g0, Color("#27352f"), 0, 0, 40, 40)
-	E(g0, Color("#3a4c43"), 20, 19, 18, 18)
+	R(g0, Color("#303135"), 0, 0, 40, 40)
+	E(g0, Color("#45474c"), 20, 19, 18, 18)
 
 	var sh := 12 if f else 15
 	R(g0, top, cx - sh, 34, sh * 2, 6)
@@ -986,8 +986,8 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 
 	match _li(L, "topStyle"):
 		1:
-			P(g0, Color("#e6dfcc"), [cx - 5, 31, cx + 5, 31, cx + 1, 40, cx - 1, 40])
-			R(g0, Color("#8e2320"), cx - 1, 33, 2, 7)
+			P(g0, Color("#e2dfe6"), [cx - 5, 31, cx + 5, 31, cx + 1, 40, cx - 1, 40])
+			R(g0, Color("#693c87"), cx - 1, 33, 2, 7)
 			P(g0, topD, [cx - 9, 31, cx - 5, 31, cx - 1, 40, cx - 6, 40])
 			P(g0, topD, [cx + 9, 31, cx + 5, 31, cx + 1, 40, cx + 6, 40])
 		2:
@@ -1007,8 +1007,8 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 
 	R(g0, skin, cx - 9, ht, 18, 19)
 	R(g0, skinD, cx + 7, ht + 1, 2, 17)
-	R(g0, Color("#3a4c43"), cx - 9, ht + 18, 2, 1)
-	R(g0, Color("#3a4c43"), cx + 7, ht + 18, 2, 1)
+	R(g0, Color("#45474c"), cx - 9, ht + 18, 2, 1)
+	R(g0, Color("#45474c"), cx + 7, ht + 18, 2, 1)
 	R(g0, skin, cx - 7, ht + 19, 14, 2)
 	R(g0, skinD, cx + 5, ht + 19, 2, 2)
 
@@ -1021,7 +1021,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 		R(g0, WHITE_EYE, cx - 5, ey, 1, 1)
 		R(g0, WHITE_EYE, cx + 5, ey, 1, 1)
 
-	var brow := Color("#b4b7b3") if old else hd
+	var brow := Color("#b5b3b7") if old else hd
 	R(g0, brow, cx - 8, ey - 3, 6, 1 if f else 2)
 	R(g0, brow, cx + 2, ey - 3, 6, 1 if f else 2)
 
@@ -1042,8 +1042,8 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 		R(g0, BLUSH, cx - 8, ey + 4, 3, 2)
 		R(g0, BLUSH, cx + 5, ey + 4, 3, 2)
 		if _li(L, "skin") < 2:
-			R(g0, Color("#b5764e"), cx - 6, ey + 4, 1, 1)
-			R(g0, Color("#b5764e"), cx + 6, ey + 5, 1, 1)
+			R(g0, Color("#957cb5"), cx - 6, ey + 4, 1, 1)
+			R(g0, Color("#957cb5"), cx + 6, ey + 5, 1, 1)
 
 	if _li(L, "beard"):
 		R(g0, hc, cx - 9, ht + 12, 18, 8)
@@ -1121,7 +1121,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 				R(g0, d, cx - 2, ht + 24, 5, 3)
 
 	if _li(L, "glasses"):
-		var gc := Color("#e8e4da") if _li(L, "skin") >= 3 else Color("#17130f")
+		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		for lx in [cx - 9, cx + 2]:
 			R(g0, gc, lx, ey - 2, 7, 1)
 			R(g0, gc, lx, ey + 4, 7, 1)
@@ -1129,7 +1129,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 			R(g0, gc, lx + 6, ey - 2, 1, 7)
 		R(g0, gc, cx - 2, ey, 4, 1)
 
-	var edge := Color("#141c19")
+	var edge := Color("#191a1c")
 	R(g0, edge, 0, 0, 40, 1)
 	R(g0, edge, 0, 39, 40, 1)
 	R(g0, edge, 0, 0, 1, 40)
@@ -1142,8 +1142,8 @@ func _fade(img: Image) -> void:
 			var c := img.get_pixel(x, y)
 			var l := (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * 255.0
 			img.set_pixel(x, y, Color(minf(255.0, l * 0.72 + 86.0) / 255.0, minf(255.0, l * 0.66 + 72.0) / 255.0, minf(255.0, l * 0.5 + 50.0) / 255.0, c.a))
-	R(img, rgba(240, 230, 200, 0.5), 7, 0, 1, 40)
-	R(img, rgba(240, 230, 200, 0.35), 0, 28, 40, 1)
+	R(img, rgba(234, 229, 240, 0.5), 7, 0, 1, 40)
+	R(img, rgba(234, 229, 240, 0.35), 0, 28, 40, 1)
 
 
 func portrait(look: Dictionary, size: int = 64, faded: bool = false) -> Texture2D:
@@ -1158,10 +1158,10 @@ func portrait(look: Dictionary, size: int = 64, faded: bool = false) -> Texture2
 # ---------- przedmioty (16×16) ----------
 
 var ICON_PAL := {
-	"k": Color("#231d15"), "w": Color("#efe6cf"), "p": Color("#d8c8a4"), "q": Color("#a8926a"), "g": Color("#b4bcbf"), "G": Color("#6e7a7f"), "H": Color("#3a4347"),
-	"y": Color("#f4c261"), "Y": Color("#c48a2a"), "o": Color("#7a4a14"), "r": Color("#c9493f"), "R": Color("#8e2320"), "D": Color("#5a1418"), "f": Color("#efb3ab"),
-	"F": Color("#cc6f69"), "s": Color("#8cc7b5"), "S": Color("#4a8574"), "b": Color("#4a70a0"), "B": Color("#2c4a6e"), "v": Color("#9a78c0"), "V": Color("#5a4080"),
-	"n": Color("#2f5a3e"), "N": Color("#6fa070"), "W": Color("#ffffff"), "E": Color("#a8ecff"), "e": Color("#4aa6c8"),
+	"k": Color("#211f23"), "w": Color("#eae6ef"), "p": Color("#d0c9d8"), "q": Color("#9f97a8"), "g": Color("#b9b4bf"), "G": Color("#797a7f"), "H": Color("#424347"),
+	"y": Color("#c6a3f4"), "Y": Color("#946fc4"), "o": Color("#664f7a"), "r": Color("#9961bf"), "R": Color("#693c87"), "D": Color("#422656"), "f": Color("#e5d9ef"),
+	"F": Color("#a77ec2"), "s": Color("#b1b6c7"), "S": Color("#6f7485"), "b": Color("#4a64a0"), "B": Color("#2c406e"), "v": Color("#9a78c0"), "V": Color("#5a4080"),
+	"n": Color("#4a4d5a"), "N": Color("#8d92a0"), "W": Color("#ffffff"), "E": Color("#dee6ff"), "e": Color("#98a3c8"),
 }
 
 const ICONS := {
@@ -1235,9 +1235,9 @@ func item_icon(id: String, size: int = 32) -> Texture2D:
 
 # ---------- pupile (26×20) ----------
 
-var CAT_PAL := {"C": Color("#7d818c"), "D": Color("#5a5e69"), "W": Color("#dcd9d0"), "y": Color("#f0b04a"), "Y": Color("#1a1510"), "p": Color("#d98a8a"), "k": Color("#191a20")}
-var DOG_PAL := {"B": Color("#a4733f"), "D": Color("#6e4823"), "L": Color("#d2aa74"), "k": Color("#1c140c"), "Y": Color("#1a1510"), "t": Color("#d9606a"), "n": Color("#15110c")}
-var RAB_PAL := {"W": Color("#ddd7ca"), "D": Color("#aaa397"), "p": Color("#d98a9a"), "k": Color("#221d1a"), "Y": Color("#b3302a")}
+var CAT_PAL := {"C": Color("#7d808c"), "D": Color("#5a5d69"), "W": Color("#d5d0dc"), "y": Color("#bc95f0"), "Y": Color("#19171a"), "p": Color("#cdc0d9"), "k": Color("#191a20")}
+var DOG_PAL := {"B": Color("#5d525c"), "D": Color("#3a3139"), "L": Color("#d8d1da"), "k": Color("#0b0a0d"), "Y": Color("#ece4ff"), "t": Color("#c2677f"), "n": Color("#0b0a0d")}
+var RAB_PAL := {"W": Color("#d5d0dd"), "D": Color("#a7a5aa"), "p": Color("#cdc0d9"), "k": Color("#212022"), "Y": Color("#854caa")}
 
 const CAT0 := [".....k.....k..............", "....kCk...kCk.............", "....kCCkkkCCk.............", "....kCCCCCCCk.............",
 	"...kCCCCCCCCCk............", "...kCyYCCCyYCk............", "...kCCCCpCCCCk............", "...kCCCkkkCCCk............",
@@ -1317,7 +1317,7 @@ func pet_image(kind: String, pose: String) -> Image:
 		var eye_xs: Array = {"cat": [6, 10], "dog": [6, 11], "rabbit": [4, 11]}[k]
 		var eye_y: int = {"cat": 8, "dog": 8, "rabbit": 12}[k]
 		for ex in eye_xs:
-			R(img, Color("#1a1510"), ex, eye_y, 2, 1)
+			R(img, Color("#19171a"), ex, eye_y, 2, 1)
 		return img
 	if pose == "sit":
 		var out2: Array = [""]
@@ -1342,8 +1342,8 @@ func pet(kind: String, size: int = 96, frame: int = 0) -> Texture2D:
 # ---------- zwierzęta w wagonie ----------
 
 var VERMIN_PAL := {
-	"k": Color("#0e0c0a"), "G": Color("#6b5f50"), "D": Color("#3f3730"), "p": Color("#d98a8a"), "y": Color("#f0b04a"), "V": Color("#4a3a5a"), "r": Color("#d83a2a"), "R": Color("#a33a24"), "o": Color("#d0713a"),
-	"B": Color("#2b3244"), "S": Color("#46506a"), "A": Color("#e0a23a"), "W": Color("#e6dfcc"), "b": Color("#4a3628"), "d": Color("#2c2018"), "g": Color("#6e5840"),
+	"k": Color("#0d0d0e"), "G": Color("#67636b"), "D": Color("#3d3b3f"), "p": Color("#cdc0d9"), "y": Color("#bc95f0"), "V": Color("#4a3a5a"), "r": Color("#9e56cd"), "R": Color("#78449b"), "o": Color("#a17ed0"),
+	"B": Color("#2b3144"), "S": Color("#464e6a"), "A": Color("#ac85e0"), "W": Color("#e2dfe6"), "b": Color("#45404a"), "d": Color("#29262c"), "g": Color("#67616e"),
 }
 
 const VERMIN := {
@@ -1392,7 +1392,7 @@ func vermin_tex(kind: String, frame: int, flip: bool, white: bool) -> Texture2D:
 		if flip:
 			img.flip_x()
 		if white:
-			img = tinted(img, Color("#fff4dc"))
+			img = tinted(img, Color("#faf5ff"))
 		return img)
 
 
@@ -1403,10 +1403,10 @@ const PIPS := {
 	5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
 }
 var DM := {
-	"coat": Color("#4a1115"), "coatD": Color("#2c090c"), "coatL": Color("#6e1c20"), "brass": Color("#c49433"), "bone": Color("#d9ccb0"), "boneD": Color("#a4957a"), "crack": Color("#5a4c3a"),
-	"iron": Color("#16141a"), "ironL": Color("#747882"), "cap": Color("#3b0d11"), "ink": Color("#0b0d0c"),
+	"coat": Color("#371f46"), "coatD": Color("#20122a"), "coatL": Color("#523068"), "brass": Color("#9774c4"), "bone": Color("#d3ced9"), "boneD": Color("#9e98a4"), "crack": Color("#55515a"),
+	"iron": Color("#16141a"), "ironL": Color("#747782"), "cap": Color("#2b1938"), "ink": Color("#0c0c0d"),
 }
-const EYES := {"calm": [5, 2, "#f0b04a"], "grin": [6, 6, "#fff0c0"], "angry": [1, 1, "#ff4030"]}
+const EYES := {"calm": [5, 2, "#bc95f0"], "grin": [6, 6, "#f6edff"], "angry": [1, 1, "#ba65f2"]}
 const DEMON_W := 76
 const DEMON_H := 178
 
@@ -1472,7 +1472,7 @@ func _demon_bust(img: Image, mood: String) -> void:
 	R(img, c.ink, 50, 37, 16, 16)
 	_die(img, 32, 39, 12, eye[0], Color("#1b171c"), ec)
 	_die(img, 52, 39, 12, eye[1], Color("#1b171c"), ec)
-	var tooth := Color("#efe8d6")
+	var tooth := Color("#ebe8ef")
 	if mood == "grin":
 		P(img, c.ink, [29, 58, 67, 58, 62, 72, 50, 78, 46, 78, 34, 72])
 		for x in range(31, 65, 4):
@@ -1481,7 +1481,7 @@ func _demon_bust(img: Image, mood: String) -> void:
 			P(img, tooth, [x, 76, x + 3, 76, x + 1.5, 70])
 	elif mood == "angry":
 		P(img, c.ink, [34, 60, 62, 60, 58, 78, 38, 78])
-		P(img, Color("#8e2320"), [39, 72, 57, 72, 55, 78, 41, 78])
+		P(img, Color("#693c87"), [39, 72, 57, 72, 55, 78, 41, 78])
 		for x in range(35, 60, 5):
 			P(img, tooth, [x, 60, x + 4, 60, x + 2, 67])
 	else:
@@ -1494,7 +1494,7 @@ func _demon_bust(img: Image, mood: String) -> void:
 	R(img, c.brass, 24, 26, 48, 1)
 	P(img, c.ink, [26, 28, 70, 28, 76, 34, 20, 34])
 	P(img, c.ironL, [30, 30, 40, 30, 38, 31, 30, 31])
-	_die(img, 43, 12, 10, 1, c.brass, Color("#8e2320"))
+	_die(img, 43, 12, 10, 1, c.brass, Color("#693c87"))
 	_rail_horn(img, [[30, 20, 3], [20, 18, 3], [11, 10, 2], [7, 0, 1]])
 	_rail_horn(img, [[66, 20, 3], [76, 18, 3], [85, 10, 2], [89, 0, 1]])
 	P(img, c.bone, [70, 96, 74, 84, 80, 80, 86, 84, 84, 96])
@@ -1502,7 +1502,7 @@ func _demon_bust(img: Image, mood: String) -> void:
 	for fx in [72, 77, 82]:
 		R(img, c.bone, fx, 68, 2, 14)
 		R(img, c.crack, fx, 74, 2, 1)
-	_die(img, 73, 60, 12, 1 if mood == "angry" else 6, tooth, Color("#8e2320"))
+	_die(img, 73, 60, 12, 1 if mood == "angry" else 6, tooth, Color("#693c87"))
 	for fx in [71, 84]:
 		R(img, c.bone, fx, 64, 2, 12)
 
@@ -1533,7 +1533,7 @@ func _demon_full(img: Image, mood: String) -> void:
 	R(img, c.brass, cx - 3, 111, 6, 5)
 	for y in range(116, 136, 3):
 		R(img, c.brass, 52, y, 1, 2)
-	R(img, Color("#9aa3a6"), 49, 136, 7, 5)
+	R(img, Color("#a09ca6"), 49, 136, 7, 5)
 	P(img, c.coatL, [10, 64, 18, 62, 16, 118, 8, 120])
 	P(img, c.coatL, [58, 62, 66, 64, 68, 120, 60, 118])
 	R(img, c.bone, 8, 120, 8, 5)
@@ -1541,8 +1541,8 @@ func _demon_full(img: Image, mood: String) -> void:
 	for i in 4:
 		R(img, c.bone, 7 + i * 3, 125, 2, 13 + (i % 2) * 3)
 		R(img, c.bone, 60 + i * 3, 125, 2, 13 + ((i + 1) % 2) * 3)
-	var tooth := Color("#efe8d6")
-	_die(img, 58, 138, 10, 6, tooth, Color("#8e2320"))
+	var tooth := Color("#ebe8ef")
+	_die(img, 58, 138, 10, 6, tooth, Color("#693c87"))
 	R(img, c.brass, 8, 60, 14, 2)
 	R(img, c.brass, 54, 60, 14, 2)
 	for xx in range(9, 22, 3):
@@ -1561,7 +1561,7 @@ func _demon_full(img: Image, mood: String) -> void:
 			R(img, tooth, xx, 42, 2, 3)
 	elif mood == "angry":
 		P(img, c.ink, [30, 43, 46, 43, 44, 53, 32, 53])
-		R(img, Color("#8e2320"), 33, 49, 10, 4)
+		R(img, Color("#693c87"), 33, 49, 10, 4)
 		for xx in range(31, 45, 3):
 			R(img, tooth, xx, 43, 2, 3)
 	else:
@@ -1572,7 +1572,7 @@ func _demon_full(img: Image, mood: String) -> void:
 	R(img, c.ink, 22, 18, 32, 3)
 	R(img, c.brass, 22, 19, 32, 1)
 	P(img, c.ink, [24, 21, 52, 21, 56, 25, 20, 25])
-	_die(img, 34, 8, 8, 1, c.brass, Color("#8e2320"))
+	_die(img, 34, 8, 8, 1, c.brass, Color("#693c87"))
 	_rail_horn(img, [[26, 14, 2], [18, 12, 2], [11, 7, 2], [8, 0, 1]])
 	_rail_horn(img, [[50, 14, 2], [58, 12, 2], [65, 7, 2], [68, 0, 1]])
 
@@ -1596,7 +1596,7 @@ func demon(size: int = 264, mood: String = "calm") -> Texture2D:
 # ---------- ludzik z tablicy anatomicznej (64×64) ----------
 
 var BODY_C := {
-	"line": Color("#231d15"), "ok": Color("#c9a27a"), "okD": Color("#a07a55"), "lost": Color("#b0352c"), "steel": Color("#8b979c"), "steelD": Color("#566065"), "brass": Color("#c49433"),
+	"line": Color("#211f23"), "ok": Color("#bdb3c9"), "okD": Color("#958ba0"), "lost": Color("#834da7"), "steel": Color("#96979c"), "steelD": Color("#5f6165"), "brass": Color("#9774c4"),
 }
 
 
@@ -1627,14 +1627,14 @@ func _limb(img: Image, state: String, x: int, y: int, w: int, h: int, joints: Ar
 func _organ(img: Image, state: String, x: int, y: int, w: int, h: int, color: Color) -> void:
 	var c := BODY_C
 	if state == "lost":
-		R(img, Color("#120d0b"), x, y, w, h)
+		R(img, Color("#111012"), x, y, w, h)
 		for i in mini(w, h):
 			R(img, c.lost, x + i, y + i, 1, 1)
 			R(img, c.lost, x + w - 1 - i, y + i, 1, 1)
 		return
 	if state == "proteza":
-		R(img, Color("#8cc7b5"), x, y, w, h)
-		R(img, Color("#4a8574"), x, y, w, 1)
+		R(img, Color("#b1b6c7"), x, y, w, h)
+		R(img, Color("#6f7485"), x, y, w, 1)
 		R(img, c.steelD, x, y + h - 1, w, 1)
 		R(img, color, x + 2, y + 2, w - 4, h - 4)
 		return
@@ -1667,9 +1667,9 @@ func body(body_state: Dictionary, size: int = 260) -> Texture2D:
 		R(img, col.line, 22, 17, 21, 25)
 		R(img, col.ok, 23, 18, 19, 23)
 		R(img, col.okD, 40, 18, 2, 23)
-		_organ(img, st.call("pluco"), 25, 20, 7, 9, Color("#d98a8a"))
-		_organ(img, st.call("watroba"), 33, 25, 8, 6, Color("#8a3a2c"))
-		_organ(img, st.call("zoladek"), 26, 32, 9, 7, Color("#d67f6a"))
+		_organ(img, st.call("pluco"), 25, 20, 7, 9, Color("#cdc0d9"))
+		_organ(img, st.call("watroba"), 33, 25, 8, 6, Color("#694383"))
+		_organ(img, st.call("zoladek"), 26, 32, 9, 7, Color("#ae81cb"))
 		return blit(img, size))
 
 
@@ -1680,6 +1680,11 @@ func body(body_state: Dictionary, size: int = 260) -> Texture2D:
 const ArtScript = preload("res://scenes/train/world_art.gd")
 
 const ICONS_X := {
+	"masc": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwVVVVVVwk...", "...kwVyyyyVwk...", "...kwVVVVVVwk...", "...kwwwwwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
+	"tabl_usp": ["................", "..kkkkkkkkkkkk..", "..kggggggggggk..", "..kgyYgyYgyYgk..", "..kgYYgYYgYYgk..", "..kggggggggggk..", "..kgyYgyYgyYgk..", "..kgYYgYYgYYgk..", "..kggggggggggk..", "..kgyYgyYgggWk..", "..kgYYgYYggWWk..", "..kggggggggWgk..", "..kkkkkkkkkkkk..", "................", "................", "................"],
+	"tabl_gor": ["................", ".....kkkkkk.....", ".....kHHHHk.....", "....kkkkkkkk....", "....kWWWWWWk....", "....kWbbbbWk....", "....kWbWWbWk....", "....kWbbbbWk....", "....kWWWWWWk....", "....kWWWWWWk....", "....kkkkkkkk....", "................", "..kWWk..kEEk....", "..kWWk..kEEk....", "...kk....kk.....", "................"],
+	"oklad": ["................", "......E.........", ".....EeE....E...", "......E....EeE..", "............E...", "..kkkkkkkkkkkk..", "..kssssssssssk..", "..kSSSSSSSSSSk..", "..kssssssssssk..", "..kwwwwwwwwwwk..", "..kssssssssssk..", "..kSSSSSSSSSSk..", "..kkkkkkkkkkkk..", "................", "................", "................"],
+	"tabl_mdl": ["................", "................", "....kkkkkkkk....", "...kNNNNNNNNk...", "..kNnnnnnnnnNk..", "..kkkkkkkkkkkk..", "..kGggggggggGk..", "..kGgVVVVVggGk..", "..kGgVggggVgGk..", "..kGgVgVVgVgGk..", "..kGgVggVVggGk..", "..kGggggggggGk..", "...kkkkkkkkkk...", "................", "................", "................"],
 	"notes": ["................", "...kkkkkkkkkk...", "..Rkpppppppppk..", "...kpkkkkkkppk..", "..Rkpppppppppk..", "...kpkkkkkpppk..",
 		"..Rkpppppppppk..", "...kpkkkkkkkpk..", "..Rkpppppppppk..", "...kpkkkkpppk...", "..Rkpppppppppk..", "...kpppppppppk..",
 		"...kkkkkkkkkkk..", "................", "................", "................"],
@@ -1736,12 +1741,17 @@ const DIGITS := {
 }
 
 
+## Barwy żywiołów w gamie 0.2 (granat, fiolet, popiel, srebro); żywioły odróżnia przede wszystkim znak.
+const FACTION_TONE := {
+	"woda": "#3a5596", "ogien": "#8d44b8", "ziemia": "#6e6672", "powietrze": "#a7adbd",
+	"blyskawica": "#b89ef7", "lod": "#d6deec", "lawa": "#5c2366",
+}
+
+
 func faction_color(id: String) -> Color:
-	if Data.x.has("factions"):
-		for f in Data.x.factions:
-			if f.id == id:
-				return Color(f.color)
-	return Color("#8a8478")
+	if FACTION_TONE.has(id):
+		return Color(FACTION_TONE[id])
+	return Color("#857f8c")
 
 
 ## Napis pikselowy 3×5 (wielkie litery, polskie znaki, cyfry).
@@ -1778,7 +1788,7 @@ func faction_icon(id: String, size: int = 16) -> Texture2D:
 	return _cached("fac%s|%d" % [id, size], func():
 		var img := new_img(9, 9)
 		var c := faction_color(id)
-		E(img, Color("#231d15"), 4, 4, 4, 4)
+		E(img, Color("#211f23"), 4, 4, 4, 4)
 		_glyph(img, id, 1, 1, c)
 		return blit(img, size))
 
@@ -1807,13 +1817,13 @@ func card(c: Dictionary, size: int = 96) -> Texture2D:
 	return _cached(key, func():
 		var img := new_img(48, 72)
 		var fc := faction_color(fac)
-		var ink := Color("#231d15")
+		var ink := Color("#211f23")
 		R(img, ink, 0, 0, 48, 72)
 		R(img, fc, 1, 1, 46, 70)
 		R(img, shade(fc, -0.35), 1, 70, 46, 1)
 		R(img, shade(fc, 0.3), 1, 1, 46, 1)
-		R(img, Color("#e6d9bb"), 3, 3, 42, 66)
-		R(img, fc.lerp(Color("#e6d9bb"), 0.75), 3, 3, 42, 8)
+		R(img, Color("#e0dae6"), 3, 3, 42, 66)
+		R(img, fc.lerp(Color("#e0dae6"), 0.75), 3, 3, 42, 8)
 		E(img, ink, 8, 7, 4, 4)
 		_glyph(img, fac, 5, 4, fc)
 		var a := str(age)
@@ -1826,15 +1836,15 @@ func card(c: Dictionary, size: int = 96) -> Texture2D:
 				for xx in 40:
 					var px := bust.get_pixel(xx, yy)
 					if px.a > 0.0:
-						bust.set_pixel(xx, yy, px.lerp(Color("#5fa04a"), 0.3))
+						bust.set_pixel(xx, yy, px.lerp(Color("#7f87a0"), 0.3))
 		img.blend_rect(bust, Rect2i(0, 0, 40, 40), Vector2i(4, 13))
 		if poison:
 			R(img, ink, 37, 14, 7, 8)
-			R(img, Color("#8fe07a"), 38, 15, 5, 3)
-			R(img, Color("#8fe07a"), 39, 18, 3, 2)
+			R(img, Color("#b9c2e0"), 38, 15, 5, 3)
+			R(img, Color("#b9c2e0"), 39, 18, 3, 2)
 			R(img, ink, 39, 16, 1, 1)
 			R(img, ink, 41, 16, 1, 1)
-		R(img, fc.lerp(Color("#e6d9bb"), 0.6), 3, 55, 42, 1)
+		R(img, fc.lerp(Color("#e0dae6"), 0.6), 3, 55, 42, 1)
 		var lines := _card_lines(nm)
 		var yy0 := 57 if lines.size() == 2 else 60
 		for i in lines.size():
@@ -1879,3 +1889,360 @@ func kid_tex(seed: int, frame: int, flip: bool) -> Texture2D:
 		if flip:
 			img.flip_x()
 		return img)
+
+
+# =====================================================================
+# Wersja 0.2: konduktor w lustrze, mechaniczny pies, dron, kursor, banknoty
+# =====================================================================
+
+## Kasownik-kursor: czubek z otworem dziurkacza (piksele po skalowaniu ×2).
+const CURSOR_HOTSPOT := Vector2(7, 7)
+const BN_PAL := {
+	"mosiadz": ["#c9c0d8", "#2f2546", "#7a62a8", "#ebe6f3"],
+	"czern1": ["#8c8a96", "#100e16", "#47455a", "#b8b6c2"],
+	"szklo": ["#cbd2e6", "#212c58", "#6474a8", "#eff2f9"],
+	"czern2": ["#aaa6b0", "#26242a", "#6c4a90", "#d6d2dc"],
+	"kosci": ["#b7a5d0", "#261534", "#6a3a90", "#e0d6ee"],
+}
+
+
+## Rodzaj objawów z id choroby (v2_rules): burn | pale | fever | sick, "" = zdrowy.
+func ill_kind(id: String) -> String:
+	var s := id.to_lower()
+	if s == "":
+		return ""
+	if "oparz" in s or "burn" in s:
+		return "burn"
+	if "gorac" in s or "gorąc" in s or "dresz" in s or "fever" in s:
+		return "fever"
+	if "mdl" in s or "zawrot" in s or "naus" in s:
+		return "sick"
+	return "pale"
+
+
+func _thick(img: Image, c: Color, a: Vector2, b: Vector2, th: int) -> void:
+	var n := int(maxf(absf(b.x - a.x), absf(b.y - a.y))) + 1
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / float(n))
+		R(img, c, roundi(p.x - th / 2.0), roundi(p.y - th / 2.0), th, th)
+
+
+## Odbicie konduktora w lustrze toalety (44×56). kind: "" zdrowy albo objawy choroby.
+func reflection(kind: String) -> Texture2D:
+	return _cached("refl" + kind, func():
+		var img := new_img(44, 56)
+		_paint_reflection(img, kind)
+		return img)
+
+
+func _paint_reflection(img: Image, kind: String) -> void:
+	var skin := Color("#cbb8b0")
+	var skin_d := Color("#a8958d")
+	var skin_l := Color("#ddd0ca")
+	var lips := Color("#8a6a72")
+	if kind == "pale":
+		skin = Color("#e2e0ea")
+		skin_d = Color("#c2bfcc")
+		skin_l = Color("#f0eef5")
+		lips = Color("#ada1b0")
+	elif kind == "sick":
+		skin = Color("#a6a39f")
+		skin_d = Color("#878480")
+		skin_l = Color("#b8b5b1")
+		lips = Color("#7c7576")
+	var ink := Color("#0b0a0d")
+	var navy := Color("#1f2440")
+	# mundur
+	P(img, ink, [1, 56, 5, 43, 14, 39, 30, 39, 39, 43, 43, 56])
+	P(img, navy, [2, 56, 6, 44, 14, 40, 30, 40, 38, 44, 42, 56])
+	P(img, Color("#161a30"), [26, 40, 30, 40, 38, 44, 42, 56, 30, 56])
+	P(img, Color("#2c3258"), [14, 40, 22, 52, 30, 40, 27, 40, 22, 47, 17, 40])
+	P(img, Color("#d8d3e0"), [17, 40, 21, 40, 22, 46])
+	P(img, Color("#d8d3e0"), [23, 40, 27, 40, 22, 46])
+	R(img, Color("#3a2460"), 21, 44, 2, 9)
+	R(img, Color("#5a3a8a"), 21, 44, 2, 1)
+	R(img, Color("#c9c6d6"), 6, 43, 7, 1)
+	R(img, Color("#c9c6d6"), 31, 43, 7, 1)
+	R(img, Color("#c9c6d6"), 15, 50, 2, 2)
+	R(img, Color("#c9c6d6"), 15, 54, 2, 2)
+	# szyja i głowa
+	R(img, skin_d, 18, 33, 8, 8)
+	R(img, skin, 18, 33, 5, 7)
+	E(img, ink, 22, 24, 10, 12)
+	E(img, skin, 22, 24, 9, 11)
+	P(img, skin_d, [26, 14, 31, 22, 30, 30, 25, 35, 22, 35, 27, 28])
+	R(img, skin_l, 16, 18, 4, 1)
+	R(img, skin_l, 15, 19, 2, 2)
+	R(img, ink, 11, 22, 2, 7)
+	R(img, skin_d, 12, 23, 1, 5)
+	R(img, ink, 31, 22, 2, 7)
+	R(img, skin_d, 31, 23, 1, 5)
+	# włosy przy skroniach
+	R(img, Color("#2a2228"), 13, 16, 3, 9)
+	R(img, Color("#2a2228"), 28, 16, 3, 9)
+	# czapka konduktora
+	P(img, ink, [9, 9, 35, 9, 34, 18, 10, 18])
+	P(img, Color("#1d2138"), [10, 10, 34, 10, 33, 17, 11, 17])
+	R(img, Color("#2b3050"), 10, 10, 24, 1)
+	R(img, Color("#5a3a8a"), 11, 15, 22, 2)
+	R(img, ink, 10, 17, 24, 3)
+	R(img, Color("#3a3a4a"), 12, 17, 20, 1)
+	R(img, Color("#c9c6d6"), 20, 11, 4, 3)
+	R(img, ink, 21, 12, 1, 1)
+	R(img, ink, 23, 12, 1, 1)
+	# brwi, oczy, nos, usta
+	R(img, Color("#2a2228"), 15, 21, 5, 1)
+	R(img, Color("#2a2228"), 24, 21, 5, 1)
+	var iris := Color("#2a2238")
+	var lx := 17
+	var rx := 26
+	if kind == "pale":
+		lx = 16
+		rx = 27
+	if kind == "sick":
+		R(img, skin_d, 15, 23, 5, 1)
+		R(img, skin_d, 24, 23, 5, 1)
+		R(img, iris, lx, 24, 1, 1)
+		R(img, iris, rx, 24, 1, 1)
+	else:
+		R(img, Color("#e6e2ee"), 16, 23, 3, 2)
+		R(img, Color("#e6e2ee"), 25, 23, 3, 2)
+		if kind == "fever":
+			iris = Color("#5a4a70")
+		R(img, iris, lx, 23, 1, 2)
+		R(img, iris, rx, 23, 1, 2)
+	R(img, skin_d, 23, 24, 1, 4)
+	R(img, skin_d, 21, 28, 3, 1)
+	R(img, lips, 19, 31, 7, 1)
+	R(img, skin_d, 20, 32, 5, 1)
+	for p in [[16, 31], [18, 33], [27, 31], [25, 33], [21, 34], [29, 29], [15, 29]]:
+		R(img, skin_d, p[0], p[1], 1, 1)
+	match kind:
+		"pale":
+			R(img, Color("#5a4a70"), 15, 25, 5, 1)
+			R(img, Color("#5a4a70"), 24, 25, 5, 1)
+			R(img, Color("#7a6a90"), 16, 26, 3, 1)
+			R(img, Color("#7a6a90"), 25, 26, 3, 1)
+		"fever":
+			E(img, Color("#c27f98"), 16, 28, 2, 1)
+			E(img, Color("#c27f98"), 28, 28, 2, 1)
+			for p in [[16, 18], [27, 19], [13, 21], [31, 22], [19, 19]]:
+				R(img, Color("#eef2ff"), p[0], p[1], 1, 2)
+				R(img, Color("#ffffff"), p[0], p[1], 1, 1)
+			for yy in [44, 48, 52]:
+				R(img, Color("#b8a6e6"), 0, yy, 2, 1)
+				R(img, Color("#b8a6e6"), 42, yy + 1, 2, 1)
+		"burn":
+			P(img, Color("#a8475e"), [13, 25, 18, 26, 18, 30, 15, 31, 13, 29])
+			R(img, Color("#e8c8d0"), 14, 27, 1, 1)
+			R(img, Color("#e8c8d0"), 16, 29, 1, 1)
+			R(img, Color("#a8475e"), 25, 18, 4, 2)
+			R(img, Color("#c6788a"), 26, 18, 2, 1)
+			R(img, Color("#a8475e"), 19, 35, 3, 3)
+			R(img, Color("#e8c8d0"), 20, 36, 1, 1)
+		"sick":
+			for c in [[6, 16], [37, 18]]:
+				var cx: int = c[0]
+				var cy: int = c[1]
+				for p in [[0, -2], [1, -2], [2, -1], [2, 0], [1, 1], [0, 1], [-1, 0], [-1, -1], [0, -1], [1, 0]]:
+					R(img, Color("#b8a6e6"), cx + p[0], cy + p[1], 1, 1)
+
+
+## Mechaniczny pies (26×20, patrzy w lewo jak pupile; flip = w prawo).
+func mechdog_tex(frame: int, flip: bool) -> Texture2D:
+	return _cached("mech%d|%s" % [frame % 2, flip], func():
+		var img := new_img(26, 20)
+		var k := Color("#0b0a0d")
+		var st := Color("#6e6b78")
+		var st_d := Color("#4a4756")
+		var st_l := Color("#a29eae")
+		# ogon-antenka
+		R(img, k, 22, 4, 3, 7)
+		R(img, st_d, 23, 5, 1, 5)
+		R(img, Color("#c3aef0"), 23, 4, 1, 1)
+		# tułów z płytami
+		R(img, k, 7, 7, 17, 9)
+		R(img, st, 8, 8, 15, 7)
+		R(img, st_l, 8, 8, 15, 1)
+		R(img, st_d, 8, 14, 15, 1)
+		R(img, st_d, 13, 8, 1, 7)
+		R(img, st_d, 18, 8, 1, 7)
+		R(img, Color("#9b7fe0"), 15, 11, 2, 2)
+		# głowa
+		R(img, k, 1, 3, 10, 9)
+		R(img, st, 2, 4, 8, 7)
+		R(img, st_l, 2, 4, 8, 1)
+		R(img, k, 0, 7, 3, 4)
+		R(img, st_d, 1, 8, 2, 2)
+		R(img, Color("#e4dcff"), 4, 6, 2, 1)
+		R(img, Color("#9b7fe0"), 4, 7, 2, 1)
+		R(img, k, 6, 0, 1, 4)
+		R(img, Color("#c3aef0"), 6, 0, 1, 1)
+		R(img, st_d, 3, 10, 6, 1)
+		# nogi na zawiasach
+		var xs := [9, 12, 18, 21] if frame % 2 == 0 else [10, 11, 19, 20]
+		for i in 4:
+			var lx: int = xs[i]
+			var lift := 1 if frame % 2 == 1 and i % 2 == 0 else 0
+			R(img, k, lx - 1, 15, 3, 5 - lift)
+			R(img, st_d, lx, 15, 1, 4 - lift)
+			R(img, st_l, lx, 17, 1, 1)
+		if flip:
+			img.flip_x()
+		return img)
+
+
+## Dron zwiadowczy (16×8), dwie klatki wirników.
+func drone_tex(frame: int) -> Texture2D:
+	return _cached("drone%d" % (frame % 2), func():
+		var img := new_img(16, 8)
+		var k := Color("#0b0a0d")
+		R(img, k, 4, 2, 8, 5)
+		R(img, Color("#2a2533"), 5, 3, 6, 3)
+		R(img, Color("#4a4458"), 5, 3, 6, 1)
+		R(img, Color("#c3aef0"), 7, 4, 2, 1)
+		R(img, k, 1, 2, 14, 1)
+		R(img, k, 7, 6, 2, 2)
+		R(img, Color("#9b7fe0"), 7, 7, 2, 1)
+		if frame % 2 == 0:
+			R(img, Color("#c9c6d6"), 0, 1, 5, 1)
+			R(img, Color("#c9c6d6"), 11, 1, 5, 1)
+		else:
+			R(img, Color("#8a8698"), 1, 1, 3, 1)
+			R(img, Color("#8a8698"), 12, 1, 3, 1)
+			R(img, Color("#c9c6d6"), 2, 0, 1, 1)
+			R(img, Color("#c9c6d6"), 13, 0, 1, 1)
+		return img)
+
+
+## Kursor: stylizowany kasownik biletów z fioletową iskrą kasowanej energii życiowej (40×40).
+func cursor_texture() -> Texture2D:
+	return _cached("cursor", func():
+		var img := new_img(20, 20)
+		var k := Color("#0a090d")
+		var piv := Vector2(9, 9)
+		# rączki
+		_thick(img, k, piv, Vector2(18, 13), 4)
+		_thick(img, k, piv, Vector2(13, 18), 4)
+		_thick(img, Color("#4a3a6a"), piv, Vector2(17.5, 12.8), 2)
+		_thick(img, Color("#4a3a6a"), piv, Vector2(12.8, 17.5), 2)
+		_thick(img, Color("#8f78c8"), Vector2(12, 10), Vector2(17, 12), 1)
+		_thick(img, Color("#8f78c8"), Vector2(10, 12), Vector2(12, 17), 1)
+		# szczęka i matryca dziurkacza
+		_thick(img, k, piv, Vector2(4, 4), 5)
+		_thick(img, Color("#c9c6d6"), piv, Vector2(4, 4), 3)
+		_thick(img, Color("#f2f0f6"), Vector2(8, 7), Vector2(4, 3), 1)
+		R(img, k, 1, 1, 6, 6)
+		R(img, Color("#c9c6d6"), 2, 2, 4, 4)
+		R(img, Color("#f2f0f6"), 2, 2, 4, 1)
+		R(img, k, 3, 3, 1, 1)
+		# oś
+		E(img, k, 9, 9, 2, 2)
+		R(img, Color("#c9c6d6"), 8, 8, 2, 2)
+		R(img, k, 9, 9, 1, 1)
+		# iskra energii życiowej wciągana do kasownika
+		for p in [[0, 0, "#e4dcff"], [7, 0, "#9b7fe0"], [8, 1, "#c3aef0"], [0, 7, "#9b7fe0"], [1, 8, "#c3aef0"], [9, 2, "#9b7fe0"]]:
+			R(img, Color(p[2]), p[0], p[1], 1, 1)
+		var out := img.duplicate() as Image
+		out.resize(40, 40, Image.INTERPOLATE_NEAREST)
+		return out)
+
+
+## Banknot ze świata: id `<world>_<nominał>` (1, 5, 20). Obraz size × size/2.
+func banknote(id: String, size: int = 96) -> Texture2D:
+	return _cached("bn%s|%d" % [id, size], func():
+		var parts := id.split("_")
+		var world := String(parts[0]) if parts.size() > 0 else "mosiadz"
+		if not BN_PAL.has(world):
+			world = "mosiadz"
+		var nominal := int(parts[parts.size() - 1]) if parts.size() > 1 else 1
+		var img := new_img(64, 32)
+		_paint_banknote(img, world, nominal, absi(hash(id)))
+		var out := img.duplicate() as Image
+		out.resize(size, maxi(1, size / 2), Image.INTERPOLATE_NEAREST)
+		return out)
+
+
+func _paint_banknote(img: Image, world: String, nominal: int, h: int) -> void:
+	var pal: Array = BN_PAL[world]
+	var paper := Color(pal[0])
+	var ink := Color(pal[1])
+	var acc := Color(pal[2])
+	var light := Color(pal[3])
+	if nominal >= 20:
+		paper = paper.lerp(acc, 0.28)
+	elif nominal >= 5:
+		paper = paper.lerp(acc, 0.12)
+	R(img, ink, 0, 0, 64, 32)
+	R(img, paper, 1, 1, 62, 30)
+	R(img, acc, 3, 3, 58, 1)
+	R(img, acc, 3, 28, 58, 1)
+	R(img, acc, 3, 3, 1, 26)
+	R(img, acc, 60, 3, 1, 26)
+	# gilosz
+	for x in range(5, 59):
+		R(img, shade(acc, 0.25), x, 5 + roundi(sin(x * 0.7) * 1.0), 1, 1)
+		R(img, shade(acc, 0.25), x, 26 + roundi(sin(x * 0.7 + 1.5) * 1.0), 1, 1)
+	# rozeta po lewej
+	for r in [6, 4, 2]:
+		for i in 24:
+			var a := float(i) / 24.0 * TAU
+			R(img, acc if r != 4 else shade(acc, 0.3), 13 + roundi(cos(a) * r), 16 + roundi(sin(a) * r), 1, 1)
+	# medalion z motywem świata
+	E(img, ink, 32, 16, 10, 11)
+	E(img, light, 32, 16, 9, 10)
+	_bn_motif(img, world, nominal, ink, acc)
+	# nominały
+	var n := str(nominal)
+	var big := new_img(_txt_w(n), 5)
+	_txt(big, n, 0, 0, ink)
+	big.resize(big.get_width() * 2, 10, Image.INTERPOLATE_NEAREST)
+	img.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i(5, 7))
+	img.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i(58 - big.get_width(), 16))
+	_txt(img, n, 58 - _txt_w(n), 7, acc)
+	_txt(img, n, 6, 21, acc)
+	# tekst i numer seryjny
+	for yy in [9, 12]:
+		R(img, shade(ink, 0.35), 45, yy, 10, 1)
+	var serial := "%03d" % (h % 1000)
+	_txt(img, serial, 44, 21, shade(ink, 0.2))
+	if nominal >= 20:
+		# srebrny pasek zabezpieczający
+		R(img, Color("#c9c6d6"), 49, 1, 3, 30)
+		for yy in range(2, 30, 4):
+			R(img, Color("#f2f0f6"), 50, yy, 1, 1)
+
+
+func _bn_motif(img: Image, world: String, nominal: int, ink: Color, acc: Color) -> void:
+	match world:
+		"mosiadz":
+			E(img, ink, 32, 16, 5, 5)
+			for a in 8:
+				var t := float(a) / 8.0 * TAU
+				R(img, ink, 31 + roundi(cos(t) * 6), 15 + roundi(sin(t) * 6), 2, 2)
+			E(img, acc, 32, 16, 2, 2)
+		"czern1":
+			R(img, ink, 31, 12, 2, 13)
+			for b in [[29, 14, -1], [34, 13, 1], [28, 18, -1], [35, 18, 1]]:
+				for i in 3:
+					R(img, ink, b[0] + b[2] * i, b[1] - i, 1, 1)
+			E(img, ink, 32, 9, 3, 2)
+			R(img, Color("#e4dcff"), 32, 9, 1, 1)
+		"szklo":
+			for i in range(-6, 7):
+				var yy := roundi(sqrt(maxf(0.0, 1.0 - float(i * i) / 40.0)) * 8)
+				R(img, ink, 32 + i, 22 - yy, 1, 1)
+			R(img, ink, 25, 22, 15, 1)
+			for i in [-4, 0, 4]:
+				R(img, acc, 32 + i, 16, 1, 6)
+		"czern2":
+			R(img, ink, 27, 9, 10, 7)
+			P(img, ink, [26, 16, 38, 16, 32, 23])
+			R(img, acc, 29, 11, 2, 2)
+			R(img, acc, 33, 11, 2, 2)
+		_:
+			R(img, ink, 27, 11, 11, 11)
+			R(img, Color("#e6e0ef"), 28, 12, 9, 9)
+			var pips: int = {1: 1, 5: 5}.get(nominal, 6)
+			for p in PIPS[pips]:
+				R(img, ink, 29 + p[0] * 3, 13 + p[1] * 3, 2, 2)

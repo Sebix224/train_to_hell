@@ -11,6 +11,7 @@ var loops := 40
 var betrayals := 0
 var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, "caught": 0}
 var react := 0.7   # jak często bot reaguje na nowe rzeczy w wagonie
+var v2s := {"faints": 0, "saved": 0, "ill": 0, "meds": 0, "theory": 0, "banknotes": 0, "punched": 0, "rest": 0.0, "trade": 0, "smelt": 0}
 
 
 func _ready() -> void:
@@ -19,6 +20,7 @@ func _ready() -> void:
 		var kv: PackedStringArray = a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	cps = float(args.get("cps", "4"))
+	Bus.v2_event.connect(_on_v2)
 	loops = int(args.get("loops", "40"))
 	Rng.set_seed(int(args.get("seed", "1234")))
 	if args.has("selftest"):
@@ -31,6 +33,73 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+func _on_v2(kind: String, info: Dictionary) -> void:
+	match kind:
+		"faint":
+			if info.get("state") == "fainted":
+				v2s.faints += 1
+			elif info.get("state") == "saved":
+				v2s.saved += 1
+		"illness":
+			if String(info.get("id", "")) != "":
+				v2s.ill += 1
+		"theory":
+			v2s.theory += 1
+		"banknote":
+			v2s.banknotes += 1
+		"punch":
+			if info.get("done", false):
+				v2s.punched += 1
+
+
+## Bot wersji 0.2: wagony, kasowanie, leki, handel, piec i laboratorium.
+func bot_v2() -> void:
+	var r = Game.run
+	# Idź do wagonu z największą liczbą biletów
+	var info: Array = Cond.wagon_info()
+	var best := Cond.wagon()
+	for i in info.size():
+		if int(info[i].tickets) > int(info[best].tickets):
+			best = i
+	if Cond.location() == "wagon" and best != Cond.wagon() and Rng.chance(react):
+		Cond.set_wagon(best)
+	for p in r.passengers:
+		if p.ticket and int(p.wagon) == Cond.wagon() and Rng.chance(react):
+			Cond.punch_start(p.id)
+	var ill := Cond.illness()
+	if not ill.is_empty():
+		for m in Cond.meds():
+			if m.cures == ill.id and int(m.have) > 0:
+				Cond.use_med(m.id)
+				v2s.meds += 1
+				break
+		if ill.known:
+			Cond.machine_start("lab", ill.cure)
+	if Cond.trade_open():
+		for o in Cond.trade_offers():
+			if not o.sold and float(r.items.pieniadze) > float(o.price) * 3.0 and (not ill.is_empty() and o.item == ill.get("cure", "") or o.item == "lisc"):
+				if Cond.trade_buy(o.oid):
+					v2s.trade += 1
+	if Cond.machine_start("piec", "czesci"):
+		v2s.smelt += 1
+	if Cond.drone_ready():
+		Cond.drone_launch()
+
+
+func _buy_tree() -> void:
+	var bought := true
+	while bought:
+		bought = false
+		var opts := []
+		for u in Prog.nodes():
+			if not u.has("auto") and Prog.can_buy(u.id).ok:
+				opts.append(u)
+		if not opts.is_empty():
+			opts.sort_custom(func(a, b): return Prog.cost(a.id) < Prog.cost(b.id))
+			Prog.buy(opts[0].id)
+			bought = true
+
+
 func _job_rank(job: String) -> int:
 	return JOB_PRIORITY.find(job)
 
@@ -39,9 +108,8 @@ func bot_ext() -> void:
 	var r = Game.run
 	var x: Dictionary = r.x
 	for p in r.passengers.duplicate():
-		if p.ticket and Rng.chance(react):
-			Ext.punch(p.id, 0, 0)
-			xstats.tickets += 1
+		if int(p.wagon) != Cond.wagon():
+			continue
 		if p.stow != null and Rng.chance(react):
 			var honest: bool = true
 			for st in Data.x.c.get("stowaways", []):
@@ -226,18 +294,8 @@ func bot_demon() -> void:
 
 func play_loop():
 	var m: Dictionary = Game.meta
-	var bought := true
-	while bought:
-		bought = false
-		var opts := []
-		for u in Data.meta_upgrades:
-			if not u.has("auto") and Game.mu(u.id) < int(u.max) and Game.meta_cost(u) <= int(m.echoes):
-				opts.append(u)
-		if not opts.is_empty():
-			opts.sort_custom(func(a, b): return Game.meta_cost(a) < Game.meta_cost(b))
-			Game.buy_meta(opts[0].id)
-			bought = true
-	Game.start_run({"pet": Rng.pick(["cat", "dog", "rabbit"])})
+	_buy_tree()
+	Game.start_run({"pet": "dog"})
 	var r = Game.run
 	var dt := 0.1
 	var click_acc := 0.0
@@ -247,6 +305,8 @@ func play_loop():
 		guard += 1
 		if r.phase == "demon":
 			bot_demon()
+			if r.phase != "demon":
+				_buy_tree()
 			continue
 		if r.phase == "tunnel":
 			Game.choose_boon(r.tunnel.choices[0])
@@ -265,6 +325,23 @@ func play_loop():
 		Game.tick(dt)
 		if r.over:
 			break
+		# Omdlenie: szybkie rozcieranie liści (człowiek ~7 kliknięć na sekundę)
+		var fs: String = Cond.faint().state
+		if fs == "warning":
+			for k in 2:
+				if Rng.chance(0.35):
+					Cond.qte_click()
+			continue
+		if fs == "fainted":
+			continue
+		# Zmęczony bot idzie się położyć
+		if Cond.stamina() < 12.0 and Cond.location() == "wagon":
+			Cond.rest()
+		if Cond.location() == "pokoj":
+			v2s.rest += dt
+			if Cond.stamina() >= 85.0:
+				Cond.set_wagon(0)
+			continue
 		click_acc += cps * dt
 		while click_acc >= 1.0:
 			click_acc -= 1.0
@@ -279,6 +356,7 @@ func play_loop():
 			econ = 0.0
 			bot_economy()
 			bot_ext()
+			bot_v2()
 		if m.part1Done:
 			break
 	return r
@@ -305,6 +383,7 @@ func simulate() -> void:
 		print(" ".join(row.map(func(x): return str(x))))
 	var deck_n: int = Ext.deck().size()
 	print("Rozbudowa: ", xstats, " talia=", deck_n, " szacunek końcowy=", snappedf(Ext.respect(), 0.1))
+	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknotes().size(), " cykl=", Cond.cycle())
 	print("Łącznie jazdy: %d min, koniec części I: %s, zdrady: %d, Echa: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])
 
 

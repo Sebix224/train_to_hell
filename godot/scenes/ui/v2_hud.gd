@@ -1,0 +1,698 @@
+extends Control
+## HUD wersji 0.2 nad sceną wagonu (V2.md §6): miejsca i wagony, cykl, siły (stamina), choroba,
+## sloty kasownika, autokliker, turbo, pech, skróty do dziennika, kartek, drona i handlu,
+## nakładka QTE omdlenia oraz open(what) dla nakładek z treścią.
+## Main dodaje go nad sceną: preload("res://scenes/ui/v2_hud.gd").new(main).
+
+const K = preload("res://scenes/ui/theme_kit.gd")
+const V = preload("res://scenes/ui/v2_kit.gd")
+const S = preload("res://scenes/ui/v2_sections.gd")
+const T = preload("res://scenes/ui/v2_tree.gd")
+const QteScript = preload("res://scenes/ui/v2_qte.gd")
+
+const TITLES := {
+	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
+	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki z kieszeni",
+}
+const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
+
+var ui
+var _t := 0.0
+
+# miejsca
+var _loc: PanelContainer
+var _prev: Button
+var _wagon_btn: Button
+var _next: Button
+var _room_btn: Button
+var _wc_btn: Button
+var _ctx: HBoxContainer
+var _ctx_key := ""
+var _turbo_tag: Label
+var _status_row2: HBoxContainer
+# stan
+var _cycle_lbl: Label
+var _stam_meter
+var _stam_lbl: Label
+var _ill_btn: Button
+var _pech_lbl: Label
+# prawa kolumna
+var _right: VBoxContainer
+var _punch_chip: PanelContainer
+var _punch_lbl: Label
+var _punch_slots: HBoxContainer
+var _auto_btn: Button
+var _turbo_btn: Button
+var _quick: HFlowContainer
+var _q_journal: Button
+var _q_notes: Button
+var _q_drone: Button
+var _q_trade: Button
+# QTE i nakładki
+var _qte_layer: CanvasLayer
+var qte
+var _modal := {}
+var _fallback: Control
+
+
+func _init(main = null) -> void:
+	ui = main
+	name = "V2Hud"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
+	_build_loc()
+	_build_right()
+	_qte_layer = CanvasLayer.new()
+	_qte_layer.layer = 2
+	add_child(_qte_layer)
+	qte = QteScript.new()
+	if ui is Control and ui.theme != null:
+		qte.theme = ui.theme
+	_qte_layer.add_child(qte)
+	Bus.v2_event.connect(_on_v2)
+	_update(true)
+
+
+# ================================================================ budowa
+
+## Górna tabliczka: miejsca (pokój ◄ wagony ► toaleta), pod nimi stan konduktora, potem przyciski miejsca.
+func _build_loc() -> void:
+	_loc = V.chip(6, 4)
+	_loc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_loc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_loc.offset_top = 8
+	_loc.mouse_filter = Control.MOUSE_FILTER_STOP
+	var col := K.vbox(4)
+	_loc.add_child(col)
+	var row := K.hbox(3)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	_prev = V.hbtn("◀", func(): _step_wagon(-1), "W lewo [Q]")
+	_wagon_btn = V.hbtn("Wagon", func(): V.c("go", ["wagon"]), "Wagon pasażerów")
+	_next = V.hbtn("▶", func(): _step_wagon(1), "W prawo [E]")
+	_room_btn = V.hbtn("Pokój", func(): V.c("go", ["pokoj"]), "Twój pokój: łóżko, dziennik, Coco [R]")
+	_wc_btn = V.hbtn("Toaleta", func(): V.c("go", ["toaleta"]), "Lustro i apteczka [U]")
+	for b in [_prev, _wagon_btn, _next, _room_btn, _wc_btn]:
+		row.add_child(b)
+	_ctx = K.hbox(3)
+	_ctx.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(_ctx)
+	add_child(_loc)
+
+
+## Stan: cykl, siły (stamina), a pod spodem choroba, pech i turbo.
+func _build_status() -> Control:
+	var chip := V.chip(7, 4)
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := K.vbox(3)
+	chip.add_child(col)
+	var sr := K.hbox(6)
+	col.add_child(sr)
+	var sr2 := K.hbox(6)
+	col.add_child(sr2)
+	_cycle_lbl = K.lbl("Cykl 0", 16, Pal.KARTON_3, "dane")
+	_cycle_lbl.tooltip_text = "Cykl to jeden obieg pięciu stacji. Pasażerowie mówią na to „dzień”."
+	_cycle_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_cycle_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr.add_child(_cycle_lbl)
+	var st := K.hbox(4)
+	st.tooltip_text = "Siły (wytrzymałość). Spadają przy pracy i w chorobie. Nisko grozi omdlenie. Odpoczniesz w łóżku w pokoju."
+	st.mouse_filter = Control.MOUSE_FILTER_STOP
+	var cap := K.lbl("Siły", 11, Pal.KARTON_2)
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	st.add_child(cap)
+	_stam_meter = K.meter(1.0, Pal.KARTON_3)
+	_stam_meter.back = Pal.SCIANA_3
+	_stam_meter.custom_minimum_size = Vector2(46, 7)
+	_stam_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stam_meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	st.add_child(_stam_meter)
+	_stam_lbl = K.lbl("100", 15, Pal.KARTON_3, "dane")
+	_stam_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	st.add_child(_stam_lbl)
+	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sr.add_child(st)
+	_ill_btn = V.hbtn("", func(): open("cabinet"), "Choroba. Kliknij, żeby otworzyć apteczkę.")
+	_ill_btn.visible = false
+	sr2.add_child(_ill_btn)
+	_pech_lbl = K.lbl("", 11, Pal.ZLE, "maszyna_b")
+	_pech_lbl.visible = false
+	_pech_lbl.tooltip_text = "Pech: zły traf z wydarzeń i kart. Na jakiś czas słabszy łup i krytyki."
+	_pech_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pech_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr2.add_child(_pech_lbl)
+	_turbo_tag = K.lbl("×3", 13, Pal.KARTON_3, "maszyna_b")
+	_turbo_tag.tooltip_text = "Turbo: gra płynie trzy razy szybciej [T]"
+	_turbo_tag.mouse_filter = Control.MOUSE_FILTER_STOP
+	_turbo_tag.visible = false
+	_turbo_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr2.add_child(_turbo_tag)
+	_status_row2 = sr2
+	return chip
+
+
+## Prawy górny róg: kasownik, autokliker, turbo i skróty. Mały, żeby nie zasłaniać drzwi i pasażerów.
+func _build_right() -> void:
+	_right = K.vbox(4)
+	_right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_right.offset_right = -10
+	_right.offset_top = 80
+	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.custom_minimum_size = Vector2(150, 0)
+	_right.add_child(_build_status())
+	# kasownik
+	_punch_chip = V.chip(7, 3)
+	_punch_chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_punch_chip.tooltip_text = "Kasownik. Kliknij pasażera z biletem: kasowanie trwa, a pasek nad głową pokazuje postęp."
+	var pv := K.vbox(2)
+	_punch_lbl = K.lbl("Kasownik 3,0 s", 11, Pal.KARTON_2)
+	pv.add_child(_punch_lbl)
+	_punch_slots = K.hbox(3)
+	pv.add_child(_punch_slots)
+	_punch_chip.add_child(pv)
+	_right.add_child(_punch_chip)
+	# autokliker i turbo
+	_auto_btn = V.hbtn("Auto", func():
+		V.c("toggle_auto")
+		_update(true), "Autokliker: klika za ciebie. Ulepszenia w drzewku (Automaty).")
+	_right.add_child(_auto_btn)
+	_turbo_btn = V.hbtn("Turbo ×3  [T]", func():
+		V.c("toggle_turbo")
+		_update(true), "Przyspiesza grę trzykrotnie [T].")
+	_right.add_child(_turbo_btn)
+	# skróty
+	_quick = K.flow(3, 3)
+	_q_journal = V.hbtn("Dziennik", func(): open("journal"), "Fragmenty o przystankach")
+	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Dwie kartki z kieszeni")
+	_q_drone = V.hbtn("Dron", func(): open("drone"), "Zwiad następnych stacji")
+	_q_trade = V.hbtn("Handlarz", func(): open("trade"), "Handlarz jest na tym postoju")
+	for b in [_q_journal, _q_notes, _q_drone, _q_trade]:
+		_quick.add_child(b)
+	_right.add_child(_quick)
+	for c in _right.get_children():
+		c.size_flags_horizontal = Control.SIZE_FILL
+	add_child(_right)
+
+
+# ================================================================ aktualizacja
+
+func _process(delta: float) -> void:
+	_t -= delta
+	var fd := V.cd("faint")
+	if qte != null:
+		var paused := get_tree().paused or _main_paused()
+		if paused:
+			qte.visible = false
+		else:
+			qte.set_state(fd if V.run_ok() else {})
+	_update_punch()
+	if _t > 0.0:
+		return
+	_t = 0.2
+	_update(false)
+	_refresh_modal(false)
+	if not _modal.is_empty() and _modal.what in ["furnace", "lab"]:
+		S.machine_update(_modal.content, "piec" if _modal.what == "furnace" else "lab")
+
+
+func _main_paused() -> bool:
+	if ui == null:
+		return false
+	if ui.has_method("is_paused"):
+		return bool(ui.is_paused())
+	var mode = ui.get("mode")
+	if mode != null and str(mode) != "game":
+		return true
+	for k in ["pause", "_settings"]:
+		var s = ui.get(k)
+		if s is CanvasItem and is_instance_valid(s) and s.visible:
+			return true
+	return false
+
+
+func _update(_force: bool) -> void:
+	var ok := V.run_ok()
+	var playing: bool = ok and Game.run.phase != "tunnel"
+	_loc.visible = playing
+	_right.visible = playing
+	if not ok:
+		return
+	var vv := V.v2view()
+	var loc := str(V.c("location", [], vv.get("location", "wagon")))
+	var w := int(V.c("wagon", [], vv.get("wagon", 0)))
+	var n := maxi(1, int(V.c("wagons", [], vv.get("wagons", 1))))
+	var in_wagon := loc == "wagon"
+	# miejsca
+	_prev.visible = true
+	_next.visible = true
+	_prev.disabled = loc == "pokoj"
+	_next.disabled = loc == "toaleta"
+	var info: Array = vv.get("wagonInfo", [])
+	_prev.text = "◀" + _side_mark(info, 0, w - 1)
+	_next.text = _side_mark(info, w + 1, n - 1) + "▶"
+	_prev.tooltip_text = ("Pokój [Q]" if in_wagon and w == 0 else "W lewo [Q]") + _side_tip(info, 0, w - 1)
+	_next.tooltip_text = ("Toaleta [E]" if in_wagon and w == n - 1 else "W prawo [E]") + _side_tip(info, w + 1, n - 1)
+	if not in_wagon:
+		_prev.text = "◀"
+		_next.text = "▶"
+	var wt := ("Wagon %d/%d" % [w + 1, n]) if n > 1 else "Wagon"
+	_set_text(_wagon_btn, wt if in_wagon else "◀ Wagon")
+	_mark(_wagon_btn, in_wagon)
+	_mark(_room_btn, loc == "pokoj")
+	_mark(_wc_btn, loc == "toaleta")
+	_ctx_update(loc, vv)
+	var turbo := V.cb("turbo", [], bool(vv.get("turbo", {}).get("on", false)) if typeof(vv.get("turbo")) == TYPE_DICTIONARY else false)
+	_turbo_tag.visible = turbo
+	# stan
+	var cyc := int(V.c("cycle", [], vv.get("cycle", 0)))
+	_set_lbl(_cycle_lbl, "Cykl %d" % cyc)
+	var stam := clampf(V.cf("stamina", [], float(vv.get("stamina", 100.0))), 0.0, 100.0)
+	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
+	_stam_meter.frac = stam / 100.0
+	_stam_meter.fill = Pal.KARTON_3 if stam >= 35.0 else Pal.ZLE
+	_stam_meter.queue_redraw()
+	_set_lbl(_stam_lbl, ("%d" % int(stam)) + (" zzz" if resting else ""))
+	var il := V.cd("illness")
+	_ill_btn.visible = not il.is_empty()
+	if not il.is_empty():
+		var nm := str(il.get("name", "Choroba")) if bool(il.get("known", false)) else "Coś ci jest"
+		_set_text(_ill_btn, nm.get_slice(" ", 0) if bool(il.get("known", false)) else nm)
+		_ill_btn.tooltip_text = "%s. Kliknij, żeby otworzyć apteczkę." % nm
+		_ill_btn.add_theme_color_override("font_color", Pal.ZLE)
+	var lk := V.cd("luck")
+	var pech := float(lk.get("pech", vv.get("pech", 0.0)))
+	_pech_lbl.visible = pech > 0.0
+	if pech > 0.0:
+		var pt := float(lk.get("pechT", 0.0))
+		_set_lbl(_pech_lbl, "Pech" + (" %s" % V.sec(pt) if pt > 0.0 else ""))
+		_pech_lbl.tooltip_text = "Pech: łup i krytyki słabsze o %s. Zły traf z wydarzeń i kart." % V.pct(pech)
+	_status_row2.visible = _ill_btn.visible or _pech_lbl.visible or _turbo_tag.visible
+	# kasownik
+	var slots := maxi(1, int(V.c("punch_slots", [], 1)))
+	_set_lbl(_punch_lbl, "Kasownik %s%s" % [V.sec(V.cf("punch_dur", [], 3.0)), (" · ×%d" % slots) if slots > 1 else ""])
+	if _punch_slots.get_child_count() != slots:
+		for c in _punch_slots.get_children():
+			_punch_slots.remove_child(c)
+			c.queue_free()
+		for i in slots:
+			var m = K.meter(0.0, Pal.KARTON_3)
+			m.back = Pal.SCIANA_3
+			m.custom_minimum_size = Vector2(clampf(130.0 / slots, 18.0, 130.0), 6)
+			m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_punch_slots.add_child(m)
+	_punch_chip.visible = in_wagon
+	# autokliker i turbo
+	var au = vv.get("auto")
+	var auto_unlocked := V.cb("auto_unlocked", [], V.cf("auto_rate") > 0.0 or (typeof(au) == TYPE_DICTIONARY and bool(au.get("unlocked", false))))
+	_auto_btn.visible = auto_unlocked
+	if auto_unlocked:
+		var on := V.cb("auto_on")
+		_set_text(_auto_btn, "Autoklik %s/s: %s" % [Pal.fmt(V.cf("auto_rate")), "wł." if on else "wył."])
+		_mark(_auto_btn, on)
+	var tu := V.cb("turbo_unlocked")
+	_turbo_btn.visible = tu
+	if tu:
+		_set_text(_turbo_btn, ("Turbo ×3: wł.  [T]" if turbo else "Turbo ×3  [T]"))
+		_mark(_turbo_btn, turbo)
+	# skróty
+	_q_journal.visible = V.cb("journal_unlocked", [], bool(vv.get("journal", false))) and loc != "pokoj"
+	_q_notes.visible = not S.notes_list().is_empty() and loc != "pokoj"
+	_q_drone.visible = V.cb("drone_unlocked")
+	_q_drone.text = "Dron •" if V.cb("drone_ready") else "Dron"
+	_q_trade.visible = V.cb("trade_open")
+
+
+func _update_punch() -> void:
+	if _punch_slots == null or not V.run_ok():
+		return
+	var list := V.ca("punching")
+	var i := 0
+	for m in _punch_slots.get_children():
+		var fr := 0.0
+		if i < list.size():
+			var e: Dictionary = list[i]
+			if e.has("frac"):
+				fr = float(e.frac)
+			else:
+				fr = float(e.get("t", 0.0)) / maxf(0.001, float(e.get("dur", 1.0)))
+		fr = clampf(fr, 0.0, 1.0)
+		if absf(m.frac - fr) > 0.001:
+			m.frac = fr
+			m.queue_redraw()
+		i += 1
+
+
+func _ctx_update(loc: String, vv: Dictionary) -> void:
+	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
+	var key := "%s|%s|%s" % [loc, str(resting), str(V.cb("journal_unlocked"))]
+	if key == _ctx_key:
+		return
+	_ctx_key = key
+	for c in _ctx.get_children():
+		_ctx.remove_child(c)
+		c.queue_free()
+	match loc:
+		"pokoj":
+			var b := V.hbtn("Wstań" if resting else "Połóż się", func():
+				V.c("rest")
+				_ctx_key = ""
+				_update(true), "Łóżko odnawia siły. Pociąg jedzie dalej.")
+			_ctx.add_child(b)
+			if V.cb("journal_unlocked"):
+				_ctx.add_child(V.hbtn("Dziennik", func(): open("journal")))
+			_ctx.add_child(V.hbtn("Kartki", func(): open("notes")))
+		"toaleta":
+			_ctx.add_child(V.hbtn("Lustro", func(): open("mirror")))
+			_ctx.add_child(V.hbtn("Apteczka", func(): open("cabinet")))
+	_ctx.visible = _ctx.get_child_count() > 0
+
+
+func _side_mark(info: Array, a: int, b: int) -> String:
+	var t := 0
+	var alert := false
+	for i in range(maxi(0, a), mini(info.size() - 1, b) + 1):
+		var e = info[i]
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		t += int(e.get("tickets", 0))
+		alert = alert or bool(e.get("alert", false))
+	if alert:
+		return " !"
+	if t > 0:
+		return " %d" % t
+	return ""
+
+
+func _side_tip(info: Array, a: int, b: int) -> String:
+	var lines := []
+	for i in range(maxi(0, a), mini(info.size() - 1, b) + 1):
+		var e = info[i]
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var s := "\nWagon %d: %d os., biletów %d" % [i + 1, int(e.get("people", 0)), int(e.get("tickets", 0))]
+		if bool(e.get("alert", false)):
+			s += ", kłopoty"
+		lines.append(s)
+	return "".join(lines)
+
+
+## Pociąg w linii: pokój ◄ wagon 1 … wagon N ► toaleta (Cond.door, jak klawisze Q/E w main).
+func _step_wagon(d: int) -> void:
+	var o = V.cond()
+	if o != null and o.has_method("door"):
+		o.door(d)
+	else:
+		var w := int(V.c("wagon", [], 0))
+		var n := maxi(1, int(V.c("wagons", [], 1)))
+		V.c("set_wagon", [clampi(w + d, 0, n - 1)])
+	_update(true)
+
+
+func _mark(b: Button, on: bool) -> void:
+	var want := "BtnLampDark" if on else "BtnDark"
+	if b.theme_type_variation != want:
+		b.theme_type_variation = want
+
+
+func _set_text(b: Button, t: String) -> void:
+	if b.text != t:
+		b.text = t
+
+
+func _set_lbl(l: Label, t: String) -> void:
+	if l.text != t:
+		l.text = t
+
+
+# ================================================================ klawisze (gdy main ich nie obsłużył)
+
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if qte != null and qte.visible and qte.state == "warning" and (e.keycode == KEY_SPACE or e.keycode == KEY_ENTER):
+		qte.click()
+		get_viewport().set_input_as_handled()
+		return
+	if e.keycode == KEY_ESCAPE and is_modal_open():
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if not V.run_ok() or (ui != null and ui.has_method("playing") and not ui.playing()):
+		return
+	if e.is_action_pressed("turbo") and V.cb("turbo_unlocked"):
+		V.c("toggle_turbo")
+	elif e.is_action_pressed("wagon_lewo"):
+		_step_wagon(-1)
+	elif e.is_action_pressed("wagon_prawo"):
+		_step_wagon(1)
+	elif e.is_action_pressed("pokoj"):
+		V.c("go", ["wagon" if str(V.c("location", [], "wagon")) == "pokoj" else "pokoj"])
+	elif e.is_action_pressed("toaleta"):
+		V.c("go", ["wagon" if str(V.c("location", [], "wagon")) == "toaleta" else "toaleta"])
+	else:
+		return
+	_update(true)
+	get_viewport().set_input_as_handled()
+
+
+# ================================================================ nakładki
+
+## what: mirror | cabinet | journal | trade | tree | furnace | lab | drone | notes
+func open(what: String) -> void:
+	if not TITLES.has(what):
+		return
+	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var vh := get_viewport_rect().size.y if is_inside_tree() else 720.0
+	var width := 560.0 if what in ["mirror", "notes", "cabinet"] else 620.0
+	var sh := V.sheet(TITLES[what], width, vw)
+	var content := K.vbox(8)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var body: VBoxContainer = sh.body
+	if what in ["mirror", "notes"]:
+		body.add_child(content)
+	else:
+		body.add_child(V.scroll(content, clampf(vh - 220.0, 200.0, 520.0)))
+	var btns: HBoxContainer = sh.buttons
+	match what:
+		"mirror":
+			btns.add_child(K.btn("Apteczka", "ghost_light", func(): open("cabinet")))
+		"cabinet":
+			btns.add_child(K.btn("Lustro", "ghost_light", func(): open("mirror")))
+			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
+		"journal":
+			btns.add_child(K.btn("Kartki", "ghost_light", func(): open("notes")))
+		"notes":
+			if V.cb("journal_unlocked"):
+				btns.add_child(K.btn("Dziennik", "ghost_light", func(): open("journal")))
+		"furnace":
+			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
+		"lab":
+			btns.add_child(K.btn("Piec", "ghost_light", func(): open("furnace")))
+	btns.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): close()))
+	_modal = {"what": what, "content": content, "sig": ""}
+	_refresh_modal(true)
+	_show(sh.root)
+
+
+func is_modal_open() -> bool:
+	if _modal.is_empty():
+		return false
+	var c = _modal.get("content")
+	return c != null and is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree()
+
+
+func close() -> void:
+	_modal = {}
+	if _fallback != null and is_instance_valid(_fallback):
+		_fallback.queue_free()
+		_fallback = null
+		return
+	if ui != null and ui.has_method("hide_overlay"):
+		ui.hide_overlay()
+
+
+func _show(node: Control) -> void:
+	if ui != null and ui.has_method("show_overlay"):
+		ui.show_overlay(node)
+		return
+	if _fallback != null and is_instance_valid(_fallback):
+		_fallback.queue_free()
+	_fallback = Control.new()
+	_fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fallback.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(Pal.CZERN, 0.86)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fallback.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.add_child(node)
+	_fallback.add_child(cc)
+	add_child(_fallback)
+
+
+func _sig(what: String) -> String:
+	match what:
+		"mirror":
+			return S.cabinet_sig()
+		"cabinet":
+			return S.cabinet_sig()
+		"journal":
+			return S.journal_sig()
+		"trade":
+			return S.trade_sig()
+		"tree":
+			return T.sig()
+		"furnace":
+			return S.machine_sig("piec")
+		"lab":
+			return S.machine_sig("lab")
+		"drone":
+			return S.drone_sig()
+		"notes":
+			return str(S.notes_list().size())
+	return ""
+
+
+func _make(what: String) -> Control:
+	var rf := func(): _after_action()
+	match what:
+		"mirror":
+			return S.mirror()
+		"cabinet":
+			return S.cabinet(rf)
+		"journal":
+			return S.journal()
+		"trade":
+			return S.trade(rf)
+		"tree":
+			return T.build(Pal.CZERN, rf)
+		"furnace":
+			return S.machine("piec", rf)
+		"lab":
+			return S.machine("lab", rf)
+		"drone":
+			return S.drone(rf)
+		"notes":
+			return S.notes()
+	return Control.new()
+
+
+func _after_action() -> void:
+	_refresh_modal(true)
+	if ui != null and ui.has_method("refresh_panel"):
+		ui.refresh_panel(true)
+	_update(true)
+
+
+func _refresh_modal(force: bool) -> void:
+	if _modal.is_empty():
+		return
+	var content = _modal.get("content")
+	if content == null or not is_instance_valid(content):
+		_modal = {}
+		return
+	if not force and not content.is_inside_tree():
+		_modal = {}
+		return
+	var what: String = _modal.what
+	var s := _sig(what)
+	if not force and s == _modal.sig:
+		return
+	_modal.sig = s
+	for c in content.get_children():
+		content.remove_child(c)
+		c.queue_free()
+	content.add_child(_make(what))
+
+
+# ================================================================ zdarzenia v2 → tosty
+
+func _toast(text: String) -> void:
+	if text == "" or ui == null or not ui.has_method("toast"):
+		return
+	ui.toast(text)
+
+
+func _on_v2(kind: String, info: Dictionary) -> void:
+	var txt := str(info.get("text", ""))
+	match kind:
+		"echoes":
+			var n := int(info.get("n", 5))
+			if str(info.get("why", "")) == "demon":
+				_toast("+%d Ech. Przeżyłeś wizytę u demona." % n)
+			else:
+				_toast("+%d Ech" % n)
+		"faint":
+			var st := str(info.get("state", ""))
+			if st == "saved":
+				_toast(txt if txt != "" else "Ocucony. Zapach liści jeszcze długo zostaje na palcach.")
+			elif st == "fainted":
+				_toast(txt if txt != "" else "Zemdlałeś. Ktoś wykorzystał chwilę.")
+			elif st == "woke":
+				_toast(txt)
+		"illness":
+			_toast(txt if txt != "" else "Coś cię bierze. Zajrzyj do lustra w toalecie.")
+		"med":
+			_toast(txt if txt != "" else ("Lek zadziałał." if bool(info.get("ok", true)) else "Ten lek nic nie dał."))
+		"theory":
+			_toast(txt if txt != "" else "Ktoś zdradził ci sposób na chorobę. Zajrzyj do apteczki.")
+		"journal":
+			var wn := _world_name(str(info.get("world", "")))
+			_toast("Nowy fragment w dzienniku" + (": " + wn if wn != "" else "."))
+		"banknote":
+			_toast("Banknot do kolekcji: " + _banknote_name(str(info.get("id", ""))))
+		"pech":
+			if bool(info.get("on", true)):
+				_toast(txt if txt != "" else "Pech. Przez jakiś czas łup i krytyki są słabsze.")
+			else:
+				_toast(txt if txt != "" else "Pech minął.")
+		"cycle":
+			_toast(txt if txt != "" else "Cykl %d. Pasażerowie mówią, że zaczął się nowy dzień." % int(info.get("n", 0)))
+		"machine":
+			if bool(info.get("done", false)):
+				var mn := "Piec" if str(info.get("machine", "")) == "piec" else "Laboratorium"
+				_toast("%s: gotowe." % mn + (" " + txt if txt != "" else ""))
+		"drone":
+			if txt != "":
+				_toast(txt)
+		_:
+			if txt != "" and kind not in ["trade", "autoclick", "turbo", "location", "unlock"]:
+				_toast(txt)
+	if not _modal.is_empty():
+		_refresh_modal(false)
+
+
+func _world_name(id: String) -> String:
+	if id == "":
+		return ""
+	for e in V.ca("journal"):
+		if str(e.get("world", "")) == id and str(e.get("name", "")) != "":
+			return str(e.name)
+	if typeof(Data.people) == TYPE_DICTIONARY:
+		for w in Data.people.get("worlds", []):
+			if str(w.get("id", "")) == id:
+				return str(w.get("name", id))
+	return ""
+
+
+func _banknote_name(id: String) -> String:
+	var world := id.get_slice("_", 0)
+	var nominal := id.get_slice("_", 1) if id.contains("_") else ""
+	var bn = V.story().get("banknotes")
+	var nm := ""
+	if typeof(bn) == TYPE_DICTIONARY and typeof(bn.get(world)) == TYPE_DICTIONARY:
+		nm = str(bn[world].get("name", ""))
+	if nm == "":
+		nm = _world_name(world)
+	if nm == "":
+		nm = id
+	return nm + (" " + nominal if nominal != "" else "")

@@ -56,6 +56,7 @@ func ensure() -> void:
 			w.rel = 10
 		if not w.has("talked"):
 			w.talked = -1
+	Cond.ensure()
 
 
 func _x():
@@ -102,6 +103,9 @@ func _respect(delta: float) -> void:
 	var x = _x()
 	if x == null or delta == 0.0:
 		return
+	# Zaufanie (drzewko): szacunek rośnie szybciej i spada wolniej
+	var lvl := Game.mu("v_respect")
+	delta *= (1.0 + 0.25 * lvl) if delta > 0.0 else maxf(0.2, 1.0 - 0.2 * lvl)
 	x.respect = clampf(float(x.respect) + delta, 0.0, 100.0)
 	_ev("respect", {"delta": delta})
 
@@ -136,6 +140,7 @@ func calc_hook(S: Dictionary) -> void:
 	S.dmg = 1.0 + Game.gear_lvl("wnyki") + sqrt(float(S.click)) * 0.5
 	S.stopDur = float(S.stopDur) + 2.0 * Game.mu("x_stop")
 	S.fareMul = float(S.fareMul) * (1.0 + respect() / 200.0)
+	Cond.calc_hook(S)
 
 
 func leg_duration(base: float) -> float:
@@ -186,7 +191,7 @@ func on_black(came: int) -> void:
 		return
 	var n: int = r.passengers.size()
 	for i in range(maxi(0, n - came), n):
-		if Rng.chance(0.1):
+		if Rng.chance(0.1 * maxf(0.2, 1.0 - 0.15 * Game.mu("v_traitors"))):
 			r.passengers[i].traitor = true
 
 
@@ -280,7 +285,7 @@ func _tick_travel(dt: float) -> void:
 			if p.ticket:
 				open_n += 1
 		var free := _free_passengers()
-		if open_n < MAX_TICKETS and not free.is_empty():
+		if open_n < MAX_TICKETS * Cond.wagons() and not free.is_empty():
 			Rng.pick(free).ticket = true
 
 	# Gapowicze
@@ -304,14 +309,14 @@ func _tick_travel(dt: float) -> void:
 	# Ukryci zdrajcy
 	t.traitor = float(t.traitor) - dt
 	if t.traitor <= 0.0:
-		t.traitor = 30.0 + Rng.next() * 20.0
+		t.traitor = (30.0 + Rng.next() * 20.0) * (1.0 + 0.15 * Game.mu("v_traitors"))
 		_traitor_act()
 
 	_tick_window(dt)
 
 
 func _night() -> bool:
-	return fmod(float(Game.run.time) / 18.0, 1.0) > 0.55
+	return Cond.night()
 
 
 func _tick_window(dt: float) -> void:
@@ -327,9 +332,10 @@ func _tick_window(dt: float) -> void:
 			if w.open:
 				_ev("window", {"event": "threat", "text": _line(["window", "threat", w.threatWorld], "Coś zbliża się do okien.")})
 	else:
-		w.threat = float(w.threat) + dt / 5.0
+		# Czujne okno (drzewko): zagrożenie widać dłużej, a atak bywa chybiony
+		w.threat = float(w.threat) + dt / (5.0 + 1.5 * Game.mu("v_window"))
 		if w.threat >= 1.0:
-			if w.open:
+			if w.open and not Rng.chance(0.12 * Game.mu("v_window")):
 				_attack()
 			else:
 				_ev("window", {"event": "thud", "text": _line(["window", "thud"], "Coś uderza w zamkniętą szybę i odpada.")})
@@ -372,6 +378,7 @@ func _attack() -> void:
 			Game.spawn_vermin()
 		text += " Do wagonu wpadają zwierzęta."
 	_respect(-2.0)
+	Cond.add_pech("window")
 	_ev("window", {"event": "attack", "text": text})
 	_log(text, "bad")
 	Bus.sfx.emit("bad")
@@ -463,9 +470,10 @@ func punch(pid, x, y) -> void:
 	if p.is_empty() or not p.ticket:
 		return
 	p.ticket = false
-	var money := float(Rng.irange(2, 5)) * float(Game.S.fareMul)
+	var tool := 1.0 + 0.25 * Game.mu("k_tool")
+	var money := float(Rng.irange(2, 5)) * float(Game.S.fareMul) * tool
 	Game.add("pieniadze", money)
-	_respect(0.5)
+	_respect(0.5 * tool)
 	_pt(5)
 	Bus.gain.emit({"item": "pieniadze", "n": money, "x": x, "y": y, "kind": "item", "source": "loot"})
 	Bus.sfx.emit("coin")
@@ -553,7 +561,7 @@ func _spawn_incident() -> void:
 		var iid2 := Game.next_uid()
 		var kids := []
 		for i in Rng.irange(2, 3):
-			var kid := {"id": Game.next_uid(), "u": Rng.next(), "vx": (0.18 + Rng.next() * 0.12) * (1.0 if Rng.chance(0.5) else -1.0), "sat": false, "t": 0.0, "inc": iid2}
+			var kid := {"id": Game.next_uid(), "u": Rng.next(), "vx": (0.18 + Rng.next() * 0.12) * (1.0 if Rng.chance(0.5) else -1.0), "sat": false, "t": 0.0, "inc": iid2, "need": maxi(1, 3 - Game.mu("v_kids"))}
 			x.kids.append(kid)
 			kids.append(kid.id)
 		x.incidents.append({"id": iid2, "kind": "kids", "pids": kids, "t": 0.0, "maxT": 22.0})
@@ -691,6 +699,11 @@ func click_kid(id, x, y) -> void:
 	for k in r.x.kids:
 		if k.id != id or k.sat:
 			continue
+		k.need = int(k.get("need", 1)) - 1
+		if int(k.need) > 0:
+			_pt(1)
+			Bus.sfx.emit("tap")
+			return
 		k.sat = true
 		k.t = 0.0
 		_pt(3)
@@ -771,6 +784,7 @@ func talk(pid) -> Dictionary:
 				res.text = _line(["talk", "rumorVague"], "Ktoś tu nie jest tym, za kogo się podaje.")
 		else:
 			res.text = _line(["talk", "chatter"], "Mówi o pogodzie, której nie widać za oknem.")
+		Cond.on_talk(res)
 	_ev("talk", res)
 	return res
 
@@ -952,12 +966,12 @@ func _traitor_act() -> void:
 	if tr.is_empty():
 		return
 	var t: Dictionary = Rng.pick(tr)
-	if r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5) and not t.traitorHint:
+	if ((r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5)) or Rng.chance(0.1 * Game.mu("v_traitors"))) and not t.traitorHint:
 		t.traitorHint = true
-		_log("Twoje zwierzę warczy na pasażera: %s." % t.name, "bad")
+		_log("Coco warczy na pasażera: %s." % t.name, "bad")
 		return
 	if Rng.chance(0.5):
-		var cash := float(r.items.pieniadze) * (0.05 + Rng.next() * 0.1)
+		var cash := float(r.items.pieniadze) * (0.05 + Rng.next() * 0.1) * maxf(0.25, 1.0 - 0.15 * Game.mu("v_traitors"))
 		Game.add("pieniadze", -cash)
 		_log("Ktoś grzebał w twoich rzeczach. Brakuje %s pieniędzy." % Pal.fmt(cash), "bad")
 	else:
@@ -1179,8 +1193,9 @@ func start_build(key: String, bid: String) -> bool:
 		if e.def.id != bid or not e.ok:
 			continue
 		_pay(e.def.cost)
-		Game.run.x.deficits[key].build = {"id": bid, "left": int(e.def.stations)}
-		_log("Naukowcy zaczynają: %s. Gotowe za %d stacji." % [e.def.name, int(e.def.stations)], "good")
+		var left := maxi(1, int(e.def.stations) - Game.mu("v_rebuild"))
+		Game.run.x.deficits[key].build = {"id": bid, "left": left}
+		_log("Naukowcy zaczynają: %s. Gotowe za %d stacji." % [e.def.name, left], "good")
 		Bus.sfx.emit("build")
 		return true
 	return false
@@ -1330,7 +1345,7 @@ func start_cards() -> void:
 	var d = Game.run.demon
 	if x.hand.is_empty():
 		var ids := []
-		for c in Rng.shuffle(deck()).slice(0, HAND):
+		for c in Rng.shuffle(deck()).slice(0, HAND + Game.mu("v_cards_hand")):
 			ids.append(c.cid)
 		x.hand = ids
 	if float(x.cardPool) <= 0.0:
@@ -1375,6 +1390,14 @@ func play_card(cid) -> Dictionary:
 	# k9: los
 	var d9 := Rng.irange(1, 9)
 	var fate: Dictionary = Data.x.fate[d9 - 1]
+	# Dobra ściana k9 (drzewko: Los): szansa na przerzut pecha, trucizny i śmierci
+	if String(fate.id) in ["pech", "trucizna", "smierc"] and Rng.chance(0.15 * Game.mu("v_d9")):
+		var old_name: String = fate.name
+		d9 = Rng.irange(1, 9)
+		fate = Data.x.fate[d9 - 1]
+		lines.append("Dobra ściana: k9 przerzucona (%s → %s)." % [old_name, fate.name])
+	if String(fate.id) == "pech":
+		Cond.add_pech("card")
 	zyw = fate.id == "zywiol"
 
 	# k6: obrażenia
@@ -1469,6 +1492,7 @@ func play_card(cid) -> Dictionary:
 		"ogien":
 			pass
 
+	mult *= 1.0 + 0.2 * Game.mu("v_cards_dmg")
 	var dmg := 0
 	if not killed_by_fate:
 		dmg = int(round(d6 * pt * mult))

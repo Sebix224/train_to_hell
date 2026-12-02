@@ -50,11 +50,20 @@ func _ready() -> void:
 		if a == "--pick=life":
 			_pick_life()
 			return
+		if a == "--pick=v2":
+			_pick_v2()
+			return
+		if a == "--bench-v2":
+			_v2_view("wagon")
+			_bench()
+			return
 	if shot_dir != "":
 		if "--only=actions" in OS.get_cmdline_user_args():
 			_actions()
 		elif "--only=life" in OS.get_cmdline_user_args():
 			_life_shots()
+		elif "--only=v2" in OS.get_cmdline_user_args():
+			_v2_shots()
 		else:
 			_shots()
 
@@ -550,4 +559,181 @@ func _pick_life() -> void:
 	await _wait(0.1)
 	res["window_stop"] = tr.pick(Vector2(186, 34 + 114 - 6))
 	print("PICK_LIFE ", res)
+	get_tree().quit()
+
+
+# ---------- wersja 0.2: miejsca, niebo, efekty ----------
+
+
+func _v2_view(location: String) -> void:
+	view["v2"] = {
+		"location": location, "wagon": 1, "wagons": 3, "punching": [],
+		"sky": {"sun": {"x": 0.28, "y": 0.25, "on": true}, "moon": {"x": 0.78, "y": 0.2, "on": false}},
+		"faint": 0.0, "illness": "", "ill": 0.0, "dogName": "Coco", "mech": false, "drone": 0.0,
+	}
+
+
+func _v2_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	_v2_view("wagon")
+	view.vermin = []
+	await _wait(1.0)
+	# paleta: każdy świat ze słońcem (w kościach rozbitym) i nocą z księżycem
+	for i in WORLDS.size():
+		view.worldId = WORLDS[i]
+		view.v2.sky.sun.on = true
+		view.v2.sky.moon.on = false
+		await _wait(1.4)
+		await _snap("v2_day_" + WORLDS[i])
+	view.worldId = "szklo"
+	view.v2.sky.sun.on = false
+	view.v2.sky.moon.on = true
+	await _wait(1.2)
+	await _snap("v2_night_szklo")
+	view.v2.sky.moon.on = false
+	view.v2.sky.sun = {"x": 0.45, "y": 0.2, "on": true, "broken": true}
+	await _wait(1.2)
+	await _snap_crop("v2_sun_broken", Rect2i(150, 30, 180, 80), 4)
+	# paski kasowania, mechaniczny pies, dron
+	var ids: Array = []
+	for p in view.passengers:
+		if int(p.seat) in [0, 5, 9]:
+			ids.append(int(p.id))
+	view.v2.punching = [{"pid": ids[0], "frac": 0.2}, {"pid": ids[1], "frac": 0.6}, {"pid": ids[2], "frac": 0.95}]
+	view.v2.mech = true
+	view.v2.drone = 0.45
+	await _wait(1.0)
+	await _snap("v2_wagon_fx")
+	await _snap_crop("v2_punch_crop", Rect2i(40, 120, 220, 110), 4)
+	view.v2.punching = []
+	view.v2.drone = 0.0
+	# demon w ciemnym fiolecie
+	view.worldId = "kosci"
+	_set_phase("demon")
+	await _wait(1.2)
+	await _snap("v2_demon")
+	_set_phase("travel")
+	view.demon = 0.0
+	view.v2.mech = false
+	# miejsca
+	view.worldId = "mosiadz"
+	view.v2.sky.sun = {"x": 0.5, "y": 0.3, "on": true}
+	view.v2.location = "pokoj"
+	await _wait(1.2)
+	await _snap("v2_room")
+	view.v2.location = "toaleta"
+	await _wait(0.8)
+	await _snap("v2_toilet")
+	for ill in ["oparzenia", "bezsennosc", "goraczka", "mdlosci"]:
+		view.v2.illness = ill
+		view.v2.ill = 1.0
+		await _wait(1.6)
+		await _snap_crop("v2_mirror_" + ill, Rect2i(196, 30, 90, 110), 4)
+	await _snap("v2_toilet_ill")
+	view.v2.illness = ""
+	view.v2.ill = 0.0
+	view.v2.location = "wagon"
+	await _wait(1.2)
+	view.v2.faint = 0.55
+	await _wait(0.3)
+	await _snap("v2_faint_half")
+	view.v2.faint = 0.95
+	await _wait(0.3)
+	await _snap("v2_faint_full")
+	view.v2.faint = 0.0
+	view.v2.illness = "goraczka"
+	view.v2.ill = 0.8
+	await _wait(1.5)
+	await _snap("v2_ill_fever")
+	view.v2.illness = ""
+	view.v2.ill = 0.0
+	# galeria 0.2
+	var gal := _v2_gallery()
+	add_child(gal)
+	await _wait(0.3)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(shot_dir.path_join("v2_gallery.png"))
+	print("zapisano v2_gallery")
+	get_tree().quit()
+
+
+func _v2_gallery() -> Control:
+	var root := ColorRect.new()
+	root.color = Color("#211d2b")
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var v := VBoxContainer.new()
+	v.position = Vector2(12, 12)
+	root.add_child(v)
+	var r1 := HBoxContainer.new()
+	v.add_child(r1)
+	r1.add_child(_tr(Sprites.cursor_texture()))
+	for w in WORLDS:
+		for n in [1, 5, 20]:
+			if n == 1 or w == "kosci" or w == "szklo":
+				r1.add_child(_tr(Sprites.banknote("%s_%d" % [w, n], 128)))
+	var r2 := HBoxContainer.new()
+	v.add_child(r2)
+	for k in ["", "burn", "pale", "fever", "sick"]:
+		var t := _tr(Sprites.reflection(k))
+		t.custom_minimum_size = Vector2(88, 112)
+		r2.add_child(t)
+	for f in 2:
+		var m := _tr(Sprites.mechdog_tex(f, f == 1))
+		m.custom_minimum_size = Vector2(78, 60)
+		r2.add_child(m)
+		var d := _tr(Sprites.drone_tex(f))
+		d.custom_minimum_size = Vector2(64, 32)
+		r2.add_child(d)
+	for pose in ["walk0", "sit", "sleep"]:
+		var c := _tr(Sprites.pet_tex("dog", pose))
+		c.custom_minimum_size = Vector2(78, 60)
+		r2.add_child(c)
+	var r3 := HBoxContainer.new()
+	v.add_child(r3)
+	var looks: Array = []
+	for i in 8:
+		looks.append(_look())
+	for L in looks:
+		r3.add_child(_tr(Sprites.portrait(L, 80)))
+	var r4 := HBoxContainer.new()
+	v.add_child(r4)
+	for id in ["kartki", "gwozdzie", "kable", "ubrania", "pieniadze", "zloto", "film", "mieso", "osobliwosci", "proteza", "organ", "fiolka", "lisc", "butelka", "pt", "szacunek"]:
+		r4.add_child(_tr(Sprites.item_icon(id, 40)))
+	var r5 := HBoxContainer.new()
+	v.add_child(r5)
+	var facs := ["woda", "ogien", "ziemia", "powietrze", "blyskawica", "lod", "lawa"]
+	for i in 7:
+		r5.add_child(_tr(Sprites.card({"name": "Karta %d" % i, "look": _look(), "age": 20 + i * 9, "faction": facs[i]}, 96)))
+	for m in ["calm", "grin", "angry"]:
+		r5.add_child(_tr(Sprites.demon(110, m)))
+	return root
+
+
+func _pick_v2() -> void:
+	_v2_view("pokoj")
+	await _wait(0.4)
+	var tr = stage.train
+	var Art = preload("res://scenes/train/world_art.gd")
+	var res := {}
+	res["bed"] = tr.pick(Art.ROOM_BED.get_center())
+	res["journal"] = tr.pick(Art.ROOM_JOURNAL.get_center())
+	res["coco"] = tr.pick(Art.ROOM_COCO.get_center())
+	res["room_door_r"] = tr.pick(Art.DOOR_R.get_center())
+	res["room_door_l"] = tr.pick(Art.DOOR_L.get_center())
+	view.v2.location = "toaleta"
+	await _wait(0.2)
+	res["mirror"] = tr.pick(Art.TOILET_MIRROR.get_center())
+	res["cabinet"] = tr.pick(Art.TOILET_CABINET.get_center())
+	res["wc_door_l"] = tr.pick(Art.DOOR_L.get_center())
+	res["wc_door_r"] = tr.pick(Art.DOOR_R.get_center())
+	view.v2.location = "wagon"
+	view.v2.wagon = 0
+	await _wait(0.2)
+	res["w0_door_l"] = tr.pick(Vector2(23, 60))
+	res["w0_door_r"] = tr.pick(Art.DOOR_R.get_center())
+	view.v2.wagon = 2
+	await _wait(0.2)
+	res["w2_door_r"] = tr.pick(Art.DOOR_R.get_center())
+	res["w2_door_l"] = tr.pick(Vector2(23, 60))
+	print("PICK_V2 ", res)
 	get_tree().quit()
