@@ -137,6 +137,10 @@ var mech_goal := 320.0
 var mech_flip := false
 var mech_t := 0.0
 var drone_t := 0.0
+## Losowo leżący pomidor (jedyny czerwony przedmiot na podłodze): stały w obrębie stacji i wagonu.
+var tomato_key := ""
+var tomato_pos := Vector2(-1, -1)
+var tomato_tex: Texture2D
 
 
 func _ready() -> void:
@@ -235,6 +239,8 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 	if loc == "wagon" and not still:
 		_update_pet(dt)
 		_update_mech(dt)
+	if loc == "wagon":
+		_update_tomato()
 	_step_outside_fx(dt)
 	for id in ["in", "add1", "in2", "add2", "mul", "top"]:
 		layers[id].position = sway
@@ -724,6 +730,8 @@ func _draw_in2(ci: CanvasItem) -> void:
 		items.append([PET_Y, 1, null])
 	if mech_on:
 		items.append([PET_Y - 1.0, 5, null])
+	if tomato_pos.x >= 0.0:
+		items.append([tomato_pos.y, 6, null])
 	for m in v.get("vermin", []):
 		items.append([map_v(float(m.v)), 2, m])
 	for e in crowd.walkers():
@@ -745,10 +753,63 @@ func _draw_in2(ci: CanvasItem) -> void:
 				life.draw_kid(ci, it[2], art.shadow_s)
 			5:
 				_draw_mech(ci)
+			6:
+				_draw_tomato(ci)
 	crowd.draw_bubbles(ci, art.need_bubble, reduced)
 	crowd.draw_flags(ci, life.icons, reduced)
 	_draw_punch(ci)
 	life.draw_air(ci)
+
+
+## Pomidor leży mniej więcej na co trzeciej stacji, w losowym miejscu podłogi (ziarno: stacja i wagon).
+func _update_tomato() -> void:
+	var st := 0
+	var r = Game.get("run")
+	if v.has("station"):
+		st = int(v.station)
+	elif typeof(r) == TYPE_DICTIONARY:
+		st = int(r.get("station", 0))
+	var key := "%d:%d" % [st, wagon_i]
+	if key == tomato_key:
+		return
+	tomato_key = key
+	var g := RandomNumberGenerator.new()
+	g.seed = hash(key + ":pomidor")
+	if g.randf() < 0.35:
+		tomato_pos = Vector2(roundf(g.randf_range(FLOOR.x0 + 14.0, FLOOR.x1 - 14.0)), roundf(g.randf_range(FLOOR.y0 + 8.0, FLOOR.y1 - 4.0)))
+	else:
+		tomato_pos = Vector2(-1, -1)
+
+
+func _tomato_texture() -> Texture2D:
+	if tomato_tex != null:
+		return tomato_tex
+	# 7×6 px: czerwony owoc z ciemniejszym cieniem, blikiem i ciemną szypułką (bez zieleni)
+	var rows := [
+		"..ss...",
+		".rrsrr.",
+		"rrhrrrr",
+		"rhrrrrd",
+		"rrrrrdd",
+		".rrddd.",
+	]
+	var cols := {"r": Pal.CZERWIEN_DETAL, "d": Pal.CZERWIEN_DETAL.darkened(0.35), "h": Color("#e8a0a4"), "s": Color("#2b2333")}
+	var img := Image.create(7, 6, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			var ch := row[x]
+			if cols.has(ch):
+				img.set_pixel(x, y, cols[ch])
+	tomato_tex = ImageTexture.create_from_image(img)
+	return tomato_tex
+
+
+func _draw_tomato(ci: CanvasItem) -> void:
+	var p := tomato_pos
+	ci.draw_texture(art.shadow_s, Vector2(p.x - 4, p.y - 1), Color(1, 1, 1, 0.6))
+	ci.draw_texture(_tomato_texture(), Vector2(p.x - 3, p.y - 6))
 
 
 func _crowd_ctx() -> Dictionary:

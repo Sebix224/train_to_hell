@@ -321,7 +321,7 @@ func _worker() -> void:
 # ---------------------------------------------------------------- efekty (port FX)
 
 func _make_sfx(name: String, abort: Array) -> Dictionary:
-	var lens := {"click": 0.12, "crit": 0.3, "loot": 0.2, "kill": 0.2, "photo": 0.32, "coin": 0.28, "build": 0.4, "levelup": 0.55, "bad": 0.42, "good": 0.4, "dice": 0.36, "card": 0.12, "thunk": 0.25, "demon": 1.25, "black": 1.3, "whistle": 1.25, "door": 0.6, "pet": 0.2, "punch": 0.22, "tap": 0.08, "heartbeat": 0.9, "faint": 1.6, "bell": 2.6, "laugh": 1.3, "voice_wake": 3.6, "whoosh": 0.7}
+	var lens := {"click": 0.12, "crit": 0.3, "loot": 0.2, "kill": 0.2, "photo": 0.32, "coin": 0.28, "build": 0.4, "levelup": 0.55, "bad": 0.42, "good": 0.4, "dice": 0.36, "card": 0.12, "thunk": 0.25, "demon": 1.25, "black": 1.3, "whistle": 1.25, "door": 0.6, "pet": 0.2, "punch": 0.22, "tap": 0.08, "heartbeat": 0.9, "faint": 1.6, "bell": 2.6, "laugh": 1.3, "voice_wake": 3.9, "whoosh": 0.7}
 	var s := Synth.new(SFX_RATE, lens.get(name, 0.5) + 0.05)
 	s.abort = abort
 	match name:
@@ -414,15 +414,32 @@ func _make_sfx(name: String, abort: Array) -> Dictionary:
 				s.noise(0.12, {"freq": 1200, "q": 1.5, "vol": 0.05, "when": t})
 				t += 0.19 - i * 0.008
 		"voice_wake":
-			# syntetyczny szept-głos: sylaby „wejk ap, wejk ap, tajm for ju…” jako formanty na niskim tonie
-			var syl := [[0.0, 0.26, 1.0], [0.34, 0.22, 0.8], [0.8, 0.26, 1.0], [1.14, 0.22, 0.8], [1.7, 0.2, 0.9], [1.94, 0.16, 0.7], [2.14, 0.16, 0.7], [2.34, 0.18, 0.8], [2.6, 0.2, 0.8], [2.86, 0.16, 0.7], [3.06, 0.3, 0.9]]
+			# Melodyjny, rozbawiony śpiew demona: „Wake up, wake up, time for you to click their fate.”
+			# Sylaby: [start, długość, ton od, ton do, spółgłoska na początku]
+			var syl := [
+				[0.00, 0.30, 165.0, 196.0, true], [0.34, 0.22, 196.0, 175.0, false],
+				[0.70, 0.30, 147.0, 185.0, true], [1.04, 0.26, 185.0, 156.0, false],
+				[1.46, 0.26, 175.0, 208.0, true], [1.75, 0.14, 208.0, 196.0, true],
+				[1.92, 0.18, 220.0, 233.0, false], [2.12, 0.12, 208.0, 196.0, true],
+				[2.28, 0.18, 247.0, 262.0, true], [2.50, 0.16, 220.0, 208.0, false],
+				[2.70, 0.55, 196.0, 131.0, true],
+			]
 			for e in syl:
 				var w: float = e[0]
 				var d: float = e[1]
-				var a: float = e[2]
-				s.tone(78.0 * a + 20.0, d, {"type": "sawtooth", "vol": 0.1, "attack": 0.03, "to": 70.0 * a + 14.0, "when": w})
-				s.noise(d, {"freq": 700.0 + 500.0 * a, "q": 4, "vol": 0.09, "attack": 0.03, "when": w})
-				s.noise(d * 0.8, {"freq": 2300.0, "q": 6, "vol": 0.04, "attack": 0.02, "when": w})
+				var f0: float = e[2]
+				var f1: float = e[3]
+				s.tone(f0, d, {"type": "sawtooth", "vol": 0.07, "attack": 0.03, "to": f1, "when": w})
+				s.tone(f0 * 2.0, d, {"type": "triangle", "vol": 0.045, "attack": 0.03, "to": f1 * 2.0, "when": w})
+				s.tone(f0 * 3.01, d * 0.9, {"type": "sine", "vol": 0.02, "attack": 0.04, "to": f1 * 3.01, "when": w})
+				s.noise(d, {"freq": 900.0, "q": 3, "vol": 0.03, "attack": 0.03, "when": w})
+				if e[4]:
+					s.noise(0.04, {"freq": 3200.0, "q": 4, "vol": 0.08, "when": maxf(0.0, w - 0.02)})
+			# śmieszek na końcu: „he-he-he”
+			for i in 3:
+				var t := 3.35 + i * 0.13
+				s.tone(240.0 - i * 18.0, 0.09, {"type": "sawtooth", "vol": 0.06, "attack": 0.01, "to": 200.0 - i * 18.0, "when": t})
+				s.noise(0.08, {"freq": 1400, "q": 1.5, "vol": 0.04, "when": t})
 		_:
 			return {}
 	return {"data": s.to_pcm16(), "rate": SFX_RATE, "loop": false}

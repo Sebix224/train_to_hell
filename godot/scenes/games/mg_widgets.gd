@@ -298,25 +298,25 @@ class EnvelopeW extends Button:
 		if not opened or open_t < 1.0:
 			draw_texture_rect(ST.rounded("env", int(sz.x), int(sz.y)), r, false)
 		if opened:
-			var bg := Pal.KREW if fatal else Color("#93815c")
+			var bg := Pal.KREW if fatal else Color("#8b8599")
 			draw_style_box(ST.sb(Color(bg, open_t), Color(0, 0, 0, 0), 0, 3), r)
-		draw_style_box(W._outline(Color(0.137, 0.114, 0.082, 0.7), 1, 3), r)
+		draw_style_box(W._outline(Color(0.09, 0.075, 0.12, 0.7), 1, 3), r)
 		# klapka: przy otwarciu składa się w górę i znika
 		var fa := 1.0 - open_t
 		if fa > 0.0:
 			var apex_y := r.position.y + sz.y * 0.58 * (1.0 - 2.0 * open_t)
 			var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(0, apex_y)])
-			var top := Color("#cfbd96")
-			var bot := Color("#b8a57c")
+			var top := Color("#bdb7c9")
+			var bot := Color("#a59fb3")
 			top.a = fa
 			bot.a = fa
 			draw_polygon(pts, PackedColorArray([top, top, bot]))
 			var seal := Vector2(0, r.position.y + sz.y * 0.58)
 			var rad := sz.x * 0.1
-			draw_circle(seal + Vector2(0, 1), rad, Color(0.043, 0.051, 0.047, 0.5 * fa), true, -1.0, true)
-			draw_circle(seal, rad, Color(Color("#55130f"), fa), true, -1.0, true)
+			draw_circle(seal + Vector2(0, 1), rad, Color(0.04, 0.035, 0.055, 0.5 * fa), true, -1.0, true)
+			draw_circle(seal, rad, Color(Color("#24123a"), fa), true, -1.0, true)
 			draw_circle(seal, rad * 0.86, Color(Pal.KREW, fa), true, -1.0, true)
-			draw_circle(seal + Vector2(-rad * 0.28, -rad * 0.32), rad * 0.36, Color(Color("#bd4137"), fa), true, -1.0, true)
+			draw_circle(seal + Vector2(-rad * 0.28, -rad * 0.32), rad * 0.36, Color(Color("#8a5cc9"), fa), true, -1.0, true)
 		if opened:
 			var ta := open_t
 			if fatal:
@@ -402,20 +402,20 @@ class TicketW extends Button:
 		draw_texture_rect(ST.rounded("ticket", int(sz.x), int(sz.y)), r, false)
 		# dziurka kasownika
 		var hole := Vector2(0, r.position.y + sz.y * 0.05 + 5)
-		draw_circle(hole, 5.5, Color(0.043, 0.051, 0.047, 0.5), true, -1.0, true)
+		draw_circle(hole, 5.5, Color(0.04, 0.035, 0.055, 0.5), true, -1.0, true)
 		draw_circle(hole + Vector2(0, 0.6), 5.0, Pal.SUKNO, true, -1.0, true)
 		ST.draw_text_center(self, ST.font("gotyk"), 22, "Bilet", Vector2(0, r.position.y + sz.y * 0.24), Pal.TUSZ)
 		ST.draw_text_center(self, ST.font("dane"), 19, "Nr " + number, Vector2(0, r.position.y + sz.y * 0.42), Pal.TUSZ)
 		# klasa i przerywana linia
 		var ly := r.end.y - sz.y * 0.16
-		draw_dashed_line(Vector2(r.position.x + 6, ly), Vector2(r.end.x - 6, ly), Color(0.137, 0.114, 0.082, 0.6), 1.0, 3.0)
+		draw_dashed_line(Vector2(r.position.x + 6, ly), Vector2(r.end.x - 6, ly), Color(0.09, 0.075, 0.12, 0.6), 1.0, 3.0)
 		ST.draw_text_center(self, ST.font("maszyna"), 12, "Kl. %d" % (idx + 1), Vector2(0, ly + 10), Pal.TUSZ)
 		if picked:
 			draw_style_box(W._outline(Pal.LAMPA, 3, 4), r.grow(1))
 		if has_focus() and not disabled:
 			draw_style_box(W._outline(Pal.LAMPA, 3, 5), r.grow(5))
 		if opened:
-			var col := Pal.KREW if valid else Color("#5e5340")
+			var col := Pal.KREW if valid else Pal.TUSZ_2
 			var text := "WAŻNY" if valid else "PUSTY"
 			var sc := lerpf(1.25, 1.0, stamp_t)
 			col.a = clampf(stamp_t * 1.4, 0.0, 1.0)

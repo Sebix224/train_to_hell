@@ -515,7 +515,7 @@ func _start_illness() -> void:
 		return
 	var id: String = Rng.pick(ids)
 	var cyc: Array = _rule(["illnessCycles"], [2, 3])
-	var left := maxi(1, Rng.irange(int(cyc[0]), int(cyc[1])) - (1 if mu("v_immunity") >= 3 else 0))
+	var left := maxi(1, Rng.irange(int(cyc[0]), int(cyc[1])) - int(mu("v_immunity") / 2))
 	v.illness = {"id": id, "severity": 0.35, "left": left}
 	var st: Dictionary = Data.story.get("illness", {}).get(id, {})
 	var sym: Array = st.get("symptom", [])
@@ -1017,9 +1017,12 @@ func _tick_machines(dt: float) -> void:
 			continue
 		var def := _recipe(machine, String(e.rid))
 		var ok := true
+		var mult := 2.0 if Rng.chance(0.08 * mu("v_machines")) else 1.0
 		for k in def.get("out", {}).keys():
-			if not _give(k, float(def.out[k])):
+			if not _give(k, float(def.out[k]) * mult):
 				ok = false
+		if ok and mult > 1.0:
+			_log("Maszyna pracuje wydajniej niż zwykle: podwójna partia.", "good")
 		if not ok:
 			e.t = float(e.dur)
 			continue
@@ -1047,13 +1050,25 @@ func journal() -> Array:
 	for st in Data.stations:
 		var lines: Array = src.get(st.world, [])
 		var total := lines.size()
-		var n := mini(total, int(Game.meta.v2.journal.get(st.world, 0)))
+		var pages := mini(total, journal_pages())
+		var n := mini(pages, int(Game.meta.v2.journal.get(st.world, 0)))
 		var shown := lines.slice(0, n)
 		var parts := PackedStringArray()
 		for l in shown:
 			parts.append(String(l))
-		out.append({"world": st.world, "name": st.name, "frags": n, "total": total, "text": " ".join(parts), "lines": shown})
+		out.append({"world": st.world, "name": st.name, "frags": n, "total": pages, "all": total, "locked": total - pages, "text": " ".join(parts), "lines": shown})
 	return out
+
+
+## Ile stron na przystanek mieści dziennik (drzewko: Gruby dziennik dokłada strony).
+func journal_pages() -> int:
+	return 3 + mu("v_journal")
+
+
+## Wspomnienia gracza: pamięta całe życie z czasów, gdy był pasażerem.
+func memories() -> Dictionary:
+	var m = Data.story.get("memories")
+	return m if typeof(m) == TYPE_DICTIONARY else {}
 
 
 func _journal_add(world: String) -> void:
@@ -1066,6 +1081,7 @@ func _journal_add(world: String) -> void:
 	var total: int = Data.story.get("journal", {}).get("stations", {}).get(world, []).size()
 	if total == 0:
 		total = 5
+	total = mini(total, journal_pages())
 	var before := int(m.journal.get(world, 0))
 	if before >= total:
 		return
@@ -1198,6 +1214,12 @@ func calc_hook(S: Dictionary) -> void:
 	S.petDps = coco + mech + 0.5 * hunters * hunt_k
 	if v == null:
 		return
+	# Umiejętności kończyn (drzewko: Ciało): sprawne ręce klikają mocniej
+	var limbs := mu("v_limbs")
+	if limbs > 0 and r != null:
+		for hand in ["prawa_reka", "lewa_reka"]:
+			if String(r.body.get(hand, "ok")) == "ok":
+				S.click = float(S.click) * (1.0 + 0.03 * limbs)
 	# Choroba
 	var ill := illness()
 	if not ill.is_empty() and String(ill.effect) == "click":
@@ -1233,14 +1255,18 @@ func on_arrive(kind: String) -> void:
 		return
 	var n := int(r.station)
 	v.punching.clear()
-	# Nowy cykl (dzień): co 5 stacji
-	if n > 1 and (n - 1) % 5 == 0:
+	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
+	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
+	if n > 2 and (n - 2) % 5 == 0:
 		v.cycle = int(v.cycle) + 1
 		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "Ktoś w wagonie mówi: „Nowy dzień”. Nikt nie wie, skąd to wie.")})
 		Bus.sfx.emit("bell")
 		_cycle_illness()
+		_cycle_aging()
 	elif not v.illness.is_empty():
-		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08)
+		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08 * maxf(0.2, 1.0 - 0.15 * mu("v_immunity")))
+	if kind == "safe":
+		_commute(n)
 	# Dziennik
 	if n >= 6 and not bool(Game.meta.v2.journalOpen):
 		Game.meta.v2.journalOpen = true
@@ -1253,6 +1279,39 @@ func on_arrive(kind: String) -> void:
 		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "Specjalista z Albumu rozpoznaje objawy.")
 	if kind == "safe" and bool(_plan(n).get("trader", false)):
 		_gen_offers()
+
+
+## Pierwsza połowa dnia: ludzie jadą do pracy. Druga: wracają do domu.
+func day_half(n: int) -> String:
+	return "work" if ((n - 2) % 5 + 5) % 5 <= 2 else "home"
+
+
+func _commute(n: int) -> void:
+	var half := day_half(n)
+	var fb := "Ludzie wsiadają z teczkami i śniadaniem w papierze. Jadą do pracy." if half == "work" else "Ludzie wsiadają zmęczeni. Wracają do domu, który może jeszcze stoi."
+	_log(_say(["commute", half], fb), "info")
+
+
+## Nikt nie wie, jak ludzie się tu starzeją: po nowym dniu ktoś bywa starszy albo młodszy.
+func _cycle_aging() -> void:
+	var r = Game.run
+	var changed := []
+	for p in r.passengers:
+		if not Rng.chance(0.3):
+			continue
+		var a := clampi(int(p.age) + Rng.irange(-7, 11), 16, 96)
+		if a == int(p.age):
+			continue
+		p.age = a
+		var bracket := 0 if a <= 29 else (1 if a <= 58 else 2)
+		if typeof(p.get("look")) == TYPE_DICTIONARY and int(p.look.get("age", bracket)) != bracket:
+			p.look = p.look.duplicate()
+			p.look.age = bracket
+		changed.append(p)
+	if changed.is_empty():
+		return
+	var who: Dictionary = Rng.pick(changed)
+	_log(_say(["aging"], "{name} wygląda dziś na inny wiek niż wczoraj. Nikt nie komentuje.").replace("{name}", String(who.name)), "info")
 
 
 func _cycle_illness() -> void:

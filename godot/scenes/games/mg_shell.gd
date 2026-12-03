@@ -183,11 +183,15 @@ func end(win: bool, detail: String = "") -> void:
 		return
 	_done = true
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", ST.result_box())
+	var rb := ST.result_box()
+	# wygrana: gruba fioletowa ramka, przegrana: cienka szara
+	rb.border_color = ST.WIN_GREEN if win else ST.LOSE_GREY
+	rb.set_border_width_all(4 if win else 2)
+	box.add_theme_stylebox_override("panel", rb)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
 	box.add_child(vb)
-	vb.add_child(ST.label("Wygrana" if win else "Przegrana", "gotyk", 30, ST.WIN_GREEN if win else Pal.KREW, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(ST.label("Wygrana" if win else "Przegrana", "gotyk", 30, ST.WIN_GREEN if win else ST.LOSE_GREY, HORIZONTAL_ALIGNMENT_CENTER))
 	var stake_label := str(ctx.get("stake", {}).get("label", "Nieznana"))
 	vb.add_child(ST.label(("Stawka zostaje przy tobie: " if win else "Demon zabiera stawkę: ") + stake_label + ".", "maszyna", 15, Pal.TUSZ, HORIZONTAL_ALIGNMENT_CENTER, true))
 	if detail != "":
@@ -199,7 +203,7 @@ func end(win: bool, detail: String = "") -> void:
 	set_actions([{"label": "Dalej", "fn": func(): finished.emit(win)}])
 	# odbicie stempla: wejście przez przezroczystość i lekki błysk
 	if not ST.reduced():
-		box.modulate = Color(1.6, 1.5, 1.3, 0.0)
+		box.modulate = Color(1.4, 1.35, 1.6, 0.0)
 		var tw := box.create_tween()
 		tw.tween_property(box, "modulate", Color.WHITE, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 

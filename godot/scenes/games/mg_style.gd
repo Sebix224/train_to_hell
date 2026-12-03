@@ -1,9 +1,11 @@
 extends RefCounted
 ## Wygląd gier z demonem (port minigames.css): bordowe sukno, kartonowe przyciski, tekstury z cache.
 
-const WIN_GREEN := Color("#24574a")
-const SHADOW := Color(0.043, 0.051, 0.047, 0.65)
-const DEMON_PIP := Color("#d63c31")
+## Wygrana (nazwa zostaje dla zgodności): jasny fiolet. Przegrana: szary atrament (Pal.TUSZ_2).
+const WIN_GREEN := Color("#6b46b0")
+const LOSE_GREY := Color("#4a4458")
+const SHADOW := Color(0.04, 0.035, 0.055, 0.65)
+const DEMON_PIP := Color("#c3aef0")
 
 static var _theme: Theme
 static var _tex := {}
@@ -45,7 +47,7 @@ static func sb(bg: Color, border: Color = Color(0, 0, 0, 0), bw: int = 0, radius
 
 static func _btn_box(bg: Color, border: Color, shadow_y: int, pressed: bool) -> StyleBoxFlat:
 	var s := sb(bg, border, 1, 3)
-	s.shadow_color = Color(0.043, 0.051, 0.047, 0.7)
+	s.shadow_color = Color(0.04, 0.035, 0.055, 0.7)
 	s.shadow_size = 1
 	s.shadow_offset = Vector2(0, shadow_y)
 	s.content_margin_left = 16
@@ -110,7 +112,7 @@ static func theme() -> Theme:
 
 ## Sukno: tło całej gry.
 static func felt_box() -> StyleBoxFlat:
-	var s := sb(Pal.SUKNO, Color(0.043, 0.051, 0.047, 0.55), 2, 8)
+	var s := sb(Pal.SUKNO, Color(0.04, 0.035, 0.055, 0.55), 2, 8)
 	s.content_margin_left = 16
 	s.content_margin_right = 16
 	s.content_margin_top = 14
@@ -185,9 +187,9 @@ static func _radial(key: String, inner: Color, outer: Color, center: Vector2, ra
 	return gt
 
 
-## Ciepła poświata lampy nad stołem.
+## Zimna, liliowa poświata lampy nad stołem.
 static func glow_tex() -> Texture2D:
-	return _radial("glow", Color(1.0, 0.77, 0.59, 0.09), Color(1.0, 0.77, 0.59, 0.0), Vector2(0.5, 0.42), 0.66)
+	return _radial("glow", Color(0.76, 0.68, 0.94, 0.09), Color(0.76, 0.68, 0.94, 0.0), Vector2(0.5, 0.42), 0.66)
 
 
 ## Winieta (box-shadow inset 70px).
@@ -196,7 +198,7 @@ static func vignette_tex() -> Texture2D:
 		return _tex.vig
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
-	g.colors = PackedColorArray([Color(0.043, 0.051, 0.047, 0.0), Color(0.043, 0.051, 0.047, 0.08), Color(0.043, 0.051, 0.047, 0.6)])
+	g.colors = PackedColorArray([Color(0.04, 0.035, 0.055, 0.0), Color(0.04, 0.035, 0.055, 0.08), Color(0.04, 0.035, 0.055, 0.6)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill = GradientTexture2D.FILL_RADIAL
@@ -257,7 +259,7 @@ static func _diag(x: int, y: int, w: int, h: int, deg: float) -> float:
 static func _pixel(kind: String, x: int, y: int, w: int, h: int) -> Color:
 	match kind:
 		"face":
-			return Color("#e9dfc8").lerp(Pal.KARTON, _diag(x, y, w, h, 160))
+			return Color("#e7e4ee").lerp(Pal.KARTON, _diag(x, y, w, h, 160))
 		"back":
 			var bw := 6
 			if x < bw or y < bw or x >= w - bw or y >= h - bw:
@@ -270,15 +272,15 @@ static func _pixel(kind: String, x: int, y: int, w: int, h: int) -> Color:
 				c = c.lerp(Pal.LAMPA, 0.22)
 			return c
 		"die":
-			return Color("#eadfc6").lerp(Pal.KARTON_2, _diag(x, y, w, h, 145))
+			return Color("#e6e3ec").lerp(Pal.KARTON_2, _diag(x, y, w, h, 145))
 		"die_demon":
-			return Color("#2a1a1a").lerp(Pal.CZERN, _diag(x, y, w, h, 145))
+			return Color("#2a2040").lerp(Pal.CZERN, _diag(x, y, w, h, 145))
 		"env":
 			return Pal.KARTON.lerp(Pal.KARTON_2, float(y) / h)
 		"env_flap":
-			return Color("#cfbd96").lerp(Color("#b8a57c"), float(y) / h)
+			return Color("#bdb7c9").lerp(Color("#a59fb3"), float(y) / h)
 		"ticket":
-			return Color("#e4d6b4").lerp(Pal.KARTON_2, _diag(x, y, w, h, 170))
+			return Color("#dcd8e6").lerp(Pal.KARTON_2, _diag(x, y, w, h, 170))
 	return Color.WHITE
 
 

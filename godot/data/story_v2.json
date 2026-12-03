@@ -1277,10 +1277,10 @@
     ]
    },
    "lines": [
-    "Potem była kasa. Sklep, w którym nikt nie mówił dzień dobry, i szuflada pełna cudzych drobnych.",
-    "Liczyłeś resztę tak starannie, że kiedy w szufladzie zabrakło, nikt nie uwierzył, że to nie ty. Nieporozumienie. Ktoś inny źle wydał, a winny był ten, kto siedział najbliżej.",
-    "Zwolnili cię w jeden wieczór, bez krzyku. Wychodząc, przytrzymałeś jeszcze drzwi klientce z wózkiem.",
-    "Szukałem kogoś, kto potrzyma los, kiedy zacznie się wyślizgiwać. Mądrych jest dużo. Takich, co w najgorszy wieczór przytrzymują drzwi, znacznie mniej."
+    "Kasę pamiętasz lepiej niż ja: sklep, w którym nikt nie mówił dzień dobry, i szuflada pełna cudzych drobnych.",
+    "Nie wiesz za to, kto naprawdę źle wydał resztę tamtego wieczoru. Ja wiem. Stałem w kolejce tuż za nim i widziałem, jak chowa banknot do rękawa.",
+    "Mogłem coś powiedzieć. Nie powiedziałem. Chciałem zobaczyć, co zrobisz, kiedy los się od ciebie odwróci.",
+    "Zwolnili cię bez krzyku. Wychodząc, przytrzymałeś jeszcze drzwi klientce z wózkiem. Wtedy wiedziałem, że będę cię obserwować dalej."
    ],
    "reply": {
     "prompt": "Kładzie przed tobą listę, z której ktoś wydarł połowę.",
@@ -1314,9 +1314,9 @@
     ]
    },
    "lines": [
-    "Za barem nauczyłeś się patrzeć. Kto pije, żeby zapomnieć, a kto, żeby się odważyć. Kto zostawi napiwek, a kto kurtkę i już nie wróci.",
-    "Nikogo nie oceniałeś. Dolewałeś i zapamiętywałeś. Tak pracuje dobry konduktor, Siedemnastko: dziurka w bilecie, a za nią cały człowiek.",
-    "Siedziałem trzy stołki od okna. Płaciłem odliczoną kwotą.",
+    "Bar pamiętasz od swojej strony: szklanki, opowieści, kłótnie, raz bójka przy drzwiach. Stałeś blisko ludzi, ale zawsze za ladą.",
+    "Ja pamiętam go od strony trzeciego stołka od okna. Płaciłem odliczoną kwotą i patrzyłem, jak ty patrzysz na innych.",
+    "Oceniałeś ich po cichu i prawie zawsze trafnie. Kto pije, żeby zapomnieć, a kto na odwagę. Kto zostawi napiwek, a kto kurtkę i już nie wróci. Tak pracuje dobry konduktor, Siedemnastko: dziurka w bilecie, a za nią cały człowiek.",
     "Nie pamiętasz mnie, bo nie zostawiałem napiwków. Mam swoje zasady."
    ],
    "reply": {
@@ -1351,10 +1351,11 @@
     ]
    },
    "lines": [
-    "Była jeszcze Julia. Stała klientka. Zawsze ten sam stołek i herbata z cytryną w barze, w którym nikt nie zamawiał herbaty.",
-    "Pewnego wieczoru zostaliście sami. Ona o coś zapytała, ty odpowiedziałeś. Rozmawialiście do zamknięcia i jeszcze trochę po.",
-    "Od tej rozmowy twój los zaczął się zmieniać. Sprawdzałem go jak termometr, codziennie. Kości, które za ciebie rzucałem, zaczęły spadać na kant.",
-    "Co ci powiedziała? Nie wiem. Siedziałem za daleko, a wy mówiliście cicho. Pierwszy raz od wieków nie usłyszałem czegoś ważnego.",
+    "Była jeszcze Julia. Przychodziła często: miła, zwyczajna, z herbatą z cytryną w barze, w którym nikt nie zamawiał herbaty. Przychodziła popatrzeć na ludzi. I na tego, który podaje drinki.",
+    "Mówiliście tym samym językiem, chociaż długo nie zamieniliście ani słowa ponad zamówienie.",
+    "Dzień przed tym, jak obudziłeś się w pociągu, zagadałeś do niej pierwszy. Zawsze czekałeś, aż ktoś zacznie. Tym razem nie czekałeś. Rozmawialiście do zamknięcia i jeszcze trochę po.",
+    "Od tej rozmowy twój los zaczął się zmieniać. Sprawdzałem go od lat, codziennie, jak termometr. Tego wieczoru kości, które za ciebie rzucałem, zaczęły spadać na kant.",
+    "Co jej powiedziałeś? Nie wiem. Siedziałem za daleko, a wy mówiliście cicho. Pierwszy raz od wieków nie usłyszałem czegoś ważnego.",
     "Proszę nie pytać, gdzie ona jest teraz. Kości milczą o niej tak samo jak o tobie."
    ],
    "reply": {
@@ -1744,14 +1745,14 @@
    "Kasuj bilety pasażerów. To twoja praca i źródło wszystkiego, czego potrzebuje pociąg.",
    "Przeszukuj wagon, poluj z Coco na to, co biega pod ławkami, i buduj pociąg z tego, co znajdziesz.",
    "Co pięć stacji przychodzi demon. Rzuca kośćmi i bierze daninę: ludzi albo mięso.",
-   "Dbaj o siebie. Śpij w pokoju, lecz choroby z toalety i nie daj się omdleniu.",
+   "Dbaj o siebie: odpoczywaj na łóżku w pokoju, choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
    "Gdy zginiesz, zaczynasz od nowa, ale Echa zostają. Wydasz je w drzewku ulepszeń."
   ],
   "roomLook": [
-   "Otwierasz oczy w małym pokoju. Łóżko, stół, a na stole notes, który jeszcze nie daje się otworzyć.",
-   "Coco śpi zwinięty w nogach łóżka i przez sen przebiera łapami.",
-   "Za oknem przesuwa się świat, którego nie znasz. Słońce wisi nisko, a obok niego, bez żadnego powodu, wschodzi księżyc.",
-   "Za drzwiami czeka wagon i ludzie z biletami. Bierzesz kasownik."
+   "Otwierasz oczy na łóżku w małym pokoju. Masz na sobie roboczy mundur konduktora, chociaż nie pamiętasz, żebyś go wkładał.",
+   "Nie wiesz, gdzie jesteś ani jak tu trafiłeś. Na stole leży notes, który jeszcze nie daje się otworzyć. Coco śpi zwinięty w nogach łóżka.",
+   "Podchodzisz do okna. Przesuwa się za nim świat, którego nie znasz: granatowe lasy, ptaki lecące brzuchami do nieba, słońce w kawałkach, a obok niego, bez żadnego powodu, księżyc.",
+   "Patrzysz długo i powoli rozumiesz, że to nie sen. To twoja nowa rzeczywistość. Za drzwiami czeka wagon i ludzie z biletami. Bierzesz kasownik."
   ]
  },
  "notes": [
@@ -1939,12 +1940,72 @@
  ],
  "cycle": {
   "start": [
-   "Nowy dzień, mówi ktoś, chociaż za oknem wisi księżyc.",
-   "Pięć stacji minęło. Starsza pani nakręca zegarek, który od dawna stoi, i mówi: no, to jutro.",
+   "Pociąg mija drugi przystanek i ktoś mówi: nowy dzień. Za oknem wisi księżyc, ale nikt się z nim nie kłóci.",
+   "Od drugiego przystanku do przedostatniego i z powrotem. Tak tu liczą dzień. Starsza pani nakręca zegarek, który od dawna stoi.",
    "Ktoś składa gazetę i mówi: kolejny dzień. Nikt nie pyta który.",
-   "Pasażerowie liczą obiegi na palcach. Komuś zabrakło palców, więc pożycza od sąsiada.",
+   "Pasażerowie liczą dni na palcach. Komuś zabrakło palców, więc pożycza od sąsiada.",
    "Dzień dobry, mówi chłopiec do całego wagonu. Odpowiada mu kilka osób i Coco.",
    "W kącie ktoś stawia kreskę na ścianie. Kresek jest dużo więcej, niż ktokolwiek pamięta."
+  ]
+ },
+ "memories": {
+  "title": "Wspomnienia",
+  "pages": [
+   "Mam trzydzieści dwa lata i pamiętam całe swoje życie. Jeszcze niedawno byłem jednym z pasażerów: kupowałem bilet, siadałem przy oknie i wysiadałem tam, gdzie wszyscy.",
+   "W naszym domu ktoś zawsze wychodził. Ojciec trzaskał drzwiami tak długo, aż trzasnął nimi ostatni raz. Zostaliśmy we dwoje z mamą i z ciszą, której żadne z nas nie umiało wypełnić.",
+   "Mama chorowała długo i po cichu, jakby nie chciała nikomu przeszkadzać. Kiedy umarła, miałem dziewiętnaście lat. Ludzie pytali, czy czegoś potrzebuję. Zawsze mówiłem, że nie, i zawsze zanim zdążyli dokończyć pytanie.",
+   "Kilka razy ktoś mógł zostać na dłużej. Za każdym razem znajdowałem powód, żeby zmienić pracę, mieszkanie albo numer telefonu. Wtedy wydawało mi się, że to przypadek.",
+   "Pracowałem na kasie. Liczyłem resztę dwa razy, bo tak było spokojniej. Pewnego wieczoru w szufladzie zabrakło pieniędzy. Nie wziąłem ich, ale nikt nie miał ochoty tego sprawdzać. Wyszedłem z kartonem rzeczy i bez słowa.",
+   "Potem stanąłem za barem. Robiłem drinki i słuchałem: opowieści, dram, kłótni, raz czy dwa bójki przy drzwiach. Byłem blisko ludzi, ale po drugiej stronie lady. Mogłem patrzeć, ile chciałem, i nikt nie czekał, aż coś o sobie powiem.",
+   "Za barem nauczyłem się czytać ludzi: kto kłamie, zanim otworzy usta, kto pije na odwagę, a kto, żeby zapomnieć. Tutaj też się przyda. A potem był zwykły dzień, jak każdy inny, i obudziłem się w tym pokoju. Nie wiem, dlaczego akurat wtedy."
+  ]
+ },
+ "commute": {
+  "work": [
+   "Na peronie tłoczą się ludzie z teczkami i pudełkami na drugie śniadanie. Jadą do pracy, chociaż nikt nie wie, która jest godzina.",
+   "Kobieta w fartuchu wsiada i od razu zasypia. Mówi przez sen, że nie może się spóźnić na zmianę.",
+   "Dwóch robotników kłóci się, czy to już ranna zmiana, czy jeszcze nocna. Obaj mają rację i obaj są spóźnieni.",
+   "Ktoś wsiada z kawą w termosie i pyta, czy zdąży do pracy przed końcem dnia. Nikt nie umie mu odpowiedzieć.",
+   "Nowi pasażerowie poprawiają kołnierzyki i krawaty. Do pracy jedzie się tu tak samo jak wszędzie: w milczeniu.",
+   "Chłopak z plecakiem pyta, czy to pociąg do szkoły. Ktoś odpowiada, że do wszystkiego, i chłopak siada uspokojony."
+  ],
+  "home": [
+   "Ludzie wsiadają zmęczeni, w rozpiętych płaszczach. Wracają do domu. Niektórzy nie pamiętają, gdzie go zostawili.",
+   "Ktoś zdejmuje buty jeszcze na peronie i mówi, że po takim dniu należy mu się chociaż tyle.",
+   "Kobieta z siatką zakupów liczy przystanki do domu. Za każdym razem wychodzi jej inna liczba.",
+   "Wsiadają ci sami ludzie, którzy rano jechali do pracy. Albo inni, bardzo do nich podobni. Trudno powiedzieć.",
+   "Mężczyzna w roboczym kombinezonie zasypia z głową na szybie. Mówi przez sen: jeszcze tylko dwie stacje.",
+   "Ktoś pyta, czy to już wieczór. Ktoś inny pokazuje słońce i księżyc naraz i wzrusza ramionami."
+  ]
+ },
+ "aging": [
+  "{name} wygląda dziś o kilka lat starzej. Pogody za oknem nie ma, więc nie ma na co zrzucić winy.",
+  "{name} pyta, ile ma lat. Nikt nie wie. Wczoraj na skroniach była siwizna, dziś jej nie ma.",
+  "Nowy dzień, a {name} wygląda młodziej niż rano. Radość trwa krótko, bo nikt nie wie, ile lat zostało.",
+  "{name} znajduje nową zmarszczkę i liczy na palcach. Wychodzi dziesięć lat w jedną noc.",
+  "Nikt tu nie wie, jak ludzie się starzeją. {name} na wszelki wypadek nie patrzy już w szybę.",
+  "Komuś zginęło kilka lat. {name} szuka ich pod siedzeniem razem z biletem.",
+  "Dzieci rosną tu skokami, dorośli też. Jeszcze wczoraj ktoś by powiedział, że {name} ma twój wiek. Dziś już nikt tak nie powie."
+ ],
+ "barman": {
+  "honest": [
+   "Barmańskie oko mówi, że to prawda. Tak opowiada ktoś, kto nie ćwiczył tej historii przed lustrem.",
+   "Patrzy ci w oczy i nie poprawia szczegółów. Za barem tacy zwykle mówili prawdę.",
+   "Gubi się w datach, ale nie w uczuciach. Twoje przeczucie: nie kłamie.",
+   "Za długo szuka słów, żeby to była wyuczona bajka. Chyba mówi prawdę.",
+   "Ręce leżą spokojnie na kolanach. Kłamcy przy twoim barze zawsze czymś się bawili."
+  ],
+  "liar": [
+   "Za gładko. Za barem tak brzmieli ci, którzy potem nie płacili rachunku.",
+   "Historia ma za dużo szczegółów w złych miejscach. Twoje przeczucie: kłamie.",
+   "Uśmiech w połowie zdania, taki, który sprawdza, czy łykniesz. Znasz go zza lady.",
+   "Brzmi jak czytanie z kartki, której nie ma. Coś tu nie gra.",
+   "Patrzy na drzwi częściej niż na ciebie. Barmańskie oko mówi: nie wierz."
+  ],
+  "unsure": [
+   "Barmańskie oko milczy. Albo to prawda, albo kłamstwo lepsze niż wszystkie przy twoim barze.",
+   "Nie wiesz. Za barem też trafiali się tacy, których nie dało się przejrzeć.",
+   "Przeczucie podpowiada dwie rzeczy naraz. Musisz zdecydować sam."
   ]
  }
 }

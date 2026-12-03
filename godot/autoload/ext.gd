@@ -485,8 +485,25 @@ func stow_story(pid) -> Dictionary:
 		return {}
 	for s in _lines(["stowaways"]):
 		if s.id == p.stow:
-			return {"pid": pid, "name": p.name, "look": p.look, "story": s.story, "id": s.id}
+			if not p.has("hunch"):
+				p.hunch = _hunch(bool(s.get("honest", true)))
+			return {"pid": pid, "name": p.name, "look": p.look, "story": s.story, "id": s.id, "hunch": p.hunch}
 	return {}
+
+
+## Barmańskie oko: lata za barem nauczyły gracza słuchać ludzi. Przeczucie trafia w ok. 70% razy.
+func _hunch(honest: bool) -> String:
+	var lines: Dictionary = Data.story.get("barman", {})
+	var roll := Rng.next()
+	var kind := "unsure"
+	if roll < 0.7:
+		kind = "honest" if honest else "liar"
+	elif roll < 0.9:
+		kind = "liar" if honest else "honest"
+	var l: Array = lines.get(kind, [])
+	if l.is_empty():
+		return {"honest": "Słyszałeś takich za barem. Ten chyba mówi prawdę.", "liar": "Za barem tak brzmieli ci, którzy nie płacili. Coś tu nie gra.", "unsure": "Nie umiesz go rozgryźć."}[kind]
+	return String(Rng.pick(l))
 
 
 func judge(pid, let_pass: bool) -> Dictionary:
@@ -1402,6 +1419,12 @@ func play_card(cid) -> Dictionary:
 
 	# k6: obrażenia
 	var d6 := Rng.irange(1, 6)
+	# Szczęście w kościach (drzewko: Los) działa też na k6 kart
+	if d6 <= 2 and Rng.chance(0.08 * Game.mu("v_dice")):
+		var low := d6
+		d6 = maxi(d6, Rng.irange(1, 6))
+		if d6 != low:
+			lines.append("Szczęśliwa ręka: k6 rzucona jeszcze raz (%d → %d)." % [low, d6])
 	var raw := d6
 	if fac == "powietrze" and d6 <= 2:
 		d6 = Rng.irange(1, 6)
@@ -1410,7 +1433,7 @@ func play_card(cid) -> Dictionary:
 		d6 += 4 if zyw else 2
 		lines.append("Żar: +%d do k6." % (4 if zyw else 2))
 
-	# Małe kości wieku: czerwona odejmuje, niebieska dodaje, dalsza działa pierwsza
+	# Małe kości wieku: fioletowa odejmuje, srebrna dodaje, dalsza działa pierwsza
 	var red := 11 * Rng.irange(1, 9)
 	var blue := 11 * Rng.irange(1, 9)
 	var dist_r := 0.3 + Rng.next() * 0.7
@@ -1511,7 +1534,7 @@ func play_card(cid) -> Dictionary:
 		deck().erase(card)
 	lines.push_front("%s (%s): k6 = %d × %d PT × %s = %d obrażeń." % [card.name, Data.find_by_id(Data.x.factions, fac).get("name", fac), d6, pt, str(snappedf(mult, 0.01)).replace(".", ","), dmg])
 	lines.append("Los: %s. %s" % [fate.name, fate.desc])
-	lines.append("Wiek: %d → %d (najpierw %s)." % [age_before, int(card.age), "czerwona" if first == "red" else "niebieska"])
+	lines.append("Wiek: %d → %d (najpierw %s)." % [age_before, int(card.age), "fioletowa" if first == "red" else "srebrna"])
 	if died:
 		lines.append(why)
 	lines.append("Danina: %d → %d." % [need_before, need_after])

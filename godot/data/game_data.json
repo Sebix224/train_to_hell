@@ -730,8 +730,9 @@
   {
    "id": "klucz",
    "name": "Ładunek egzotyczny",
-   "desc": "Wymaga wiedzy o pięciu tematach i inżyniera na poziomie 2. Odwraca znak energii tunelu. Otwiera ostatnią grę z demonem.",
+   "desc": "Technika: płyty, sprężyny, części i złoto. Inżynieria: inżynier na poziomie 2. Nauka: uczony albo biochemik w Albumie i pięć opowieści demona. Odwraca znak energii tunelu. Otwiera ostatnią grę z demonem.",
    "base": {
+    "czesci": 4,
     "osobliwosci": 12,
     "plyty": 60,
     "sprezyny": 60,

@@ -591,7 +591,7 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 		dice.add_child(d9)
 		var track = XD.make_track(res.get("small", []), str(res.get("first", "red")))
 		var tv := K.vbox(2)
-		var tl := K.lbl("Kości wieku: czerwona odejmuje, niebieska dodaje. Dalsza działa pierwsza.", 11, Pal.KARTON_2)
+		var tl := K.lbl("Kości wieku: fioletowa odejmuje, srebrna dodaje. Dalsza działa pierwsza.", 11, Pal.KARTON_2)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tv.add_child(track)
 		tv.add_child(tl)

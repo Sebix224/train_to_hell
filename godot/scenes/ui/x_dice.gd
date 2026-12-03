@@ -1,11 +1,11 @@
 extends Control
 ## Kości gry kartami (EXPANSION.md §1, §7).
-## kind: "d6" (pipsy), "d9" (dziewięciokąt z liczbą), "track" (dwie małe kości: czerwona odejmuje, niebieska dodaje wiek;
+## kind: "d6" (pipsy), "d9" (dziewięciokąt z liczbą), "track" (dwie małe kości: ciemna (fioletowa) odejmuje, jasna (srebrna) dodaje wiek;
 ## lecą na różną odległość, dalsza działa pierwsza).
 
 const PIPS := {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}
-const RED := Color("#c23a30")
-const BLUE := Color("#3f7fb5")
+const RED := Color("#5c2f93")   # ciemny fiolet: odejmuje wiek
+const BLUE := Color("#c4cad8")  # srebro: dodaje wiek
 
 var kind := "d6"
 var value := 1
@@ -171,7 +171,7 @@ func _small(col: Color, txt: String, dist: float, lag: float, is_first: bool) ->
 	var f: Font = Pal.font("dane")
 	var fs := 20
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(f, Vector2(-tw * 0.5, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Pal.KARTON_3)
+	draw_string(f, Vector2(-tw * 0.5, 7), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Pal.TUSZ if col.get_luminance() > 0.5 else Pal.KARTON_3)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if is_first and e >= 1.0:
 		var lf: Font = Pal.font("maszyna_b")

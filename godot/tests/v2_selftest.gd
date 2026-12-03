@@ -221,7 +221,15 @@ func _run_all() -> void:
 	r.t = 999.0
 	_tick(0.2)
 	ok(int(r.station) == 6 and Cond.journal_unlocked(), "dziennik od stacji 6")
-	ok(Cond.cycle() == 2, "stacja 6 = cykl 2")
+	ok(Cond.cycle() == 1, "stacja 6 to jeszcze dzień 1")
+	r.phase = "travel"
+	r.t = 999.0
+	_tick(0.2)
+	ok(int(r.station) == 7 and Cond.cycle() == 2, "nowy dzień na drugim przystanku (stacja 7)")
+	ok(Cond.day_half(3) == "work" and Cond.day_half(6) == "home", "do pracy i z powrotem")
+	ok(Cond.journal()[0].total == 3 and int(Cond.journal()[0].locked) >= 1, "dziennik: 3 strony na start")
+	Game.meta.upgrades.v_journal = 2
+	ok(Cond.journal()[0].total == 5, "Gruby dziennik dokłada strony")
 	var j := Cond.journal()
 	ok(j.size() == 5, "dziennik: 5 przystanków")
 	Cond.maybe_banknote("mosiadz", 1000.0)
@@ -242,6 +250,30 @@ func _run_all() -> void:
 	Cond.adjust_dice(dice)
 	ok(int(dice[0]) <= 6 and int(dice[1]) <= 6, "kości po przerzucie")
 	ok(Game.meta_cost(Data.find_by_id(Data.meta_upgrades, "v_meat")) > 0, "węzeł v_meat istnieje")
+
+	# --- Ładunek: technika, inżynieria, nauka
+	_fresh()
+	r = Game.run
+	for t in Game.BASE_TOPICS:
+		Game.meta.knowledge[t] = true
+	var ing: Dictionary = Game._new_worker(Game.make_passenger("inzynier"))
+	ing.level = 2
+	r.workers = [ing]
+	var klucz := Data.find_by_id(Data.train_parts, "klucz")
+	ok(Game.part_block(klucz).find("nauka") >= 0, "Ładunek wymaga nauki")
+	r.workers.append(Game._new_worker(Game.make_passenger("uczony")))
+	ok(Game.part_block(klucz) == "", "z uczonym Ładunek do zbudowania")
+	ok(klucz.base.has("czesci"), "Ładunek wymaga części")
+
+	# --- Barmańskie oko
+	_fresh()
+	r = Game.run
+	var gp: Dictionary = r.passengers[0]
+	var stories: Array = Data.x.c.get("stowaways", [])
+	gp.stow = stories[0].id
+	var st1 := Ext.stow_story(gp.id)
+	ok(String(st1.get("hunch", "")) != "", "przeczucie przy gapowiczu")
+	ok(Ext.stow_story(gp.id).hunch == st1.hunch, "przeczucie stałe dla gapowicza")
 
 	# --- Drzewko
 	Game.meta = Game.new_meta()

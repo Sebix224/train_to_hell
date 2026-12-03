@@ -690,6 +690,8 @@ func part_block(def: Dictionary) -> String:
 				ok = true
 		if not ok:
 			return "Inżynier musi mieć poziom 2"
+		if not has_job("uczony") and not has_job("biochemik"):
+			return "Potrzebna nauka: uczony albo biochemik w Albumie"
 	return ""
 
 

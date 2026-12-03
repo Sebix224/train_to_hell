@@ -66,6 +66,9 @@ static func journal() -> Control:
 		var txt := str(e.get("text", ""))
 		if txt == "":
 			txt = "Nic jeszcze nie wiesz o tym miejscu." if frags == 0 else ""
+		if int(e.get("locked", 0)) > 0 and frags >= total:
+			txt += ("
+" if txt != "" else "") + "Brakuje miejsca na kolejne strony (%d). Dokłada je „Gruby dziennik” w drzewku." % int(e.locked)
 		if txt != "":
 			var l := K.lbl(txt, 13, Pal.TUSZ, "maszyna", true)
 			l.add_theme_constant_override("line_spacing", 3)
@@ -114,6 +117,17 @@ static func notes() -> Control:
 	var foot := K.lbl("Twoje pismo. Nie pamiętasz, żebyś to pisał.", 12, Pal.KARTON_2, "maszyna", true)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	out.append(foot)
+	# Wspomnienia: gracz pamięta całe życie z czasów, gdy był pasażerem
+	var mem = V.story().get("memories")
+	if typeof(mem) == TYPE_DICTIONARY and typeof(mem.get("pages")) == TYPE_ARRAY and not mem.pages.is_empty():
+		var b := _box()
+		var mc: VBoxContainer = b[1]
+		mc.add_child(K.head(str(mem.get("title", "Wspomnienia"))))
+		for pg in mem.pages:
+			var ml := K.lbl(str(pg), 13, Pal.TUSZ, "maszyna", true)
+			ml.add_theme_constant_override("line_spacing", 3)
+			mc.add_child(ml)
+		out.append(b[0])
 	return _wrap(out)
 
 

@@ -353,6 +353,11 @@ func show_stow(pid: int) -> void:
 	row.add_child(col)
 	v.add_child(row)
 	v.add_child(_p("„%s”" % str(st.get("story", "")), false, 16))
+	var hunch := str(st.get("hunch", ""))
+	if hunch != "":
+		if hunch.findn("barmańsk") < 0:
+			hunch = "Barmańskie oko: " + hunch
+		v.add_child(K.lbl(hunch, 13, Pal.KREW_2, "maszyna", true))
 	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, kasą biletową tam, gdzie jej nie ma, rzeczą niemożliwą w tym wagonie.", 12, Pal.TUSZ_2, "maszyna", true))
 	var b := _btns(v)
 	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Trafnie: +szacunek i łup. Niesłusznie: −6 szacunku."))

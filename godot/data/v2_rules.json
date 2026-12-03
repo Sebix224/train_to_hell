@@ -11,7 +11,7 @@
   "mdlosci": {"name": "Mdłości i zawroty głowy", "cure": "tabl_mdl", "effect": "miss", "power": 0.25}
  },
  "illnessChance": 0.4,
- "illnessFromCycle": 2,
+ "illnessFromCycle": 3,
  "illnessCycles": [2, 3],
  "meds": {
   "masc": {"name": "Maść na oparzenia", "price": 14, "illness": "oparzenia"},

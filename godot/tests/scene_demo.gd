@@ -64,6 +64,8 @@ func _ready() -> void:
 			_life_shots()
 		elif "--only=v2" in OS.get_cmdline_user_args():
 			_v2_shots()
+		elif "--only=tomato" in OS.get_cmdline_user_args():
+			_tomato_shots()
 		else:
 			_shots()
 
@@ -571,6 +573,30 @@ func _v2_view(location: String) -> void:
 		"sky": {"sun": {"x": 0.28, "y": 0.25, "on": true}, "moon": {"x": 0.78, "y": 0.2, "on": false}},
 		"faint": 0.0, "illness": "", "ill": 0.0, "dogName": "Coco", "mech": false, "drone": 0.0,
 	}
+
+
+## Losowy pomidor: kolejne stacje, zrzut pierwszych dwóch z pomidorem i jednej bez.
+func _tomato_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	_v2_view("wagon")
+	view.vermin = []
+	var have := 0
+	var miss := 0
+	for k in range(1, 30):
+		view.station = k
+		await _wait(0.2)
+		var tv = stage.train
+		var on: bool = tv.tomato_pos.x >= 0.0
+		print("stacja %d pomidor=%s %s" % [k, str(on), str(tv.tomato_pos)])
+		if on and have < 2:
+			have += 1
+			await _snap("tomato_%d" % k)
+			var p: Vector2 = tv.tomato_pos
+			await _snap_crop("tomato_%d_zoom" % k, Rect2i(int(p.x) - 30, int(p.y) - 24, 60, 32), 6)
+		elif not on and miss < 1:
+			miss += 1
+			await _snap("tomato_none_%d" % k)
+	get_tree().quit()
 
 
 func _v2_shots() -> void:
