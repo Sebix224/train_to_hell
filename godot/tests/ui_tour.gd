@@ -650,12 +650,42 @@ func _cond_ready() -> bool:
 	return FileAccess.get_file_as_string("res://autoload/cond.gd").begins_with("# COND_READY")
 
 
+## Wszystkie teksty etykiet pod węzłem (do sprawdzeń treści).
+func _all_texts(n: Node) -> String:
+	var out := ""
+	if n is Label:
+		out += String(n.text) + "
+"
+	for c in n.get_children():
+		out += _all_texts(c)
+	return out
+
+
 func _lobby_tour() -> void:
 	main.show_lobby()
 	await _wait(0.5)
 	if main.mode != "lobby":
 		errors.append("start nie pokazał lobby")
 	await shot("lobby")
+	# Pobudka po intro: powieki nad pokojem, menu dopiero po niej
+	main.lobby.play_wakeup()
+	if not main.lobby.waking:
+		errors.append("pobudka nie wystartowała")
+	main.lobby.wake_seek(0.3)
+	await shot("lobby_wake_dark")
+	main.lobby.wake_seek(1.4)
+	await shot("lobby_wake_slit")
+	main.lobby.wake_seek(3.5)
+	await shot("lobby_wake_open")
+	if main.lobby._menu_nodes[1].modulate.a > 0.01:
+		errors.append("menu widać w trakcie pobudki")
+	await key(KEY_ESCAPE)
+	if main.lobby.waking:
+		errors.append("Esc nie pominął pobudki")
+	await _wait(1.0)
+	if main.lobby._menu_nodes[1].modulate.a < 0.99:
+		errors.append("menu nie pojawiło się po pobudce")
+	await shot("lobby_after_wake")
 	# Zapisy (prawdziwe sloty tylko do odczytu)
 	await press_in(main.lobby, "Zapisy")
 	await _wait(0.2)
@@ -669,10 +699,34 @@ func _lobby_tour() -> void:
 	await key(KEY_ESCAPE)
 	if main.lobby.sub != "":
 		errors.append("Esc nie zamknął Zapisów")
-	# Kolekcja
+	# Kolekcja: tylko znane banknoty (w tym daleki świat) i poznane przystanki z miniaturą
+	Cond._ensure_meta()
+	var mv2: Dictionary = Game.meta.v2
+	var bk_bn = mv2.banknotes.duplicate()
+	var bk_j = mv2.journal.duplicate()
+	mv2.banknotes = {"mosiadz_5": 2, "szklo_20": 1, "kosci_1": 1, "far4821_5": 1}
+	mv2.journal = {"mosiadz": 3, "szklo": 1}
 	await press_in(main.lobby, "Kolekcja")
 	await _wait(0.2)
 	await shot("lobby_collection")
+	var coll = main.lobby._panel_body.get_child(0) if main.lobby._panel_body.get_child_count() > 0 else null
+	if coll == null or not coll.has_method("known_banknotes"):
+		errors.append("brak ekranu kolekcji")
+	else:
+		if coll.known_banknotes().size() != 4:
+			errors.append("kolekcja: oczekiwano 4 znanych banknotów, jest %d" % coll.known_banknotes().size())
+		var texts := _all_texts(coll)
+		if texts.find("???") >= 0 or texts.find("Nieznany przystanek") >= 0 or texts.find("Zebrane:") >= 0:
+			errors.append("kolekcja pokazuje nieznane banknoty albo przystanki")
+		if texts.find("Znane banknoty: 4") < 0:
+			errors.append("kolekcja: brak licznika znanych banknotów")
+		if texts.find("Kolejne przystanki poznasz w drodze") < 0:
+			errors.append("kolekcja: brak zdania o kolejnych przystankach")
+	main.lobby._scroll.scroll_vertical = 100000
+	await _wait(0.1)
+	await shot("lobby_collection_stations")
+	mv2.banknotes = bk_bn
+	mv2.journal = bk_j
 	# Ustawienia i zmiana klawisza
 	await press_in(main.lobby, "Ustawienia")
 	await _wait(0.2)

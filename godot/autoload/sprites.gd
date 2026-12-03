@@ -1903,6 +1903,15 @@ const BN_PAL := {
 	"szklo": ["#cbd2e6", "#212c58", "#6474a8", "#eff2f9"],
 	"czern2": ["#aaa6b0", "#26242a", "#6c4a90", "#d6d2dc"],
 	"kosci": ["#b7a5d0", "#261534", "#6a3a90", "#e0d6ee"],
+	# światy pasażerów
+	"zwykly": ["#d3d0d6", "#2b2a30", "#7f7b88", "#efedf1"],
+	"sol": ["#e9e6f0", "#3a3550", "#a69fc2", "#fbfaff"],
+	"przyplyw": ["#b9c1d6", "#1c2546", "#4f6390", "#e4e8f2"],
+	"noc": ["#34304a", "#d8d2ee", "#8e7fc4", "#4c4766"],
+	"archiwum": ["#c6c3cc", "#33303a", "#6b6577", "#e2e0e6"],
+	"popiol": ["#9c98a0", "#1e1c22", "#4c4852", "#c4c0c8"],
+	"ul": ["#b8acd0", "#2a1f40", "#6a4f9a", "#ddd4ec"],
+	"cisza": ["#dcdbe4", "#5c5a6a", "#b0adc0", "#f4f3f8"],
 }
 
 
@@ -2148,14 +2157,18 @@ func cursor_texture() -> Texture2D:
 		return out)
 
 
-## Banknot ze świata: id `<world>_<nominał>` (1, 5, 20). Obraz size × size/2.
+## Banknot ze świata: id `<world>_<nominał>` (np. `szklo_5`, `sol_20`, `far4821_5`). Obraz size × size/2.
+## Światów jest nieskończenie wiele: świat spoza BN_PAL dostaje paletę, układ i motyw z hash(world),
+## zawsze w gamie szarości, bieli, czerni i fioletu. Ten sam id daje zawsze ten sam obraz.
 func banknote(id: String, size: int = 96) -> Texture2D:
 	return _cached("bn%s|%d" % [id, size], func():
-		var parts := id.split("_")
-		var world := String(parts[0]) if parts.size() > 0 else "mosiadz"
-		if not BN_PAL.has(world):
+		var cut := id.rfind("_")
+		var world := id.substr(0, cut) if cut > 0 else id
+		if world == "":
 			world = "mosiadz"
-		var nominal := int(parts[parts.size() - 1]) if parts.size() > 1 else 1
+		var nominal := int(id.substr(cut + 1)) if cut > 0 else 1
+		if nominal <= 0:
+			nominal = 1
 		var img := new_img(64, 32)
 		_paint_banknote(img, world, nominal, absi(hash(id)))
 		var out := img.duplicate() as Image
@@ -2163,8 +2176,40 @@ func banknote(id: String, size: int = 96) -> Texture2D:
 		return out)
 
 
+## Układ banknotu: rozeta, medalion, blok tekstu, strona dużego nominału, gilosz, ramka, kształt medalionu.
+const BN_LAYOUT := {
+	"mosiadz": [0, 0, 0, 0], "czern1": [0, 0, 0, 0], "szklo": [0, 0, 0, 0], "czern2": [0, 0, 0, 0], "kosci": [0, 0, 0, 0],
+	"zwykly": [0, 0, 1, 0], "sol": [1, 3, 2, 3], "przyplyw": [2, 1, 1, 0], "noc": [1, 2, 2, 2],
+	"archiwum": [0, 3, 1, 1], "popiol": [2, 1, 0, 3], "ul": [1, 3, 2, 1], "cisza": [2, 2, 1, 2],
+}
+
+
+## Paleta [papier, tusz, akcent, jasny] dla świata spoza BN_PAL: barwa w paśmie granat–fiolet, mała nasyconość.
+func _bn_pal(world: String) -> Array:
+	if BN_PAL.has(world):
+		return BN_PAL[world]
+	var r := RandomNumberGenerator.new()
+	r.seed = absi(hash(world)) + 7
+	var hue := 0.62 + r.randf() * 0.2
+	var sat := r.randf_range(0.04, 0.3)
+	var dark := r.randf() < 0.28
+	var paper := Color.from_hsv(hue, sat * 0.7, r.randf_range(0.25, 0.34) if dark else r.randf_range(0.7, 0.9))
+	var ink := Color.from_hsv(hue, sat * 0.5, r.randf_range(0.84, 0.94) if dark else r.randf_range(0.08, 0.2))
+	var acc := Color.from_hsv(fmod(hue + r.randf_range(-0.03, 0.03), 1.0), minf(0.5, sat + 0.18), r.randf_range(0.5, 0.66))
+	var light := Color.from_hsv(hue, sat * 0.4, 0.42 if dark else 0.95)
+	return [paper.to_html(false), ink.to_html(false), acc.to_html(false), light.to_html(false)]
+
+
+func _bn_layout(world: String, _h: int) -> Array:
+	if BN_LAYOUT.has(world):
+		return BN_LAYOUT[world]
+	var r := RandomNumberGenerator.new()
+	r.seed = absi(hash(world)) + 31
+	return [r.randi() % 3, r.randi() % 4, r.randi() % 3, r.randi() % 4]
+
+
 func _paint_banknote(img: Image, world: String, nominal: int, h: int) -> void:
-	var pal: Array = BN_PAL[world]
+	var pal: Array = _bn_pal(world)
 	var paper := Color(pal[0])
 	var ink := Color(pal[1])
 	var acc := Color(pal[2])
@@ -2173,47 +2218,117 @@ func _paint_banknote(img: Image, world: String, nominal: int, h: int) -> void:
 		paper = paper.lerp(acc, 0.28)
 	elif nominal >= 5:
 		paper = paper.lerp(acc, 0.12)
+	var lay: Array = _bn_layout(world, h)
+	var layout: int = lay[0]
+	var guil: int = lay[1]
+	var border: int = lay[2]
+	var medal: int = lay[3]
+	# układ: 0 = rozeta z lewej, 1 = lustrzany, 2 = medalion z lewej
+	var ros_x := 13
+	var med_x := 32
+	if layout == 1:
+		ros_x = 51
+	elif layout == 2:
+		ros_x = 50
+		med_x = 18
 	R(img, ink, 0, 0, 64, 32)
 	R(img, paper, 1, 1, 62, 30)
+	# ramka
 	R(img, acc, 3, 3, 58, 1)
 	R(img, acc, 3, 28, 58, 1)
 	R(img, acc, 3, 3, 1, 26)
 	R(img, acc, 60, 3, 1, 26)
+	if border == 1:
+		R(img, shade(acc, -0.2), 5, 5, 54, 1)
+		R(img, shade(acc, -0.2), 5, 26, 54, 1)
+		R(img, shade(acc, -0.2), 5, 5, 1, 22)
+		R(img, shade(acc, -0.2), 58, 5, 1, 22)
+	elif border == 2:
+		for c in [[3, 3], [60, 3], [3, 28], [60, 28]]:
+			P(img, ink, [c[0] - 2, c[1], c[0], c[1] - 2, c[0] + 2, c[1], c[0], c[1] + 2])
+			R(img, light, c[0], c[1], 1, 1)
 	# gilosz
 	for x in range(5, 59):
-		R(img, shade(acc, 0.25), x, 5 + roundi(sin(x * 0.7) * 1.0), 1, 1)
-		R(img, shade(acc, 0.25), x, 26 + roundi(sin(x * 0.7 + 1.5) * 1.0), 1, 1)
-	# rozeta po lewej
-	for r in [6, 4, 2]:
+		var g := shade(acc, 0.25)
+		match guil:
+			0:
+				R(img, g, x, 5 + roundi(sin(x * 0.7) * 1.0), 1, 1)
+				R(img, g, x, 26 + roundi(sin(x * 0.7 + 1.5) * 1.0), 1, 1)
+			1:
+				var z := absi((x % 4) - 2) - 1
+				R(img, g, x, 5 + z, 1, 1)
+				R(img, g, x, 26 - z, 1, 1)
+			2:
+				if x % 2 == 0:
+					R(img, g, x, 5 + roundi(sin(x * 0.45)), 1, 1)
+					R(img, g, x, 26 + roundi(cos(x * 0.45)), 1, 1)
+				if x % 3 == 0:
+					R(img, shade(acc, -0.15), x, 6 + roundi(cos(x * 0.45)), 1, 1)
+			3:
+				if x % 4 == 1:
+					P(img, g, [x - 1, 5, x, 4, x + 1, 5, x, 6])
+					P(img, g, [x - 1, 26, x, 25, x + 1, 26, x, 27])
+	# rozeta
+	for rr in [6, 4, 2]:
 		for i in 24:
 			var a := float(i) / 24.0 * TAU
-			R(img, acc if r != 4 else shade(acc, 0.3), 13 + roundi(cos(a) * r), 16 + roundi(sin(a) * r), 1, 1)
-	# medalion z motywem świata
-	E(img, ink, 32, 16, 10, 11)
-	E(img, light, 32, 16, 9, 10)
-	_bn_motif(img, world, nominal, ink, acc)
-	# nominały
+			R(img, acc if rr != 4 else shade(acc, 0.3), ros_x + roundi(cos(a) * rr), 16 + roundi(sin(a) * rr), 1, 1)
+	# medalion: 0 elipsa, 1 romb, 2 ośmiokąt, 3 tarcza
+	match medal:
+		1:
+			P(img, ink, [med_x - 11, 16, med_x, 4, med_x + 11, 16, med_x, 28])
+			P(img, light, [med_x - 9, 16, med_x, 6, med_x + 9, 16, med_x, 26])
+		2:
+			P(img, ink, [med_x - 6, 5, med_x + 6, 5, med_x + 10, 10, med_x + 10, 22, med_x + 6, 27, med_x - 6, 27, med_x - 10, 22, med_x - 10, 10])
+			P(img, light, [med_x - 5, 6, med_x + 5, 6, med_x + 9, 11, med_x + 9, 21, med_x + 5, 26, med_x - 5, 26, med_x - 9, 21, med_x - 9, 11])
+		3:
+			P(img, ink, [med_x - 10, 5, med_x + 10, 5, med_x + 10, 17, med_x, 28, med_x - 10, 17])
+			P(img, light, [med_x - 9, 6, med_x + 9, 6, med_x + 9, 17, med_x, 26, med_x - 9, 17])
+		_:
+			E(img, ink, med_x, 16, 10, 11)
+			E(img, light, med_x, 16, 9, 10)
+	# motyw świata (rysowany wokół (32, 16) i przenoszony na medalion)
+	var mot := new_img(64, 32)
+	_bn_motif(mot, world, nominal, ink, acc, light)
+	img.blend_rect(mot, Rect2i(21, 4, 23, 25), Vector2i(med_x - 11, 4))
+	# nominały, napisy i numer seryjny: każdy układ ma swoje, nienakładające się miejsca
 	var n := str(nominal)
-	var big := new_img(_txt_w(n), 5)
+	var sw := _txt_w(n)
+	var big := new_img(sw, 5)
 	_txt(big, n, 0, 0, ink)
 	big.resize(big.get_width() * 2, 10, Image.INTERPOLATE_NEAREST)
-	img.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i(5, 7))
-	img.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i(58 - big.get_width(), 16))
-	_txt(img, n, 58 - _txt_w(n), 7, acc)
-	_txt(img, n, 6, 21, acc)
-	# tekst i numer seryjny
-	for yy in [9, 12]:
-		R(img, shade(ink, 0.35), 45, yy, 10, 1)
+	var bw := big.get_width()
+	var big_pos := Vector2i(5, 6)
+	var small_pos := [Vector2i(58 - sw, 6), Vector2i(6, 22)]
+	var tx := 46
+	var stripe := 42
+	var rows := [12, 15]
+	if layout == 1:
+		big_pos = Vector2i(58 - bw, 6)
+		small_pos = [Vector2i(6, 6), Vector2i(58 - sw, 22)]
+		tx = 7
+		stripe = 19
+	elif layout == 2:
+		big_pos = Vector2i(58 - bw, 6)
+		small_pos = [Vector2i(58 - sw, 22)]
+		tx = 34
+		stripe = 30
+		rows = [17]
+	img.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), big_pos)
+	for sp in small_pos:
+		_txt(img, n, sp.x, sp.y, acc)
+	for yy in rows:
+		R(img, shade(ink, 0.35), tx, yy, 9, 1)
 	var serial := "%03d" % (h % 1000)
-	_txt(img, serial, 44, 21, shade(ink, 0.2))
+	_txt(img, serial, tx, 21, shade(ink, 0.2))
 	if nominal >= 20:
 		# srebrny pasek zabezpieczający
-		R(img, Color("#c9c6d6"), 49, 1, 3, 30)
+		R(img, Color("#c9c6d6"), stripe, 1, 3, 30)
 		for yy in range(2, 30, 4):
-			R(img, Color("#f2f0f6"), 50, yy, 1, 1)
+			R(img, Color("#f2f0f6"), stripe + 1, yy, 1, 1)
 
 
-func _bn_motif(img: Image, world: String, nominal: int, ink: Color, acc: Color) -> void:
+func _bn_motif(img: Image, world: String, nominal: int, ink: Color, acc: Color, light: Color = Color("#e6e0ef")) -> void:
 	match world:
 		"mosiadz":
 			E(img, ink, 32, 16, 5, 5)
@@ -2240,9 +2355,206 @@ func _bn_motif(img: Image, world: String, nominal: int, ink: Color, acc: Color) 
 			P(img, ink, [26, 16, 38, 16, 32, 23])
 			R(img, acc, 29, 11, 2, 2)
 			R(img, acc, 33, 11, 2, 2)
-		_:
+		"zwykly":
+			# zwyczajny dom, prawie jak twój: dach, okno, drzwi
+			P(img, ink, [25, 16, 39, 16, 32, 9])
+			R(img, ink, 27, 16, 11, 7)
+			R(img, light, 28, 17, 9, 5)
+			R(img, acc, 29, 18, 2, 2)
+			R(img, ink, 34, 18, 2, 5)
+			R(img, ink, 35, 10, 2, 4)
+		"sol":
+			# kryształ soli (sześcian) i łza jako miara wartości
+			P(img, acc, [32, 8, 38, 11, 32, 14, 26, 11])
+			P(img, ink, [26, 11, 32, 14, 32, 22, 26, 19])
+			P(img, shade(ink, 0.35), [32, 14, 38, 11, 38, 19, 32, 22])
+			R(img, light, 31, 11, 2, 1)
+			R(img, acc, 39, 19, 1, 1)
+			R(img, acc, 38, 20, 3, 2)
+			R(img, acc, 39, 22, 1, 1)
+		"przyplyw":
+			# dzielnice do połowy pod wodą
+			R(img, ink, 27, 9, 3, 9)
+			R(img, ink, 31, 11, 3, 7)
+			R(img, ink, 35, 8, 3, 10)
+			R(img, light, 28, 11, 1, 1)
+			R(img, light, 36, 10, 1, 1)
+			for x in range(23, 42):
+				R(img, acc, x, 18 + roundi(sin(x * 0.9)), 1, 1)
+				R(img, ink, x, 21 + roundi(sin(x * 0.9 + 1.6)), 1, 1)
+				if x % 2 == 0:
+					R(img, acc, x, 24 + roundi(sin(x * 0.9 + 0.6)), 1, 1)
+		"noc":
+			# sierp księżyca i jedno małe słońce z opowieści
+			E(img, ink, 31, 15, 6, 6)
+			E(img, light, 34, 13, 5, 5)
+			for s in [[37, 21], [26, 9], [39, 9], [25, 21]]:
+				R(img, ink, s[0], s[1], 1, 1)
+			E(img, acc, 37, 20, 1, 1)
+		"archiwum":
+			# szuflada kartoteki z fiszkami
+			R(img, ink, 25, 9, 15, 14)
+			R(img, light, 26, 10, 13, 12)
+			for yy in [12, 14, 16]:
+				R(img, acc, 28, yy, 9, 1)
+			R(img, ink, 26, 18, 13, 1)
+			R(img, ink, 31, 20, 3, 1)
+			R(img, acc, 38, 7, 2, 4)
+		"popiol":
+			# złamana kolumna po wojnie, której nikt nie wygrał
+			R(img, ink, 27, 10, 11, 2)
+			R(img, ink, 29, 12, 6, 11)
+			R(img, ink, 27, 23, 11, 1)
+			for p in [[31, 13], [32, 15], [31, 17], [32, 19]]:
+				R(img, light, p[0], p[1], 1, 1)
+			R(img, ink, 36, 7, 3, 2)
+			for p in [[26, 8], [39, 13], [25, 18], [40, 20]]:
+				R(img, acc, p[0], p[1], 1, 1)
+		"ul":
+			# miasto piętrzące się bez końca: plaster komórek aż poza medalion
+			for row in 7:
+				var y := 23 - row * 3
+				var cnt := 4 - int(row / 2)
+				var x0 := 32 - cnt * 2 + (1 if row % 2 else 0)
+				for c in cnt:
+					R(img, ink, x0 + c * 4, y, 3, 2)
+					R(img, acc, x0 + c * 4 + 1, y, 1, 1)
+		"cisza":
+			# zamknięte usta i palec: mówienie jest opodatkowane
+			E(img, ink, 32, 18, 6, 2)
+			R(img, light, 27, 18, 11, 1)
+			R(img, acc, 31, 9, 2, 12)
+			R(img, acc, 30, 9, 4, 2)
+		"kosci":
 			R(img, ink, 27, 11, 11, 11)
 			R(img, Color("#e6e0ef"), 28, 12, 9, 9)
 			var pips: int = {1: 1, 5: 5}.get(nominal, 6)
 			for p in PIPS[pips]:
 				R(img, ink, 29 + p[0] * 3, 13 + p[1] * 3, 2, 2)
+		_:
+			_bn_glyph(img, world, ink, acc, light)
+
+
+## Znak dalekiego świata: symetryczny glif z hash(world), za każdym razem ten sam.
+func _bn_glyph(img: Image, world: String, ink: Color, acc: Color, light: Color) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = absi(hash(world)) + 101
+	var rows := 11
+	var grid := []
+	for y in rows:
+		var row := []
+		for x in 5:
+			var p := 0.5 if x > 0 else 0.35
+			row.append(r.randf() < p)
+		grid.append(row)
+	# żeby glif nie był pusty ani pełny
+	grid[5][2] = true
+	grid[0][4] = false
+	for y in rows:
+		for x in 5:
+			if grid[y][x]:
+				var col := acc if (x + y) % 5 == 0 else ink
+				R(img, col, 32 - x, 11 + y, 1, 1)
+				R(img, col, 32 + x, 11 + y, 1, 1)
+	if r.randf() < 0.5:
+		for i in 16:
+			var a := float(i) / 16.0 * TAU
+			R(img, shade(acc, 0.2), 32 + roundi(cos(a) * 8), 16 + roundi(sin(a) * 8), 1, 1)
+	R(img, light, 32, 16, 1, 1)
+
+
+# =====================================================================
+# Miniatura przystanku (Kolekcja w lobby): ten sam świat i peron, co w grze
+# =====================================================================
+
+const THUMB_SUN := {"mosiadz": [0.78, 0.2], "szklo": [0.72, 0.18], "czern2": [0.75, 0.22], "kosci": [0.7, 0.24], "czern1": [0.8, 0.2]}
+
+
+func station_thumb(world: String, w: int = 192, h: int = 108) -> Texture2D:
+	return _cached("st%s|%d|%d" % [world, w, h], func(): return _station_image(world, w, h))
+
+
+func _station_image(world: String, w: int, h: int) -> Image:
+	var key := world if ArtScript.WORLD_DEF.has(world) else "mosiadz"
+	var def: Dictionary = ArtScript.WORLD_DEF[key]
+	var art = ArtScript.new()
+	var sh: int = ArtScript.SH
+	var l := {"far": new_img(480, sh), "mid": new_img(480, sh), "near": new_img(480, sh), "lights": new_img(480, sh)}
+	var r := RandomNumberGenerator.new()
+	r.seed = key.length() * 977 + key.unicode_at(0)
+	art.call("_paint_" + key, l, r)
+	var plat := new_img(480, sh)
+	art._paint_platform(plat, key)
+	var full := new_img(480, sh)
+	var top := Color(def.day[0])
+	var bottom := Color(def.day[1])
+	for y in sh:
+		var t := roundf(float(y) / sh * 9.0) / 9.0
+		R(full, top.lerp(bottom, t), 0, y, 480, 1)
+	# kadr wokół tablicy z nazwą przystanku (jak z okna stojącego pociągu)
+	var cw := mini(480, int(round(sh * float(w) / float(h))))
+	var cx0 := clampi(ArtScript.CENTERS[1] - cw / 2, 0, 480 - cw)
+	# słońce albo księżyc (Kości: rozbite słońce z odłamkami)
+	var pos: Array = THUMB_SUN.get(key, [0.75, 0.2])
+	var sx := cx0 + int(cw * float(pos[0]))
+	var sy := int(sh * float(pos[1]))
+	if String(def.sun) != "":
+		var c := Color(def.sun)
+		E(full, Color(c.r, c.g, c.b, 0.15), sx, sy, 12, 12)
+		E(full, c, sx, sy, 9, 9)
+		if bool(def.get("broken", false)):
+			var dark := Color(def.day[0])
+			P(full, dark, [sx + 1, sy - 11, sx + 11, sy - 11, sx + 11, sy, sx + 4, sy - 1])
+			P(full, dark, [sx - 11, sy + 3, sx - 2, sy + 5, sx - 4, sy + 11, sx - 11, sy + 11])
+			for p in [[0, 0], [1, 1], [2, 2], [-1, 1], [-2, 2], [1, -1], [2, -2], [-1, -1], [-2, -2], [0, 2], [0, 3]]:
+				R(full, dark, sx + p[0], sy + p[1], 1, 1)
+			for f in [[14, -9, 4, 3], [10, -15, 3, 2], [-15, 7, 3, 3], [-9, 14, 2, 2]]:
+				R(full, c, sx + f[0], sy + f[1], f[2], f[3])
+	elif String(def.moon) != "":
+		E(full, Color(def.moon), sx, sy, 6, 6)
+	for k in ["far", "mid", "near"]:
+		full.blend_rect(l[k], Rect2i(0, 0, 480, sh), Vector2i.ZERO)
+	full.blend_rect(plat, Rect2i(0, 0, 480, sh), Vector2i.ZERO)
+	# charakterystyczne drobiazgi z tła (oczy w Bezimiennej, popiół w Odwrotnej, iskry w Kościach...)
+	var fx := RandomNumberGenerator.new()
+	fx.seed = 4242 + key.unicode_at(0)
+	match String(def.fx):
+		"eyes":
+			for i in 6:
+				var ex := cx0 + 10 + fx.randi() % maxi(1, cw - 20)
+				var ey := 50 + fx.randi() % 40
+				R(full, Color("#ebe8ef"), ex, ey, 1, 1)
+				R(full, Color("#ebe8ef"), ex + 4, ey, 1, 1)
+		"ash":
+			for i in 40:
+				R(full, Color("#252426"), cx0 + fx.randi() % cw, fx.randi() % (sh - 20), 1 + fx.randi() % 2, 1)
+		"embers":
+			for i in 30:
+				R(full, Color("#c293ff") if i % 3 else Color("#d1adff"), cx0 + fx.randi() % cw, fx.randi() % (sh - 20), 1, 1 + fx.randi() % 2)
+		"glint":
+			for i in 5:
+				var gx := cx0 + 6 + fx.randi() % maxi(1, cw - 12)
+				var gy := 8 + fx.randi() % 60
+				R(full, Color.WHITE, gx, gy - 2, 1, 5)
+				R(full, Color.WHITE, gx - 2, gy, 5, 1)
+		"steam":
+			for i in 7:
+				var px := cx0 + fx.randi() % cw
+				var py := 20 + fx.randi() % 50
+				var rr := 2 + fx.randi() % 4
+				R(full, Color(0.91, 0.89, 0.94, 0.35), px - rr, py - (rr >> 1), rr * 2, rr)
+				R(full, Color(0.91, 0.89, 0.94, 0.35), px - (rr >> 1), py - rr, rr, rr * 2)
+	var crop := full.get_region(Rect2i(cx0, 0, cw, sh))
+	crop.resize(w, h, Image.INTERPOLATE_NEAREST)
+	# rama okna wagonu
+	var frame := Color("#17141f")
+	var line := Color("#6b46b0")
+	R(crop, frame, 0, 0, w, 3)
+	R(crop, frame, 0, h - 3, w, 3)
+	R(crop, frame, 0, 0, 3, h)
+	R(crop, frame, w - 3, 0, 3, h)
+	R(crop, line, 3, 3, w - 6, 1)
+	R(crop, line, 3, h - 4, w - 6, 1)
+	R(crop, line, 3, 3, 1, h - 6)
+	R(crop, line, w - 4, 3, 1, h - 6)
+	return crop

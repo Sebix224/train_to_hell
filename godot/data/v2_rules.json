@@ -53,7 +53,7 @@
   "hunterMeat": {"item": "mieso", "n": [6, 12], "price": 1},
   "sell": {"kartki": 0.15, "gwozdzie": 0.15, "sprezyny": 0.6, "plyty": 1.0, "kable": 0.8, "ubrania": 0.6, "zloto": 8, "osobliwosci": 5, "mieso": 0.5, "lisc": 0.8, "szklo": 1.2, "butelka": 0.4}
  },
- "banknotes": {"chance": 0.025, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
+ "banknotes": {"chance": 0.025, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
  "pech": {"dur": 40, "power": 0.3},
  "auto": {"base": 1.0, "step": 1.0, "power": 0.6},

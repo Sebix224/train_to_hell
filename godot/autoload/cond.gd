@@ -293,7 +293,7 @@ func _tick_punch(dt: float) -> void:
 		if float(e.t) >= float(e.dur):
 			v.punching.remove_at(i)
 			Ext.punch(e.pid, e.get("x"), e.get("y"))
-			maybe_banknote(_here_world(), 0.5)
+			maybe_banknote(String(p.get("world", _here_world())), 0.5)
 			_ev("punch", {"pid": e.pid, "done": true})
 			if bool(p.get("scientist", false)):
 				_sci_grab(p)
@@ -1099,16 +1099,41 @@ func banknotes() -> Dictionary:
 
 
 ## Wszystkie banknoty do kolekcji: [{id, world, nominal, name, lore, have}].
+## Znane banknoty (tylko posiadane; światów i banknotów jest nieskończenie wiele):
+## [{id, world, nominal, name, lore, have, far}], posortowane po świecie i nominale.
 func banknote_defs() -> Array:
 	_ensure_meta()
 	var out := []
-	var lore: Dictionary = Data.story.get("banknotes", {})
-	for w in _rule(["banknotes", "worlds"], []):
-		for nom in _rule(["banknotes", "nominals"], [1, 5, 20]):
-			var id := "%s_%d" % [w, int(nom)]
-			var l: Dictionary = lore.get(w, {})
-			out.append({"id": id, "world": w, "nominal": int(nom), "name": String(l.get("name", w)), "lore": String(l.get("lore", "")), "have": int(Game.meta.v2.banknotes.get(id, 0))})
+	for id in Game.meta.v2.banknotes.keys():
+		var have := int(Game.meta.v2.banknotes[id])
+		if have <= 0:
+			continue
+		var parts := String(id).rsplit("_", true, 1)
+		var world := String(parts[0])
+		var nom := int(parts[1]) if parts.size() > 1 else 1
+		var info := banknote_world(world)
+		out.append({"id": String(id), "world": world, "nominal": nom, "name": info.name, "lore": info.lore, "have": have, "far": world.begins_with("far")})
+	out.sort_custom(func(x, y): return [x.far, x.world, x.nominal] < [y.far, y.world, y.nominal])
 	return out
+
+
+## Nazwa i historia świata, z którego pochodzi banknot (przystanek, świat pasażera albo daleki świat).
+func banknote_world(world: String) -> Dictionary:
+	var lore: Dictionary = Data.story.get("banknotes", {})
+	if lore.has(world):
+		return {"name": String(lore[world].get("name", world)), "lore": String(lore[world].get("lore", ""))}
+	for w in Data.people.get("worlds", []):
+		if String(w.id) == world:
+			return {"name": String(w.name), "lore": String(w.get("desc", ""))}
+	if world.begins_with("far"):
+		var seed := absi(int(world.substr(3)))
+		var fw: Dictionary = Data.story.get("farWorlds", {})
+		var pre: Array = fw.get("prefix", ["Kraj"])
+		var gen: Array = fw.get("genitive", ["Zapomnianych Peronów"])
+		var lo: Array = fw.get("lore", ["Nikt w pociągu nie słyszał o {name}."])
+		var name := "%s %s" % [String(pre[seed % pre.size()]), String(gen[(seed / pre.size()) % gen.size()])]
+		return {"name": name, "lore": String(lo[(seed / 7) % lo.size()]).replace("{name}", name)}
+	return {"name": world, "lore": ""}
 
 
 func _here_world() -> String:
@@ -1116,10 +1141,14 @@ func _here_world() -> String:
 	return String(Data.station_at(maxi(1, int(r.station))).world)
 
 
+## Banknot kolekcjonerski. Nie jest pieniądzem: trafia tylko do kolekcji (trwałej, widocznej w lobby).
+## Czasem przychodzi z dalekiego świata, o którym nikt w pociągu nie słyszał.
 func maybe_banknote(world: String, mult: float = 1.0) -> void:
 	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.08)) * mult):
 		return
 	_ensure_meta()
+	if world == "" or Rng.chance(float(_rule(["banknotes", "farChance"], 0.15))):
+		world = "far%d" % Rng.irange(1, 999999)
 	var noms: Array = _rule(["banknotes", "nominals"], [1, 5, 20])
 	var ws: Array = _rule(["banknotes", "weights"], [60, 30, 10])
 	var idx: int = Rng.weighted(range(noms.size()), func(i): return float(ws[i]))
@@ -1127,10 +1156,9 @@ func maybe_banknote(world: String, mult: float = 1.0) -> void:
 	var id := "%s_%d" % [world, nom]
 	var first: bool = not Game.meta.v2.banknotes.has(id)
 	Game.meta.v2.banknotes[id] = int(Game.meta.v2.banknotes.get(id, 0)) + 1
-	Game.add("pieniadze", float(nom))
-	var l: Dictionary = Data.story.get("banknotes", {}).get(world, {})
-	_ev("banknote", {"id": id, "world": world, "nominal": nom, "first": first})
-	_log("Wśród monet trafia się banknot: %s, %d. %s" % [String(l.get("name", world)), nom, "Nowy w kolekcji." if first else ""], "good")
+	var info := banknote_world(world)
+	_ev("banknote", {"id": id, "world": world, "nominal": nom, "first": first, "name": info.name})
+	_log("Znajdujesz banknot: %s, %d. Tu nikt go nie przyjmie, ale trafia do kolekcji.%s" % [info.name, nom, " Nowy." if first else ""], "good")
 
 
 func notes() -> Array:
@@ -1334,8 +1362,12 @@ func _cycle_illness() -> void:
 
 
 func on_stop(fare: float) -> void:
+	var r = Game.run
 	if fare > 0.0:
-		maybe_banknote(_here_world(), 1.5)
+		var w := _here_world()
+		if not r.passengers.is_empty() and Rng.chance(0.6):
+			w = String(Rng.pick(r.passengers).get("world", w))
+		maybe_banknote(w, 1.5)
 
 
 func on_depart() -> void:

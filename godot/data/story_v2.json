@@ -1771,39 +1771,39 @@
   "unlock": "Notes na stole w twoim pokoju wreszcie daje się otworzyć. Strony są puste. Zapisuj w nim, co ludzie mówią o przystankach, a ze strzępów złoży się opis.",
   "stations": {
    "mosiadz": [
-    "Zaułek Mosiężny to świat pary. Kominy stoją tam gęściej niż drzewa.",
+    "Zaułek Mosiężny to świat pary. Kominy stoją tam gęściej niż drzewa, a nad dachami obracają się koła zębate wielkie jak księżyc.",
     "Syreny fabryczne wyznaczają tam porę na wszystko, nawet na sen. Zegarów nikt nie ma, bo i po co.",
     "Pensje wypłaca się w parze zamkniętej w mosiężnych butlach. Kto ma ich dużo, ten ma ciepło.",
     "Ludzie z Zaułka wsiadają, żeby dojechać do pracy, i naprawdę w to wierzą. Nikt z nich nie pyta, która zmiana jest ostatnia.",
-    "Przy torach w Zaułku para skrapla się na szybach w czarne krople. Robotnicy mówią, że to rdza z tunelu."
+    "Mosiądz został tam tylko w nazwie. Dym i zmierzch są fioletowe, a okna hal świecą liliowo przez całą zmianę."
    ],
    "czern1": [
-    "Bezimienna nie ma peronu. Pociąg staje w ciemności, a drzwi się nie otwierają.",
-    "Na rozkładzie jest odbita na czarno. Ktoś kiedyś próbował wpisać nazwę i atrament spłynął z kartki.",
-    "Po każdym postoju jest was mniej. Albo więcej. Rzadko tyle samo.",
-    "Starsi pasażerowie radzą: licz głowy przed postojem i po nim. Nie dlatego, że to pomaga, tylko żeby wiedzieć.",
+    "Peron Bezimiennej jest czarny jak smoła. Pociąg staje w ciemności, a drzwi się nie otwierają.",
+    "Tabliczka z nazwą wisi, ale litery ledwo odcinają się od czerni. Na rozkładzie przystanek jest odbity na czarno.",
+    "Po każdym postoju jest was mniej. Albo więcej. Starsi pasażerowie radzą liczyć głowy przed postojem i po nim, choć to niczego nie zmienia.",
+    "Za peronem stoją martwe drzewa bez liści. Między pniami czasem zapalają się oczy i gasną, zanim zdążysz je policzyć.",
     "W najgłębszej ciemności Bezimiennej czuć ciąg jak przy otwartym oknie. To tunel oddycha. Tam jest go najwięcej."
    ],
    "szklo": [
-    "Szklane Ogrody to świat szklarni pod dwoma słońcami. Cienie mają tam dwa kolory.",
+    "Szklane Ogrody to świat szklarni i szklanych kopuł. Światło łamie się w szybach, więc każdy cień ma tam kilka odcieni.",
     "Nikt nie podnosi głosu, bo szkło pęka. Dzieci uczy się szeptać, zanim nauczą się chodzić.",
-    "Pasażerowie wysiadają tam do domów, których nikt inny nie widzi. Ty też ich nie widzisz, choć patrzysz.",
-    "Szklarze z Ogrodów płacą banknotami tak cienkimi, że widać przez nie dłoń.",
+    "Pasażerowie wysiadają tam do domów, których nikt inny nie widzi. Widać tylko szklane wieże, a w nich okna, które jaśnieją, gdy ktoś wraca.",
+    "Na peronie stoją latarnie z kul mlecznego szkła. Szklarze z Ogrodów płacą banknotami tak cienkimi, że widać przez nie dłoń.",
     "Mówią, że w Ogrodach rośnie kwiat, którego roztarte liście przywracają przytomność. Konduktorzy noszą je w kieszeniach."
    ],
    "czern2": [
     "Odwrotna to drugi czarny przystanek. Pociąg staje tam tyłem, chociaż nigdy nie zawracał.",
-    "Domy stoją tam dachami w dół. Kto patrzy za długo, zaczyna czuć, że to on stoi do góry nogami.",
+    "Domy wiszą tam dachami w dół, a latarnie zwisają z nieba jak z sufitu. Kto patrzy za długo, zaczyna czuć, że to on stoi do góry nogami.",
     "Po postoju ludzie mają inne szaliki, inne zmarszczki i tę samą pewność, że zawsze tak było.",
-    "Starsi pasażerowie radzą: patrz na twarze. Twarze zmieniają się najpierw.",
-    "Na Odwrotnej wszystko ma przeciwny znak. Ciepło ucieka do pieców, a światło do lamp, jakby ktoś je cofał."
+    "Słońce jest tam czarne, a księżyc fioletowy. Nawet tabliczka z nazwą przystanku wisi do góry nogami.",
+    "Z jasnego nieba sypie się popiół. Starsi pasażerowie radzą: patrz na twarze. Twarze zmieniają się najpierw."
    ],
    "kosci": [
     "Stacja Kości to jedyny przystanek z peronem, który ktoś zamiata. Zawsze jest tam czysto.",
-    "Ławki są z kości. Nikt nie pyta czyich. Demon mówi, że z darowizn.",
-    "Przy rozkładzie ktoś dopisał ołówkiem: miej drobne. Ta rada jest starsza niż pociąg.",
-    "Demon przychodzi raz na obieg, który pasażerowie nazywają dniem. Nigdy się nie spóźnia.",
-    "Ludzi, których oddałeś, nie ma na peronie. Ich bilety leżą jednak równo ułożone na ławce, jak na pamiątkę."
+    "Słupy przy peronie są z kości. Nikt nie pyta czyich. Demon mówi, że z darowizn.",
+    "Za peronem piętrzą się kości do gry, większe od domów, a nad nimi biegną łuki jak żebra czegoś ogromnego.",
+    "Nad stacją wisi rozbite słońce. Jego kawałki unoszą się obok i nigdy nie spadają. Demon przychodzi raz na dzień i nigdy się nie spóźnia.",
+    "Ludzi, których oddałeś, nie ma na peronie. Ich bilety leżą jednak równo ułożone przy kościach, jak na pamiątkę."
    ]
   }
  },
@@ -1872,11 +1872,11 @@
  "banknotes": {
   "mosiadz": {
    "name": "Mosiężna marka",
-   "lore": "Banknot z cienkiej blachy, ciepły jak kocioł. Na awersie fabryczny komin, na rewersie numer zmiany. W Zaułku płaci się nimi za parę i za sen."
+   "lore": "Banknot z cienkiej blachy, ciepły jak kocioł. Na awersie fabryczny komin i koło zębate, na rewersie numer zmiany. W Zaułku płaci się nimi za parę i za sen."
   },
   "czern1": {
    "name": "Bezimienny bon",
-   "lore": "Czarny papier bez nominału i bez nazwy. Wartość widać tylko w ciemności, i to nie każdemu. Ktoś zapłacił nim za przejazd, którego nie było."
+   "lore": "Czarny papier bez nominału i bez nazwy. Wzór widać tylko w ciemności, i to nie każdemu. Nikt nie pamięta, kto go zostawił na siedzeniu."
   },
   "szklo": {
    "name": "Szklany talar",
@@ -1888,7 +1888,39 @@
   },
   "kosci": {
    "name": "Kościany kwit",
-   "lore": "Pokwitowanie z kości, z podpisem, którego nie da się przeczytać. Demon wydaje je jako resztę i zawsze odlicza dokładnie."
+   "lore": "Pokwitowanie z kości, z podpisem, którego nie da się przeczytać, i kostką do gry w miejscu pieczęci. Demon wydaje je jako resztę i zawsze odlicza dokładnie."
+  },
+  "zwykly": {
+   "name": "Wtorkowy złoty",
+   "lore": "Wygląda prawie jak pieniądze z twojego świata. Dopiero pod światło widać, że portret na nim mruga, kiedy nikt nie patrzy."
+  },
+  "sol": {
+   "name": "Solny kwit",
+   "lore": "Odciśnięty w soli, która nie rozpuszcza się w deszczu, tylko w łzach. W Solnym Mieście nominał mierzy się kroplami."
+  },
+  "przyplyw": {
+   "name": "Pływowy bon",
+   "lore": "Nadrukowany atramentem, który dwa razy na dobę spływa do dolnej krawędzi i wraca na miejsce. Brzeg kartki jest zawsze trochę wilgotny."
+  },
+  "noc": {
+   "name": "Nocny talon",
+   "lore": "Czarny jak niebo nad Długą Nocą. Wizerunek słońca na awersie jest wytarty od dotykania, bo dzieci uczą się z niego, jak słońce wygląda."
+  },
+  "archiwum": {
+   "name": "Archiwalna karta",
+   "lore": "Wygląda jak fiszka z katalogu: sygnatura, pieczątka, rubryka „spóźnienie”. Każdy egzemplarz ma dopisek „kopia”, oryginału nikt nie widział."
+  },
+  "popiol": {
+   "name": "Popielna marka",
+   "lore": "Szara, krucha, pachnie dymem. Wybito na niej herb kraju, którego nikt już nie pamięta, i podpis kogoś, kto przeprosił."
+  },
+  "ul": {
+   "name": "Ulowy grosz",
+   "lore": "Sześciokątny, drukowany na wosku. Na rewersie mapa piętra, na którym go wydano. Wyższych pięter nikt nie rysuje."
+  },
+  "cisza": {
+   "name": "Cichy weksel",
+   "lore": "Nominał zapisano znakami do czytania palcami, żeby nikt nie musiał go wymawiać. Bogaci trzymają takie w portfelach wyściełanych filcem."
   }
  },
  "trader": {
@@ -2031,5 +2063,65 @@
    "front": "Tunel trzyma otwarty ujemna energia. Odwróć jej znak, a stanie się dodatnia, czyli zwykłą masą. Masa spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do jądra wszechświata. Tunel się zapadnie, a wszystko w środku ocaleje.\nMaszyna: rama z płyt, sprężyny na napięcie, części na rdzeń, złoto na styki, osobliwości na zapłon. My mówiliśmy na to: ładunek egzotyczny.\nZbuduje ją ktoś, kto umie budować. Przeliczy ktoś, kto umie liczyć. Resztę wie ten, kto rzuca kośćmi. Wysłuchaj jego historii.\nOdpalić tylko na Stacji Kości.",
    "back": "Szukaj więcej notek."
   }
+ },
+ "farWorlds": {
+  "prefix": [
+   "Kraj",
+   "Miasto",
+   "Dolina",
+   "Wyspy",
+   "Wybrzeże",
+   "Królestwo",
+   "Ogrody",
+   "Równina",
+   "Archipelag",
+   "Port",
+   "Wieże",
+   "Pola",
+   "Góry",
+   "Labirynt",
+   "Księstwo",
+   "Zatoka"
+  ],
+  "genitive": [
+   "Pustych Zegarów",
+   "Szklanych Dzwonów",
+   "Zgubionych Kluczy",
+   "Cichych Latarni",
+   "Martwych Map",
+   "Odwróconych Rzek",
+   "Niedokończonych Listów",
+   "Zamarzniętych Fontann",
+   "Papierowych Ptaków",
+   "Śpiących Maszyn",
+   "Rdzawych Kół",
+   "Bezimiennych Mostów",
+   "Ostatnich Tramwajów",
+   "Wyblakłych Fotografii",
+   "Krzywych Luster",
+   "Zgaszonych Lamp",
+   "Pękniętych Kompasów",
+   "Długich Cieni",
+   "Zapomnianych Imion",
+   "Wędrownych Domów",
+   "Tańczących Kamieni",
+   "Słonych Wiatrów",
+   "Spóźnionych Pociągów",
+   "Pustych Peronów",
+   "Mokrych Dachów",
+   "Białych Wron"
+  ],
+  "lore": [
+   "Na awersie napis „{name}”. Nikt w wagonie nie słyszał o takim miejscu, a pieczęć wygląda na prawdziwą.",
+   "„{name}”: tak podpisano ten banknot. Pasażer, który go zgubił, wysiadł, zanim zdążyłeś zapytać, skąd jest.",
+   "Papier pachnie obcym deszczem. W rogu ktoś drobnym pismem dopisał: {name}.",
+   "Nominał zapisano cyframi, których nie znasz. Napis „{name}” to jedyne, co da się przeczytać.",
+   "Znak wodny pokazuje peron podobny do waszego. Pod nim napis: {name}.",
+   "Na rewersie mapa z jedną zaznaczoną kropką i podpis „{name}”. Nie ma na niej żadnych torów.",
+   "Ktoś składał go na pół tyle razy, że napis „{name}” prawie się wytarł.",
+   "Portret na awersie ma zamknięte oczy. Pod portretem: {name}. Pasażerowie wzruszają ramionami.",
+   "Banknot jest ciepły, jakby przed chwilą ktoś go trzymał. Napis: {name}.",
+   "Seria, numer i napis „{name}”. Pasażerowie przysięgają, że widzą taki pierwszy raz."
+  ]
  }
 }

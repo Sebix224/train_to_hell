@@ -100,8 +100,11 @@ func _ready() -> void:
 	_build()
 	_connect_bus()
 	_set_cursor()
-	if _tour_mode or not IntroScript.available():
+	if _tour_mode:
 		show_lobby()
+	elif not IntroScript.available():
+		show_lobby()
+		lobby.play_wakeup()
 	else:
 		show_intro()
 
@@ -789,14 +792,13 @@ func show_intro() -> void:
 	add_child(_intro)
 
 
+## Intro kończy się pobudką w pokoju w pociągu; dopiero potem pokazuje się menu.
 func _on_intro_done() -> void:
 	if _intro != null:
 		_intro.queue_free()
 		_intro = null
 	show_lobby()
-	if not Game.reduced_motion:
-		lobby.modulate.a = 0.0
-		lobby.create_tween().tween_property(lobby, "modulate:a", 1.0, 0.8)
+	lobby.play_wakeup()
 
 
 func show_lobby() -> void:
