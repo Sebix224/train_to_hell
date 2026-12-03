@@ -10,11 +10,11 @@
   ]
  },
  "loopWake": [
-  "Budzisz się w tym samym łóżku. Jest ciepłe. Tym razem wiesz dlaczego.",
+  "Budzisz się w tym samym łóżku. Jest ciepłe. Masz wrażenie, że już kiedyś tak się budziłeś.",
   "Bilet z numerem 17 leży na stole. Za oknem słońce, a zaraz potem księżyc. Masz wszystkie palce i pamiętasz, że nie powinno ich być.",
   "Ktoś właśnie z tego łóżka wstał. Ty.",
   "Bilet wciąż ważny. Ktoś przybił nowy stempel, obok poprzednich.",
-  "Ciało zaczyna od nowa. Pamięć zostaje, zmęczona i nieproszona.",
+  "Ręce są całe. Pamięć nie. Nie wiesz, która z nich kłamie.",
   "Coco liże cię po dłoni, jakbyście nie widzieli się bardzo długo. Może tak było.",
   "Znów rozkład na ścianie. Znów pięć przystanków. Ołówkiem dopisano: miło znów widzieć.",
   "Stukot kół układa się w znajomy rytm. Twoje palce już go wybijają.",
@@ -73,8 +73,8 @@
   {
    "id": "tunel",
    "name": "Tunel",
-   "perkName": "Odwrócony znak",
-   "perkDesc": "Ten temat niczego nie ułatwia. Zostawia plan i ładunek."
+   "perkName": "Pismo na marginesie",
+   "perkDesc": "Ten temat niczego nie ułatwia. Potwierdza to, co masz na karteczce."
   },
   {
    "id": "wybraniec",
@@ -1048,7 +1048,7 @@
    },
    "lines": [
     "Czas tutaj płynie inaczej. Nie ma dób. Słońce i księżyc w twoim oknie to cudze niebo, które prześwieca przez ściany tunelu. Wschodzą, kiedy chcą.",
-    "Pasażerowie liczą obiegi: pięć stacji i od nowa. Nazywają to dniem, bo ludzie muszą jakoś nazywać to, co się powtarza.",
+    "Pasażerowie liczą dzień od drugiego przystanku do przedostatniego i z powrotem. Ludzie muszą jakoś nazywać to, co mija.",
     "A czarne przystanki to moje laboratorium. Zabieram siedem osób, dokładam trzy. Jednej zmieniam szalik. Drugiej dodaję pięć lat.",
     "To się nazywa zmienna. Zmieniam jedną naraz i patrzę, czy ktoś zauważy.",
     "Prawie nikt nie zauważa. To najciekawszy wynik, jaki mam, i jest o was."
@@ -1124,7 +1124,8 @@
     "minLoops": 0,
     "needTopics": [
      "nauka"
-    ]
+    ],
+    "needFlag": "explosion"
    },
    "lines": [
     "Pytasz wreszcie, kto prowadzi. Nikt. Proszę nie robić takiej miny, to dobra wiadomość.",
@@ -1162,13 +1163,14 @@
     "minLoops": 0,
     "needTopics": [
      "nauka"
-    ]
+    ],
+    "needFlag": "explosion"
    },
    "lines": [
     "Policzyłem. Dodatnia energia to masa. A masa nie leży, gdzie popadnie. Spada.",
     "Wybuch zamieni minus w plus, a ten plus spłynie tam, gdzie świat jest najcięższy: do jąder planet, do wnętrza Słońca, do jądra wszechświata. Nic się nie rozsypie. Nic nie spłonie.",
     "Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu. Ładne zdanie. Ktoś dopisał je na marginesie notatek instytutu. Znam to pismo.",
-    "Ładunek egzotyczny zbudujesz z tego, co wozisz po wagonach. Potrzebny jest inżynier, jeżeli jakiś ocalał, i pięć moich historii w twojej głowie.",
+    "Masz w kieszeni karteczkę, prawda? Znam to pismo. Wszystko, czego potrzeba, wozisz po wagonach. Brakuje tylko kogoś, kto umie budować, kogoś, kto umie liczyć, i pięciu moich historii w twojej głowie.",
     "Gdy będzie gotowy, przywieź go na moją stację. Zagramy o zapalnik."
    ],
    "reply": {
@@ -1725,7 +1727,7 @@
    },
    {
     "title": "Demon",
-    "text": "Demon stoi w przejściu i patrzy, jak gasną czarne przystanki, jego laboratorium, jego czterysta światów. „Szukałem tej osoby w tunelu”, mówi. „Teraz tunelu nie ma, więc nie ma już gdzie jej zgubić”. Nie wiesz, czy to rozpacz, czy ulga. On chyba też nie. Gdzieś w jasności ktoś stuka w blachę. Trzy szybkie, dwa wolne."
+    "text": "Demon stoi w przejściu i patrzy, jak gasną czarne przystanki, jego laboratorium, jego światy, których nikt nigdy nie policzył. „Szukałem tej osoby w tunelu”, mówi. „Teraz tunelu nie ma, więc nie ma już gdzie jej zgubić”. Nie wiesz, czy to rozpacz, czy ulga. On chyba też nie. Gdzieś w jasności ktoś stuka w blachę. Trzy szybkie, dwa wolne."
    },
    {
     "title": "Miejsce 17",
@@ -2007,5 +2009,27 @@
    "Nie wiesz. Za barem też trafiali się tacy, których nie dało się przejrzeć.",
    "Przeczucie podpowiada dwie rzeczy naraz. Musisz zdecydować sam."
   ]
+ },
+ "scientist": {
+  "name": "Naukowiec",
+  "board": [
+   "Wsiada mężczyzna w płaszczu narzuconym na fartuch. Trzyma bilet w obu dłoniach, jakby mógł mu uciec.",
+   "Ktoś nowy siada przy oknie: okulary sklejone taśmą, palce w atramencie. Ma bilet i czeka na ciebie.",
+   "Nowy pasażer pachnie kredą i przypalonym kablem. Z nikim nie rozmawia. Patrzy tylko na twój kasownik."
+  ],
+  "line": "Tylko w tobie jest nadzieja.",
+  "grab": "Łapie cię za rękę i przyciąga do siebie tak blisko, że czujesz jego oddech.",
+  "dark": "Gasną światła.",
+  "gone": [
+   "Światła wracają po sekundzie. Miejsce przy oknie jest puste.",
+   "Lampy znów się palą, a naukowca nie ma. Nikt w wagonie nie widział, żeby ktoś wysiadał.",
+   "Światło wraca. Na siedzeniu nie ma nikogo, tylko skasowany bilet."
+  ],
+  "pocket": "Ostatni bilet skasowany. Wkładasz kasownik do kieszeni, a palce trafiają na złożoną karteczkę, której przed chwilą tam nie było.",
+  "note": {
+   "title": "Karteczka od naukowca",
+   "front": "Tunel trzyma otwarty ujemna energia. Odwróć jej znak, a stanie się dodatnia, czyli zwykłą masą. Masa spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do jądra wszechświata. Tunel się zapadnie, a wszystko w środku ocaleje.\nMaszyna: rama z płyt, sprężyny na napięcie, części na rdzeń, złoto na styki, osobliwości na zapłon. My mówiliśmy na to: ładunek egzotyczny.\nZbuduje ją ktoś, kto umie budować. Przeliczy ktoś, kto umie liczyć. Resztę wie ten, kto rzuca kośćmi. Wysłuchaj jego historii.\nOdpalić tylko na Stacji Kości.",
+   "back": "Szukaj więcej notek."
+  }
  }
 }

@@ -9,6 +9,7 @@ const V = preload("res://scenes/ui/v2_kit.gd")
 const S = preload("res://scenes/ui/v2_sections.gd")
 const T = preload("res://scenes/ui/v2_tree.gd")
 const QteScript = preload("res://scenes/ui/v2_qte.gd")
+const SceneScript = preload("res://scenes/ui/v2_scene.gd")
 
 const TITLES := {
 	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
@@ -53,6 +54,15 @@ var _qte_layer: CanvasLayer
 var qte
 var _modal := {}
 var _fallback: Control
+# scena fabularna (naukowiec) i karteczka z kieszeni
+var _scene_layer: CanvasLayer
+var scene_ov
+var _pending_note := {}
+var note_root: Control
+var _note_info := {}
+var _note_step := ""
+var _note_body: VBoxContainer
+var _note_btns: HBoxContainer
 
 
 func _init(main = null) -> void:
@@ -72,6 +82,13 @@ func _ready() -> void:
 	if ui is Control and ui.theme != null:
 		qte.theme = ui.theme
 	_qte_layer.add_child(qte)
+	_scene_layer = CanvasLayer.new()
+	_scene_layer.layer = 3
+	add_child(_scene_layer)
+	scene_ov = SceneScript.new()
+	if ui is Control and ui.theme != null:
+		scene_ov.theme = ui.theme
+	_scene_layer.add_child(scene_ov)
 	Bus.v2_event.connect(_on_v2)
 	_update(true)
 
@@ -209,6 +226,15 @@ func _process(delta: float) -> void:
 			qte.visible = false
 		else:
 			qte.set_state(fd if V.run_ok() else {})
+	if scene_ov != null:
+		var sc := V.cd("scene") if V.run_ok() else {}
+		scene_ov.set_scene(sc)
+		if get_tree().paused or _main_paused():
+			scene_ov.visible = false
+		if sc.is_empty() and not _pending_note.is_empty():
+			var pn := _pending_note
+			_pending_note = {}
+			show_note(pn)
 	_update_punch()
 	if _t > 0.0:
 		return
@@ -433,6 +459,13 @@ func _set_lbl(l: Label, t: String) -> void:
 func _input(e: InputEvent) -> void:
 	if not (e is InputEventKey) or not e.pressed or e.echo:
 		return
+	if scene_ov != null and scene_ov.active():
+		get_viewport().set_input_as_handled()
+		return
+	if e.keycode == KEY_ESCAPE and note_open():
+		close()
+		get_viewport().set_input_as_handled()
+		return
 	if qte != null and qte.visible and qte.state == "warning" and (e.keycode == KEY_SPACE or e.keycode == KEY_ENTER):
 		qte.click()
 		get_viewport().set_input_as_handled()
@@ -446,6 +479,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey) or not e.pressed or e.echo:
 		return
 	if not V.run_ok() or (ui != null and ui.has_method("playing") and not ui.playing()):
+		return
+	if V.cb("scene_active"):
 		return
 	if e.is_action_pressed("turbo") and V.cb("turbo_unlocked"):
 		V.c("toggle_turbo")
@@ -503,6 +538,8 @@ func open(what: String) -> void:
 
 
 func is_modal_open() -> bool:
+	if note_open():
+		return true
 	if _modal.is_empty():
 		return false
 	var c = _modal.get("content")
@@ -511,6 +548,8 @@ func is_modal_open() -> bool:
 
 func close() -> void:
 	_modal = {}
+	note_root = null
+	_note_step = ""
 	if _fallback != null and is_instance_valid(_fallback):
 		_fallback.queue_free()
 		_fallback = null
@@ -558,7 +597,7 @@ func _sig(what: String) -> String:
 		"drone":
 			return S.drone_sig()
 		"notes":
-			return str(S.notes_list().size())
+			return "%d|%d" % [S.notes_list().size(), V.ca("found_notes").size()]
 	return ""
 
 
@@ -614,6 +653,67 @@ func _refresh_modal(force: bool) -> void:
 	content.add_child(_make(what))
 
 
+# ================================================================ karteczka z kieszeni
+
+## info: {id, title, front, back, pocket}. Kroki: kieszeń → przód (Odwróć) → tył (Zamknij).
+func show_note(info: Dictionary) -> void:
+	_modal = {}
+	_note_info = info
+	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var sh := V.sheet(str(info.get("title", "Karteczka")), 560, vw)
+	note_root = sh.root
+	_note_body = sh.body
+	_note_btns = sh.buttons
+	_note_go("pocket" if str(info.get("pocket", "")) != "" else "front")
+	_show(sh.root)
+
+
+func note_open() -> bool:
+	return note_root != null and is_instance_valid(note_root) and note_root.is_inside_tree() and note_root.is_visible_in_tree()
+
+
+func note_step() -> String:
+	return _note_step if note_open() else ""
+
+
+func _note_go(step: String) -> void:
+	_note_step = step
+	for c in _note_body.get_children():
+		_note_body.remove_child(c)
+		c.queue_free()
+	for c in _note_btns.get_children():
+		_note_btns.remove_child(c)
+		c.queue_free()
+	var info := _note_info
+	match step:
+		"pocket":
+			var l := K.lbl(str(info.get("pocket", "")), 16, Pal.KARTON, "maszyna", true)
+			l.add_theme_constant_override("line_spacing", 4)
+			_note_body.add_child(l)
+			_note_btns.add_child(K.btn("Wyjmij kartkę", "lamp", func(): _note_go("front")))
+		"front", "back":
+			var paper := K.ticket(step == "back", Pal.CZERN)
+			paper.rotation = deg_to_rad(-0.7 if step == "front" else 0.7)
+			var col := K.vbox(6)
+			paper.add_child(col)
+			if step == "front":
+				col.add_child(K.lbl("Przód", 11, Pal.TUSZ_2, "maszyna_b"))
+				var f := K.lbl(str(info.get("front", "")), 15, Pal.TUSZ, "maszyna", true)
+				f.add_theme_constant_override("line_spacing", 5)
+				col.add_child(f)
+			else:
+				col.add_child(K.lbl("Tył", 11, Pal.TUSZ_2, "maszyna_b"))
+				var bk := K.lbl(str(info.get("back", "")), 20, Pal.TUSZ, "gotyk", true)
+				bk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				col.add_child(bk)
+			paper.modulate.a = 0.0
+			_note_body.add_child(paper)
+			paper.create_tween().tween_property(paper, "modulate:a", 1.0, 0.2)
+			_note_btns.add_child(K.btn("Odwróć", "ghost_light", func(): _note_go("back" if _note_step == "front" else "front")))
+			if step == "back":
+				_note_btns.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): close()))
+
+
 # ================================================================ zdarzenia v2 → tosty
 
 func _toast(text: String) -> void:
@@ -664,6 +764,15 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"drone":
 			if txt != "":
 				_toast(txt)
+		"scientist":
+			var sst := str(info.get("stage", ""))
+			if sst == "aboard" or sst == "gone":
+				_toast(txt)
+		"note":
+			if V.cb("scene_active"):
+				_pending_note = info
+			else:
+				show_note(info)
 		_:
 			if txt != "" and kind not in ["trade", "autoclick", "turbo", "location", "unlock"]:
 				_toast(txt)

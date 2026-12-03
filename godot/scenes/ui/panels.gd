@@ -202,7 +202,7 @@ func _passenger_row(p: Dictionary, can_photo: bool) -> Control:
 	if need != null:
 		btns.add_child(K.btn("Daj", "lamp", _do(func(): Game.give_need(pid)), "Oddaj: %s ×%d" % [Data.items[need.item].name, int(need.n)]))
 	var b := K.btn("Zdjęcie", "", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik.")
-	b.disabled = not can_photo
+	b.disabled = not can_photo or bool(p.get("scientist", false))
 	btns.add_child(b)
 	row.add_child(btns)
 	return _with_pax_actions(t, row, p)
@@ -400,6 +400,9 @@ func _work() -> Array:
 	out.append(_section("t_train", "Pociąg"))
 	for d in Data.train_parts:
 		var pid: String = d.id
+		# Ładunek pojawia się dopiero, gdy gracz wie, że wybuch jest możliwy (karteczka od naukowca)
+		if not V.cb("part_visible", [pid], true) and not r.train.has(pid):
+			continue
 		var cur: Dictionary = r.train.get(pid, {"level": 0, "broken": false})
 		var lvl := int(cur.level)
 		var at_max := lvl >= int(d.max)
@@ -879,7 +882,8 @@ func _with_pax_actions(t: Control, row: Control, p: Dictionary) -> Control:
 	var talk := K.btn("Rozmawiaj", "ghost", func(): ui.do_talk(pid), "Raz na stację. Pasażer może powiedzieć coś o sobie, o swoich stronach albo o innych.")
 	talk.disabled = not Ext.can_talk(pid)
 	fl.add_child(talk)
-	fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
+	if not bool(p.get("scientist", false)):
+		fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
 	col.add_child(fl)
 	return t
 

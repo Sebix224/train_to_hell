@@ -386,9 +386,13 @@ func add_passengers(n: int, forced_job: String = "") -> int:
 func remove_random_passengers(n: int) -> int:
 	var removed := 0
 	for i in n:
-		if run.passengers.is_empty():
+		var pool := []
+		for j in run.passengers.size():
+			if not bool(run.passengers[j].get("scientist", false)):
+				pool.append(j)
+		if pool.is_empty():
 			break
-		run.passengers.remove_at(Rng.irange(0, run.passengers.size() - 1))
+		run.passengers.remove_at(Rng.pick(pool))
 		removed += 1
 	return removed
 
@@ -559,6 +563,10 @@ func _new_worker(p: Dictionary) -> Dictionary:
 
 func photo(pid) -> bool:
 	var r = run
+	var pi := _find(r.passengers, pid)
+	if pi >= 0 and bool(r.passengers[pi].get("scientist", false)):
+		_log("Obiektyw zachodzi mgłą. Tego człowieka nie da się sfotografować.", "info")
+		return false
 	if r.flags.get("noPhotos", false):
 		_log("To wyzwanie zabrania robienia zdjęć.", "bad")
 		return false
@@ -676,6 +684,8 @@ func part_cost(def: Dictionary) -> Dictionary:
 
 
 func part_block(def: Dictionary) -> String:
+	if def.get("final", false) and not Cond.part_visible(String(def.id)):
+		return "Nie wiesz jeszcze, że to w ogóle możliwe"
 	if def.has("needsMeta") and mu(def.needsMeta) < 1:
 		return "Odblokuj w Pamięci: " + Data.find_by_id(Data.meta_upgrades, def.needsMeta).get("name", "")
 	if not has_job("inzynier"):
@@ -1517,6 +1527,8 @@ func next_fragment():
 		var gate: Dictionary = f.get("gate", {})
 		if int(gate.get("minLoops", 0)) * 2 > int(meta.loops):
 			continue
+		if gate.has("needFlag") and not Cond.flag(String(gate.needFlag)):
+			continue
 		var blocked := false
 		for t in gate.get("needTopics", []):
 			if not known(t):
@@ -2054,6 +2066,9 @@ func tick(dt: float) -> void:
 	if r == null or r.over:
 		return
 	var real := dt
+	if Cond.scene_active():
+		Cond.tick_scene(real)
+		return
 	dt *= Cond.time_scale()
 	calc()
 	if r.eventId != null:
@@ -2141,7 +2156,7 @@ func view():
 	for p in r.passengers:
 		if not in_wagon or int(p.get("wagon", 0)) != here_wagon:
 			continue
-		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt}
+		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt, "scientist": bool(p.get("scientist", false))}
 		Ext.decorate_view_passenger(e, p)
 		ps.append(e)
 	var tension := 0.0

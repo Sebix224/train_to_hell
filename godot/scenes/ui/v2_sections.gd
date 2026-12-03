@@ -117,6 +117,22 @@ static func notes() -> Control:
 	var foot := K.lbl("Twoje pismo. Nie pamiętasz, żebyś to pisał.", 12, Pal.KARTON_2, "maszyna", true)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	out.append(foot)
+	# Karteczki znalezione później (naukowiec, notatki poprzednich konduktorów): przód i tył
+	for fn in V.ca("found_notes"):
+		if typeof(fn) != TYPE_DICTIONARY:
+			continue
+		var t2 := K.ticket(false, Pal.CZERN)
+		t2.rotation = deg_to_rad(0.4)
+		var c2 := K.vbox(6)
+		t2.add_child(c2)
+		c2.add_child(K.title(str(fn.get("title", "Karteczka")), 20, Pal.TUSZ))
+		var fl := K.lbl(str(fn.get("front", "")), 14, Pal.TUSZ, "maszyna", true)
+		fl.add_theme_constant_override("line_spacing", 5)
+		c2.add_child(fl)
+		if str(fn.get("back", "")) != "":
+			c2.add_child(K.lbl("Na odwrocie:", 11, Pal.TUSZ_2, "maszyna_b"))
+			c2.add_child(K.lbl(str(fn.back), 17, Pal.TUSZ, "gotyk", true))
+		out.append(t2)
 	# Wspomnienia: gracz pamięta całe życie z czasów, gdy był pasażerem
 	var mem = V.story().get("memories")
 	if typeof(mem) == TYPE_DICTIONARY and typeof(mem.get("pages")) == TYPE_ARRAY and not mem.pages.is_empty():

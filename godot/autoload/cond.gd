@@ -34,7 +34,7 @@ func _ensure_meta() -> void:
 	var m: Dictionary = Game.meta
 	if not m.has("v2") or typeof(m.v2) != TYPE_DICTIONARY:
 		m.v2 = {}
-	var defs := {"banknotes": {}, "journal": {}, "cures": {}, "journalOpen": false}
+	var defs := {"banknotes": {}, "journal": {}, "cures": {}, "journalOpen": false, "found": {}}
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
@@ -57,6 +57,7 @@ func ensure() -> void:
 		"machines": {"piec": [], "lab": []}, "cycle": 1, "pech": {"t": 0.0, "s": 0.0},
 		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
 		"petT": 60.0, "oid": 1,
+		"sci": {"stage": "none", "t": 0.0, "pid": 0},
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -294,6 +295,9 @@ func _tick_punch(dt: float) -> void:
 			Ext.punch(e.pid, e.get("x"), e.get("y"))
 			maybe_banknote(_here_world(), 0.5)
 			_ev("punch", {"pid": e.pid, "done": true})
+			if bool(p.get("scientist", false)):
+				_sci_grab(p)
+				return   # scena czyści listę kasowanych biletów
 
 
 # =====================================================================
@@ -312,7 +316,7 @@ func resting() -> bool:
 
 func can_act() -> bool:
 	var v = _v()
-	return v == null or String(v.faint.state) == "none"
+	return v == null or (String(v.faint.state) == "none" and not scene_active())
 
 
 func _spend(n: float) -> void:
@@ -650,7 +654,7 @@ func _auto_click() -> void:
 				return
 	if mu("v_auto_tickets") > 0 and punching().size() < punch_slots():
 		for p in r.passengers:
-			if p.get("ticket", false) and not _is_punching(p.id):
+			if p.get("ticket", false) and not _is_punching(p.id) and not bool(p.get("scientist", false)):
 				if _punch(p):
 					return
 	if not r.loot.is_empty():
@@ -1267,6 +1271,8 @@ func on_arrive(kind: String) -> void:
 		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08 * maxf(0.2, 1.0 - 0.15 * mu("v_immunity")))
 	if kind == "safe":
 		_commute(n)
+	if n == SCIENTIST_STATION:
+		_sci_board()
 	# Dziennik
 	if n >= 6 and not bool(Game.meta.v2.journalOpen):
 		Game.meta.v2.journalOpen = true
@@ -1401,6 +1407,7 @@ func tick(dt: float, real: float) -> void:
 	var v = _v()
 	if v == null or r.over:
 		return
+	_tick_sci()
 	_tick_stamina(dt, real)
 	if String(v.faint.state) == "none":
 		_tick_punch(dt)
@@ -1449,4 +1456,189 @@ func view_v2() -> Dictionary:
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
 		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "journal": journal_unlocked(),
+		"scene": scene(),
 	}
+
+
+# =====================================================================
+# Naukowiec na 22. przystanku i karteczka w kieszeni (pierwsza wiadomość, że wybuch jest możliwy)
+# =====================================================================
+
+const SCIENTIST_STATION := 22
+const SCENE_GRAB := 3.0
+const SCENE_DARK := 1.0
+
+
+func _sci() -> Dictionary:
+	var v = _v()
+	if v == null:
+		return {"stage": "none", "t": 0.0, "pid": 0}
+	if not v.has("sci"):
+		v.sci = {"stage": "none", "t": 0.0, "pid": 0}
+	return v.sci
+
+
+func _sci_text(key: String, fallback: String) -> String:
+	return _say(["scientist", key], fallback)
+
+
+func _sci_board() -> void:
+	var s := _sci()
+	if String(s.stage) != "none":
+		return
+	var r = Game.run
+	var p: Dictionary = Game.make_passenger("uczony")
+	p.name = String(Data.story.get("scientist", {}).get("name", "Naukowiec"))
+	var look: Dictionary = p.look.duplicate()
+	look.glasses = 1
+	look.hat = -1
+	look.beard = 0
+	look.age = 2
+	look.hair = 0
+	p.look = look
+	p.age = Rng.irange(60, 75)
+	p.scientist = true
+	p.ticket = true
+	p.stow = null
+	p.traitor = false
+	p.need = null
+	place(p)
+	# wsiada do wagonu, w którym jest konduktor
+	var w := wagon()
+	if int(p.wagon) != w:
+		var used := {}
+		for q in r.passengers:
+			if int(q.get("wagon", 0)) == w:
+				used[int(q.seat)] = true
+		var seat := 0
+		while used.has(seat):
+			seat += 1
+		p.wagon = w
+		p.seat = seat
+	r.passengers.append(p)
+	s.stage = "aboard"
+	s.pid = p.id
+	var text := _sci_text("board", "Na peronie, którego nie ma na mapie, wsiada starszy człowiek w okularach. Ma bilet.")
+	_ev("scientist", {"stage": "aboard", "text": text, "pid": p.id})
+	_log(text, "info")
+
+
+func _sci_grab(_p: Dictionary) -> void:
+	var s := _sci()
+	s.stage = "grab"
+	s.t = 0.0
+	Game.run.v2.punching.clear()
+	Game.run.v2.resting = false
+	var text := _sci_text("line", "Tylko w tobie jest nadzieja.")
+	_ev("scientist", {"stage": "grab", "text": text, "narration": _sci_text("grab", "Łapie cię za rękę i przyciąga do siebie.")})
+	Bus.sfx.emit("heartbeat")
+
+
+func scene_active() -> bool:
+	var s := _sci()
+	return String(s.stage) == "grab" or String(s.stage) == "dark"
+
+
+## Scena wymuszona fabułą: {} albo {kind, stage, t: 0..1, text}. Gra stoi, klikanie zablokowane.
+func scene() -> Dictionary:
+	var s := _sci()
+	match String(s.stage):
+		"grab":
+			return {"kind": "scientist", "stage": "grab", "t": clampf(float(s.t) / SCENE_GRAB, 0.0, 1.0), "text": _sci_text("line", "Tylko w tobie jest nadzieja.")}
+		"dark":
+			return {"kind": "scientist", "stage": "dark", "t": clampf(float(s.t) / SCENE_DARK, 0.0, 1.0), "text": ""}
+	return {}
+
+
+## Czas sceny płynie w czasie rzeczywistym (Game.tick woła to zamiast symulacji, gdy scena trwa).
+func tick_scene(real: float) -> void:
+	var s := _sci()
+	match String(s.stage):
+		"grab":
+			s.t = float(s.t) + real
+			if float(s.t) >= SCENE_GRAB:
+				s.stage = "dark"
+				s.t = 0.0
+				_ev("scientist", {"stage": "dark", "text": _sci_text("dark", "Gasną światła.")})
+				Bus.sfx.emit("black")
+		"dark":
+			s.t = float(s.t) + real
+			if float(s.t) >= SCENE_DARK:
+				_sci_vanish()
+
+
+func _sci_vanish() -> void:
+	var r = Game.run
+	var s := _sci()
+	for i in range(r.passengers.size() - 1, -1, -1):
+		if bool(r.passengers[i].get("scientist", false)):
+			r.passengers.remove_at(i)
+	s.stage = "pocket_wait"
+	s.t = 0.0
+	var text := _sci_text("gone", "Światła wracają po sekundzie. Naukowca nie ma.")
+	_ev("scientist", {"stage": "gone", "text": text})
+	_log(text, "bad")
+
+
+## Po zniknięciu naukowca: gdy wszystkie bilety są skasowane, gracz chowa kasownik i znajduje karteczkę.
+func _tick_sci() -> void:
+	var s := _sci()
+	if String(s.stage) != "pocket_wait" or not can_act() or not punching().is_empty():
+		return
+	for p in Game.run.passengers:
+		if p.get("ticket", false):
+			return
+	s.stage = "done"
+	_ensure_meta()
+	var first := not explosion_known()
+	Game.meta.v2.found["scientist"] = true
+	var n := _note_def("scientist")
+	_ev("note", {"id": "scientist", "title": n.title, "front": n.front, "back": n.back, "first": first,
+		"pocket": _sci_text("pocket", "Skasowałeś ostatni bilet. Wkładasz kasownik do kieszeni i palce trafiają na złożoną karteczkę.")})
+	_log("W kieszeni jest karteczka. Zapisana twoim kasownikiem nie jest.", "good")
+	Bus.sfx.emit("good")
+
+
+## Bilety nie przybywają, dopóki gracz nie znajdzie karteczki (żeby dało się skasować wszystkie).
+func tickets_paused() -> bool:
+	var st := String(_sci().stage)
+	return st == "grab" or st == "dark" or st == "pocket_wait"
+
+
+func _note_def(id: String) -> Dictionary:
+	var src = Data.story.get(id, {}).get("note", {}) if typeof(Data.story.get(id)) == TYPE_DICTIONARY else {}
+	return {
+		"id": id,
+		"title": String(src.get("title", "Karteczka")),
+		"front": String(src.get("front", "Ujemna energia trzyma tunel otwarty. Odwróć jej znak, a tunel się zamknie. Potrzebujesz metalu, sprężyn, części, złota i rzeczy, których nie da się wytłumaczyć. Potrzebujesz kogoś, kto umie budować, i kogoś, kto umie liczyć.")),
+		"back": String(src.get("back", "Szukaj więcej notek.")),
+	}
+
+
+func explosion_known() -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.found.get("scientist", false))
+
+
+## Karteczki znalezione w kolejnych pętlach (trwałe): [{id, title, front, back}].
+func found_notes() -> Array:
+	_ensure_meta()
+	var out := []
+	for id in Game.meta.v2.found.keys():
+		out.append(_note_def(String(id)))
+	return out
+
+
+## Flagi fabularne dla bramek fragmentów (gate.needFlag).
+func flag(name: String) -> bool:
+	match name:
+		"explosion":
+			return explosion_known()
+	return false
+
+
+## Ładunek jest w Warsztacie dopiero, gdy gracz wie, że wybuch jest możliwy.
+func part_visible(id: String) -> bool:
+	if id == "klucz":
+		return explosion_known()
+	return true

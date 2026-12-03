@@ -308,6 +308,10 @@ func _tour() -> void:
 	await shot("smierc_drzewko")
 	host.hide_overlay()
 
+	# Prompt 1: naukowiec z 22. przystanku, scena chwytu, zgaszone światła, karteczka
+	if Cond.has_method("scene") and Cond.has_method("_sci_board"):
+		await _scientist_tour(hud)
+
 	# stół demona: rzut z notatkami szczęścia, potem karty
 	r.demon = {"stage": "rolled", "dice": [6, 2], "sum": 8, "need": 8, "hunger": 1.0, "mode": "people", "line": "", "luck": ["Podróżnik przerzuca kość: 6 → 2"]}
 	host.show_demon()
@@ -322,6 +326,107 @@ func _tour() -> void:
 	await shot("demon_karty")
 	host.hide_demon()
 	r.demon = null
+
+
+# ---------------------------------------------------------------- naukowiec (Prompt 1)
+
+func _scientist_tour(hud) -> void:
+	var r = Game.run
+	r.phase = "travel"
+	Cond.set_wagon(0)
+	Game.meta.v2.erase("found")
+	Cond._ensure_meta()
+	if Game.meta.v2.has("found"):
+		Game.meta.v2.found.erase("scientist")
+	# Warsztat: Ładunek ukryty, dopóki gracz nie zna karteczki
+	host.set_tab("work")
+	await _wait(0.2)
+	check(not Cond.part_visible("klucz"), "Ładunek ukryty przed karteczką")
+	check(_btn(host, "Ładunek") == null and not _has_text(host, "Ładunek egzotyczny"), "Ładunku nie widać w Warsztacie")
+	# naukowiec wsiada do wagonu gracza
+	for p in r.passengers:
+		p.ticket = false
+	r.v2.punching = []
+	Cond._sci_board()
+	var sci := {}
+	for p in r.passengers:
+		if bool(p.get("scientist", false)):
+			sci = p
+	check(not sci.is_empty() and sci.get("ticket", false), "naukowiec w wagonie z biletem")
+	host.set_tab("wagon")
+	await _wait(0.6)
+	await shot("naukowiec_w_wagonie")
+	# chwyt
+	r.v2.sci.stage = "grab"
+	r.v2.sci.t = 1.9
+	await _wait(0.25)
+	check(hud.scene_ov.visible and hud.scene_ov.stage == "grab", "scena chwytu widoczna")
+	check(String(hud.scene_ov._quote.text).find("Tylko w tobie jest nadzieja.") >= 0, "cytat naukowca")
+	await shot("naukowiec_chwyt")
+	r.v2.sci.t = 0.3
+	await _wait(0.2)
+	await shot("naukowiec_chwyt_poczatek")
+	# zgaszone światła
+	r.v2.sci.stage = "dark"
+	r.v2.sci.t = 0.4
+	await _wait(0.2)
+	check(hud.scene_ov.stage == "dark", "zgaszone światła")
+	await shot("naukowiec_ciemnosc")
+	# światła wracają, naukowca nie ma, gracz kasuje resztę biletów
+	Cond._sci_vanish()
+	await _wait(0.05)
+	await shot("naukowiec_mignięcie")
+	await _wait(0.5)
+	check(not hud.scene_ov.visible, "scena schowana po powrocie świateł")
+	var left := 0
+	for p in r.passengers:
+		if bool(p.get("scientist", false)):
+			left += 1
+	check(left == 0, "naukowca nie ma")
+	Cond._tick_sci()
+	await _wait(0.3)
+	check(hud.note_open() and hud.note_step() == "pocket", "karteczka: najpierw kieszeń")
+	await shot("karteczka_kieszen")
+	var take := _btn(host._overlay, "Wyjmij kartkę")
+	check(take != null, "przycisk Wyjmij kartkę")
+	if take != null:
+		take.emit_signal("pressed")
+		await _wait(0.35)
+	check(hud.note_step() == "front", "karteczka: przód")
+	await shot("karteczka_przod")
+	var flip := _btn(host._overlay, "Odwróć")
+	check(flip != null, "przycisk Odwróć")
+	if flip != null:
+		flip.emit_signal("pressed")
+		await _wait(0.35)
+	check(hud.note_step() == "back", "karteczka: tył")
+	check(_has_text(host._overlay, "Szukaj więcej notek."), "tył: Szukaj więcej notek.")
+	await shot("karteczka_tyl")
+	var cl := _btn(host._overlay, "Zamknij")
+	if cl != null:
+		cl.emit_signal("pressed")
+		await _wait(0.2)
+	check(not hud.note_open(), "karteczka zamknięta")
+	# kartki z kieszeni pokazują znalezioną notatkę, Warsztat pokazuje Ładunek
+	hud.open("notes")
+	await _wait(0.3)
+	check(_has_text(host._overlay, "Szukaj więcej notek."), "znaleziona karteczka w kartkach")
+	await shot("kartki_z_notatka")
+	hud.close()
+	check(Cond.part_visible("klucz"), "Ładunek widoczny po karteczce")
+	host.set_tab("work")
+	await _wait(0.3)
+	check(_has_text(host, "Ładunek egzotyczny"), "Ładunek w Warsztacie po karteczce")
+	await shot("warsztat_ladunek")
+
+
+func _has_text(root: Node, txt: String) -> bool:
+	for c in root.get_children():
+		if (c is Label or c is Button) and String(c.text).find(txt) >= 0 and c.is_visible_in_tree():
+			return true
+		if _has_text(c, txt):
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- w prawdziwym main.tscn (UI-LOBBY)

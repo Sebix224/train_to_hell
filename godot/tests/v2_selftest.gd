@@ -254,6 +254,7 @@ func _run_all() -> void:
 	# --- Ładunek: technika, inżynieria, nauka
 	_fresh()
 	r = Game.run
+	Game.meta.v2.found["scientist"] = true
 	for t in Game.BASE_TOPICS:
 		Game.meta.knowledge[t] = true
 	var ing: Dictionary = Game._new_worker(Game.make_passenger("inzynier"))
@@ -264,6 +265,73 @@ func _run_all() -> void:
 	r.workers.append(Game._new_worker(Game.make_passenger("uczony")))
 	ok(Game.part_block(klucz) == "", "z uczonym Ładunek do zbudowania")
 	ok(klucz.base.has("czesci"), "Ładunek wymaga części")
+
+	# --- Naukowiec na 22. przystanku i karteczka
+	_fresh()
+	r = Game.run
+	var kl := Data.find_by_id(Data.train_parts, "klucz")
+	ok(not Cond.explosion_known() and not Cond.part_visible("klucz"), "Ładunek ukryty przed karteczką")
+	ok(Game.part_block(kl).find("możliwe") >= 0, "Ładunek nie do zbudowania przed karteczką")
+	var tu_ok := true
+	Game.meta.knowledge["nauka"] = true
+	for f in Data.story.fragments:
+		if String(f.get("gate", {}).get("needFlag", "")) == "explosion" and Game.next_fragment() != null and String(Game.next_fragment().id) == String(f.id):
+			tu_ok = false
+	ok(tu_ok, "fragmenty o wybuchu czekają na karteczkę")
+	for p in r.passengers:
+		p.ticket = false
+	r.station = 21
+	r.phase = "travel"
+	r.t = 999.0
+	_tick(0.2)
+	var sci := {}
+	for p in r.passengers:
+		if bool(p.get("scientist", false)):
+			sci = p
+	ok(int(r.station) == 22 and not sci.is_empty() and sci.ticket, "naukowiec wsiada na 22. przystanku z biletem")
+	ok(int(sci.get("wagon", -1)) == Cond.wagon(), "naukowiec w wagonie konduktora")
+	Game.remove_random_passengers(999)
+	ok(r.passengers.has(sci), "naukowiec nie znika na czarnym przystanku")
+	Game.add_passengers(3)
+	for p in r.passengers:
+		if not bool(p.get("scientist", false)):
+			p.ticket = false
+	ok(not Game.photo(sci.id) and r.passengers.has(sci), "naukowca nie da się sfotografować")
+	Game.meta.upgrades.v_auto = 1
+	Game.meta.upgrades.v_auto_tickets = 1
+	_tick(2.0)
+	ok(sci.ticket and Cond.punching().is_empty(), "autokliker nie kasuje naukowca")
+	Game.meta.upgrades.v_auto = 0
+	Game.meta.upgrades.k_batch = 2
+	var other: Dictionary = r.passengers[r.passengers.size() - 2]
+	other.ticket = true
+	other.wagon = Cond.wagon()
+	ok(Cond.punch_start(sci.id), "kasujesz bilet naukowca")
+	Cond.punch_start(other.id)
+	_tick(3.2)
+	ok(Cond.scene_active() and Cond.scene().stage == "grab", "scena: łapie za rękę")
+	ok(String(Cond.scene().text) == "Tylko w tobie jest nadzieja.", "słowa naukowca dosłownie")
+	ok(not Game.clickable(), "w scenie nie da się klikać")
+	var tt := float(r.time)
+	_tick(3.1)
+	ok(Cond.scene().stage == "dark" and float(r.time) == tt, "gasną światła, gra stoi")
+	var extra: Dictionary = r.passengers[r.passengers.size() - 1]
+	extra.ticket = true
+	_tick(1.1)
+	ok(not Cond.scene_active() and not r.passengers.has(sci), "światła wracają, naukowca nie ma")
+	ok(Cond.tickets_paused(), "nowe bilety wstrzymane do karteczki")
+	var got_note := [false]
+	var cb := func(kind, _info): if kind == "note": got_note[0] = true
+	Bus.v2_event.connect(cb)
+	_tick(0.5)
+	ok(not got_note[0], "karteczka dopiero po skasowaniu wszystkich biletów")
+	Cond.set_wagon(int(extra.wagon))
+	Cond.punch_start(extra.id)
+	_tick(3.5)
+	ok(got_note[0] and Cond.explosion_known(), "karteczka w kieszeni: wybuch jest możliwy")
+	Bus.v2_event.disconnect(cb)
+	ok(Cond.part_visible("klucz") and Game.part_block(kl).find("możliwe") < 0, "Ładunek odkryty po karteczce")
+	ok(Cond.found_notes().size() == 1 and String(Cond.found_notes()[0].back) == "Szukaj więcej notek.", "notatka: z tyłu „Szukaj więcej notek.”")
 
 	# --- Barmańskie oko
 	_fresh()

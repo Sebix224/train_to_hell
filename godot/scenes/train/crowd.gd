@@ -9,6 +9,7 @@ const AISLE_HIP_Y := 204.0      # biodro osoby idącej przejściem (stopy na 226
 const WALK_SPEED := 64.0
 const STAND_SLOTS := 10
 const BACK_MOD := Color(0.76, 0.76, 0.8)
+const COAT := Color("#e8e5f0")      # fartuch naukowca
 
 
 class Pax:
@@ -61,6 +62,7 @@ class Pax:
 	var fight := false
 	var hint := false
 	var fight_dir := 1
+	var scientist := false        # naukowiec z 22. przystanku: biały fartuch
 
 
 var S: Node
@@ -135,6 +137,7 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		e.drunk = bool(p.get("drunk", false))
 		e.fight = bool(p.get("fight", false))
 		e.hint = bool(p.get("traitorHint", false))
+		e.scientist = bool(p.get("scientist", false))
 		if e.state in ["leave", "vanish", "photo", "taken", "fade"]:
 			# wraca (np. po wczytaniu zapisu) — stawiamy na miejscu
 			_place(e, seat, info)
@@ -774,12 +777,19 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		ci.draw_rect(Rect2(px - 1, 31, 4, 2), Color("#372e3f") if not mask else mod)
 	_part(ci, e.look, legs_key, anchor, flip, mod, mask)
 	_part(ci, e.look, torso_key, up, flip, mod, mask)
+	var coat := e.scientist and not mask
+	if coat:
+		_part(ci, e.look, torso_key, up, flip, Color(COAT, 0.86 * mod.a), true)
 	if o.orient == "F":
 		_part(ci, e.look, arm_key, up, false, mod, mask)
+		if coat:
+			_part(ci, e.look, arm_key, up, false, Color(COAT, 0.72 * mod.a), true)
 		_part(ci, e.look, o.head, head_at, o.hflip, mod, mask)
 	else:
 		_part(ci, e.look, o.head, head_at, o.hflip, mod, mask)
 		_part(ci, e.look, arm_key, up, flip, mod, mask)
+		if coat:
+			_part(ci, e.look, arm_key, up, flip, Color(COAT, 0.72 * mod.a), true)
 	if o.prop != "" and not mask:
 		_draw_prop(ci, e, o, up, mod)
 	if e.state == "taken" and not mask:
@@ -921,6 +931,11 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 		var bob := 0 if reduced else roundi(sin(time * 4.0 + e.seat * 0.7) * 1.4)
 		if e.ticket:
 			ci.draw_texture(icons.ticket, Vector2(e.pos.x - 14, e.pos.y - 36 + bob).round())
+		if e.scientist and (reduced or int(time * 2.5) % 3 != 0):
+			# naukowiec: słaby liliowy blask nad głową
+			var hy := e.pos.y - e.tH - 19 + bob
+			for d in [Vector2(-4, 1), Vector2(0, -1), Vector2(4, 1)]:
+				ci.draw_rect(Rect2(Vector2(e.pos.x, hy) + d, Vector2.ONE), Color("#c3aef0"))
 		if e.stow:
 			ci.draw_texture(icons.stow, Vector2(e.pos.x - 6, e.pos.y - 51 + bob).round())
 		if e.hint and (reduced or int(time * 3.0 + id) % 3 != 0):

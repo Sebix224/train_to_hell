@@ -285,7 +285,7 @@ func _tick_travel(dt: float) -> void:
 			if p.ticket:
 				open_n += 1
 		var free := _free_passengers()
-		if open_n < MAX_TICKETS * Cond.wagons() and not free.is_empty():
+		if open_n < MAX_TICKETS * Cond.wagons() and not free.is_empty() and not Cond.tickets_paused():
 			Rng.pick(free).ticket = true
 
 	# Gapowicze
@@ -363,8 +363,12 @@ func _attack() -> void:
 	w.open = false
 	var text := _line(["window", "attack"], "Coś wdziera się przez okno.")
 	var roll := Rng.next()
-	if roll < 0.4 and not r.passengers.is_empty():
-		var p: Dictionary = Rng.pick(r.passengers)
+	var takeable := []
+	for q in r.passengers:
+		if not bool(q.get("scientist", false)):
+			takeable.append(q)
+	if roll < 0.4 and not takeable.is_empty():
+		var p: Dictionary = Rng.pick(takeable)
 		r.passengers.erase(p)
 		text += " Zabiera: %s." % p.name
 		_respect(-3.0)
@@ -844,7 +848,7 @@ func gift(wid, item: String) -> bool:
 func accuse(pid) -> bool:
 	var r = Game.run
 	var p := _passenger(pid)
-	if p.is_empty():
+	if p.is_empty() or bool(p.get("scientist", false)):
 		return false
 	if p.traitor:
 		r.passengers.erase(p)
