@@ -7,7 +7,7 @@ signal hovered(passenger_id: int)
 
 const LOGICAL := Vector2i(480, 270)
 const TrainView = preload("res://scenes/train/train_view.gd")
-const FL_COLORS := {"item": "#ece6f3", "crit": "#bc95f0", "meat": "#c08ce3", "bad": "#c98cf2", "good": "#c1c8e0"}
+const FL_COLORS := {"item": "#ece6f3", "crit": "#bc95f0", "meat": "#c08ce3", "bad": "#c98cf2", "good": "#c1c8e0", "energy": "#c3aef0"}
 const FL_LIFE := 0.95
 const FL_MAX := 40
 
@@ -28,6 +28,7 @@ var _settings := {}
 var _attract: Array = []
 var _attract_t := 0.0
 var _rng := RandomNumberGenerator.new()
+var _mouse_l := Vector2(-1, -1)   # ostatnia pozycja kursora (kasownika) w pikselach sceny
 
 
 func _ready() -> void:
@@ -163,7 +164,10 @@ func _gui_input(event: InputEvent) -> void:
 		var p2 := to_logical(event.position)
 		var inside := p2.x >= 0 and p2.y >= 0 and p2.x < LOGICAL.x and p2.y < LOGICAL.y
 		var hit: Dictionary = train.pick(p2) if inside else {"type": "car"}
+		_mouse_l = p2 if inside else Vector2(-1, -1)
+		# pusty wagon niczego nie daje: wskazujemy tylko to, co da się kliknąć
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if String(hit.type) != "car" else Control.CURSOR_ARROW
+		train.hover_hit = hit if String(hit.type) != "car" else {}
 		var hid: int = train.hover(p2) if inside else -1
 		if hid != hover_id:
 			hover_id = hid
@@ -171,9 +175,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_MOUSE_EXIT and hover_id != -1:
-		hover_id = -1
-		hovered.emit(-1)
+	if what == NOTIFICATION_MOUSE_EXIT:
+		_mouse_l = Vector2(-1, -1)
+		if train != null:
+			train.hover_hit = {}
+		if hover_id != -1:
+			hover_id = -1
+			hovered.emit(-1)
 
 
 # ---------- efekty ----------
@@ -196,7 +204,7 @@ func _label_settings(kind: String) -> LabelSettings:
 		return _settings[kind]
 	var ls := LabelSettings.new()
 	ls.font = Pal.font("dane")
-	ls.font_size = maxi(8, roundi((13.0 if kind == "crit" else 8.5) * scale_k))
+	ls.font_size = maxi(8, roundi((13.0 if kind == "crit" else (11.0 if kind == "energy" else 8.5)) * scale_k))
 	ls.font_color = Color(FL_COLORS.get(kind, "#ece6f3"))
 	ls.outline_size = maxi(2, roundi(scale_k * 1.2))
 	ls.outline_color = Color("#0c0c0d")
@@ -282,6 +290,15 @@ func _on_gain(g: Dictionary) -> void:
 	var src := String(g.get("source", ""))
 	var item := String(g.get("item", ""))
 	var n = g.get("n", 0)
+	if src == "energy":
+		# bilet to sekunda życia pasażera: „+1 s” i iskra od pasażera do kasownika
+		if pos.x < 0:
+			return
+		floater(pos + Vector2(0, -10), "+%s s" % Pal.fmt(n if n != null else 1), "energy")
+		burst(pos + Vector2(0, -10), "energy")
+		var to := _mouse_l if _mouse_l.x >= 0.0 else pos + Vector2(26, -44)
+		train.energy_spark(pos + Vector2(0, -12), to)
+		return
 	if src == "click":
 		if pos.x < 0:
 			return

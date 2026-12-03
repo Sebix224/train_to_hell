@@ -433,7 +433,8 @@ func spawn_loot(table: String) -> void:
 	var e := roll_entry(table)
 	var black := om("blackLoot", 1.0) if table == "czern" else 1.0
 	var base := float(Rng.irange(e.min, e.max))
-	var qty: float = base if Data.items[e.id].get("flat", false) else base * 5.0 * pow(float(S.click), 0.8) * float(S.qty) * black
+	# Klika się tylko to, co się pojawia, więc znaleziska są większe niż dawny klik w wagon
+	var qty: float = base if Data.items[e.id].get("flat", false) else base * 6.5 * pow(float(S.click), 0.8) * float(S.qty) * black
 	run.loot.append({"id": next_uid(), "item": e.id, "qty": qty, "u": Rng.next(), "v": Rng.next(), "ttl": 8.0, "maxTtl": 8.0})
 
 
@@ -451,16 +452,10 @@ func clickable() -> bool:
 	return run != null and not run.over and run.eventId == null and (run.phase == "travel" or run.phase == "stop" or run.phase == "black") and Cond.can_act()
 
 
-func click_car(x, y) -> void:
-	if not clickable() or Cond.location() != "wagon":
-		return
-	if not Cond.on_click():
-		return
-	var crit := Rng.chance(float(S.crit))
-	var res := roll_loot(current_table(), float(S.click) * (float(S.critMult) if crit else 1.0))
-	run.stats.clicks += 1
-	meta.stats.clicks += 1
-	Bus.gain.emit({"item": res.id, "n": res.n, "x": x, "y": y, "kind": "crit" if crit else "item", "crit": crit, "source": "click"})
+## Klikanie pustego wagonu nic nie daje (Prompt 5): klika się tylko to, co się pojawia
+## (znaleziska, zwierzęta, bilety, dzieci, ptaki, kartki, wykrzykniki).
+func click_car(_x, _y) -> void:
+	return
 
 
 func click_loot(id, x, y) -> void:
@@ -1215,7 +1210,7 @@ func enter_stop() -> void:
 	var off := remove_random_passengers(Rng.irange(0, 2))
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
 	var on := add_passengers(on_n)
-	var fare: float = r.passengers.size() * 0.6 * float(S.fareMul)
+	var fare: float = r.passengers.size() * 0.9 * float(S.fareMul)
 	add("pieniadze", fare)
 	Ext.on_stop(fare)
 	Cond.on_stop(fare)
@@ -1391,6 +1386,15 @@ func roll_dice() -> void:
 	for i in count:
 		d.dice.append(Rng.irange(1, 6))
 	d.luck = Cond.adjust_dice(d.dice)
+	# Pech (np. po zabiciu ptaka, choć było mięso): najniższa kość daniny idzie w górę
+	if Cond.use_pech_roll() and not d.dice.is_empty():
+		var lo := 0
+		for i in d.dice.size():
+			if int(d.dice[i]) < int(d.dice[lo]):
+				lo = i
+		var was := int(d.dice[lo])
+		d.dice[lo] = mini(6, was + Rng.irange(1, 2))
+		d.luck.append("Pech: %d → %d" % [was, int(d.dice[lo])])
 	var sum := 0
 	for v in d.dice:
 		sum += int(v)
@@ -1689,6 +1693,10 @@ func die(reason: String) -> void:
 	r.over = true
 	var raw: float = float(r.station) * 0.8 + (int(r.journey) - 1) * 12 + int(r.demonVisits) * 2 + int(r.stats.gamesWon) * 4 + int(r.stats.photos) * 1.5 + int(r.echoBonus)
 	var gain := maxi(1, int(round(raw * float(S.echoMul))))
+	# Zebrana energia życiowa (sekundy z biletów) zostaje jako Echa
+	var energy := Cond.energy()
+	var energy_echoes := Cond.energy_echoes()
+	gain += energy_echoes
 	meta.echoes += gain
 	meta.totalEchoes += gain
 	meta.loops = int(meta.loops) + 1
@@ -1704,7 +1712,7 @@ func die(reason: String) -> void:
 		keep_out.append(c)
 	meta.keptWorkers = keep_out
 	death = {
-		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey,
+		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey, "energy": energy, "energyEchoes": energy_echoes,
 		"kills": r.stats.kills, "photos": r.stats.photos, "tribute": r.stats.tributePaid,
 		"line": Rng.pick(Data.story.death["life" if reason == "life" else "tribute"]),
 	}
@@ -1978,7 +1986,10 @@ func now_sec() -> float:
 	return Time.get_unix_time_from_system()
 
 
+## Nic nie zbiera się samo podczas nieobecności gracza (Prompt 5): nagród offline nie ma.
 func compute_offline():
+	return null
+	@warning_ignore("unreachable_code")
 	if run == null or run.over or float(meta.savedAt) <= 0.0:
 		return null
 	var elapsed := now_sec() - float(meta.savedAt)
@@ -2122,7 +2133,7 @@ func tick(dt: float) -> void:
 				spawn_vermin()
 			r.timers.loot = float(r.timers.loot) - dt
 			if r.timers.loot <= 0.0:
-				r.timers.loot = float(Rng.irange(9, 16)) / Cond.item_rate()
+				r.timers.loot = float(Rng.irange(2, 4)) / Cond.item_rate()
 				spawn_loot("car")
 			update_vermin(dt)
 			update_needs(dt)
@@ -2172,7 +2183,7 @@ func view():
 	for p in r.passengers:
 		if not in_wagon or int(p.get("wagon", 0)) != here_wagon:
 			continue
-		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt, "scientist": bool(p.get("scientist", false))}
+		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt, "scientist": bool(p.get("scientist", false)), "exclaim": p.need != null or bool(p.get("chat", false))}
 		Ext.decorate_view_passenger(e, p)
 		ps.append(e)
 	var tension := 0.0

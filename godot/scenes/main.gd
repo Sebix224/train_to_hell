@@ -74,6 +74,12 @@ var _tempo_slider: HSlider
 var _tempo_lbl: Label
 var _tempo_drag := false
 var _xt := 0.0
+## Rozmowa na dole ekranu (wykrzyknik nad głową): pas pod sceną, gra toczy się dalej.
+var _dialog: PanelContainer
+var _dlg_box: HBoxContainer
+var _dlg_pid := -1
+var _dlg_last := {}
+var _dlg_token := 0
 
 
 func _ready() -> void:
@@ -416,6 +422,9 @@ func _build_left() -> Control:
 		shelf.add_child(chip)
 	col.add_child(shelf)
 
+	_dialog = _build_dialog()
+	col.add_child(_dialog)
+
 	_ticker = K.vbox(1)
 	_ticker.custom_minimum_size = Vector2(0, 66)
 	_ticker.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -427,7 +436,10 @@ func _build_left() -> Control:
 ## Scena 16:9 zajmuje tyle, ile się da, a resztę wysokości dostaje ticker.
 func _fit_stage() -> void:
 	var w := _left_col.size.x
-	var avail := _left_col.size.y - _shelf.size.y - 66.0 - 16.0
+	var below := 66.0
+	if _dialog != null and _dialog.visible:
+		below = maxf(66.0, _dialog.get_combined_minimum_size().y)
+	var avail := _left_col.size.y - _shelf.size.y - below - 16.0
 	var h := clampf(w * 9.0 / 16.0, 120.0, maxf(120.0, avail))
 	if absf(_arc.custom_minimum_size.y - h) > 0.5:
 		_arc.custom_minimum_size.y = h
@@ -496,6 +508,7 @@ func _connect_bus() -> void:
 	Bus.demon_changed.connect(func(d): demon.on_changed(d))
 	Bus.death.connect(func(_i):
 		hide_demon()
+		close_dialog()
 		ov.show_death())
 	Bus.event_started.connect(func(ev): ov.show_event(ev))
 	Bus.tunnel.connect(func(_i):
@@ -560,7 +573,8 @@ func _update_hud() -> void:
 			l.text = v
 
 	var travel: bool = r.phase == "travel"
-	var st: Dictionary = Data.station_at(int(r.station) + 1 if travel else maxi(1, int(r.station)))
+	var next_n: int = Game.next_station_n() if Game.has_method("next_station_n") else int(r.station) + 1
+	var st: Dictionary = Data.station_at(next_n if travel else maxi(1, int(r.station)))
 	var kind: String = st.kind
 	if r.flags.get("allBlack", false) and kind == "safe":
 		kind = "black"
@@ -809,6 +823,7 @@ func _on_intro_done() -> void:
 func show_lobby() -> void:
 	mode = "lobby"
 	_hover_pid = -1
+	close_dialog()
 	pause.close()
 	hide_demon()
 	hide_overlay()
@@ -937,6 +952,8 @@ func _on_escape() -> void:
 		"game":
 			if pause.visible:
 				pause.back()
+			elif dialog_open():
+				close_dialog()
 			else:
 				open_pause()
 
@@ -960,6 +977,7 @@ func start_intro_or_loop() -> void:
 func start_run(pet: String, challenge: String, pet_name: String = "") -> void:
 	mode = "game"
 	lobby.visible = false
+	close_dialog()
 	pause.close()
 	hide_demon()
 	hide_overlay()
@@ -1130,9 +1148,9 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			Game.click_loot(int(hit.id), logical.x, logical.y)
 		"pet", "coco":
 			Game.click_pet()
-		"need":
-			if Game.give_need(int(hit.id)) and stage.has_method("floater"):
-				stage.floater(logical, "Dziękuję", "good")
+		"need", "exclaim":
+			# wykrzyknik nad głową: rozmowa w dolnej części ekranu
+			open_dialog(int(hit.id))
 		"ticket":
 			# Kasowanie trwa (Cond). Dopóki Cond jest zaślepką, działa stare kasowanie od razu.
 			if not Cond.punch_start(int(hit.id), logical.x, logical.y) and not _cond_ready():
@@ -1152,6 +1170,7 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			if Cond.has_method("collect_pickup"):
 				Cond.collect_pickup(hit.get("id"))
 		"window":
+			# okno otwiera się kliknięciem okna (ryzykowne: coś może zaatakować)
 			Ext.toggle_window(int(hit.get("id", -1)))
 		"bed":
 			Cond.rest()
@@ -1166,6 +1185,7 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 		"door_right":
 			_door(hit, 1)
 		_:
+			# klikanie byle czego nie daje punktów (Game.click_car nic nie zbiera)
 			if _loc() == "wagon":
 				Game.click_car(logical.x, logical.y)
 
@@ -1209,8 +1229,7 @@ func _input(e: InputEvent) -> void:
 		return
 	var done := true
 	if e.is_action_pressed("szukaj"):
-		if _loc() == "wagon":
-			Game.click_car(randf_range(120.0, 360.0), randf_range(90.0, 180.0))
+		punch_next()
 	elif e.is_action_pressed("odjazd"):
 		Game.depart_now()
 	elif e.is_action_pressed("okno"):
@@ -1330,6 +1349,8 @@ func _update_xbar() -> void:
 	elif open:
 		lt = "Okno otwarte"
 		col = Pal.SNIEDZ
+	elif travel:
+		lt = "Kliknij okno, żeby je otworzyć (ryzykowne)"
 	if _threat_lbl.text != lt:
 		_threat_lbl.text = lt
 	_threat_lbl.add_theme_color_override("font_color", col)
@@ -1440,3 +1461,181 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 			toast("Nowy fragment opowieści: %s. Zajrzyj do Dziennika." % str(tp.get("name", "")))
 		"interrogate":
 			add_log(str(info.get("text", "")), "info")
+
+
+
+# ================================================================ ROZMOWA NA DOLE EKRANU (Prompt 5)
+
+## Pas rozmowy pod sceną wagonu, w miejscu dziennika zdarzeń. Nie zatrzymuje gry.
+func _build_dialog() -> PanelContainer:
+	var p := K.panel(Pal.CZERN, 12, 8, 1, Pal.LAMPA)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.visible = false
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dlg_box = K.hbox(12)
+	p.add_child(_dlg_box)
+	return p
+
+
+## Spacja: kasowanie biletu najbliższego pasażera z biletem w bieżącym wagonie (pierwszy wolny).
+func punch_next() -> bool:
+	var r = Game.run
+	if r == null or _loc() != "wagon":
+		return false
+	var w := int(Cond.wagon()) if Cond.has_method("wagon") else 0
+	var busy := {}
+	if Cond.has_method("punching"):
+		for e in Cond.punching():
+			busy[int(e.get("pid", -1))] = true
+	for p in r.passengers:
+		if not bool(p.get("ticket", false)) or int(p.get("wagon", 0)) != w or busy.has(int(p.id)):
+			continue
+		if Cond.punch_start(int(p.id)):
+			return true
+		if not _cond_ready():
+			Ext.punch(int(p.id), null, null)
+			return true
+	return false
+
+
+func dialog_open() -> bool:
+	return _dialog != null and _dialog.visible
+
+
+## Wykrzyknik nad głową pasażera (albo pracownika, albo kogokolwiek innego): otwiera rozmowę.
+func open_dialog(pid: int) -> void:
+	var d := _speak(pid)
+	if d.is_empty():
+		return
+	_dlg_token += 1
+	_dlg_pid = pid
+	_render_dialog(d)
+
+
+func close_dialog() -> void:
+	if _dialog == null:
+		return
+	_dialog.visible = false
+	_ticker.visible = true
+	_dlg_pid = -1
+	_dlg_last = {}
+	_fit_stage()
+
+
+func _pax(pid: int) -> Dictionary:
+	var r = Game.run
+	if r == null:
+		return {}
+	for p in r.passengers:
+		if int(p.id) == pid:
+			return p
+	for w in r.workers:
+		if int(w.id) == pid:
+			return w
+	return {}
+
+
+## Rozmowa z Cond.speak, a gdy go jeszcze nie ma: z prośby i rozmowy z rozbudowy.
+func _speak(pid: int) -> Dictionary:
+	if Cond.has_method("speak"):
+		var d = Cond.speak(pid)
+		if typeof(d) == TYPE_DICTIONARY and not d.is_empty():
+			return d
+		return {}
+	var p := _pax(pid)
+	if p.is_empty():
+		return {}
+	var need = p.get("need")
+	var opts := []
+	var text := ""
+	var kind := "chat"
+	if need != null:
+		kind = "need"
+		text = "%s (%s ×%d)" % [str(p.get("needLine", "Potrzebuję pomocy.")), Data.item_name(str(need.item)), int(need.n)]
+		opts.append({"id": "give", "label": "Daj %s ×%d" % [Data.item_name(str(need.item)), int(need.n)], "ok": Game.has({need.item: need.n})})
+	else:
+		text = str(p.get("quirk", "Patrzy na ciebie i czeka."))
+	if Ext.can_talk(pid):
+		opts.append({"id": "talk", "label": "Porozmawiaj", "ok": true})
+	opts.append({"id": "close", "label": "Odejdź", "ok": true})
+	return {"pid": pid, "name": str(p.get("name", "")), "look": p.get("look", {}), "kind": kind, "text": text, "options": opts}
+
+
+func _dialog_pick(opt_id: String) -> void:
+	if _dlg_pid < 0:
+		return
+	var pid := _dlg_pid
+	var res := {}
+	if Cond.has_method("dialog_choose"):
+		var rr = Cond.dialog_choose(pid, opt_id)
+		res = rr if typeof(rr) == TYPE_DICTIONARY else {}
+	else:
+		match opt_id:
+			"give":
+				res = {"text": "Dziękuję. Naprawdę." if Game.give_need(pid) else "Nie masz tyle."}
+			"talk":
+				var t = Ext.talk(pid)
+				res = {"text": str(t.get("text", "")) if typeof(t) == TYPE_DICTIONARY else ""}
+			_:
+				res = {"close": true}
+	if opt_id == "close":
+		close_dialog()
+		return
+	if bool(res.get("close", false)):
+		# odpowiedź (np. podziękowanie) zostaje chwilę na dole, potem panel sam się chowa
+		if str(res.get("text", "")) == "":
+			close_dialog()
+			return
+		var fin := _dlg_last.duplicate()
+		fin.kind = "chat"
+		fin.text = str(res.text)
+		fin.options = [{"id": "close", "label": "Zamknij", "ok": true}]
+		_render_dialog(fin)
+		_dlg_token += 1
+		var tok := _dlg_token
+		get_tree().create_timer(3.2).timeout.connect(func():
+			if tok == _dlg_token and dialog_open():
+				close_dialog())
+		return
+	var d := _speak(pid)
+	if d.is_empty():
+		d = _dlg_last.duplicate()
+		d.options = [{"id": "close", "label": "Zamknij", "ok": true}]
+	if str(res.get("text", "")) != "":
+		d.text = str(res.text)
+	_render_dialog(d)
+
+
+func _render_dialog(d: Dictionary) -> void:
+	_dlg_last = d
+	for c in _dlg_box.get_children():
+		_dlg_box.remove_child(c)
+		c.queue_free()
+	if typeof(d.get("look")) == TYPE_DICTIONARY and not d.look.is_empty():
+		var por := K.portrait(d.look, 64)
+		por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_dlg_box.add_child(por)
+	var col := K.vbox(4)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := K.hbox(8)
+	head.add_child(K.lbl(str(d.get("name", "")), 15, Pal.KARTON_3, "maszyna_b"))
+	if str(d.get("kind", "")) == "need":
+		head.add_child(K.tag("Prosi o pomoc", "warn"))
+	col.add_child(head)
+	var tl := K.lbl(str(d.get("text", "")), 14, Pal.KARTON, "maszyna", true)
+	tl.add_theme_constant_override("line_spacing", 3)
+	col.add_child(tl)
+	var btns := K.hbox(8)
+	for o in d.get("options", []):
+		var oid := str(o.get("id", "close"))
+		var b := K.btn(str(o.get("label", oid)), "lamp" if oid == "give" else ("ghost" if oid == "close" else "lamp_dark"), func(): _dialog_pick(oid))
+		b.disabled = not bool(o.get("ok", true))
+		btns.add_child(b)
+	var esc := K.lbl("[Esc]", 11, Pal.KARTON_2, "dane")
+	esc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btns.add_child(esc)
+	col.add_child(btns)
+	_dlg_box.add_child(col)
+	_dialog.visible = true
+	_ticker.visible = false
+	_fit_stage.call_deferred()

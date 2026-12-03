@@ -11,6 +11,7 @@ const TreeScript = preload("res://scenes/ui/v2_tree.gd")
 const TABS := [
 	["wagon", "Wagon"], ["album", "Album"], ["pet", "Zwierzak"], ["work", "Warsztat"],
 	["body", "Ciało"], ["quest", "Zadania"], ["log", "Dziennik"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
+	["help", "Pomoc"],
 ]
 
 var ui
@@ -51,6 +52,7 @@ func specs(tab: String) -> Array:
 		"log": return _log()
 		"mem": return _mem()
 		"inv": return _inv()
+		"help": return _help()
 	return []
 
 
@@ -134,11 +136,7 @@ func _wagon() -> Array:
 	list.sort_custom(func(a, b): return _wagon_key(a) < _wagon_key(b))
 	for p in list:
 		var pid := int(p.id)
-		var need = p.get("need")
-		var nsig := ""
-		if need != null:
-			nsig = "%s%d" % [need.item, int(need.n)]
-		var sig := "%d|%s|%s|%d|%s|%s" % [pid, nsig, str(can_photo), p.look.hash(), p.job, _pax_xsig(p)]
+		var sig := "%d|%s|%d|%s|%s" % [pid, str(can_photo), p.look.hash(), p.job, _pax_xsig(p)]
 		out.append({"key": "p%d" % pid, "sig": sig, "make": func(): return _passenger_row(p, can_photo)})
 	if list.is_empty():
 		out.append(_note("w_empty", "Wagon jest pusty. Demon tego nie doceni."))
@@ -154,8 +152,6 @@ func _wagon_key(p) -> float:
 		k -= 2e9
 	elif p.get("ticket", false):
 		k -= 1e9
-	if p.get("need") == null:
-		k += 1e9
 	if p.job == "pomocnik":
 		k += 1e8
 	return k + float(p.id)
@@ -163,7 +159,6 @@ func _wagon_key(p) -> float:
 
 func _passenger_row(p: Dictionary, can_photo: bool) -> Control:
 	var pid := int(p.id)
-	var need = p.get("need")
 	var t := K.ticket()
 	var row := K.hbox(10)
 	t.add_child(row)
@@ -196,17 +191,12 @@ func _passenger_row(p: Dictionary, can_photo: bool) -> Control:
 	if flags.get_child_count() > 0:
 		mid.add_child(flags)
 	mid.add_child(K.ink(p.quirk))
-	if need != null:
-		var nl := K.hbox(4)
-		nl.add_child(K.tag("Prosi", "warn"))
-		nl.add_child(K.icon(need.item, 14))
-		nl.add_child(K.ink("×%d %s" % [int(need.n), p.get("needLine", "")]))
-		mid.add_child(nl)
+	if p.get("need") != null:
+		# prośby są w osobnej zakładce „Pomoc” i w rozmowie pod wykrzyknikiem
+		mid.add_child(K.lbl("! Prosi o pomoc: zakładka Pomoc", 11, Pal.LAMPA, "maszyna_b"))
 	row.add_child(mid)
 	var btns := K.vbox(4)
 	btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if need != null:
-		btns.add_child(K.btn("Daj", "lamp", _do(func(): Game.give_need(pid)), "Oddaj: %s ×%d" % [Data.items[need.item].name, int(need.n)]))
 	var b := K.btn("Zdjęcie", "", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik.")
 	b.disabled = not can_photo or bool(p.get("scientist", false))
 	btns.add_child(b)
@@ -762,12 +752,8 @@ func badge(id: String) -> int:
 			if Game.daily_status().can:
 				n += 1
 			return n
-		"wagon":
-			var n2 := 0
-			for p in r.passengers:
-				if p.get("need") != null:
-					n2 += 1
-			return n2
+		"help":
+			return _helps().size()
 		"album":
 			var n3 := 0
 			for w in r.workers:
@@ -1327,3 +1313,76 @@ func _atlas(known: Array) -> Control:
 			col.add_child(K.ink("• %s (%s): %s" % [str(pd.get("name", "")), tp, str(pd.get("where", ""))]))
 		v.add_child(t)
 	return v
+
+
+
+# ================================================================ POMOC (Prompt 5)
+
+## Prośby pasażerów: z Cond.helps(), a dopóki go nie ma, z próśb w wagonie.
+func _helps() -> Array:
+	if V.cond() != null and V.cond().has_method("helps"):
+		return V.ca("helps")
+	var out := []
+	var r = Game.run
+	if r == null:
+		return out
+	for p in r.passengers:
+		var need = p.get("need")
+		if need == null:
+			continue
+		out.append({"pid": int(p.id), "name": str(p.name), "look": p.look, "wagon": int(p.get("wagon", 0)),
+			"item": str(need.item), "itemName": V.item_name(str(need.item)), "n": int(need.n), "have": _cnt(str(need.item)),
+			"line": str(p.get("needLine", "")), "t": float(need.get("t", 0.0))})
+	return out
+
+
+func _help() -> Array:
+	var out := []
+	out.append(_note("h_intro", "Prośby pasażerów. Wykrzyknik nad głową w wagonie otwiera rozmowę na dole ekranu. Pomoc buduje szacunek, ale niektóre prośby czekają tylko chwilę."))
+	var list := _helps()
+	for h in list:
+		var pid := int(h.get("pid", 0))
+		var sig := "%d|%s|%d|%d|%d" % [pid, str(h.get("item", "")), int(h.get("n", 0)), int(floor(float(h.get("have", 0.0)))), int(float(h.get("t", 0.0)) / 5.0)]
+		out.append({"key": "h%d" % pid, "sig": sig, "make": func(): return _help_row(h)})
+	if list.is_empty():
+		out.append(_note("h_empty", "Nikt teraz o nic nie prosi. Gdy ktoś będzie czegoś potrzebował, nad jego głową pojawi się wykrzyknik."))
+	return out
+
+
+func _help_row(h: Dictionary) -> Control:
+	var pid := int(h.get("pid", 0))
+	var item := str(h.get("item", ""))
+	var n := int(h.get("n", 0))
+	var have := float(h.get("have", 0.0))
+	var t := K.ticket()
+	var row := K.hbox(10)
+	t.add_child(row)
+	if typeof(h.get("look")) == TYPE_DICTIONARY:
+		var por := K.portrait(h.look, 44)
+		por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(por)
+	var mid := K.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(K.head(str(h.get("name", ""))))
+	var wtxt := "wagon %d" % (int(h.get("wagon", 0)) + 1)
+	var tl := float(h.get("t", 0.0))
+	if tl > 0.0:
+		wtxt += " · czeka jeszcze %d s" % int(ceil(tl))
+	mid.add_child(K.ink(wtxt))
+	var nl := K.hbox(4)
+	nl.add_child(K.tag("Prosi", "warn"))
+	if item != "":
+		nl.add_child(K.icon(item, 14))
+	nl.add_child(K.ink("%s ×%d · masz %s" % [str(h.get("itemName", V.item_name(item))), n, Pal.fmt(floorf(have))]))
+	mid.add_child(nl)
+	if str(h.get("line", "")) != "":
+		mid.add_child(K.ink("„%s”" % str(h.line)))
+	row.add_child(mid)
+	var btns := K.vbox(4)
+	btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var give := K.btn("Daj", "lamp", _do(func(): Game.give_need(pid)), "Oddaj: %s ×%d" % [str(h.get("itemName", item)), n])
+	give.disabled = have < float(n)
+	btns.add_child(give)
+	btns.add_child(K.btn("Porozmawiaj", "ghost", func(): ui.open_dialog(pid), "Rozmowa na dole ekranu."))
+	row.add_child(btns)
+	return t

@@ -16,7 +16,7 @@ const DEMON_POS := Vector2(402, 254)
 const BEATS := [0.17, 0.46, 0.17, 0.27]
 const VSIZE := {"szczur": [18, 8, 14], "gacek": [16, 8, 7], "wij": [22, 5, 16], "kruk": [18, 13, 9], "dzik": [34, 17, 7]}
 const PALL := ["#ece6f3", "#b9b1c2", "#bc95f0", "#faf5ff", "#9961bf", "#693c87", "#c27bf2", "#2d1c38", "#c1c8e0", "#969cae", "#05060a", "#40434a"]
-const PIDX := {"item": 0, "crit": 2, "meat": 4, "bad": 6, "good": 8, "void": 10}
+const PIDX := {"item": 0, "crit": 2, "meat": 4, "bad": 6, "good": 8, "void": 10, "energy": 2}
 const PN := 200
 const ON := 22
 
@@ -141,6 +141,11 @@ var drone_t := 0.0
 var tomato_key := ""
 var tomato_pos := Vector2(-1, -1)
 var tomato_tex: Texture2D
+## Podświetlenie pod kursorem: tylko rzeczy klikalne (stage_view ustawia trafienie z pick()).
+var hover_hit: Dictionary = {}
+## Energia życiowa z biletu: iskry od pasażera do kasownika (kursora). [{a, b, t, d}]
+var sparks: Array = []
+const SPARK_DUR := 0.5
 
 
 func _ready() -> void:
@@ -311,6 +316,9 @@ func pick(p: Vector2) -> Dictionary:
 	var fl: int = life.pick_flyer(p)
 	if fl >= 0:
 		return {"type": "flyer", "id": fl}
+	var ex: int = crowd.pick_exclaim(p)
+	if ex >= 0:
+		return {"type": "exclaim", "id": ex}
 	var inc: Dictionary = crowd.pick_incident(p)
 	if not inc.is_empty():
 		return inc
@@ -766,6 +774,7 @@ func _draw_in2(ci: CanvasItem) -> void:
 	crowd.draw_flags(ci, life.icons, reduced)
 	_draw_punch(ci)
 	life.draw_air(ci)
+	_draw_hover(ci)
 
 
 ## Pomidor leży mniej więcej na co trzeciej stacji, w losowym miejscu podłogi (ziarno: stacja i wagon).
@@ -826,6 +835,7 @@ func _crowd_ctx() -> Dictionary:
 func _draw_add2(ci: CanvasItem) -> void:
 	if v.is_empty():
 		return
+	_draw_sparks(ci)
 	if loc != "wagon":
 		_draw_place_glow(ci)
 		return
@@ -883,6 +893,130 @@ func _draw_post(ci: CanvasItem) -> void:
 		var c := flash_color
 		c.a = maxf(0.0, flash_t / flash_dur) * (0.2 if reduced else 0.75)
 		ci.draw_rect(Rect2(0, 0, W, H), c)
+
+
+# ---------- podświetlenie klikalnych i iskry energii ----------
+
+
+## Prostokąt rzeczy pod kursorem (pusty, gdy to nic klikalnego albo drzwi i meble, które mają własną poświatę).
+func hit_rect(hit: Dictionary) -> Rect2:
+	var t := String(hit.get("type", ""))
+	var id := int(hit.get("id", -1))
+	match t:
+		"window":
+			if id >= 0 and id < 4:
+				var r: Rect2 = life.window_rect(id)
+				return r.grow(-3)
+		"loot":
+			for l in v.get("loot", []):
+				if int(l.id) == id:
+					return Rect2(map_u(float(l.u)) - 10, map_v(float(l.v)) - 19, 20, 20)
+		"vermin":
+			for m in v.get("vermin", []):
+				if int(m.id) == id:
+					var b := _vermin_box(m)
+					return Rect2(b.position.x - b.size.x / 2.0 - 3, b.position.y - b.size.y - 3, b.size.x + 6, b.size.y + 6)
+		"flyer":
+			for f in life.flyers():
+				if int(f.get("id", 0)) == id:
+					return Rect2(life.flyer_pos(f) - Vector2(8, 8), Vector2(16, 16))
+		"kid":
+			for k in life.kids():
+				if int(k.get("id", 0)) == id:
+					return Rect2(life.kid_x(k) - 7, life.kid_feet(k) - 19, 14, 20)
+		"exclaim":
+			var e = crowd.entry(id)
+			if e != null:
+				return Rect2(crowd.exclaim_pos(e) - Vector2(2, 2), Vector2(13, 17))
+		"ticket":
+			var e2 = crowd.entry(id)
+			if e2 != null:
+				return Rect2(e2.pos.x - 17, e2.pos.y - 39, 17, 13)
+		"stow":
+			var e3 = crowd.entry(id)
+			if e3 != null:
+				return Rect2(e3.pos.x - 8, e3.pos.y - 53, 17, 19)
+		"pickup":
+			for pu in _pickups(loc == "pokoj"):
+				if int(pu.get("id", -1)) == id:
+					var q := _pickup_pos(pu, loc == "pokoj")
+					return Rect2(q - Vector2(8, 8), Vector2(16, 14))
+		"pet":
+			if v.get("pet") != null:
+				return Rect2(pet_x - 12, PET_Y - 22, 24, 24)
+	return Rect2()
+
+
+## Narożniki w liliowym świetle wokół klikalnej rzeczy pod kursorem; okno dostaje też delikatny blask szyby.
+func _draw_hover(ci: CanvasItem) -> void:
+	if hover_hit.is_empty() or still:
+		return
+	var r := hit_rect(hover_hit)
+	if r.size.x <= 0.0:
+		return
+	var pulse := 1.0 if reduced else 0.65 + 0.35 * sin(time * 6.0)
+	var c := Color(0.8, 0.7, 1.0, 0.9 * pulse)
+	if String(hover_hit.get("type", "")) == "window":
+		ci.draw_rect(r, Color(0.78, 0.7, 1.0, 0.07 * pulse))
+	var p := r.position.round()
+	var e := r.end.round()
+	var n := 3.0 if r.size.x < 30.0 else 6.0
+	for corner in [[p, Vector2(1, 1)], [Vector2(e.x - 1, p.y), Vector2(-1, 1)], [Vector2(p.x, e.y - 1), Vector2(1, -1)], [e - Vector2(1, 1), Vector2(-1, -1)]]:
+		var o: Vector2 = corner[0]
+		var d: Vector2 = corner[1]
+		ci.draw_rect(Rect2(minf(o.x, o.x + d.x * (n - 1)), o.y, n, 1), c)
+		ci.draw_rect(Rect2(o.x, minf(o.y, o.y + d.y * (n - 1)), 1, n), c)
+
+
+## Energia życiowa: iskra odpływa od pasażera do kasownika (punkt b, zwykle kursor).
+func energy_spark(a: Vector2, b: Vector2) -> void:
+	if reduced or still:
+		return
+	if sparks.size() >= 24:
+		sparks.pop_front()
+	sparks.append({"a": a, "b": b, "t": 0.0, "d": SPARK_DUR * (0.85 + rnd.randf() * 0.3), "bend": rnd.randf_range(-18.0, 18.0)})
+
+
+func _spark_at(s: Dictionary, k: float) -> Vector2:
+	var a: Vector2 = s.a
+	var b: Vector2 = s.b
+	var mid := (a + b) * 0.5 + Vector2(float(s.bend), -22.0)
+	var q := 1.0 - k
+	return a * q * q + mid * 2.0 * q * k + b * k * k
+
+
+func _draw_sparks(ci: CanvasItem) -> void:
+	if sparks.is_empty():
+		return
+	var dt := cur_dt
+	for i in range(sparks.size() - 1, -1, -1):
+		var s: Dictionary = sparks[i]
+		s.t = float(s.t) + dt
+		var k := float(s.t) / float(s.d)
+		if k >= 1.25:
+			sparks.remove_at(i)
+			continue
+		if k < 1.0:
+			var ke := 1.0 - pow(1.0 - k, 2.0)
+			# głowa iskry z poświatą i długi, gasnący ogon
+			var hq := _spark_at(s, ke).round()
+			ci.draw_rect(Rect2(hq - Vector2(2, 2), Vector2(5, 5)), Color(0.62, 0.45, 0.95, 0.35))
+			ci.draw_rect(Rect2(hq - Vector2(1, 1), Vector2(3, 3)), Color(0.85, 0.75, 1.0, 0.9))
+			ci.draw_rect(Rect2(hq, Vector2.ONE), Color(1, 1, 1, 1))
+			for j in range(1, 10):
+				var kk := maxf(0.0, ke - j * 0.035)
+				var q := _spark_at(s, kk).round()
+				var a := (1.0 - j * 0.1) * (0.5 + 0.5 * (1.0 - k))
+				ci.draw_rect(Rect2(q, Vector2(2 if j < 3 else 1, 2 if j < 3 else 1)), Color(0.78, 0.66, 1.0, a))
+		else:
+			# dotarła do kasownika: mały liliowy pierścień
+			var rr := (k - 1.0) / 0.25
+			var b: Vector2 = s.b
+			var rad := 2.0 + rr * 5.0
+			var col := Color(0.85, 0.78, 1.0, 0.7 * (1.0 - rr))
+			for ang in 8:
+				var aa := ang * TAU / 8.0
+				ci.draw_rect(Rect2((b + Vector2(cos(aa), sin(aa)) * rad).round(), Vector2.ONE), col)
 
 
 # ---------- aktorzy ----------

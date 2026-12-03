@@ -454,6 +454,10 @@ func click_flyer(id, x, y) -> void:
 			_pt(2)
 			return
 		if f.kind == "bird":
+			# Każda decyzja ma konsekwencje: zabicie ptaka, gdy masz mięso, przynosi pecha
+			if float(r.items.mieso) >= 1.0:
+				Cond.add_pech("bird", 3)
+				_log(Cond.say_line(["birdPech"], "Miałeś mięso, a i tak zabiłeś ptaka. Pech przylgnie do kilku następnych rzutów."), "bad")
 			var n := float(Rng.irange(1, 2)) * float(Game.S.meatMul)
 			Game.add("mieso", n)
 			Bus.gain.emit({"item": "mieso", "n": n, "x": x, "y": y, "kind": "meat", "source": "kill", "byPlayer": true, "u": f.u, "v": 0.5})
@@ -484,13 +488,18 @@ func punch(pid, x, y) -> void:
 	if p.is_empty() or not p.ticket:
 		return
 	p.ticket = false
+	# Bilet to nie papierek, tylko sekunda życia pasażera (bilet tam i z powrotem)
 	var tool := 1.0 + 0.25 * Game.mu("k_tool")
-	var money := float(Rng.irange(2, 5)) * float(Game.S.fareMul) * tool
-	Game.add("pieniadze", money)
+	Cond.add_energy(1)
+	r.stats.tickets = int(r.stats.get("tickets", 0)) + 1
 	_respect(0.5 * tool)
-	_pt(5)
-	Bus.gain.emit({"item": "pieniadze", "n": money, "x": x, "y": y, "kind": "item", "source": "loot"})
-	Bus.sfx.emit("coin")
+	_pt(int(round(5 * tool)))
+	var g := {"item": "energia", "n": 1, "x": x, "y": y, "kind": "energy", "source": "energy", "pid": pid}
+	if x == null and Cond.location() == "wagon":
+		g.u = clampf(0.08 + float(int(p.get("seat", 0)) % 12) * 0.075, 0.05, 0.95)
+		g.v = 0.55
+	Bus.gain.emit(g)
+	Bus.sfx.emit("punch")
 
 
 func stow_story(pid) -> Dictionary:
@@ -1429,6 +1438,17 @@ func play_card(cid) -> Dictionary:
 		lines.append("Dobra ściana: k9 przerzucona (%s → %s)." % [old_name, fate.name])
 	if String(fate.id) == "pech":
 		Cond.add_pech("card")
+	# Pech z poprzednich decyzji: większa szansa na złą stronę k9 i słabsza k6
+	var pech_hit := Cond.use_pech_roll()
+	if pech_hit and not (String(fate.id) in ["pech", "trucizna", "rykoszet", "smierc"]) and Rng.chance(0.5):
+		var bad := []
+		for f9 in Data.x.fate:
+			if String(f9.id) in ["pech", "trucizna", "rykoszet", "smierc"]:
+				bad.append(f9)
+		var good_name: String = fate.name
+		fate = Rng.pick(bad)
+		d9 = int(fate.face)
+		lines.append("Pech: k9 obraca się na złą stronę (%s → %s)." % [good_name, fate.name])
 	zyw = fate.id == "zywiol"
 
 	# k6: obrażenia
@@ -1439,6 +1459,11 @@ func play_card(cid) -> Dictionary:
 		d6 = maxi(d6, Rng.irange(1, 6))
 		if d6 != low:
 			lines.append("Szczęśliwa ręka: k6 rzucona jeszcze raz (%d → %d)." % [low, d6])
+	if pech_hit:
+		var d6_was := d6
+		d6 = maxi(1, d6 - 2)
+		if d6 != d6_was:
+			lines.append("Pech: k6 %d → %d." % [d6_was, d6])
 	var raw := d6
 	if fac == "powietrze" and d6 <= 2:
 		d6 = Rng.irange(1, 6)

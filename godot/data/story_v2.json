@@ -2,7 +2,7 @@
  "intro": {
   "pages": [
    "Budzisz się w małym pokoju na końcu wagonu. Łóżko jest ciepłe, jakby ktoś dopiero z niego wstał. Za oknem wisi słońce, a obok niego, bez żadnego powodu, księżyc.",
-   "W kieszeni masz bilet. Miejsce 17. W rubryce „skąd” jest puste pole. W rubryce „dokąd” także. Ważność: do odwołania. Na stole leży kasownik, a pod kubkiem czyjaś złożona kartka.",
+   "Na nadgarstku masz cienką, ciepłą kreskę, jak po kasowniku, i numer: 17. Bilet nie jest tu kartką. To sekunda życia, oddana za drogę tam i z powrotem. Na stole leży kasownik, a pod kubkiem czyjaś złożona kartka.",
    "Na ścianie wisi rozkład. Pierwsza pozycja jest zamalowana, numeracja zaczyna się od dwójki: Bezimienna, Szklane Ogrody, Odwrotna, Stacja Kości, Zaułek Mosiężny. Potem lista wraca na górę, a numery rosną dalej. Bezimienna i Odwrotna są odbite na czarno. Przy Stacji Kości ktoś dopisał ołówkiem: miej drobne.",
    "Na przodzie składu nie ma lokomotywy. Jest ślepa ściana z blachy, bez drzwi i bez szybki. Nikt nie prowadzi. Pociąg i tak jedzie, równo, jakby wiedział dokąd.",
    "Współpasażerowie patrzą w okna. Część czyta gazety ze światów, o których nikt nie słyszał. Część ma płaszcze uszyte w krajach, których nie ma na mapach. Każde z nich twierdzi, że wysiada na następnej.",
@@ -11,9 +11,9 @@
  },
  "loopWake": [
   "Budzisz się w tym samym łóżku. Jest ciepłe. Masz wrażenie, że już kiedyś tak się budziłeś.",
-  "Bilet z numerem 17 leży na stole. Za oknem słońce, a zaraz potem księżyc. Masz wszystkie palce i pamiętasz, że nie powinno ich być.",
+  "Numer 17 na nadgarstku znowu jest ciepły. Za oknem słońce, a zaraz potem księżyc. Masz wszystkie palce i pamiętasz, że nie powinno ich być.",
   "Ktoś właśnie z tego łóżka wstał. Ty.",
-  "Bilet wciąż ważny. Ktoś przybił nowy stempel, obok poprzednich.",
+  "Kreska na nadgarstku wciąż ciepła. Obok niej pojawiła się nowa, cieńsza, jak po kolejnej skasowanej sekundzie.",
   "Ręce są całe. Pamięć nie. Nie wiesz, która z nich kłamie.",
   "Twój zwierzak trąca cię nosem w dłoń, jakbyście nie widzieli się bardzo długo. Może tak było.",
   "Znów rozkład na ścianie. Znów pięć przystanków. Ołówkiem dopisano: miło znów widzieć.",
@@ -1662,10 +1662,10 @@
    "Liczysz głowy. Liczysz jeszcze raz. Ktoś obok mówi, że tam nikt nie siedział.",
    "Drzwi się nie otwierały. Mimo to jest was mniej.",
    "Ciepłe odciski na siedzeniach bledną bardzo szybko.",
-   "Bilety tych, których nie ma, leżą równo ułożone na podłodze."
+   "Tam, gdzie siedzieli ci, których już nie ma, zostało tylko ciepło, jak po skasowanej sekundzie."
   ],
   "appear": [
-   "Ktoś siedzi tam, gdzie przed chwilą nikogo nie było, i ma bilet skasowany na stacji, przez którą jeszcze nie przejeżdżaliście.",
+   "Ktoś siedzi tam, gdzie przed chwilą nikogo nie było, i ma sekundę skasowaną na stacji, przez którą jeszcze nie przejeżdżaliście.",
    "Nowi pasażerowie patrzą w okno z miną ludzi, którzy jadą tu od lat.",
    "Przy drzwiach stoi ktoś ociekający wodą, chociaż nigdzie nie padało.",
    "Na wolnych miejscach pojawiły się płaszcze, a chwilę później ich właściciele.",
@@ -1744,17 +1744,17 @@
  "wake": {
   "voice": "Wake up, wake up, time to surrender to fate.",
   "howto": [
-   "Kasuj bilety pasażerów. To twoja praca i źródło wszystkiego, czego potrzebuje pociąg.",
-   "Przeszukuj wagon, poluj ze swoim zwierzakiem na to, co biega pod ławkami, i buduj pociąg z tego, co znajdziesz.",
+   "Kasuj bilety. Bilet to nie papier, tylko jedna sekunda życia pasażera, oddana za drogę tam i z powrotem. Kasowanie to twoja główna praca.",
+   "Klikaj tylko to, co naprawdę się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, ptaki, kartki i wykrzykniki nad głowami. Klikanie byle czego nic nie daje.",
    "Co pięć stacji przychodzi demon. Rzuca kośćmi i bierze daninę: ludzi albo mięso.",
    "Dbaj o siebie: gdy nie klikasz, siły wracają same, a na dłuższym postoju dla pracowników odpoczniesz na łóżku w swoim pokoju. Choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
-   "Gdy zginiesz, zaczynasz od nowa, ale Echa zostają. Wydasz je w drzewku ulepszeń."
+   "Gdy zginiesz, zaczynasz od nowa, ale Echa zostają. Wydasz je w drzewku ulepszeń. Kiedy cię nie ma, pociąg na ciebie czeka: nic nie zbiera się samo."
   ],
   "roomLook": [
    "Otwierasz oczy na łóżku w małym pokoju w pociągu. Masz na sobie roboczy mundur konduktora, chociaż nie pamiętasz, żebyś go wkładał.",
    "Nie wiesz, co się dzieje, gdzie jesteś ani jak tu trafiłeś. Na stole leży notes, który jeszcze nie daje się otworzyć.",
    "Podchodzisz do okna. Pociąg stoi przy peronie z tabliczką „3”. Za peronem szklane kopuły, dalej granatowy las, ptaki lecące brzuchami do nieba i słońce w kawałkach, a obok niego, bez żadnego powodu, księżyc.",
-   "Patrzysz długo i powoli rozumiesz, że to nie sen. To twoja nowa rzeczywistość. Za drzwiami czeka wagon i ludzie z biletami. Bierzesz kasownik."
+   "Patrzysz długo i powoli rozumiesz, że to nie sen. To twoja nowa rzeczywistość. Za drzwiami czeka wagon pełen ludzi, z których każdy odda ci sekundę swojego życia. Bierzesz kasownik."
   ]
  },
  "notes": [
@@ -1805,7 +1805,7 @@
     "Słupy przy peronie są z kości. Nikt nie pyta czyich. Demon mówi, że z darowizn.",
     "Za peronem piętrzą się kości do gry, większe od domów, a nad nimi biegną łuki jak żebra czegoś ogromnego.",
     "Nad stacją wisi rozbite słońce. Jego kawałki unoszą się obok i nigdy nie spadają. Demon przychodzi raz na dzień i nigdy się nie spóźnia.",
-    "Ludzi, których oddałeś, nie ma na peronie. Ich bilety leżą jednak równo ułożone przy kościach, jak na pamiątkę."
+    "Ludzi, których oddałeś, nie ma na peronie. Przy kościach zostały tylko ich sekundy, ułożone równo jak drobne na ladzie."
    ]
   }
  },
@@ -2025,7 +2025,7 @@
   "Nowy dzień, a {name} wygląda młodziej niż rano. Radość trwa krótko, bo nikt nie wie, ile lat zostało.",
   "{name} znajduje nową zmarszczkę i liczy na palcach. Wychodzi dziesięć lat w jedną noc.",
   "Nikt tu nie wie, jak ludzie się starzeją. {name} na wszelki wypadek nie patrzy już w szybę.",
-  "Komuś zginęło kilka lat. {name} szuka ich pod siedzeniem razem z biletem.",
+  "Komuś zginęło kilka lat. {name} szuka ich pod siedzeniem, jakby wypadły razem z drobnymi.",
   "Dzieci rosną tu skokami, dorośli też. Jeszcze wczoraj ktoś by powiedział, że {name} ma twój wiek. Dziś już nikt tak nie powie."
  ],
  "barman": {
@@ -2052,7 +2052,7 @@
  "scientist": {
   "name": "Naukowiec",
   "board": [
-   "Wsiada mężczyzna w płaszczu narzuconym na fartuch. Trzyma bilet w obu dłoniach, jakby mógł mu uciec.",
+   "Wsiada mężczyzna w płaszczu narzuconym na fartuch. Trzyma dłonie złożone przed sobą, jakby niósł w nich swoją sekundę i bał się, że ucieknie.",
    "Ktoś nowy siada przy oknie: okulary sklejone taśmą, palce w atramencie. Ma bilet i czeka na ciebie.",
    "Nowy pasażer pachnie kredą i przypalonym kablem. Z nikim nie rozmawia. Patrzy tylko na twój kasownik."
   ],
@@ -2062,7 +2062,7 @@
   "gone": [
    "Światła wracają po sekundzie. Miejsce przy oknie jest puste.",
    "Lampy znów się palą, a naukowca nie ma. Nikt w wagonie nie widział, żeby ktoś wysiadał.",
-   "Światło wraca. Na siedzeniu nie ma nikogo, tylko skasowany bilet."
+   "Światło wraca. Na siedzeniu nie ma nikogo, zostało tylko ciepło po skasowanej sekundzie."
   ],
   "pocket": "Ostatni bilet skasowany. Wkładasz kasownik do kieszeni, a palce trafiają na złożoną karteczkę, której przed chwilą tam nie było.",
   "note": {
@@ -2137,7 +2137,7 @@
   "Rozkładasz kartkę „{title}” i znasz każde słowo, zanim je przeczytasz. Pismo dalej jest cudze."
  ],
  "petPick": {
-  "prompt": "Na łóżku stoi wiklinowy kosz przykryty kocem. Coś w nim oddycha. Do ucha kosza ktoś przypiął bilet bez nazwiska: „Dla konduktora. Wybierz jedno. Nadaj imię. Ono ci pomoże”.",
+  "prompt": "Na łóżku stoi wiklinowy kosz przykryty kocem. Coś w nim oddycha. Do ucha kosza ktoś przypiął kartonik bez nazwiska: „Dla konduktora. Wybierz jedno. Nadaj imię. Ono ci pomoże”.",
   "kinds": {
    "cat": {
     "name": "Kot",
@@ -2213,7 +2213,7 @@
   {
    "id": "kn02",
    "title": "Kartka pisana ołówkiem",
-   "text": "Bilet oburącz trzyma tylko ktoś, kto nie wie, dokąd jedzie. Takich kasuj delikatnie i powiedz coś miłego. Reszta i tak nie sprawdza, czy dziurka jest prosta.",
+   "text": "Sekundę oburącz oddaje tylko ktoś, kto nie wie, dokąd jedzie. Takich kasuj delikatnie i powiedz coś miłego. Reszta i tak nie czuje, że ubyło im życia.",
    "found": {
     "room": "W szufladzie rozkładanego stołu leży kartka pisana ołówkiem, prawie starta.",
     "wagon": "Pod ławką, wśród okruchów, leży kartka zapisana ołówkiem.",
@@ -2380,5 +2380,84 @@
     "window": "Przez okno wpada kartka z dopiskiem „ostatnia”. Łapiesz ją i długo trzymasz w dłoni."
    }
   }
- ]
+ ],
+ "chat": {
+  "ask": [
+   "Konduktorze, chwileczkę…",
+   "Przepraszam, ma pan sekundę? Tak dla żartu pytam.",
+   "Proszę pana, można na słowo?",
+   "Hej, konduktorze. Pan tu długo jeździ?",
+   "Niech pan usiądzie na moment. Nikt nie patrzy.",
+   "Konduktorze, a jak tam u pana z czasem?",
+   "Proszę zaczekać. Muszę to komuś powiedzieć.",
+   "Pan jest nowy, prawda? Widać po rękach.",
+   "Konduktorze, pan wie, która jest godzina? Nie? No właśnie."
+  ],
+  "lines": [
+   "Jadę do pracy. Albo z pracy. Po tylu przystankach człowiek przestaje rozróżniać.",
+   "Rano wstałam, jak słońce wyszło. Potem zaszło, wyszło księżyc, wyszło znowu słońce. Nie wiem, czy to był jeden ranek, czy trzy.",
+   "Moja córka miała wczoraj siedem lat. Dzisiaj mówi do mnie jak dorosła. Nie pytam, co się stało z resztą.",
+   "W domu zostawiłem zupę na gazie. Mam nadzieję, że dom wie, ile czasu minęło, bo ja nie wiem.",
+   "Słońce tutaj wschodzi, kiedy chce. Wczoraj wzeszło dwa razy pod rząd. Kogut sąsiada oszalał.",
+   "Za każdy przejazd oddaję sekundę. Policzyłem kiedyś, ile mi ich zostało. Przestałem liczyć.",
+   "Mówią, że sekunda to nic. To niech mi oddadzą wszystkie, które już zebrał pański kasownik.",
+   "Pracuję w Zaułku Mosiężnym przy kotłach. Wracam do domu w Szklanych Ogrodach. Żona mówi, że wracam co dzień starszy o rok.",
+   "Dzieci tutaj nie pytają, ile mają lat. Pytają, ile im zostało.",
+   "Księżyc dzisiaj wisiał obok słońca jak niechciany gość. Nikt w wagonie nie powiedział ani słowa.",
+   "Mój dziadek jechał tym pociągiem. Mój wnuk pewnie też będzie. Może nawet w tym samym wagonie co ja, w tej samej chwili.",
+   "Szef mówi, że się spóźniłem. Na co? Tutaj nie ma zegarów. Jest tylko on i jego humor.",
+   "Kiedyś kupowało się bilety. Teraz człowiek sam jest biletem. Ciekawe, kto na tym zarabia.",
+   "Na Bezimiennej znikła moja sąsiadka. Na Odwrotnej wróciła. Tylko uśmiecha się teraz lewą stroną.",
+   "Jeżdżę tak długo, że kołysanie wagonu czuję nawet w łóżku. A łóżko mam w domu, którego nie pamiętam.",
+   "Proszę się nie gniewać, że pytam: pan też oddał sekundę, żeby tu być? Czy panu ktoś ją wziął?",
+   "Żona piecze chleb, kiedy wychodzi słońce. Ostatnio jemy sam chleb.",
+   "Wczoraj miałem siwe włosy. Dzisiaj mam ciemne. Fryzjer się obraził, że to nie jego robota.",
+   "Dobrze, że ktoś tu kasuje. Bez pana człowiek nie wiedziałby nawet, że gdzieś jedzie."
+  ]
+ },
+ "need": {
+  "ask": [
+   "Konduktorze, mógłby mi pan dać {item}? Wystarczy {n}.",
+   "Nie mam kogo prosić. Potrzebuję {item}, sztuk {n}. Oddam, jak wrócę do domu.",
+   "Pan ma przy sobie {item}? Potrzebuję {n}. Dla mnie to dziś sprawa życia, a może tylko sekundy.",
+   "Wstyd mi pytać, ale bez {item} ({n}) nie dojadę do pracy.",
+   "Dziecko marudzi, a ja nie mam {item}. Gdyby pan miał {n}…",
+   "Proszę pana, {n} × {item}. Nic więcej nie chcę od tego pociągu.",
+   "Słyszałem, że pan pomaga. Potrzebuję {item}. {n}, jeśli można."
+  ],
+  "thanks": [
+   "Dziękuję. Zapamiętam pana, nawet jeśli zapomnę, który mamy dzień.",
+   "Niech panu wróci każda sekunda, którą pan dziś skasował.",
+   "Dobry z pana człowiek. Rzadko się tu takich spotyka.",
+   "Dziękuję. Powiem wszystkim w wagonie, że konduktor ma serce.",
+   "Tego się nie zapomina. Ja przynajmniej nie zapomnę.",
+   "Dziękuję. Teraz mogę jechać dalej, gdziekolwiek to jest.",
+   "Pan nie wie, ile to dla mnie znaczy. Ja też nie wiem, ale dużo."
+  ],
+  "refuse": [
+   "Rozumiem. Każdy tu liczy swoje.",
+   "Trudno. Ktoś inny może pomoże. Albo nikt.",
+   "Szkoda. Myślałem, że konduktor jest dla wszystkich.",
+   "Nic się nie stało. Przyzwyczaiłam się.",
+   "No cóż. Zapamiętam."
+  ]
+ },
+ "birdPech": [
+  "Ptak spada na podłogę, a ty masz przecież mięso. Ktoś w wagonie spluwa przez lewe ramię. Pech przykleja się do ciebie: kolejne rzuty pójdą gorzej.",
+  "Zabiłeś ptaka, choć mięsa ci nie brakowało. Kości to zapamiętają. Kilka następnych rzutów wypadnie słabiej.",
+  "Pióra wirują w powietrzu jeszcze długo. Stara pasażerka kręci głową: „Za darmo nic się nie zabija”. Czujesz, że los odwraca wzrok.",
+  "Niepotrzebna śmierć. Dziewięciościenna kość chętniej pokaże teraz złą stronę."
+ ],
+ "energy": {
+  "name": "Energia życiowa",
+  "unit": "s",
+  "punch": [
+   "Kasownik klika, a przez palce przechodzi ci ciepło: jedna sekunda czyjegoś życia.",
+   "Pasażer mruga, jakby na moment zapomniał, gdzie jest. Ma o sekundę mniej, a ty o sekundę więcej.",
+   "Skasowane. Gdzieś w nim cicho zamyka się jedna chwila, której już nie przeżyje.",
+   "Sekunda przechodzi przez kasownik jak iskra. Pasażer dziękuje, nie wiedząc za co.",
+   "Bilet tam i z powrotem: jedna sekunda. Pasażer płaci ją bez słowa."
+  ],
+  "death": "Zebrałeś {s} s cudzego życia. Zostaje z tego {e} Ech."
+ }
 }

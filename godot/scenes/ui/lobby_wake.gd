@@ -10,8 +10,8 @@ const ROOM_PATH := "res://scenes/train/room_view.tscn"
 const NEED := 15
 const HOWTO_DEFAULT := [
 	"Jesteś konduktorem. Pociąg jedzie sam i nigdy nie zatrzymuje się na dobre.",
-	"Klikaj pasażerów z biletem, żeby je skasować. Kasowanie trwa, a ulepszenia je przyspieszają.",
-	"Klikaj w wagonie, żeby szperać. Zbieraj złom, mięso i pieniądze.",
+	"Kasuj bilety: każdy to sekunda czyjegoś życia, bilet tam i z powrotem. Kasowanie trwa, a ulepszenia je przyspieszają.",
+	"Klikaj to, co się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, wykrzykniki nad głowami. Klikanie byle czego nic nie daje.",
 	"Co pięć stacji czeka demon. Bez ludzi i zapasów nie przetrwasz jego daniny.",
 ]
 const ROOM_LOOK_DEFAULT := [
@@ -233,7 +233,7 @@ func _show_howto() -> void:
 		var lb := K.lbl("·  " + str(l), 15, Pal.KARTON, "maszyna", true)
 		lb.add_theme_constant_override("line_spacing", 4)
 		v.add_child(lb)
-	v.add_child(K.lbl("Klawisze: %s szperaj · %s/%s wagony · %s pokój · %s toaleta · %s pauza" % [
+	v.add_child(K.lbl("Klawisze: %s skasuj bilet · %s/%s wagony · %s pokój · %s toaleta · %s pauza" % [
 		Settings.key_text("szukaj"), Settings.key_text("wagon_lewo"), Settings.key_text("wagon_prawo"),
 		Settings.key_text("pokoj"), Settings.key_text("toaleta"), Settings.key_text("pauza")], 12, Pal.KARTON_2, "maszyna", true))
 	var h := K.hbox(8)

@@ -379,7 +379,7 @@ func _room_tour(hud) -> void:
 	await _wait(0.2)
 	check(Cond.location() == "wagon", "zamknięty pokój nie wpuszcza")
 	var lt := _last_toast()
-	check(lt.findn("pokój") >= 0 or lt.findn("postoj") >= 0, "tost przy zamkniętym pokoju: " + lt)
+	check(lt.findn("pokoj") >= 0 or lt.findn("pokój") >= 0 or lt.findn("postoj") >= 0 or lt.findn("drzwi") >= 0, "tost przy zamkniętym pokoju: " + lt)
 	await shot("pokoj_zamkniety")
 	# postój dla pracowników: pokój otwarty, ikonka pulsuje
 	var n := 11

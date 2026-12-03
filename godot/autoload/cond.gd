@@ -58,7 +58,7 @@ func ensure() -> void:
 		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
 		"petT": 60.0, "oid": 1,
 		"sci": {"stage": "none", "t": 0.0, "pid": 0},
-		"pickups": [], "pickT": 45.0,
+		"pickups": [], "pickT": 45.0, "energy": 0, "chatT": 20.0, "winT": 1.0,
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -656,26 +656,17 @@ func _tick_auto(dt: float) -> void:
 func _auto_click() -> void:
 	var r = Game.run
 	var power := float(_rule(["auto", "power"], 0.6))
-	if mu("v_auto_kids") > 0 and r.has("x"):
+	# Autokliker obsługuje tylko drobne rzeczy: uspokajanie dzieci i kasowanie biletów (Prompt 5)
+	if r.has("x"):
 		for k in r.x.kids:
 			if not k.sat:
 				Ext.click_kid(k.id, null, null)
 				return
-	if mu("v_auto_tickets") > 0 and punching().size() < punch_slots():
+	if punching().size() < punch_slots():
 		for p in r.passengers:
 			if p.get("ticket", false) and not _is_punching(p.id) and not bool(p.get("scientist", false)):
 				if _punch(p):
 					return
-	if not r.loot.is_empty():
-		var l: Dictionary = r.loot[0]
-		r.loot.remove_at(0)
-		Game.collect_loot(l, null, null)
-		return
-	if not r.vermin.is_empty():
-		Game.hurt_vermin(r.vermin[0], float(Game.S.dmg) * power, null, null, false)
-		return
-	var res := Game.roll_loot(Game.current_table(), float(Game.S.click) * power)
-	_gain_here(res, 0.2 + Rng.next() * 0.6, 0.3 + Rng.next() * 0.5, "auto")
 
 
 ## Napis „+łup” na podłodze tylko wtedy, gdy gracz jest w wagonie (automaty pracują i pod jego nieobecność).
@@ -1271,17 +1262,36 @@ func cycle() -> int:
 # Pech i szczęście
 # =====================================================================
 
-func add_pech(_src: String = "") -> void:
+## Pech: przez chwilę mniej łupu i krytyków, a z `rolls` > 0 także gorsze kolejne rzuty
+## (danina, k6 kart, większa szansa na złą stronę k9).
+func add_pech(_src: String = "", rolls: int = 0) -> void:
 	var v = _v()
 	if v == null:
 		return
 	var lvl := mu("v_pech")
+	if rolls > 0:
+		v.pech.rolls = maxi(int(v.pech.get("rolls", 0)), maxi(1, rolls - int(lvl / 2)))
+		_ev("pech", {"on": true, "rolls": int(v.pech.rolls)})
 	var was := float(v.pech.s) > 0.0
 	v.pech.t = float(_rule(["pech", "dur"], 40.0)) * (1.0 - 0.15 * lvl)
 	v.pech.s = float(_rule(["pech", "power"], 0.3)) * (1.0 - 0.15 * lvl)
 	if not was:
 		_ev("pech", {"on": true})
 		_log("Pech. Przez chwilę wszystko idzie gorzej: mniej łupu, mniej krytyków.", "bad")
+
+
+## Zużywa jeden „pechowy” rzut, jeśli jakiś czeka. Zwraca true, gdy rzut ma pójść gorzej.
+func use_pech_roll() -> bool:
+	var v = _v()
+	if v == null or int(v.pech.get("rolls", 0)) <= 0:
+		return false
+	v.pech.rolls = int(v.pech.rolls) - 1
+	return true
+
+
+func pech_rolls() -> int:
+	var v = _v()
+	return int(v.pech.get("rolls", 0)) if v != null else 0
 
 
 func luck() -> Dictionary:
@@ -1550,6 +1560,8 @@ func tick(dt: float, real: float) -> void:
 	_tick_sci()
 	_tick_room()
 	_tick_pickups(dt)
+	_tick_chat(dt)
+	_tick_auto_window(real)
 	_tick_stamina(dt, real)
 	if String(v.faint.state) == "none":
 		_tick_punch(dt)
@@ -1597,7 +1609,8 @@ func view_v2() -> Dictionary:
 		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
 		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
-		"cycle": int(v.cycle), "pech": float(v.pech.s), "journal": journal_unlocked(),
+		"cycle": int(v.cycle), "pech": float(v.pech.s), "pechRolls": int(v.pech.get("rolls", 0)), "journal": journal_unlocked(),
+		"energy": int(v.get("energy", 0)),
 		"scene": scene(),
 		"roomOpen": room_open(), "workerStop": worker_stop(), "idle": float(v.idle), "pickups": pickups_here(),
 	}
@@ -1959,3 +1972,160 @@ func _collect_note(where: String) -> bool:
 ## Czy za otwartym oknem może przelecieć kartka (Ext przy losowaniu ptaków i liści).
 func window_note_chance() -> float:
 	return 0.12 if notes_left() else 0.0
+
+
+
+# =====================================================================
+# Prompt 5: bilety jako energia życiowa, rozmowy (wykrzyknik), pomoc pasażerom, okno autoklikera
+# =====================================================================
+
+## Tekst z fabuły (lista albo napis) z zapasowym.
+func say_line(path: Array, fallback: String) -> String:
+	return _say(path, fallback)
+
+
+## Energia życiowa: każdy pasażer daje 1 sekundę swojego życia (bilet tam i z powrotem).
+func energy() -> int:
+	var v = _v()
+	return int(v.get("energy", 0)) if v != null else 0
+
+
+func add_energy(n: int) -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.energy = int(v.get("energy", 0)) + n
+
+
+## Echa z zebranej energii przy śmierci: 1 Echo za każde 25 sekund.
+func energy_echoes() -> int:
+	return int(energy() / 25)
+
+
+# ---------------------------------------------------------------- rozmowy
+
+func _tick_chat(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	for p in r.passengers:
+		if bool(p.get("chat", false)):
+			p.chatT = float(p.get("chatT", 50.0)) - dt
+			if float(p.chatT) <= 0.0:
+				p.chat = false
+	if not (r.phase == "travel" or r.phase == "stop"):
+		return
+	v.chatT = float(v.get("chatT", 20.0)) - dt
+	if float(v.chatT) > 0.0:
+		return
+	v.chatT = 25.0 + Rng.next() * 25.0
+	var free := []
+	var open_n := 0
+	for p in r.passengers:
+		if bool(p.get("chat", false)):
+			open_n += 1
+		elif p.need == null and not p.get("ticket", false) and p.get("stow") == null and int(p.get("drunk", 0)) == 0 and int(p.get("fight", 0)) == 0 and not bool(p.get("scientist", false)):
+			free.append(p)
+	if open_n >= 2 or free.is_empty():
+		return
+	var q: Dictionary = Rng.pick(free)
+	q.chat = true
+	q.chatT = 50.0
+
+
+func _passenger(pid) -> Dictionary:
+	var r = Game.run
+	if r == null:
+		return {}
+	for p in r.passengers:
+		if int(p.id) == int(pid):
+			return p
+	return {}
+
+
+func _need_text(path: Array, fallback: String, p: Dictionary) -> String:
+	var t := _say(path, fallback)
+	if p.need == null:
+		return t
+	return t.replace("{item}", Data.item_name(String(p.need.item))).replace("{n}", str(int(p.need.n)))
+
+
+## Wykrzyknik nad głową: rozmowa na dole ekranu. {pid, name, look, kind, text, options: [{id, label, ok}]}
+func speak(pid) -> Dictionary:
+	var p := _passenger(pid)
+	if p.is_empty():
+		return {}
+	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": []}
+	if p.need != null:
+		out.kind = "need"
+		var line := String(p.get("needLine", ""))
+		out.text = line if line != "" else _need_text(["need", "ask"], "Konduktorze, potrzebuję {item} ×{n}. Pomoże pan?", p)
+		var c := {String(p.need.item): float(p.need.n)}
+		out.options.append({"id": "give", "label": "Daj: %s ×%d" % [Data.item_name(String(p.need.item)), int(p.need.n)], "ok": Game.has(c)})
+		out.options.append({"id": "refuse", "label": "Nie teraz", "ok": true})
+	else:
+		out.text = _say(["chat", "ask"], "Konduktorze, chwileczkę… Ma pan minutę?")
+		out.options.append({"id": "talk", "label": "Porozmawiaj", "ok": Ext.can_talk(p.id) or bool(p.get("chat", false))})
+		out.options.append({"id": "close", "label": "Innym razem", "ok": true})
+	return out
+
+
+## Wybór w rozmowie: give | refuse | talk | close. Zwraca {text, close}.
+func dialog_choose(pid, opt: String) -> Dictionary:
+	var p := _passenger(pid)
+	if p.is_empty():
+		return {"text": "", "close": true}
+	match opt:
+		"give":
+			if p.need == null:
+				return {"text": "", "close": true}
+			var thanks := _need_text(["need", "thanks"], "Dziękuję. Nie zapomnę.", p)
+			if Game.give_need(p.id):
+				return {"text": thanks, "close": true}
+			return {"text": "Nie masz tyle. Pasażer patrzy na ciebie jeszcze chwilę i odwraca wzrok.", "close": false}
+		"refuse":
+			var refuse := _need_text(["need", "refuse"], "Rozumiem. Każdy ma swoje.", p)
+			p.need = null
+			Ext._respect(-1.0)
+			return {"text": refuse, "close": true}
+		"talk":
+			p.chat = false
+			var res: Dictionary = Ext.talk(p.id) if Ext.can_talk(p.id) else {}
+			var text := String(res.get("text", ""))
+			if text == "":
+				text = _say(["chat", "lines"], "Mówi o pogodzie, której nie widać za oknem.")
+			return {"text": text, "close": false}
+	return {"text": "", "close": true}
+
+
+## Prośby pasażerów do zakładki „Pomoc”.
+func helps() -> Array:
+	var r = Game.run
+	var out := []
+	if r == null:
+		return out
+	for p in r.passengers:
+		if p.need == null:
+			continue
+		var item := String(p.need.item)
+		var have := float(r.items.get(item, 0)) if Data.items.has(item) else Ext.inv_count(item)
+		out.append({"pid": p.id, "name": String(p.name), "look": p.look, "wagon": int(p.get("wagon", 0)), "item": item,
+			"itemName": Data.item_name(item), "n": int(p.need.n), "have": int(floor(have)), "line": String(p.get("needLine", "")), "t": float(p.need.get("t", 0.0))})
+	return out
+
+
+# ---------------------------------------------------------------- autokliker otwiera okno (późniejsze ulepszenie)
+
+func _tick_auto_window(real: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if mu("v_auto_window") <= 0 or not auto_on() or r.phase != "travel" or not r.has("x"):
+		return
+	v.winT = float(v.get("winT", 1.0)) - real
+	if float(v.winT) > 0.0:
+		return
+	v.winT = 1.0
+	var w: Dictionary = r.x.window
+	if not bool(w.open) and not bool(w.threatOn):
+		Ext.toggle_window()
+	elif bool(w.open) and bool(w.threatOn):
+		Ext.toggle_window()

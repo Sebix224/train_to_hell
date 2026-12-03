@@ -946,9 +946,9 @@
  ],
  "tutorialQuests": [
   {
-   "stat": "clicks",
-   "n": 25,
-   "text": "Kliknij wagon 25 razy i przeszukaj go",
+   "stat": "tickets",
+   "n": 5,
+   "text": "Skasuj 5 biletów: kliknij pasażera z biletem nad głową",
    "reward": {
     "kartki": 25,
     "gwozdzie": 25
@@ -1010,12 +1010,12 @@
  ],
  "questPool": [
   {
-   "stat": "clicks",
+   "stat": "tickets",
    "n": [
-    60,
-    160
+    8,
+    20
    ],
-   "text": "Przeszukaj wagon {n} razy",
+   "text": "Skasuj {n} biletów",
    "weight": 3
   },
   {

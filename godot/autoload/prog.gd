@@ -3,8 +3,33 @@ extends Node
 ## (data/tree.json). Punkty to Echa: po śmierci oraz za przeżyte wizyty u demona (Cond.demon_echoes).
 
 
+## Węzły drzewka (bez ukrytych: m_offline, a_loot, v_auto_tickets, v_auto_kids po Prompcie 5).
 func nodes() -> Array:
-	return Data.meta_upgrades
+	refund_hidden()
+	var out := []
+	for u in Data.meta_upgrades:
+		if not bool(u.get("hidden", false)):
+			out.append(u)
+	return out
+
+
+## Echa wydane na ukryte już węzły wracają do gracza (raz).
+func refund_hidden() -> void:
+	var m: Dictionary = Game.meta
+	if not m.has("upgrades"):
+		return
+	for u in Data.meta_upgrades:
+		if not bool(u.get("hidden", false)):
+			continue
+		var lvl := int(m.upgrades.get(u.id, 0))
+		if lvl <= 0:
+			continue
+		var back := 0
+		for l in lvl:
+			back += int(ceil(float(u.base) * pow(float(u.growth), l)))
+		m.echoes = int(m.echoes) + back
+		m.upgrades.erase(u.id)
+		Bus.v2_event.emit("echoes", {"n": back, "why": "refund"})
 
 
 func branches() -> Array:
@@ -38,7 +63,8 @@ func _why_locked(d: Dictionary) -> String:
 	var u: Dictionary = d.get("unlock", {})
 	var st: Dictionary = Game.meta.get("stats", {})
 	if u.has("demonVisits") and int(st.get("demonVisits", 0)) < int(u.demonVisits):
-		return "Odblokuje się po pierwszym spotkaniu z demonem"
+		var need := int(u.demonVisits)
+		return "Odblokuje się po pierwszym spotkaniu z demonem" if need <= 1 else "Odblokuje się po %d. spotkaniu z demonem (masz %d)" % [need, int(st.get("demonVisits", 0))]
 	if u.has("loops") and int(Game.meta.get("loops", 0)) < int(u.loops) and int(Game.meta.get("bestStation", 0)) < 30:
 		return "Odblokuje się w kolejnej pętli albo po dotarciu do stacji 30"
 	if u.has("station") and int(Game.meta.get("bestStation", 0)) < int(u.station):

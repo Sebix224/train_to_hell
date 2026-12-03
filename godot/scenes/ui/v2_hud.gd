@@ -41,6 +41,7 @@ var _status_row2: HBoxContainer
 var _cycle_lbl: Label
 var _stam_meter
 var _stam_lbl: Label
+var _energy_lbl: Label
 var _ill_btn: Button
 var _pech_lbl: Label
 # prawa kolumna
@@ -171,6 +172,11 @@ func _build_status() -> Control:
 	_pech_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_pech_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_pech_lbl)
+	_energy_lbl = K.lbl("Energia 0 s", 11, Pal.LILIA, "maszyna_b")
+	_energy_lbl.tooltip_text = "Energia życiowa z biletów. Każdy skasowany bilet to sekunda czyjegoś życia: bilet tam i z powrotem. Po pętli zamienia się w Echa."
+	_energy_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_energy_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr2.add_child(_energy_lbl)
 	_turbo_tag = K.lbl("×3", 13, Pal.KARTON_3, "maszyna_b")
 	_turbo_tag.tooltip_text = "Turbo: gra płynie trzy razy szybciej [T]"
 	_turbo_tag.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -320,6 +326,8 @@ func _update(_force: bool) -> void:
 	_stam_meter.fill = Pal.KARTON_3 if stam >= 35.0 else Pal.ZLE
 	_stam_meter.queue_redraw()
 	_set_lbl(_stam_lbl, ("%d" % int(stam)) + (" zzz" if resting else ""))
+	var en := int(V.c("energy", [], vv.get("energy", 0)))
+	_set_lbl(_energy_lbl, "Energia %d s" % en)
 	var il := V.cd("illness")
 	_ill_btn.visible = not il.is_empty()
 	if not il.is_empty():
@@ -334,7 +342,7 @@ func _update(_force: bool) -> void:
 		var pt := float(lk.get("pechT", 0.0))
 		_set_lbl(_pech_lbl, "Pech" + (" %s" % V.sec(pt) if pt > 0.0 else ""))
 		_pech_lbl.tooltip_text = "Pech: łup i krytyki słabsze o %s. Zły traf z wydarzeń i kart." % V.pct(pech)
-	_status_row2.visible = _ill_btn.visible or _pech_lbl.visible or _turbo_tag.visible
+	_status_row2.visible = true   # energia z biletów jest zawsze widoczna
 	# kasownik
 	var slots := maxi(1, int(V.c("punch_slots", [], 1)))
 	_set_lbl(_punch_lbl, "Kasownik %s%s" % [V.sec(V.cf("punch_dur", [], 3.0)), (" · ×%d" % slots) if slots > 1 else ""])

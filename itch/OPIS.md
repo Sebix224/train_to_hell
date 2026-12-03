@@ -26,8 +26,8 @@ Gotowe teksty do wklejenia (wersja 0.2). Sformatowaną wersję opisu najłatwiej
 **Nikt nie prowadzi tego pociągu.** Budzisz się w roboczym mundurze konduktora, w małym pokoju, na trzecim przystanku. Za oknem jest świat, którego nie znasz: granatowe lasy, ptaki lecące brzuchami do nieba, słońce w kawałkach. Nie ma tu dat ani zegarów, są tylko cykle. Co pięć przystanków drzwi otwiera demon losu, rzuca kośćmi i mówi, ilu pasażerów mu oddasz.
 
 ### Kasownik w twojej dłoni
-- Kasuj bilety. Każdy trwa kilka sekund, a ulepszenia skracają ten czas i pozwalają kasować kilku pasażerów naraz.
-- Szperaj w wagonie i zbieraj złom, mięso i wszystko, co wypada pasażerom.
+- Kasuj bilety. Bilet to nie papierek, tylko sekunda życia pasażera. Kasowanie trwa kilka sekund, a ulepszenia skracają ten czas i pozwalają kasować kilku pasażerów naraz.
+- Klikasz tylko to, co naprawdę się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, ptaki i liście z okna, wykrzyknik nad głową pasażera, który chce porozmawiać.
 - Pilnuj sił. Gdy ciemnieje ci przed oczami, szybko rozcieraj liście na skroniach. Odpoczywasz na łóżku w swoim pokoju, gdy co dziesięć przystanków pociąg staje na dłużej dla pracowników.
 - Skoki między światami męczą ciało: oparzenia, bezsenność, gorączka, mdłości. Pasażerowie znają sposoby, trzeba tylko z nimi rozmawiać.
 
@@ -56,7 +56,7 @@ To wczesna, grywalna wersja. Gra jest tylko po polsku, ma 4 sloty zapisu i autoz
 Gra jest darmowa. Jeśli chcesz, żeby pociąg jechał dalej, możesz wrzucić dowolną kwotę przy pobieraniu. Każda wpłata to czas na kolejne stacje.
 
 ### Sterowanie
-Mysz lub Spacja: szukaj · Q/E: wagony · K: pokój (na dłuższym postoju) · U: toaleta · T: turbo · 1–9: zakładki · W: okno · D: odjazd · M: dźwięk · F11: pełny ekran · Ctrl+S: zapis · Esc: pauza. Klawisze zmienisz w ustawieniach.
+Mysz: klikaj to, co się pojawia (bilety, znaleziska, „!”, okno) · Spacja: skasuj bilet · Q/E: wagony · K: pokój (na dłuższym postoju) · U: toaleta · T: turbo · 1–9: zakładki · W: okno · D: odjazd · M: dźwięk · F11: pełny ekran · Ctrl+S: zapis · Esc: pauza. Klawisze zmienisz w ustawieniach.
 
 ---
 

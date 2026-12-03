@@ -142,6 +142,7 @@ func _tour() -> void:
 	await _wait(0.6)
 	await shot("game_wagon")
 	await _input_test()
+	await _p5_test()
 	if quick:
 		await _sizes()
 		return
@@ -274,11 +275,13 @@ func _tour() -> void:
 		errors.append("Wyjdź do lobby nie pokazało lobby")
 	await shot("lobby_with_run")
 	_ensure_workers(["zlomiarz"])
+	# nagród offline nie ma: nic nie zbiera się samo podczas nieobecności gracza
 	Game.meta.savedAt = Game.now_sec() - 3 * 3600.0
 	main._enter_loaded()
 	await _wait(0.2)
-	await shot("offline")
-	await press_in(main._overlay, "Wróć do wagonu")
+	if main._overlay.visible:
+		errors.append("po powrocie pokazał się ekran nagród offline")
+	await shot("back_no_offline")
 	# nagrody w zadaniach
 	main.set_tab("quest")
 	await _wait(0.3)
@@ -374,14 +377,24 @@ func _input_test() -> void:
 		get_viewport().push_input(ev, true)
 		await get_tree().process_frame
 	var c1 := int(r.stats.clicks)
+	# Spacja kasuje bilet najbliższego pasażera z biletem w bieżącym wagonie
+	Cond.go("wagon")
+	r.v2.punching.clear()
+	var tp: Dictionary = {}
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) == Cond.wagon() and not bool(p.get("scientist", false)):
+			tp = p
+			break
+	if not tp.is_empty():
+		tp.ticket = true
 	await key(KEY_SPACE)
-	var c2 := int(r.stats.clicks)
+	var spaced: bool = not Cond.punching().is_empty()
 	await key(KEY_3)
-	print("INPUT mouse_click=%s space=%s tab3=%s" % [str(c1 > c0 or Game.run.stats.kills > 0), str(c2 > c1), main.tab])
+	print("INPUT mouse_click=%s space_punch=%s tab3=%s" % [str(c1 > c0 or Game.run.stats.kills > 0), str(spaced), main.tab])
 	if main.tab != "pet":
 		errors.append("klawisz 3 nie przełączył zakładki")
-	if c2 <= c1:
-		errors.append("spacja nie szpera")
+	if not spaced:
+		errors.append("spacja nie zaczęła kasować biletu")
 	main.set_tab("wagon")
 
 
@@ -622,7 +635,7 @@ func _xtour() -> void:
 ## Długa gra: zakładki i klikanie, żeby sprawdzić, czy liczba osieroconych węzłów rośnie.
 func _soak() -> void:
 	var before: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
-	var tabs := ["wagon", "album", "pet", "work", "body", "quest", "log", "mem", "inv"]
+	var tabs := ["wagon", "album", "pet", "work", "body", "quest", "log", "mem", "inv", "help"]
 	var t0 := Time.get_ticks_msec()
 	var i := 0
 	while Time.get_ticks_msec() - t0 < 45000:
@@ -1061,3 +1074,100 @@ func _place_keys() -> void:
 		errors.append("T nie przełączył turbo")
 	if Cond.turbo() != t0:
 		Cond.toggle_turbo()
+
+
+
+## Prompt 5: wykrzyknik → rozmowa na dole ekranu (prośba i czat), zakładka Pomoc, klik w okno.
+func _p5_test() -> void:
+	var r = Game.run
+	Cond.go("wagon")
+	var here: Array = []
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) == Cond.wagon() and not bool(p.get("scientist", false)):
+			here.append(p)
+	if here.size() < 3:
+		errors.append("za mało pasażerów w wagonie do testu rozmowy")
+		return
+	var p: Dictionary = here[0]
+	p.need = {"item": "ubrania", "n": 2, "t": 40.0}
+	p.needLine = "Zimno mi. Ma pan coś do okrycia?"
+	r.items.ubrania = 600.0
+	await _wait(0.4)
+	var ex := false
+	for e in Game.view().passengers:
+		if int(e.id) == int(p.id) and bool(e.get("exclaim", false)):
+			ex = true
+	if not ex:
+		errors.append("brak wykrzyknika nad pasażerem z prośbą")
+	await shot("p5_exclaim")
+	main._on_stage_clicked({"type": "exclaim", "id": p.id}, Vector2(200, 150))
+	await _wait(0.3)
+	if not main.dialog_open():
+		errors.append("wykrzyknik nie otworzył rozmowy na dole")
+	if main.overlay_visible():
+		errors.append("rozmowa otworzyła osobny ekran zamiast pasa na dole")
+	await shot("p5_dialog_need")
+	var t0 := float(r.time)
+	await _wait(0.5)
+	if float(r.time) <= t0:
+		errors.append("gra stoi w czasie rozmowy")
+	await press_in(main._dialog, "Daj")
+	await _wait(0.2)
+	if p.get("need") != null:
+		errors.append("„Daj” w rozmowie nie spełnił prośby")
+	await shot("p5_dialog_thanks")
+	await key(KEY_ESCAPE)
+	if main.dialog_open() or main.pause.visible:
+		errors.append("Esc nie zamknął rozmowy albo otworzył pauzę")
+	if main.pause.visible:
+		main.pause.close()
+	# czat: pasażer bez prośby
+	var q: Dictionary = here[1]
+	q.need = null
+	q.chat = true
+	main.open_dialog(int(q.id))
+	await _wait(0.2)
+	await shot("p5_dialog_chat")
+	if main.dialog_open() and _find_button(main._dialog, "Porozmawiaj") != null:
+		await press_in(main._dialog, "Porozmawiaj")
+		await _wait(0.2)
+		await shot("p5_dialog_chat_answer")
+	main.close_dialog()
+	if main.dialog_open():
+		errors.append("close_dialog nie schował rozmowy")
+	# zakładka Pomoc
+	var h1: Dictionary = here[2]
+	h1.need = {"item": "pieniadze", "n": 12, "t": 30.0}
+	h1.needLine = "Brakuje mi na powrót. Pomoże pan?"
+	main.set_tab("help")
+	await _wait(0.4)
+	if main.tab != "help":
+		errors.append("nie ma zakładki Pomoc")
+	if _find_button(main, "Daj") == null:
+		errors.append("w zakładce Pomoc brak przycisku „Daj”")
+	await shot("p5_help_tab")
+	main.set_tab("wagon")
+	await _wait(0.2)
+	# okno otwiera się kliknięciem okna
+	r.phase = "travel"
+	r.x.window.open = false
+	main._on_stage_clicked({"type": "window"}, Vector2(120, 60))
+	await _wait(0.3)
+	if not bool(r.x.window.open):
+		errors.append("klik w okno go nie otworzył")
+	await shot("p5_window_open")
+	main._on_stage_clicked({"type": "window"}, Vector2(120, 60))
+	await _wait(0.2)
+	if bool(r.x.window.open):
+		errors.append("drugi klik w okno go nie zamknął")
+	# klikanie pustego wagonu nic nie daje
+	var before := 0.0
+	for k in r.items.keys():
+		before += float(r.items[k])
+	for i in 10:
+		Game.click_car(200 + i * 5, 140)
+	var after := 0.0
+	for k in r.items.keys():
+		after += float(r.items[k])
+	if after > before + 0.001:
+		errors.append("klikanie pustego wagonu wciąż coś daje")

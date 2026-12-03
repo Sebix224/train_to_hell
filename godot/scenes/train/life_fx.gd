@@ -208,14 +208,19 @@ func pick_flyer(p: Vector2) -> int:
 	return best
 
 
+## Okno otwiera się kliknięciem okna: cała szyba (i parapet z uchwytem), tylko w drodze.
 func pick_window(p: Vector2) -> int:
 	if phase != "travel":
 		return -1
 	for i in 4:
 		var x0 := win_x0(i)
-		if p.x >= x0 + 8 and p.x <= x0 + WIN_W - 8 and p.y >= SY + SH - HANDLE_H and p.y <= SY + SH + 5:
+		if p.x >= x0 + 5 and p.x <= x0 + WIN_W - 5 and p.y >= SY + 3 and p.y <= SY + SH + 5:
 			return i
 	return -1
+
+
+func window_rect(i: int) -> Rect2:
+	return Rect2(win_x0(i), SY, WIN_W, SH)
 
 
 # ---------- wiatr ----------
@@ -286,6 +291,21 @@ func draw_in(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(x0 + 53, ry - 1, 2, 4), gold_d)
 		if amt > 0.01:
 			var sy := sash_y(i)
+			# otwarta szpara nad opuszczoną szybą: chłodne powietrze i smugi wiatru
+			var gap_h := sy - (SY + 4.0)
+			if gap_h > 2.0:
+				# bez szyby świat jest jaśniejszy i ostrzejszy; u góry ciemny rowek po odsuniętym skrzydle
+				ci.draw_rect(Rect2(x0 + 9, SY + 4, WIN_W - 18, gap_h), Color(0.86, 0.8, 1.0, 0.13 * amt))
+				ci.draw_rect(Rect2(x0 + 9, SY + 4, WIN_W - 18, 2), Color(0.05, 0.04, 0.07, 0.7 * amt))
+				ci.draw_rect(Rect2(x0 + 9, sy - 3, WIN_W - 18, 1), Color(0.95, 0.93, 1.0, 0.35 * amt))
+				if not reduced:
+					for s in 4:
+						var k := fmod(time * 1.6 + s * 0.29 + i * 0.21, 1.0)
+						var ly := SY + 9.0 + (gap_h - 10.0) * (0.12 + 0.25 * s)
+						var lx := x0 + WIN_W - 12 - k * (WIN_W - 28)
+						var a := 0.6 * amt * (1.0 - k)
+						ci.draw_rect(Rect2(roundf(lx), roundf(ly), 10, 1), Color(0.95, 0.94, 1.0, a))
+						ci.draw_rect(Rect2(roundf(lx) + 10, roundf(ly), 4, 1), Color(0.95, 0.94, 1.0, a * 0.4))
 			# dolna, opuszczona szyba: delikatne zaszklenie i odblask
 			ci.draw_rect(Rect2(x0 + 9, sy, WIN_W - 18, SY + SH - sy), Color(0.86, 0.94, 0.92, 0.08 * amt))
 			ci.draw_rect(Rect2(x0 + 14, sy + 4, 1, minf(30.0, SY + SH - sy - 6)), Color(1, 1, 1, 0.22 * amt))
@@ -471,6 +491,21 @@ func _build_icons() -> void:
 	S.R(g, rc, 8, 5, 1, 1)
 	S.R(g, Color("#211f23"), 2, 8, 2, 1)
 	icons["angry"] = S.tex(g)
+	# „!”: prośba albo chęć rozmowy — dymek 9×13, biały z liliowym znakiem (inny niż „?” gapowicza)
+	var e := _img(9, 13)
+	S.R(e, Color("#211f23"), 1, 0, 7, 11)
+	S.R(e, Color("#211f23"), 0, 1, 9, 9)
+	S.R(e, Color("#f2f0f6"), 1, 1, 7, 9)
+	S.R(e, Color("#d6d2dc"), 1, 9, 7, 1)
+	S.R(e, Color("#211f23"), 2, 11, 2, 1)
+	S.R(e, Color("#211f23"), 2, 12, 1, 1)
+	S.R(e, Color("#f2f0f6"), 2, 10, 1, 1)
+	var ec := Color("#6b46b0")
+	S.R(e, ec, 4, 2, 1, 5)
+	S.R(e, ec, 3, 2, 3, 1)
+	S.R(e, Color("#9b7fe0"), 3, 3, 1, 2)
+	S.R(e, ec, 4, 8, 1, 1)
+	icons["exclaim"] = S.tex(e)
 
 
 func _threat(id: String, frame: int) -> Texture2D:

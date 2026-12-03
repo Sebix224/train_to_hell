@@ -1578,7 +1578,7 @@
    "Córka mówi, że w tym wagonie zawsze pachnie deszczem. Nie wiem, skąd to wie, nigdy nie widziała deszczu.",
    "Proszę nie siadać na tym miejscu. Ktoś na nim jeszcze siedzi, tylko go nie widać.",
    "Gram z sąsiadem w karty od trzech stacji. On wygrywa, ale wszystko zapisuje na mnie.",
-   "Ile kosztuje bilet do domu? Pytam z ciekawości.",
+   "Ile sekund kosztuje droga do domu? Pytam z ciekawości.",
    "W Szklanych Ogrodach kupiło się kwiaty. Zwiędły, zanim pociąg ruszył.",
    "Czasem słychać, jak ktoś puka w dach. Najlepiej nie odpowiadać.",
    "Ten wagon ma swój zapach: para, cudze płaszcze i trochę strachu.",
@@ -1708,9 +1708,9 @@
  "stowaways": [
   {
    "id": "gap01",
-   "story": "Bilet zabrał demon na ostatniej Stacji Kości. Powiedział, że ładnie pachnie.",
+   "story": "Swoją sekundę zabrał mi demon na ostatniej Stacji Kości. Powiedział, że ładnie pachnie. Na następną już mi nie starczyło.",
    "honest": true,
-   "truth": "Prawda. Demon lubi zabierać drobiazgi i z niczego się nie tłumaczy."
+   "truth": "Prawda. Demon lubi zabierać drobiazgi, także cudze sekundy, i z niczego się nie tłumaczy."
   },
   {
    "id": "gap02",
@@ -1726,19 +1726,19 @@
   },
   {
    "id": "gap04",
-   "story": "Bilet jest, tylko z cudzym nazwiskiem. Ta osoba zniknęła na Bezimiennej, a bilet został na ławce.",
+   "story": "Za mnie sekundę oddawała jedna pani. Zniknęła na Bezimiennej, a ja zostałem sam, bez domu i bez kogoś, kto za mnie płaci.",
    "honest": true,
-   "truth": "Prawda. Po zniknięciu na czarnym przystanku zostają rzeczy, nawet bilety."
+   "truth": "Prawda. Po zniknięciu na czarnym przystanku zostają po ludziach tylko ci, którymi się opiekowali."
   },
   {
    "id": "gap05",
-   "story": "Bilet został w płaszczu, a płaszcz na Bezimiennej. Wysiadło tam wtedy pół wagonu, płaszcz razem z nimi.",
+   "story": "Mieszkało się w płaszczu. Płaszcz został na Bezimiennej, kiedy wysiadło tam pół wagonu, i razem z nim cały mój dom.",
    "honest": true,
    "truth": "Prawda. Na czarnych przystankach rzeczy znikają razem z ludźmi."
   },
   {
    "id": "gap06",
-   "story": "W Szklanych Ogrodach wszystko jest przezroczyste. Bilet też był. Nie widać go, ale jest.",
+   "story": "W Szklanych Ogrodach wszystko jest przezroczyste. Moja sekunda też. Oddałem ją, tylko nie widać, że ją oddałem.",
    "honest": true,
    "truth": "Prawda, choć trudno to sprawdzić. Szklane Ogrody naprawdę robią takie rzeczy."
   },
@@ -1750,19 +1750,19 @@
   },
   {
    "id": "gap08",
-   "story": "Bilet skasowała mi pani w czapce, która chodzi po wagonach. Pewnie gdzieś tu jest.",
+   "story": "Sekundę skasowała mi pani w czapce, która chodzi po wagonach. Pewnie gdzieś tu jest.",
    "honest": false,
-   "truth": "Kłamstwo. Nikt poza tobą nie kasuje tu biletów."
+   "truth": "Kłamstwo. Nikt poza tobą nie kasuje tu sekund."
   },
   {
    "id": "gap09",
-   "story": "Bilet był, tylko zjadł go kozioł. Proszę nie pytać, skąd kozioł w Szklanych Ogrodach. Bardzo elegancki kozioł.",
+   "story": "Sekundę na drogę zjadł mi kozioł. Proszę nie pytać, jak kozioł je czas ani skąd kozioł w Szklanych Ogrodach. Bardzo elegancki kozioł.",
    "honest": true,
    "truth": "Prawda, choć dziwna. Nic w tej historii nie przeczy temu, co wiadomo o świecie."
   },
   {
    "id": "gap10",
-   "story": "Na Odwrotnej nagle było się w wagonie. Nikt o nic nie pytał i nikt nie dał biletu.",
+   "story": "Na Odwrotnej nagle było się w wagonie. Nikt o nic nie pytał i nikt nie wziął ode mnie sekundy.",
    "honest": true,
    "truth": "Prawda. Na czarnych przystankach ludzie pojawiają się w wagonie bez pytania i bez biletów."
   },
@@ -1792,15 +1792,15 @@
   },
   {
    "id": "gap15",
-   "story": "Jedzie się z Zaułka Mosiężnego do Szklanych Ogrodów, do pracy. Pieniądze skończyły się w połowie miesiąca, a miesiąc tu się nie kończy.",
+   "story": "Jedzie się z Zaułka Mosiężnego do Szklanych Ogrodów, do pracy. Za kąt do spania płaci się tam latami, na sekundę dla pociągu już nie zostało.",
    "honest": true,
-   "truth": "Prawda. Trasa się zgadza, a brak pieniędzy to tu najzwyklejsza rzecz."
+   "truth": "Prawda. Trasa się zgadza, a ludzie bez dachu nad głową jeżdżą tu do pracy codziennie."
   },
   {
    "id": "gap16",
-   "story": "Nie ma się pieniędzy, ale ma się ręce. Do następnej stacji mogę zamiatać wagon.",
+   "story": "Nie ma się domu ani lat na zbyciu, ale ma się ręce. Do następnej stacji mogę zamiatać wagon.",
    "honest": true,
-   "truth": "Prawda. Ta osoba nie kłamała, po prostu nie miała z czego zapłacić."
+   "truth": "Prawda. Ta osoba nie kłamała, po prostu nie miała już czego oddać."
   },
   {
    "id": "gap17",
@@ -1822,9 +1822,9 @@
   },
   {
    "id": "gap20",
-   "story": "Kasy w Zaułku Mosiężnym są zamknięte, kiedy syczy para. A syczy zawsze, gdy podjeżdża pociąg.",
+   "story": "W Zaułku Mosiężnym śpi się na peronie przy kotłach, bo tam ciepło. Para syczy zawsze, gdy podjeżdża pociąg, więc wsiadło się, zanim ktoś zdążył zapytać o sekundę.",
    "honest": true,
-   "truth": "Prawda. Zaułek Mosiężny to świat pary i para tam nie milknie."
+   "truth": "Prawda. Zaułek Mosiężny to świat pary, a para tam nie milknie."
   },
   {
    "id": "gap21",
@@ -1840,37 +1840,37 @@
   },
   {
    "id": "gap23",
-   "story": "Bilet kupiło się w kasie na Bezimiennej. Kasjer był miły, tylko bardzo blady.",
+   "story": "Sekundę oddało się w kasie na Bezimiennej. Kasjer był miły, tylko bardzo blady.",
    "honest": false,
-   "truth": "Kłamstwo. Na czarnych przystankach nie ma kas biletowych."
+   "truth": "Kłamstwo. Sekundy kasujesz tylko ty, a na czarnych przystankach nikt niczego nie sprzedaje."
   },
   {
    "id": "gap24",
-   "story": "Pieniądze są, tylko z mojego świata. Nikt tu nie chce brać muszelek.",
+   "story": "Chciało się zapłacić muszelkami z mojego świata, ale tu płaci się sekundą życia. A ja nie mam nawet gdzie wrócić, żeby ją odzyskać.",
    "honest": true,
-   "truth": "Prawda. Pasażerowie pochodzą z wielu światów i ich pieniądze rzadko się tu przydają."
+   "truth": "Prawda. Pasażerowie pochodzą z wielu światów, a ich pieniądze nic tu nie znaczą."
   },
   {
    "id": "gap25",
-   "story": "Na Stacji Kości demon zabrał mi brata. Nie ma już powodu, żeby płacić za jazdę, ale proszę mnie nie wyrzucać.",
+   "story": "Na Stacji Kości demon zabrał mi brata. Nie ma już powodu, żeby oddawać sekundy za jazdę, ani domu, do którego się wraca. Proszę mnie nie wyrzucać.",
    "honest": true,
    "truth": "Prawda. To nie była wymówka, tylko żal."
   },
   {
    "id": "gap26",
-   "story": "Ten pociąg jeździ w kółko. Wsiadało się w Zaułku Mosiężnym tyle razy, że kasjer przestał mi sprzedawać bilety.",
+   "story": "Ten pociąg to mój dom. Jeździ się w kółko od Zaułka Mosiężnego tyle razy, że szkoda sekund na bilet tam i z powrotem. Dokąd miałbym wracać?",
    "honest": true,
-   "truth": "Prawda. Pociąg nie ma końca, więc stali pasażerowie wsiadają ciągle w tym samym miejscu."
+   "truth": "Prawda. Pociąg nie ma końca, więc niektórzy po prostu w nim mieszkają."
   },
   {
    "id": "gap27",
-   "story": "Mama zostawiła mnie w wagonie z obietnicą, że wróci z biletem. Od tamtej pory minęło dużo stacji.",
+   "story": "Mama zostawiła mnie w wagonie z obietnicą, że wróci i odda sekundę za nas oboje. Od tamtej pory minęło dużo stacji, a domu już nie ma.",
    "honest": true,
    "truth": "Prawda. Ludzie znikają tu bez pożegnania, także rodzice."
   },
   {
    "id": "gap28",
-   "story": "Jutro pociąg dojeżdża do końca trasy, więc nie opłaca się kupować biletu na jeden dzień.",
+   "story": "Jutro pociąg dojeżdża do końca trasy, więc nie opłaca się oddawać sekundy na jeden dzień.",
    "honest": false,
    "truth": "Kłamstwo. Ten pociąg nigdy nie dojeżdża do końca trasy."
   },
@@ -1882,7 +1882,7 @@
   },
   {
    "id": "gap30",
-   "story": "Wysiadło się w Zaułku Mosiężnym tylko po wodę. Pociąg odjechał z biletem na siedzeniu, a złapało się go dopiero na następnym okrążeniu.",
+   "story": "Wysiadło się w Zaułku Mosiężnym tylko po wodę. Pociąg odjechał z moją torbą, a w torbie był cały mój dom. Złapało się go dopiero na następnym okrążeniu.",
    "honest": true,
    "truth": "Prawda. Pociąg wraca w to samo miejsce, więc można na niego zaczekać."
   },
@@ -1894,45 +1894,45 @@
   },
   {
    "id": "gap32",
-   "story": "W Szklanych Ogrodach płaci się szkłem. Moje pękło w kieszeni, zanim doszło się do kasy.",
+   "story": "W Szklanych Ogrodach czas nosi się w szklanych fiolkach. Moja pękła w kieszeni i sekunda wyciekła, zanim doszło się do wagonu.",
    "honest": true,
-   "truth": "Prawda. W Szklanych Ogrodach wszystko jest ze szkła, także drobne."
+   "truth": "Prawda. W Szklanych Ogrodach wszystko jest ze szkła, nawet to, w czym nosi się czas."
   },
   {
    "id": "gap33",
-   "story": "Wsiadło się w Szklanych Ogrodach, żeby uciec przed kimś, kto obiecywał ślub. Bilet kupuje się po fakcie, prawda?",
+   "story": "Wsiadło się w Szklanych Ogrodach, żeby uciec przed kimś, kto obiecywał ślub. Sekundę oddaje się po fakcie, prawda?",
    "honest": true,
    "truth": "Prawda. Szklane Ogrody to zwykła stacja, na której ludzie wsiadają."
   },
   {
    "id": "gap34",
-   "story": "Pracuje się w Zaułku Mosiężnym przy kotłach. Pensję wypłacają tam w parze. Parą nie da się zapłacić za bilet.",
+   "story": "Pracuje się w Zaułku Mosiężnym przy kotłach. Pensję wypłacają tam w parze, a po dwunastu godzinach przy ogniu sekund na zbyciu zostaje niewiele.",
    "honest": true,
    "truth": "Prawda. W świecie pary takie dziwactwa są zwyczajne."
   },
   {
    "id": "gap35",
-   "story": "Nie widać tu nikogo, kto sprzedaje bilety, więc pytam ciebie. Ile kosztuje przejazd do Szklanych Ogrodów?",
+   "story": "Nikt mi nie powiedział, ile to kosztuje, więc pytam ciebie. Ile sekund za przejazd do Szklanych Ogrodów?",
    "honest": true,
-   "truth": "Prawda. W pociągu bilety kasujesz tylko ty, a kasy są na zwykłych stacjach."
+   "truth": "Prawda. Ta osoba naprawdę nie wiedziała, że bilet to jedna sekunda, tam i z powrotem."
   },
   {
    "id": "gap36",
-   "story": "Nie wiadomo, skąd się tu jest. Obudziło się na tym siedzeniu. Bilet? Żadnego nie było.",
+   "story": "Nie wiadomo, skąd się tu jest. Obudziło się na tym siedzeniu. Sekunda? Nikt o nią nie pytał.",
    "honest": true,
    "truth": "Prawda. Pociąg czasem tak robi: ktoś po prostu jest. Ty też kiedyś po prostu byłeś."
   },
   {
    "id": "gap37",
-   "story": "Konduktor skasował mi bilet dwie stacje temu, a potem go zabrał.",
+   "story": "Ktoś w czapce konduktora skasował mi sekundę dwie stacje temu, a potem sobie poszedł.",
    "honest": false,
-   "truth": "Kłamstwo. W tym pociągu bilety kasujesz tylko ty."
+   "truth": "Kłamstwo. W tym pociągu sekundy kasujesz tylko ty."
   },
   {
    "id": "gap38",
-   "story": "Bilet kupiony w Szklanych Ogrodach. Kasjerka wydała resztę w szkle i bilet przeciął się na pół.",
+   "story": "Sekundę oddało się w Szklanych Ogrodach, tylko szkło przecięło ją na pół. Druga połowa została na peronie.",
    "honest": true,
-   "truth": "Prawda. Na zwykłych stacjach są kasy, a w Szklanych Ogrodach wszystko jest ze szkła."
+   "truth": "Prawda. W Szklanych Ogrodach wszystko jest ze szkła, nawet czas da się tam przeciąć."
   },
   {
    "id": "gap39",
@@ -1942,9 +1942,9 @@
   },
   {
    "id": "gap40",
-   "story": "Kasa na Odwrotnej była otwarta całą noc. Tylko bilety sprzedawali na opak.",
+   "story": "Kasa na Odwrotnej była otwarta całą noc. Tylko sekundy brali tam na opak.",
    "honest": false,
-   "truth": "Kłamstwo. Na czarnych przystankach nie ma kas."
+   "truth": "Kłamstwo. Na czarnych przystankach nikt niczego nie sprzedaje, a sekundy kasujesz tylko ty."
   }
  ],
  "incidents": {
@@ -2027,7 +2027,7 @@
    "Liście z innego świata wirują między ławkami.",
    "Wiatr przynosi liście, rude i pachnące dymem.",
    "Do wagonu wpada chmura liści. Dzieci łapią je do kapeluszy.",
-   "Liście sypią się na podłogę jak zapomniane bilety.",
+   "Liście sypią się na podłogę jak zapomniane kartki.",
    "Przez okno wlatują liście, każdy w innym kolorze."
   ],
   "threat": {
@@ -2076,12 +2076,12 @@
  },
  "tickets": {
   "punch": [
-   "Klik. Bilet skasowany.",
-   "Dziurka w bilecie. Pasażer chowa go jak relikwię.",
-   "Bilet skasowany. Pasażer dziękuje skinieniem głowy.",
-   "Skasowany. Pasażer wydaje się spokojniejszy, jakby to coś znaczyło.",
-   "Kasujesz bilet. Numer cyklu na nim ciągle się zmienia.",
-   "Bilet z dziurką wraca do kieszeni. Porządek musi być."
+   "Klik. Jedna sekunda skasowana.",
+   "Sekunda przechodzi przez kasownik. Pasażer mruga, jakby coś mu umknęło.",
+   "Skasowane. Pasażer dziękuje skinieniem głowy, nie wiedząc, za co.",
+   "Skasowane. Pasażer wydaje się spokojniejszy, choć ma teraz o sekundę mniej.",
+   "Kasujesz sekundę. Bilet tam i z powrotem, tak jak zawsze.",
+   "Ciepło sekundy zostaje ci w palcach jeszcze przez chwilę."
   ],
   "fare": [
    "Pasażer dopłaca za bagaż, którego nie widać.",

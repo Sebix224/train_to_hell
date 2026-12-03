@@ -281,6 +281,9 @@ func show_death() -> void:
 	t.add_child(col)
 	for row in [["Dojechano do stacji", str(int(d.station))], ["Podróże", str(int(d.journey))], ["Oddani demonowi", str(int(d.tribute))]]:
 		col.add_child(K.spread(K.ink(row[0], 12, false, false), K.data_lbl(row[1])))
+	if d.has("energy"):
+		var eech := int(d.get("energyEchoes", 0))
+		col.add_child(K.spread(K.ink("Energia życiowa", 12, false, false), K.data_lbl("%d s → +%d Ech" % [int(d.energy), eech])))
 	col.add_child(K.spread(K.head("Echa zdobyte"), K.data_lbl("+" + Pal.fmt(d.gain), 28)))
 	v.add_child(t)
 	v.add_child(K.title("Pamięć · %s Ech" % Pal.fmt(m.echoes), 21))
@@ -386,7 +389,7 @@ func show_stow(pid: int) -> void:
 		if hunch.findn("barmańsk") < 0:
 			hunch = "Barmańskie oko: " + hunch
 		v.add_child(K.lbl(hunch, 13, Pal.KREW_2, "maszyna", true))
-	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, kasą biletową tam, gdzie jej nie ma, rzeczą niemożliwą w tym wagonie.", 12, Pal.TUSZ_2, "maszyna", true))
+	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, rzeczą niemożliwą w tym wagonie.", 12, Pal.TUSZ_2, "maszyna", true))
 	var b := _btns(v)
 	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Trafnie: +szacunek i łup. Niesłusznie: −6 szacunku."))
 	b.add_child(K.btn("Przepuść", "lamp", func(): _judge(pid, true), "Uczciwy: +szacunek. Kłamca zostaje w wagonie jako zdrajca."))

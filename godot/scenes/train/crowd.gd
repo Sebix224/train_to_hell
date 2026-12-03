@@ -63,6 +63,7 @@ class Pax:
 	var hint := false
 	var fight_dir := 1
 	var scientist := false        # naukowiec z 22. przystanku: biały fartuch
+	var exclaim := false          # „!” nad głową: prośba albo chęć rozmowy (klik otwiera rozmowę)
 
 
 var S: Node
@@ -138,6 +139,7 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		e.fight = bool(p.get("fight", false))
 		e.hint = bool(p.get("traitorHint", false))
 		e.scientist = bool(p.get("scientist", false))
+		e.exclaim = bool(p.get("exclaim", false))
 		if e.state in ["leave", "vanish", "photo", "taken", "fade"]:
 			# wraca (np. po wczytaniu zapisu) — stawiamy na miejscu
 			_place(e, seat, info)
@@ -886,7 +888,7 @@ func foot_y(e: Pax) -> float:
 func draw_bubbles(ci: CanvasItem, bubble: Texture2D, reduced: bool) -> void:
 	for id in map:
 		var e: Pax = map[id]
-		if not e.need or e.state != "sit":
+		if not e.need or e.state != "sit" or e.exclaim:
 			continue
 		var by := e.pos.y - 38 + (0 if reduced else roundi(sin(time * 4.0 + e.seat) * 1.4))
 		ci.draw_texture(bubble, Vector2(e.pos.x + 3, by).round())
@@ -938,6 +940,8 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 				ci.draw_rect(Rect2(Vector2(e.pos.x, hy) + d, Vector2.ONE), Color("#c3aef0"))
 		if e.stow:
 			ci.draw_texture(icons.stow, Vector2(e.pos.x - 6, e.pos.y - 51 + bob).round())
+		if e.exclaim:
+			_draw_exclaim(ci, e, icons, bob, reduced)
 		if e.hint and (reduced or int(time * 3.0 + id) % 3 != 0):
 			ci.draw_texture(icons.hint, Vector2(e.pos.x + (7 if e.facing >= 0 else -10), e.pos.y - e.tH - 20).round())
 		if e.fight:
@@ -952,7 +956,47 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 				ci.draw_rect(Rect2(bx, by, s, s), Color(0.94, 0.9, 0.8, 1.0 - k))
 
 
+## Lewy górny róg ikony „!” (obok „?” gapowicza, gdy oba naraz).
+func exclaim_pos(e: Pax) -> Vector2:
+	return Vector2(e.pos.x - 4 + (9 if e.stow else 0), e.pos.y - 53)
+
+
+func _draw_exclaim(ci: CanvasItem, e: Pax, icons: Dictionary, bob: int, reduced: bool) -> void:
+	var p := exclaim_pos(e) + Vector2(0, bob)
+	# lekkie pulsowanie: co ~1,2 s liliowa obwódka rozbłyska
+	var k := 0.0 if reduced else fmod(time * 0.85 + float(e.seat) * 0.17, 1.0)
+	if k < 0.35:
+		var a := (1.0 - k / 0.35) * 0.8
+		var r := Rect2(p - Vector2(1, 1), Vector2(11, 15))
+		ci.draw_rect(Rect2(r.position.x + 1, r.position.y, r.size.x - 2, 1), Color(0.76, 0.68, 0.94, a))
+		ci.draw_rect(Rect2(r.position.x + 1, r.end.y - 3, r.size.x - 2, 1), Color(0.76, 0.68, 0.94, a))
+		ci.draw_rect(Rect2(r.position.x, r.position.y + 1, 1, r.size.y - 4), Color(0.76, 0.68, 0.94, a))
+		ci.draw_rect(Rect2(r.end.x - 1, r.position.y + 1, 1, r.size.y - 4), Color(0.76, 0.68, 0.94, a))
+	ci.draw_texture(icons.exclaim, p.round())
+
+
+func entry(id: int):
+	return map.get(id)
+
+
 # ---------- trafienia ----------
+
+
+## „!” nad głową: rozmowa albo prośba. Pierwszeństwo przed biletem i postacią.
+func pick_exclaim(p: Vector2) -> int:
+	var best := -1
+	var bd := 1e9
+	for id in map:
+		var e: Pax = map[id]
+		if not e.exclaim or e.state != "sit":
+			continue
+		var c := exclaim_pos(e) + Vector2(4.5, 6.5)
+		var dx := absf(p.x - c.x)
+		var dy := absf(p.y - c.y)
+		if dx <= 8.0 and dy <= 10.0 and dx + dy < bd:
+			bd = dx + dy
+			best = id
+	return best
 
 
 func pick_need(p: Vector2) -> int:

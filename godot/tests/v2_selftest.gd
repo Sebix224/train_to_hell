@@ -141,7 +141,7 @@ func _run_all() -> void:
 	ok(p0.ticket, "po 1,5 s jeszcze nie skasowany")
 	ok(Game.view().v2.punching.size() == 1 and float(Game.view().v2.punching[0].frac) > 0.4, "pasek postępu")
 	_tick(1.7)
-	ok(not p0.ticket and float(r.items.pieniadze) > cash0, "skasowany po 3 s, pieniądze")
+	ok(not p0.ticket and Cond.energy() == 1 and is_equal_approx(float(r.items.pieniadze), cash0), "skasowany po 3 s: sekunda życia, nie pieniądze")
 	Game.meta.upgrades.k_speed = 5
 	Game.meta.upgrades.k_batch = 2
 	ok(is_equal_approx(Cond.punch_dur(), 2.0), "k_speed 5: 2,0 s")
@@ -152,7 +152,7 @@ func _run_all() -> void:
 	r = Game.run
 	var st0 := Cond.stamina()
 	for i in 20:
-		Game.click_car(0, 0)
+		Cond.on_click()
 	ok(Cond.stamina() < st0, "klikanie męczy")
 	r.v2.stamina = 0.0
 	r.v2.faint.cd = 0.0
@@ -225,14 +225,20 @@ func _run_all() -> void:
 	_fresh({"v_auto": 1, "v_auto_rate": 2, "x_turbo": 1, "v_drone": 2})
 	r = Game.run
 	ok(is_equal_approx(Cond.auto_rate(), 3.0), "autokliker 3/s")
-	var clicks_before := 0.0
+	var items_before := 0.0
 	for k in r.items.keys():
-		clicks_before += float(r.items[k])
-	_tick(3.0)
-	var clicks_after := 0.0
+		items_before += float(r.items[k])
+	r.loot.clear()
+	for p in r.passengers:
+		p.ticket = false
+	var tp: Dictionary = r.passengers[0]
+	tp.ticket = true
+	_tick(1.0)
+	ok(Cond.punching().size() == 1 or not tp.ticket, "autokliker kasuje bilety")
+	var items_after := 0.0
 	for k in r.items.keys():
-		clicks_after += float(r.items[k])
-	ok(clicks_after > clicks_before, "autokliker zbiera")
+		items_after += float(r.items[k])
+	ok(items_after <= items_before + 0.01, "autokliker nie zbiera łupu")
 	ok(Cond.time_scale() == 1.0, "turbo wyłączone")
 	Cond.toggle_turbo()
 	ok(Cond.time_scale() == 3.0, "turbo ×3")
@@ -442,6 +448,62 @@ func _run_all() -> void:
 	else:
 		print("(kartek poprzednich konduktorów jeszcze nie ma w danych — pomijam)")
 
+	# --- Prompt 5: klikanie, energia, pech, rozmowy, pomoc
+	_fresh()
+	r = Game.run
+	var items0 := 0.0
+	for k in r.items.keys():
+		items0 += float(r.items[k])
+	for i in 30:
+		Game.click_car(0, 0)
+	var items1 := 0.0
+	for k in r.items.keys():
+		items1 += float(r.items[k])
+	ok(is_equal_approx(items0, items1), "klikanie pustego wagonu nic nie daje")
+	ok(Game.compute_offline() == null, "nic nie zbiera się podczas nieobecności")
+	# ptak zabity, choć jest mięso → pech na kolejne rzuty
+	r.items.mieso = 10.0
+	r.x.window.open = true
+	Ext._spawn_flyer("bird")
+	Ext.click_flyer(r.x.flyers[r.x.flyers.size() - 1].id, 0, 0)
+	ok(Cond.pech_rolls() >= 1, "zabicie ptaka przy mięsie daje pecha")
+	var rolls0 := Cond.pech_rolls()
+	r.demon = {"stage": "rolled", "traitors": []}
+	r.demonVisits = 3
+	Game.roll_dice()
+	ok(Cond.pech_rolls() == rolls0 - 1, "pech obniża wynik następnego rzutu")
+	r.demon = null
+	# rozmowa z wykrzyknikiem i pomoc
+	var hp: Dictionary = r.passengers[1]
+	hp.ticket = false
+	hp.need = {"item": "pieniadze", "n": 5, "t": 40.0}
+	ok(Game.view().passengers.any(func(e): return e.id == hp.id and e.exclaim), "wykrzyknik nad głową przy prośbie")
+	ok(Cond.helps().size() >= 1, "prośba w zakładce Pomoc")
+	var dlg := Cond.speak(hp.id)
+	ok(dlg.kind == "need" and dlg.options.size() >= 2, "rozmowa o prośbie")
+	r.items.pieniadze = 100.0
+	var res := Cond.dialog_choose(hp.id, "give")
+	ok(hp.need == null and bool(res.close), "pomoc pasażerowi z rozmowy")
+	var cp: Dictionary = r.passengers[2]
+	cp.chat = true
+	ok(Cond.speak(cp.id).kind == "chat", "pasażer chce porozmawiać")
+	ok(String(Cond.dialog_choose(cp.id, "talk").text) != "" and not bool(cp.chat), "rozmowa na dole ekranu")
+	# energia życiowa zostaje jako Echa
+	Cond.add_energy(100)
+	ok(Cond.energy_echoes() >= 4, "energia życiowa daje Echa")
+	# autokliker otwiera okno (późniejsze ulepszenie)
+	Game.meta.upgrades.v_auto = 1
+	Game.meta.upgrades.v_auto_window = 1
+	r.phase = "travel"
+	r.x.window.open = false
+	r.x.window.threatOn = false
+	r.x.window.cool = 30.0
+	_tick(1.5)
+	ok(bool(r.x.window.open), "autokliker otwiera okno, gdy spokojnie")
+	r.x.window.threatOn = true
+	_tick(1.5)
+	ok(not bool(r.x.window.open), "i zamyka, gdy coś nadciąga")
+
 	# --- Barmańskie oko
 	_fresh()
 	r = Game.run
@@ -456,9 +518,15 @@ func _run_all() -> void:
 	Game.meta = Game.new_meta()
 	Game.meta.echoes = 100
 	ok(not Prog.can_buy("v_auto").ok, "autokliker zablokowany przed demonem")
-	Game.meta.stats.demonVisits = 1
-	ok(Prog.can_buy("v_auto").ok, "autokliker po pierwszym demonie")
-	ok(not Prog.can_buy("a_loot").ok, "a_loot wymaga autoklikera")
+	Game.meta.stats.demonVisits = 4
+	ok(not Prog.can_buy("v_auto").ok, "autokliker jeszcze zablokowany po 4. scenie z demonem")
+	Game.meta.stats.demonVisits = 5
+	ok(Prog.can_buy("v_auto").ok, "autokliker po 5. scenie z demonem")
+	var hidden_ok := true
+	for n in Prog.nodes():
+		if String(n.id) in ["m_offline", "a_loot", "v_auto_tickets", "v_auto_kids"]:
+			hidden_ok = false
+	ok(hidden_ok, "bez nagród offline i bez automatu łupu w drzewku")
 	ok(Prog.buy("v_auto") and Prog.level("v_auto") == 1, "zakup autoklikera")
 	ok(not Prog.can_buy("x_turbo").ok, "turbo zablokowane w 1. pętli")
 	Game.meta.loops = 1

@@ -4,7 +4,7 @@ extends Node
 const PATH := "user://settings.cfg"
 const DEFAULTS := {"volume": 0.8, "muted": false, "fullscreen": false, "reduced": false}
 const LABELS := {
-	"szukaj": "Szukaj w wagonie",
+	"szukaj": "Skasuj bilet",
 	"okno": "Okno",
 	"odjazd": "Odjazd z postoju",
 	"dzwiek": "Dźwięk włącz/wyłącz",

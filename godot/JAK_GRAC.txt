@@ -7,7 +7,9 @@ kliknij „Więcej informacji”, a potem „Uruchom mimo to”.
 Gra nie ma podpisu cyfrowego, dlatego pojawia się to ostrzeżenie.
 
 Sterowanie (zmienisz je w lobby: Ustawienia):
-  Lewy przycisk myszy / Spacja  szukaj w wagonie, klikaj bilety, „?”, dzieci, ptaki
+  Lewy przycisk myszy  klikaj to, co się pojawia: bilety, znaleziska, zwierzęta,
+                       dzieci, ptaki, kartki, „!” i „?” nad głowami, okno
+  Spacja  skasuj bilet najbliższego pasażera
   Q / E   poprzedni / następny wagon
   K       twój pokój (otwarty na dłuższym postoju co 10 przystanków)
   U       toaleta

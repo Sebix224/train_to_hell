@@ -66,6 +66,8 @@ func _ready() -> void:
 			_v2_shots()
 		elif "--only=tomato" in OS.get_cmdline_user_args():
 			_tomato_shots()
+		elif "--only=p5" in OS.get_cmdline_user_args():
+			_p5_shots()
 		else:
 			_shots()
 
@@ -762,4 +764,78 @@ func _pick_v2() -> void:
 	res["w2_door_r"] = tr.pick(Art.DOOR_R.get_center())
 	res["w2_door_l"] = tr.pick(Vector2(23, 60))
 	print("PICK_V2 ", res)
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- Prompt 5: „!”, okno na klik, hover, energia z biletu
+
+func _snap_full(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	img.save_png(shot_dir.path_join(name + ".png"))
+	print("zapisano ", name)
+
+
+func _p5_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(shot_dir)
+	_life_view()
+	_v2_view("wagon")
+	var ps: Array = view.passengers
+	ps[3].exclaim = true
+	ps[7].exclaim = true     # razem z „?” gapowicza
+	ps[11].exclaim = true
+	await _wait(1.0)
+	var tv = stage.train
+	var errs := []
+	# trafienia: „!” przed biletem i postacią, cała szyba okna
+	for pid in [ps[3].id, ps[11].id]:
+		var e = tv.crowd.entry(int(pid))
+		if e == null:
+			errs.append("brak pasażera %d" % int(pid))
+			continue
+		var c: Vector2 = tv.crowd.exclaim_pos(e) + Vector2(4, 6)
+		var h: Dictionary = tv.pick(c)
+		if String(h.type) != "exclaim" or int(h.id) != int(pid):
+			errs.append("„!” nie trafia: %s" % str(h))
+	var hw: Dictionary = tv.pick(Vector2(186, 70))
+	if String(hw.type) != "window":
+		errs.append("szyba nie daje trafienia window: %s" % str(hw))
+	print("P5_PICK ", "OK" if errs.is_empty() else str(errs))
+	await _snap("p5_exclaim")
+	var e3 = tv.crowd.entry(int(ps[3].id))
+	if e3 != null:
+		var q: Vector2 = tv.crowd.exclaim_pos(e3)
+		await _snap_crop("p5_exclaim_zoom", Rect2i(int(q.x) - 30, int(q.y) - 8, 70, 60), 6)
+	# hover: okno, „!”, znalezisko
+	view.loot = [{"id": 960, "item": "sprezyny", "u": 0.42, "v": 0.55, "ttl": 7.0, "maxTtl": 8.0}]
+	tv.hover_hit = {"type": "window", "id": 1}
+	await _wait(0.3)
+	await _snap("p5_hover_window")
+	tv.hover_hit = {"type": "exclaim", "id": int(ps[11].id)}
+	await _wait(0.2)
+	await _snap("p5_hover_exclaim")
+	tv.hover_hit = {"type": "loot", "id": 960}
+	await _wait(0.2)
+	await _snap("p5_hover_loot")
+	tv.hover_hit = {}
+	# okno otwarte po kliknięciu (drugie okno)
+	tv.life.last_click = 1
+	view.x.window.open = true
+	await _wait(1.4)
+	await _snap("p5_window_open")
+	await _snap_crop("p5_window_open_zoom", Rect2i(150, 28, 130, 130), 4)
+	view.x.window.open = false
+	# energia życiowa z biletu: „+1 s” i iskra do kasownika
+	await _wait(0.8)
+	var e5 = tv.crowd.entry(int(ps[5].id))
+	var from := Vector2(200, 180)
+	if e5 != null:
+		from = e5.pos + Vector2(-8, -30)
+	stage._mouse_l = Vector2(360, 70)
+	stage._on_gain({"source": "energy", "item": "energia", "n": 1, "x": from.x, "y": from.y})
+	await _wait(0.18)
+	await _snap_full("p5_energy_full")
+	await _snap("p5_energy_scene")
+	await _wait(0.3)
+	await _snap("p5_energy_arrive")
 	get_tree().quit()
