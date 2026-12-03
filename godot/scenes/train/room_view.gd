@@ -1,5 +1,5 @@
 extends Control
-## Tło lobby: pokój konduktora w pociągu (łóżko, krzesło, stół z dziennikiem, kosz, śpiący Coco).
+## Tło lobby: pokój konduktora w pociągu (łóżko, krzesło, stół z dziennikiem, kosz, śpiący zwierzak gracza).
 ## Wnętrze stoi nieruchomo; rusza się tylko widok za oknem, który co kilkanaście sekund przechodzi w inny świat.
 
 const TrainView = preload("res://scenes/train/train_view.gd")
@@ -55,9 +55,28 @@ func _ready() -> void:
 		"blackout": 0.0, "demon": 0.0, "tension": 0.0, "passengers": [], "vermin": [], "loot": [], "pet": null,
 		"dim": false, "reduced": false,
 		"v2": {"location": "pokoj", "wagon": 0, "wagons": 1, "punching": [], "sky": {}, "faint": 0.0, "illness": "", "ill": 0.0,
-			"dogName": "Coco", "mech": false, "drone": 0.0},
+			"petKind": "dog", "mech": false, "drone": 0.0},
 	}
+	set_pet(_last_pet_kind())
 	_apply(0)
+
+
+## Gatunek śpiącego zwierzaka w tle lobby: cat | dog | rabbit.
+## kind: cat|dog|rabbit, albo "none" (pokój przed wyborem zwierzaka: posłanie jest puste).
+func set_pet(kind: String) -> void:
+	view.v2.petKind = kind if kind in ["cat", "dog", "rabbit", "none"] else "dog"
+
+
+## Ostatni zwierzak gracza (Cond.last_pet, gdy główny ją dopisze); inaczej pies.
+func _last_pet_kind() -> String:
+	var c = get_node_or_null("/root/Cond")
+	if c != null and c.has_method("last_pet"):
+		var lp = c.last_pet()
+		if typeof(lp) == TYPE_DICTIONARY:
+			return String(lp.get("kind", "dog"))
+		if typeof(lp) == TYPE_STRING:
+			return lp
+	return "dog"
 
 
 ## Ustawia świat za oknem (indeks w WORLDS, zawija się); dalej światy zmieniają się same.

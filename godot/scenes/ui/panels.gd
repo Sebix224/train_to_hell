@@ -9,7 +9,7 @@ const S2 = preload("res://scenes/ui/v2_sections.gd")
 const TreeScript = preload("res://scenes/ui/v2_tree.gd")
 
 const TABS := [
-	["wagon", "Wagon"], ["album", "Album"], ["pet", "Coco"], ["work", "Warsztat"],
+	["wagon", "Wagon"], ["album", "Album"], ["pet", "Zwierzak"], ["work", "Warsztat"],
 	["body", "Ciało"], ["quest", "Zadania"], ["log", "Dziennik"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
 ]
 
@@ -27,6 +27,12 @@ static func tab_visible(id: String) -> bool:
 		"log":
 			return V.cb("journal_unlocked", [], true)
 	return true
+
+
+## Nazwa zakładki zwierzaka: jego imię (gracz wybiera je na starcie pętli) albo „Zwierzak”.
+static func pet_tab_name() -> String:
+	var n := S2.pet_name()
+	return n if n != "" else "Zwierzak"
 
 
 ## Drzewko ulepszeń ze złotymi napisami (zakładka Pamięć i ekran śmierci).
@@ -294,7 +300,7 @@ func _pet() -> Array:
 	out.append({"key": "pet_head", "sig": p.kind, "make": func(): return _pet_head(p.kind), "update": _pet_head_update})
 	var mech: bool = bool(V.v2view().get("mech", false))
 	if mech:
-		out.append({"key": "pet_mech", "sig": str(Prog.level("v_mechdog")), "make": func(): return _text_ticket("Mechaniczny pies", "Maszyna z drzewka (Automaty). Poluje, gdy Coco śpi albo choruje. Poziom: %d." % Prog.level("v_mechdog"), true)})
+		out.append({"key": "pet_mech", "sig": str(Prog.level("v_mechdog")), "make": func(): return _text_ticket("Mechaniczny pies", "Maszyna z drzewka (Automaty). Poluje, gdy %s śpi albo zostaje z tobą w pokoju. Poziom: %d." % [S2.pet_name_or("twój zwierzak"), Prog.level("v_mechdog")], true)})
 	for b in Data.pet_branches.keys():
 		var d: Dictionary = Data.pet_branches[b]
 		var c := int(Game.pet_cost(b))
@@ -348,7 +354,7 @@ func _pet_head(kind: String) -> Control:
 	var col := K.vbox(4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tr := K.hbox(8)
-	tr.add_child(K.title("Coco", 24))
+	tr.add_child(K.title(S2.pet_name_or(str(Data.pet_species[kind].name) if Data.pet_species.has(kind) else "Zwierzak"), 24))
 	var sp := K.lbl(str(Data.pet_species[kind].name).to_lower() if Data.pet_species.has(kind) else "", 12, Pal.KARTON_2)
 	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tr.add_child(sp)

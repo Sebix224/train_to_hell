@@ -113,6 +113,9 @@ func _arrive_at(station_before: int) -> void:
 	r.eventId = null
 	r.demon = null
 	r.station = station_before
+	# start pętli jedzie najpierw z 3. na 2. przystanek; test skacze dalej po kolei
+	if r.has("turn"):
+		r.turn = false
 	r.t = float(r.legDur) - 0.05
 
 
@@ -794,27 +797,98 @@ func _lobby_tour() -> void:
 	if main._wake.step != "howto":
 		errors.append("15 kliknięć nie otworzyło opisu gry (%s)" % main._wake.step)
 	await shot("wake_howto")
-	var has_notes: bool = not main._wake._notes.is_empty()
-	await press_in(main._wake, "Sięgnij do kieszeni" if has_notes else "Otwórz oczy")
-	if has_notes:
-		await _wait(0.2)
-		await shot("wake_note_1")
-		for i in 4:
-			if main._wake != null and _find_button(main._wake, "Następna kartka") != null:
-				await press_in(main._wake, "Następna kartka")
-				await shot("wake_note_%d" % (i + 2))
-		if main._wake != null:
-			await press_in(main._wake, "Schowaj kartki")
-	await _wait(0.6)
+	# Bez kartek z kieszeni: „Otwórz oczy” prowadzi do pokoju, którego grafikę widać
+	if _find_button(main._wake, "Sięgnij do kieszeni") != null:
+		errors.append("start ma znowu kartki z kieszeni")
+	await press_in(main._wake, "Otwórz oczy")
+	await _wait(1.9)
+	if main._wake == null or main._wake.step != "room" or main._wake._room == null:
+		errors.append("po opisie gry nie widać pokoju (%s)" % (main._wake.step if main._wake != null else "brak"))
+	await shot("wake_room")
+	await press_in(main._wake, "Rozejrzyj się")
+	await _wait(0.4)
+	if main._wake == null or main._wake.step != "pet":
+		errors.append("po pokoju nie ma wyboru zwierzaka")
+		return
+	await shot("wake_pet_pick")
+	if main._wake._pet_cards.size() != 3:
+		errors.append("wybór zwierzaka: oczekiwano 3 gatunków, jest %d" % main._wake._pet_cards.size())
+	main._wake._pick_kind("cat")
+	main._wake._name_edit.text = "Sadza"
+	await _wait(0.2)
+	await shot("wake_pet_cat")
+	await press_in(main._wake, "Zabierz")
+	await _wait(0.8)
 	if main.mode != "game" or Game.run == null:
-		errors.append("po przebudzeniu nie zaczęła się pętla")
+		errors.append("po wyborze zwierzaka nie zaczęła się pętla")
 		return
 	if _cond_ready() and Cond.location() != "pokoj":
 		errors.append("gra nie zaczyna się w pokoju (%s)" % Cond.location())
-	await shot("room_look")
-	await press_in(main._overlay, "Rozejrzyj się")
-	await _wait(0.5)
+	if Game.run.pet == null or str(Game.run.pet.kind) != "cat":
+		errors.append("wybrany kot nie trafił do pętli (%s)" % (str(Game.run.pet.kind) if Game.run.pet != null else "brak"))
+	if Cond.has_method("pet_name") and Cond.pet_name() != "Sadza":
+		errors.append("imię zwierzaka nie zapisało się (%s)" % Cond.pet_name())
+	if main.panels.has_method("pet_tab_name") and main._tab_btns.has("pet"):
+		main.refresh_panel(true)
+		if Cond.has_method("pet_name") and main._tab_btns["pet"].text != "Sadza":
+			errors.append("zakładka zwierzaka nie nosi jego imienia (%s)" % main._tab_btns["pet"].text)
+	# Pierwsza kartka poprzedniego konduktora leży w pokoju
+	if Cond.has_method("find_note"):
+		await _wait(0.3)
+		if main.hud == null or not main.hud.note_open():
+			errors.append("w pokoju nie pojawiła się pierwsza kartka")
+		else:
+			await shot("note_kartka1_found")
+			if main.hud.note_step() == "pocket":
+				await press_in(main._overlay, "Weź kartkę")
+			await _wait(0.3)
+			await shot("note_kartka1")
+			if _find_button(main._overlay, "Odwróć") != null:
+				errors.append("kartka bez tyłu ma przycisk Odwróć")
+			await press_in(main._overlay, "Zamknij")
+			await _wait(0.2)
+			if main.hud.note_open():
+				errors.append("kartka 1 nie zamyka się")
+	await _wait(0.3)
 	await shot("room")
+	# Kartka 2 przychodzi sama na 3. przystanku (gra startuje na 3., jedzie na 2., wraca na 3.)
+	if Cond.has_method("find_note") and Game.has_method("next_station_n"):
+		var before_notes := 0
+		if Cond.has_method("notes"):
+			before_notes = Cond.notes().size()
+		for i in 3:
+			if int(Game.run.station) == 3 and i > 0:
+				break
+			Game.run.eventId = null
+			if Game.run.phase == "stop":
+				Game.depart_now()
+			if Game.run.phase == "black" or Game.run.phase == "demon":
+				Game.run.phase = "travel"
+			Game.run.t = float(Game.run.legDur) + 1.0
+			Game.tick(0.05)
+			await _wait(0.25)
+		if main.hud.note_open():
+			await shot("note_kartka2_found")
+			if main.hud.note_step() == "pocket":
+				await press_in(main._overlay, "Weź kartkę")
+			await _wait(0.3)
+			await shot("note_kartka2")
+			await press_in(main._overlay, "Zamknij")
+		else:
+			errors.append("na 3. przystanku nie pojawiła się druga kartka (stacja %d)" % int(Game.run.station))
+		if Cond.has_method("notes") and Cond.notes().size() <= before_notes:
+			errors.append("kartka 2 nie trafiła do znalezionych")
+		main.hud.open("notes")
+		await _wait(0.3)
+		await shot("notes_section")
+		var nt := _all_texts(main._overlay)
+		if nt.find("Pismo poprzedniego konduktora") < 0:
+			errors.append("sekcja kartek nie mówi o poprzednim konduktorze")
+		if nt.find("Twoje pismo") >= 0:
+			errors.append("sekcja kartek nadal mówi „Twoje pismo”")
+		main.hud.close()
+		Cond.go("pokoj")
+		await _wait(0.2)
 
 	# Pauza: czas stoi, zapis, ustawienia, Esc wraca
 	var t0 := float(Game.run.time)

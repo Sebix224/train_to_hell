@@ -3,14 +3,17 @@ extends RefCounted
 ## Ekran tytułowy zastąpiło lobby (scenes/ui/lobby.gd).
 
 const K = preload("res://scenes/ui/theme_kit.gd")
+const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
 const ROOM_LOOK_DEFAULT := [
 	"Wąskie łóżko, stolik przykręcony do ściany, okno, za którym nigdy nie jest tak samo.",
-	"Coco śpi w nogach łóżka. Na stoliku leży zeszyt, którego jeszcze nie otwierałeś.",
+	"Na stoliku leży zeszyt, którego jeszcze nie otwierałeś. Za oknem przesuwa się świat, którego nie znasz.",
 ]
 
 var ui
 var intro_i := 0
-var pick_pet := "dog"
+var pick_pet := ""
+var pick_name := ""
+var _name_edit: LineEdit
 var pick_challenge := ""
 var ending_page := 0
 
@@ -119,29 +122,50 @@ func show_loop_sheet() -> void:
 	var s := _sheet(false, 680)
 	var v: VBoxContainer = s[1]
 	v.add_child(_h2("Kolejna pętla" if loops > 0 else "Pierwsza podróż", false))
-	var wake := "Budzisz się w swoim pokoju. Coco już nie śpi i patrzy na drzwi."
+	var wake := "Budzisz się w swoim pokoju. Za oknem znowu inny świat."
 	if loops > 0 and Data.story.has("loopWake") and not Data.story.loopWake.is_empty():
 		wake = str(Rng.pick(Data.story.loopWake))
 	v.add_child(_p(wake, false))
 	var flags: Dictionary = {}
 	if pick_challenge != "":
 		flags = Data.find_by_id(Data.challenges, pick_challenge).get("flags", {})
-	# Zwierzak to zawsze pies Coco; wyboru gatunku już nie ma.
-	pick_pet = "dog"
-	var coco := K.hbox(12)
-	var pic := K.panel(Pal.KARTON_2, 4, 4)
-	pic.add_child(K.tex(Sprites.pet("dog", 72, 0), 72))
-	coco.add_child(pic)
-	var cv := K.vbox(2)
-	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cv.add_child(K.head("Coco", 18))
+	# Zwierzak: gatunek i imię wybiera gracz (domyślnie poprzedni zwierzak)
+	var last = Cond.call("last_pet") if Cond.has_method("last_pet") else {}
+	if typeof(last) != TYPE_DICTIONARY:
+		last = {}
+	if pick_pet == "":
+		pick_pet = str(last.get("kind", "dog")) if str(last.get("kind", "")) in ["dog", "cat", "rabbit"] else "dog"
+	if pick_name == "":
+		pick_name = str(last.get("name", ""))
 	if flags.get("noPet", false):
-		cv.add_child(K.ink("To wyzwanie każe Coco zostać w pokoju. W tej pętli radzisz sobie sam.", 13))
+		v.add_child(K.ink("To wyzwanie każe zwierzakowi zostać w pokoju. W tej pętli radzisz sobie sam.", 13))
 	else:
-		cv.add_child(K.ink("Twój pies. Słucha się, szuka, a czasem sam wie, gdzie kopać.", 13))
-	coco.add_child(cv)
-	v.add_child(coco)
+		v.add_child(K.title("Zwierzak", 21, Pal.TUSZ))
+		var pets := K.hbox(8)
+		for kind in ["dog", "cat", "rabbit"]:
+			var kk: String = kind
+			var sp: Dictionary = Data.pet_species.get(kk, {})
+			var b := _choice(str(sp.get("name", kk)), str(sp.get("desc", "")), false, func():
+				pick_pet = kk
+				show_loop_sheet())
+			b.icon = Sprites.pet(kk, 48, 0)
+			b.add_theme_font_size_override("font_size", 12)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if pick_pet == kk:
+				b.theme_type_variation = "ChoiceOn"
+			pets.add_child(b)
+		v.add_child(pets)
+		var nr := K.hbox(10)
+		var nl := K.lbl("Imię:", 14, Pal.TUSZ, "maszyna_b")
+		nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nr.add_child(nl)
+		_name_edit = WakeScript.make_line_edit()
+		_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_name_edit.placeholder_text = "imię zwierzaka"
+		_name_edit.text = pick_name
+		_name_edit.text_changed.connect(func(t): pick_name = t)
+		nr.add_child(_name_edit)
+		v.add_child(nr)
 	if loops >= 1:
 		v.add_child(K.title("Wyzwanie (opcjonalne)", 21, Pal.TUSZ))
 		var col := GridContainer.new()
@@ -163,7 +187,11 @@ func show_loop_sheet() -> void:
 	_btns(v).add_child(K.btn("Rusz", "lamp_big", func():
 		var ch := pick_challenge
 		pick_challenge = ""
-		ui.start_run(pick_pet, ch)))
+		var pk := pick_pet if pick_pet != "" else "dog"
+		var nm := pick_name.strip_edges()
+		pick_pet = ""
+		pick_name = ""
+		ui.start_run(pk, ch, nm)))
 	ui.show_overlay(_scroll_wrap(s[0]))
 
 

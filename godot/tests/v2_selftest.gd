@@ -23,11 +23,15 @@ func _ready() -> void:
 	get_tree().quit(1 if errors > 0 else 0)
 
 
-func _fresh(upgrades: Dictionary = {}) -> void:
+## Świeża gra. Domyślnie pociąg już zawrócił (turn = false), żeby testy mogły ustawiać numer przystanku.
+func _fresh(upgrades: Dictionary = {}, keep_start: bool = false) -> void:
 	Game.meta = Game.new_meta()
 	for k in upgrades.keys():
 		Game.meta.upgrades[k] = upgrades[k]
 	Game.start_run({"pet": "dog"})
+	if not keep_start:
+		Game.run.turn = false
+		Game.run.phase = "travel"
 
 
 func _tick(sec: float, step: float = 0.1) -> void:
@@ -50,9 +54,38 @@ func _run_all() -> void:
 		if int(p.wagon) != 0:
 			all_w0 = false
 	ok(all_w0, "jeden wagon: wszyscy w wagonie 0")
-	ok(Cond.notes().size() == 2, "dwie kartki")
-	ok(String(Cond.notes()[0].text).find("Coco") >= 0, "kartka o Coco")
-	ok(Game.view().has("v2") and Game.view().v2.dogName == "Coco", "view.v2")
+	ok(Game.view().has("v2") and String(Game.view().v2.petName) != "" and Game.view().v2.petName != "Coco", "view.v2: zwierzak gracza to nie Coco")
+
+	# --- Start: 3. przystanek, zawrót na 2., kartki poprzedniego konduktora
+	_fresh({}, true)
+	r = Game.run
+	ok(int(r.station) == 3 and r.phase == "stop", "budzisz się na 3. przystanku")
+	ok(Game.next_station_n() == 2 and Cond.cycle() == 0, "jedziesz na 2. przystanek, koniec trwającego cyklu")
+	ok(Cond.notes().is_empty(), "na starcie w kieszeni nie ma kartek")
+	Cond.find_note("kartka1")
+	ok(Cond.notes().size() == 1 and String(Cond.notes()[0].text).find("Coco") >= 0, "kartka 1 znaleziona w pokoju")
+	_tick(15.0)
+	ok(r.phase == "travel", "pociąg rusza z 3. przystanku")
+	r.t = 999.0
+	_tick(0.2)
+	ok(int(r.station) == 2 and Cond.cycle() == 1, "przystanek 2: nowy cykl")
+	r.phase = "travel"
+	r.t = 999.0
+	_tick(0.2)
+	ok(int(r.station) == 3 and Cond.notes().size() == 2, "kartka 2 na 3. przystanku")
+	r.phase = "travel"
+	r.t = 999.0
+	_tick(0.2)
+	ok(int(r.station) == 4, "potem 4. przystanek")
+	Game.meta.v2.found.erase("kartka2")
+	Game.start_run({"pet": "cat", "petName": "Mgiełka"})
+	ok(Cond.pet_name() == "Mgiełka" and Cond.pet_kind() == "cat" and Cond.last_pet().kind == "cat", "własny zwierzak z imieniem")
+	var again := [false]
+	var cb_again := func(kind, info): if kind == "note": again[0] = bool(info.get("again", false))
+	Bus.v2_event.connect(cb_again)
+	Cond.find_note("kartka1")
+	Bus.v2_event.disconnect(cb_again)
+	ok(again[0], "w kolejnej pętli ta sama kartka (again)")
 
 	# --- Wagony
 	_fresh({"v_wagons": 1})
@@ -207,10 +240,11 @@ func _run_all() -> void:
 	# --- Handel, dziennik, cykl, banknoty
 	_fresh()
 	r = Game.run
-	r.v2.plan["1"] = {"kind": "safe", "trader": true}
+	r.station = 2
+	r.v2.plan["3"] = {"kind": "safe", "trader": true}
 	r.t = 999.0
 	_tick(0.2)
-	ok(r.phase == "stop" and int(r.station) == 1, "postój 1")
+	ok(r.phase == "stop" and int(r.station) == 3, "postój na 3. przystanku")
 	ok(Cond.trade_open() and Cond.trade_offers().size() >= 4, "handlarz na postoju")
 	r.items.pieniadze = 1000.0
 	var off: Dictionary = Cond.trade_offers()[0]
@@ -221,11 +255,11 @@ func _run_all() -> void:
 	r.t = 999.0
 	_tick(0.2)
 	ok(int(r.station) == 6 and Cond.journal_unlocked(), "dziennik od stacji 6")
-	ok(Cond.cycle() == 1, "stacja 6 to jeszcze dzień 1")
+	var c6 := Cond.cycle()
 	r.phase = "travel"
 	r.t = 999.0
 	_tick(0.2)
-	ok(int(r.station) == 7 and Cond.cycle() == 2, "nowy dzień na drugim przystanku (stacja 7)")
+	ok(int(r.station) == 7 and Cond.cycle() == c6 + 1, "nowy dzień na drugim przystanku cyklu (stacja 7)")
 	ok(Cond.day_half(3) == "work" and Cond.day_half(6) == "home", "do pracy i z powrotem")
 	ok(Cond.journal()[0].total == 3 and int(Cond.journal()[0].locked) >= 1, "dziennik: 3 strony na start")
 	Game.meta.upgrades.v_journal = 2

@@ -1,10 +1,12 @@
 extends Control
-## Start nowej gry: ciemność i głos demona, przycisk do szybkiego klikania ze śmiechem,
-## krótki opis gry i dwie kartki z kieszeni. Na końcu sygnał `finished`.
+## Start nowej gry: ciemność i głos demona, przycisk do szybkiego klikania ze śmiechem, krótki opis gry,
+## potem pokój (widać jego grafikę) i wybór zwierzaka. Kartek nie ma w kieszeni: pierwszą gracz
+## znajduje w pokoju już po starcie (Cond.find_note). Na końcu sygnał `finished`; wybór w pick_pet / pick_name.
 
 const K = preload("res://scenes/ui/theme_kit.gd")
 const VOICE_FILE := "res://audio/demon_wake.ogg"
-const VOICE_DEFAULT := "Wake up, wake up, time for you to click their fate."
+const VOICE_DEFAULT := "Wake up, wake up, time to surrender to fate."
+const ROOM_PATH := "res://scenes/train/room_view.tscn"
 const NEED := 15
 const HOWTO_DEFAULT := [
 	"Jesteś konduktorem. Pociąg jedzie sam i nigdy nie zatrzymuje się na dobre.",
@@ -12,6 +14,16 @@ const HOWTO_DEFAULT := [
 	"Klikaj w wagonie, żeby szperać. Zbieraj złom, mięso i pieniądze.",
 	"Co pięć stacji czeka demon. Bez ludzi i zapasów nie przetrwasz jego daniny.",
 ]
+const ROOM_LOOK_DEFAULT := [
+	"Budzisz się w roboczym ubraniu konduktora, w małym pokoju z łóżkiem. Nie wiesz, co się dzieje.",
+	"Podchodzisz do okna. Za szybą przesuwa się świat, którego nie znasz, i powoli rozumiesz, że to teraz twoja rzeczywistość.",
+]
+const PET_KINDS := ["dog", "cat", "rabbit"]
+const PET_NAMES_DEFAULT := {
+	"dog": ["Burek", "Kruk", "Popiel", "Szron", "Węgiel"],
+	"cat": ["Mgła", "Sadza", "Iskra", "Wrona", "Puch"],
+	"rabbit": ["Kłębek", "Szept", "Popiół", "Ziarno", "Księżyc"],
+}
 
 signal finished
 
@@ -29,10 +41,16 @@ var _count_lbl: Label
 var _meter_fill: ColorRect
 var _flash: ColorRect
 var _bg: ColorRect
-var _note_i := 0
-var _notes: Array = []
+var _room: Control
+var _room_dim: ColorRect
 var _player: AudioStreamPlayer
 var _btn_base := Vector2.ZERO
+## Wybór zwierzaka (czyta main po `finished`).
+var pick_pet := "dog"
+var pick_name := ""
+var _name_edit: LineEdit
+var _auto_name := ""
+var _pet_cards := {}
 
 
 func _init(main) -> void:
@@ -59,7 +77,9 @@ func _init(main) -> void:
 	add_child(_flash)
 	var wake = Data.story.get("wake", {})
 	_voice_text = str(wake.get("voice", VOICE_DEFAULT)) if typeof(wake) == TYPE_DICTIONARY else VOICE_DEFAULT
-	_notes = _load_notes()
+	var lp = Cond.call("last_pet") if Cond.has_method("last_pet") else {}
+	if typeof(lp) == TYPE_DICTIONARY and str(lp.get("kind", "")) in PET_KINDS:
+		pick_pet = str(lp.kind)
 
 
 func _ready() -> void:
@@ -218,69 +238,223 @@ func _show_howto() -> void:
 		Settings.key_text("pokoj"), Settings.key_text("toaleta"), Settings.key_text("pauza")], 12, Pal.KARTON_2, "maszyna", true))
 	var h := K.hbox(8)
 	h.alignment = BoxContainer.ALIGNMENT_END
-	h.add_child(K.btn("Sięgnij do kieszeni" if not _notes.is_empty() else "Otwórz oczy", "lamp_dark", func(): _after_howto()))
+	h.add_child(K.btn("Otwórz oczy", "lamp_dark", func(): show_room()))
 	v.add_child(h)
 	_center.add_child(p)
 
 
-func _after_howto() -> void:
-	if _notes.is_empty():
-		_finish()
-	else:
-		_note_i = 0
-		_show_note()
+# ---------------------------------------------------------------- 4. pokój: widać jego grafikę
 
-
-# ---------------------------------------------------------------- 4. kartki z kieszeni
-
-func _load_notes() -> Array:
-	var n = null
-	if Cond.has_method("notes"):
-		n = Cond.notes()
-	if typeof(n) != TYPE_ARRAY or n.is_empty():
-		n = Data.story.get("notes", [])
-	return n if typeof(n) == TYPE_ARRAY else []
-
-
-func _show_note() -> void:
-	step = "notes"
+func show_room() -> void:
+	if step == "room" or step == "pet" or step == "done":
+		return
+	step = "room"
 	_clear()
-	var note = _notes[_note_i]
-	var title := ""
-	var text := ""
-	if typeof(note) == TYPE_DICTIONARY:
-		title = str(note.get("title", ""))
-		text = str(note.get("text", ""))
-	else:
-		text = str(note)
-	var p := K.panel(Pal.KARTON, 30, 26)
-	p.custom_minimum_size = Vector2(minf(600.0, get_viewport_rect().size.x - 40.0), 0)
-	p.rotation = deg_to_rad(-1.2 if _note_i % 2 == 0 else 0.9)
-	var v := K.vbox(12)
+	if _room == null:
+		if ResourceLoader.exists(ROOM_PATH):
+			_room = load(ROOM_PATH).instantiate()
+		else:
+			_room = ColorRect.new()
+			(_room as ColorRect).color = Pal.SCIANA
+		_room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_room)
+		move_child(_room, 1)
+		if _room.has_method("set_pet"):
+			_room.call("set_pet", "none")   # zwierzaka gracz dopiero wybierze
+		_room_dim = ColorRect.new()
+		_room_dim.color = Color(0, 0, 0, 1)
+		_room_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_room_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_room_dim)
+		move_child(_room_dim, 2)
+		create_tween().tween_property(_room_dim, "color:a", 0.25, 0.2 if Game.reduced_motion else 1.6)
+	_bg.color = Color(0, 0, 0, 0)
+	var wake = Data.story.get("wake", {})
+	var lines: Array = ROOM_LOOK_DEFAULT
+	if typeof(wake) == TYPE_DICTIONARY and typeof(wake.get("roomLook")) == TYPE_ARRAY and not wake.roomLook.is_empty():
+		lines = wake.roomLook
+	var p := K.panel(Color(Pal.CZERN, 0.86), 24, 18, 1, Color(Pal.KARTON_2, 0.6))
+	p.custom_minimum_size = Vector2(minf(620.0, get_viewport_rect().size.x - 40.0), 0)
+	var v := K.vbox(8)
 	p.add_child(v)
-	v.add_child(K.lbl("Kartka %d z %d" % [_note_i + 1, _notes.size()], 12, Pal.TUSZ_2))
-	if title != "":
-		v.add_child(K.title(title, 26, Pal.TUSZ))
-	var body := K.lbl(text, 16, Pal.TUSZ, "maszyna", true)
-	body.add_theme_constant_override("line_spacing", 5)
-	v.add_child(body)
-	v.add_child(K.lbl("To twoje pismo. Nie pamiętasz, żebyś to pisał.", 12, Pal.TUSZ_2, "maszyna", true))
+	v.add_child(K.title("Pokój w pociągu", 30, Pal.KARTON))
+	for l in lines:
+		var lb := K.lbl(str(l), 15, Pal.KARTON, "maszyna", true)
+		lb.add_theme_constant_override("line_spacing", 4)
+		v.add_child(lb)
+	v.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. %s wraca do pokoju, %s prowadzi do toalety. Łóżko daje odpoczynek." % [
+		Settings.key_text("wagon_prawo"), Settings.key_text("pokoj"), Settings.key_text("toaleta")], 12, Pal.KARTON_2, "maszyna", true))
 	var h := K.hbox(8)
 	h.alignment = BoxContainer.ALIGNMENT_END
-	var last := _note_i >= _notes.size() - 1
-	h.add_child(K.btn("Schowaj kartki" if last else "Następna kartka", "", func():
-		if last:
-			_finish()
-		else:
-			_note_i += 1
-			_show_note()))
+	h.add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): show_pet_pick()))
+	v.add_child(h)
+	p.modulate.a = 0.0
+	_center.add_child(p)
+	p.create_tween().tween_property(p, "modulate:a", 1.0, 0.2 if Game.reduced_motion else 0.9)
+
+
+# ---------------------------------------------------------------- 5. wybór zwierzaka
+
+func _pet_pick_data() -> Dictionary:
+	var pp = Data.story.get("petPick", {})
+	return pp if typeof(pp) == TYPE_DICTIONARY else {}
+
+
+func _kind_info(kind: String) -> Dictionary:
+	var kinds = _pet_pick_data().get("kinds", {})
+	var nm := str(Data.pet_species[kind].name) if Data.pet_species.has(kind) else kind
+	var desc := str(Data.pet_species[kind].get("desc", "")) if Data.pet_species.has(kind) else ""
+	if typeof(kinds) == TYPE_DICTIONARY and typeof(kinds.get(kind)) == TYPE_DICTIONARY:
+		nm = str(kinds[kind].get("name", nm))
+		desc = str(kinds[kind].get("desc", desc))
+	return {"name": nm, "desc": desc}
+
+
+func _name_pool(kind: String) -> Array:
+	var names = _pet_pick_data().get("names", null)
+	if typeof(names) == TYPE_DICTIONARY and typeof(names.get(kind)) == TYPE_ARRAY and not names[kind].is_empty():
+		return names[kind]
+	if typeof(names) == TYPE_ARRAY and not names.is_empty():
+		return names
+	return PET_NAMES_DEFAULT.get(kind, ["Zwierzak"])
+
+
+func _suggest_name(kind: String) -> String:
+	var pool := _name_pool(kind)
+	return str(pool[randi() % pool.size()])
+
+
+func show_pet_pick() -> void:
+	if step == "pet" or step == "done":
+		return
+	step = "pet"
+	_clear()
+	if _room_dim != null:
+		create_tween().tween_property(_room_dim, "color:a", 0.55, 0.3)
+	var p := K.panel(Pal.KARTON, 26, 20)
+	p.custom_minimum_size = Vector2(minf(680.0, get_viewport_rect().size.x - 40.0), 0)
+	var v := K.vbox(10)
+	p.add_child(v)
+	v.add_child(K.title("Zwierzak", 30, Pal.TUSZ))
+	var prompt := str(_pet_pick_data().get("prompt", "Na łóżku czeka transporter. Coś w środku się porusza. Kogo zabierzesz w podróż?"))
+	var pl := K.lbl(prompt, 15, Pal.TUSZ, "maszyna", true)
+	pl.add_theme_constant_override("line_spacing", 4)
+	v.add_child(pl)
+	var row := K.hbox(10)
+	_pet_cards = {}
+	for kind in PET_KINDS:
+		var k: String = kind
+		var info := _kind_info(k)
+		var card := K.btn("", "choice", func(): _pick_kind(k))
+		card.custom_minimum_size = Vector2(190, 0)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cv := K.vbox(4)
+		cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cv.offset_left = 10
+		cv.offset_right = -10
+		cv.offset_top = 8
+		cv.offset_bottom = -8
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pic := K.tex(Sprites.pet(k, 72, 0), 72)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(pic)
+		var nl := K.lbl(str(info.name), 16, Pal.TUSZ, "maszyna_b")
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_child(nl)
+		var dl := K.lbl(str(info.desc), 12, Pal.TUSZ_2, "maszyna", true)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_child(dl)
+		card.add_child(cv)
+		card.custom_minimum_size.y = 190
+		row.add_child(card)
+		_pet_cards[k] = card
+	v.add_child(row)
+	var nr := K.hbox(10)
+	var nlbl := K.lbl("Imię:", 15, Pal.TUSZ, "maszyna_b")
+	nlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nr.add_child(nlbl)
+	_name_edit = make_line_edit()
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_edit.text_submitted.connect(func(_t): _take())
+	nr.add_child(_name_edit)
+	nr.add_child(K.btn("Inne imię", "ghost", func():
+		_auto_name = _suggest_name(pick_pet)
+		_name_edit.text = _auto_name))
+	v.add_child(nr)
+	var h := K.hbox(8)
+	h.alignment = BoxContainer.ALIGNMENT_END
+	h.add_child(K.btn("Zabierz", "lamp_big", func(): _take()))
 	v.add_child(h)
 	_center.add_child(p)
+	_auto_name = _suggest_name(pick_pet)
+	_name_edit.text = _auto_name
+	_pick_kind(pick_pet)
+
+
+## Pole tekstowe w stylu kartki (motyw gry nie ma własnego LineEdit).
+static func make_line_edit() -> LineEdit:
+	var e := LineEdit.new()
+	e.max_length = 18
+	e.custom_minimum_size = Vector2(200, 36)
+	e.add_theme_font_override("font", Pal.font("maszyna_b"))
+	e.add_theme_font_size_override("font_size", 16)
+	e.add_theme_color_override("font_color", Pal.TUSZ)
+	e.add_theme_color_override("caret_color", Pal.TUSZ)
+	e.add_theme_color_override("selection_color", Color(Pal.LAMPA, 0.4))
+	for st in ["normal", "focus", "read_only"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Pal.KARTON_3
+		sb.border_color = Pal.TUSZ if st == "focus" else Pal.TUSZ_2
+		sb.set_border_width_all(2)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
+		e.add_theme_stylebox_override(st, sb)
+	return e
+
+
+func _pick_kind(kind: String) -> void:
+	var was := pick_pet
+	pick_pet = kind
+	for k in _pet_cards.keys():
+		_pet_cards[k].theme_type_variation = "ChoiceOn" if k == kind else "Choice"
+	if _name_edit != null and (was != kind or _name_edit.text.strip_edges() == "") and (_name_edit.text == _auto_name or _name_edit.text.strip_edges() == ""):
+		_auto_name = _suggest_name(kind)
+		_name_edit.text = _auto_name
+	if _room != null and _room.has_method("set_pet"):
+		_room.call("set_pet", kind)
+
+
+func _take() -> void:
+	if step != "pet":
+		return
+	var nm := _name_edit.text.strip_edges() if _name_edit != null else ""
+	pick_name = nm if nm != "" else _suggest_name(pick_pet)
+	if _room != null and _room.has_method("set_pet"):
+		_room.call("set_pet", pick_pet)
+	_finish()
+
+
+## Testy: wybór bez klikania kart.
+func choose_pet(kind: String, pet_name: String = "") -> void:
+	if step != "pet":
+		show_pet_pick()
+	_pick_kind(kind)
+	if pet_name != "" and _name_edit != null:
+		_name_edit.text = pet_name
+	_take()
 
 
 func _finish() -> void:
 	if step == "done":
 		return
+	if pick_name == "":
+		pick_name = _suggest_name(pick_pet)
 	step = "done"
 	finished.emit()
 

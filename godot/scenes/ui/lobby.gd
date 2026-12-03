@@ -228,6 +228,11 @@ func refresh() -> void:
 			else:
 				info = "Zapis %d · między pętlami" % i
 	_play_sub.text = info
+	# Tło: w pokoju śpi zwierzak, którego gracz wybrał ostatnio
+	if bg != null and bg.has_method("set_pet") and Cond.has_method("last_pet"):
+		var lp = Cond.call("last_pet")
+		if typeof(lp) == TYPE_DICTIONARY and str(lp.get("kind", "")) != "":
+			bg.call("set_pet", str(lp.kind))
 
 
 func show_sub(id: String) -> void:

@@ -1256,6 +1256,46 @@ const RAB0 := [".....kk....kk.............", "....kWWk..kWWk............", "....
 	"...kWWWWWWWWDWWWWWWkkWWWk.", "...kWWWWWWWWDWWWWWWkWWWWk.", "...kWkkWWkWWDWkkWWWkkWWk..", "...kkk.kkk.kkk.kkkkk.kk..."]
 
 
+## Śpiące, zwinięte pupile (26×20, wyrównane do dołu). Oczy zamknięte, ogon owinięty z przodu.
+const DOG_SLEEP := [
+	"...kkkk...................",
+	"..kDDBBk.......kkkkkk.....",
+	".kDDBBBBk....kkBBBBBBkk...",
+	".kDBBBBBBk.kkBBBBBBBBBBk..",
+	"kDDBkkBBBBkBBBBBDBBBBBBBk.",
+	"kDBBBBBBBBBBBBBBDBBBBBBBk.",
+	"kLLBBBBBBBBBBBBBDBBBBBBBBk",
+	"knLLLLBBBBBBBBBBDBBBBBkkBk",
+	".kLLLLLkLLLBBBBBBBBBBkBBBk",
+	"..kkkkkkkkkkkkkkkkkkkkkkk.",
+]
+const CAT_SLEEP := [
+	"...k...k..................",
+	"..kCk.kCk.................",
+	"..kCCkCCk....kkkkkk.......",
+	".kCCCCCCCk.kkCCCCCCkk.....",
+	".kCkkCCkkCkCCCDCCCCCCk....",
+	".kCCCpCCCCCCCCDCCCCCCCk...",
+	"..kCCCCCCCCCCCDCCCCCCCCk..",
+	"..kWWCCCCCCCCCDCCCCCCCCk..",
+	"..kWkkkkkkkkkkkkkCCCCCCk..",
+	"...kDDDDDDDDDDDDDkCCCCk...",
+	"....kkkkkkkkkkkkkkkkkk....",
+]
+const RAB_SLEEP := [
+	"......kkkkkkk.............",
+	".....kWDDDDDWk............",
+	"....kWkkkkkkkWkkk.........",
+	"...kWWWWWWWWWWkWWkkkkk....",
+	"..kWWWWWWWWWWWWkWWWWWWk...",
+	".kWkkWWWWWWWWWWWWDWWWWWk..",
+	".kWWWWWWWWWWWWWWWDWWWWWWk.",
+	".kYWWWWWWWWWWWWWWDWWWWWWk.",
+	"..kWWWkkWWWWWWWWDWWWWWkWk.",
+	"...kkkkkkkkkkkkkkkkkkkkkk.",
+]
+
+
 func _pet_rows(kind: String, frame: int) -> Array:
 	var rows: Array
 	match kind:
@@ -1307,17 +1347,14 @@ func pet_image(kind: String, pose: String) -> Image:
 	var k := kind if kind in ["cat", "dog", "rabbit"] else "cat"
 	var img := new_img(26, 20)
 	var rows := _pet_rows(k, 1 if pose == "walk1" else 0)
-	var body_ch: String = {"cat": "C", "dog": "B", "rabbit": "W"}[k]
 	if pose == "sleep":
-		# leży niżej, bez nóg, z zamkniętymi oczami
-		var out: Array = ["", "", ""]
-		for i in 17:
-			out.append(String(rows[i]).replace("Y", body_ch).replace("y", body_ch))
+		# zwinięty w kłębek, oczy zamknięte (wiersze wyrównane do dołu obrazka)
+		var sl: Array = {"cat": CAT_SLEEP, "dog": DOG_SLEEP, "rabbit": RAB_SLEEP}[k]
+		var out: Array = []
+		for i in 20 - sl.size():
+			out.append("")
+		out.append_array(sl)
 		G(img, out, _pet_pal(k))
-		var eye_xs: Array = {"cat": [6, 10], "dog": [6, 11], "rabbit": [4, 11]}[k]
-		var eye_y: int = {"cat": 8, "dog": 8, "rabbit": 12}[k]
-		for ex in eye_xs:
-			R(img, Color("#19171a"), ex, eye_y, 2, 1)
 		return img
 	if pose == "sit":
 		var out2: Array = [""]

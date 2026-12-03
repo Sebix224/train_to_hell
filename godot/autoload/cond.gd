@@ -54,7 +54,7 @@ func ensure() -> void:
 		"faint": {"state": "none", "t": 0.0, "need": 12, "done": 0, "time": 4.0, "cd": 30.0},
 		"illness": {}, "meds": {}, "auto": {"on": true, "acc": 0.0}, "turbo": false,
 		"drone": {"cd": 0.0, "anim": 0.0, "scan": {}}, "plan": {}, "trade": {"station": -1, "offers": []},
-		"machines": {"piec": [], "lab": []}, "cycle": 1, "pech": {"t": 0.0, "s": 0.0},
+		"machines": {"piec": [], "lab": []}, "cycle": 0, "pech": {"t": 0.0, "s": 0.0},
 		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
 		"petT": 60.0, "oid": 1,
 		"sci": {"stage": "none", "t": 0.0, "pid": 0},
@@ -429,7 +429,7 @@ func _faint_wake() -> void:
 	v.stamina = float(_rule(["stamina", "woke"], 35.0))
 	v.location = "pokoj"
 	_ev("location", {"location": "pokoj", "wagon": int(v.wagon)})
-	_ev("faint", {"state": "woke", "text": "Budzisz się na łóżku w swoim pokoju. Coco liże ci rękę."})
+	_ev("faint", {"state": "woke", "text": "Budzisz się na łóżku w swoim pokoju. %s trąca cię nosem." % pet_name()})
 
 
 func _tick_stamina(dt: float, real: float) -> void:
@@ -772,7 +772,7 @@ func _drone_compute() -> void:
 	var v: Dictionary = r.v2
 	var rng := mu("v_drone")
 	var acc := drone_acc()
-	var base := int(r.station)
+	var base := Game.next_station_n() - 1
 	var out := []
 	for i in range(1, rng + 1):
 		var n := base + i
@@ -1161,9 +1161,92 @@ func maybe_banknote(world: String, mult: float = 1.0) -> void:
 	_log("Znajdujesz banknot: %s, %d. Tu nikt go nie przyjmie, ale trafia do kolekcji.%s" % [info.name, nom, " Nowy." if first else ""], "good")
 
 
-func notes() -> Array:
+## Wszystkie kartki poprzedniego konduktora (dane), bez względu na to, czy gracz je znalazł.
+func _kartki() -> Array:
 	var n: Array = Data.story.get("notes", [])
 	return n if n.size() >= 2 else NOTES_FALLBACK
+
+
+func _kartka(id: String) -> Dictionary:
+	var list := _kartki()
+	var i := int(id.trim_prefix("kartka")) - 1
+	if i < 0 or i >= list.size():
+		return {}
+	var d: Dictionary = list[i]
+	return {"id": id, "title": String(d.get("title", "Kartka")), "text": String(d.get("text", "")),
+		"found": String(d.get("found", "Znajdujesz kartkę zapisaną cudzym pismem."))}
+
+
+## Kartki poprzedniego konduktora, które gracz już znalazł: [{id, title, text, found}].
+func notes() -> Array:
+	_ensure_meta()
+	var out := []
+	for i in _kartki().size():
+		var id := "kartka%d" % (i + 1)
+		if bool(Game.meta.v2.found.get(id, false)):
+			out.append(_kartka(id))
+	return out
+
+
+## Gracz znajduje kartkę poprzedniego konduktora (kartka1 w pokoju po przebudzeniu, kartka2 na 3. przystanku).
+## W każdej pętli raz; `again`, gdy znalazł ją już w poprzedniej pętli.
+func find_note(id: String) -> void:
+	_ensure_meta()
+	var d := _kartka(id)
+	if d.is_empty():
+		return
+	var v = _v()
+	if v != null:
+		if not v.has("notesRun"):
+			v.notesRun = {}
+		if v.notesRun.has(id):
+			return
+		v.notesRun[id] = true
+	var again := bool(Game.meta.v2.found.get(id, false))
+	Game.meta.v2.found[id] = true
+	var again_line := _say(["notesAgain"], "Ta sama kartka. To samo pismo. Jakbyś już ją kiedyś czytał.").replace("{title}", d.title)
+	_ev("note", {"id": id, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": again, "againText": again_line})
+	_log(again_line if again else d.found, "info")
+
+
+## Zwierzak gracza (gatunek wybiera gracz; pies Coco należał do poprzedniego konduktora).
+func pet_kind() -> String:
+	var r = Game.run
+	if r != null and r.pet != null:
+		return String(r.pet.kind)
+	return String(last_pet().kind)
+
+
+func pet_name() -> String:
+	var r = Game.run
+	if r != null and r.pet != null and String(r.pet.get("name", "")) != "":
+		return String(r.pet.name)
+	if r == null:
+		var lp := last_pet()
+		if String(lp.name) != "":
+			return String(lp.name)
+	var k := pet_kind()
+	var names: Array = Data.story.get("petPick", {}).get("names", {}).get(k, [])
+	if not names.is_empty():
+		return String(names[0])
+	return String(Data.pet_species.get(k, {}).get("name", "Zwierzak"))
+
+
+## Ostatni zwierzak gracza (tło lobby, domyślny wybór w kolejnej pętli).
+func last_pet() -> Dictionary:
+	_ensure_meta()
+	return {"kind": String(Game.meta.v2.get("petKind", "dog")), "name": String(Game.meta.v2.get("petName", ""))}
+
+
+func remember_pet() -> void:
+	_ensure_meta()
+	var r = Game.run
+	if r == null or r.pet == null:
+		return
+	if String(r.pet.get("name", "")) == "":
+		r.pet.name = pet_name()
+	Game.meta.v2.petKind = String(r.pet.kind)
+	Game.meta.v2.petName = String(r.pet.name)
 
 
 func cycle() -> int:
@@ -1236,7 +1319,7 @@ func calc_hook(S: Dictionary) -> void:
 	var hunt_k := 1.0 + 0.2 * mu("v_hunter")
 	S.meatMul = float(S.meatMul) * (1.0 + 0.15 * hunters) * hunt_k * (1.0 + 0.1 * mu("v_pet_base"))
 	S.qty = float(S.qty) * (1.0 + 0.04 * mu("v_pet_base"))
-	# Coco idzie z tobą do pokoju i toalety, wtedy w wagonie poluje tylko maszyna
+	# Zwierzak idzie z tobą do pokoju i toalety, wtedy w wagonie poluje tylko maszyna
 	var coco: float = float(S.petDps)
 	if v != null and String(v.location) != "wagon":
 		coco = 0.0
@@ -1289,7 +1372,7 @@ func on_arrive(kind: String) -> void:
 	v.punching.clear()
 	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
 	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
-	if n > 2 and (n - 2) % 5 == 0:
+	if n >= 2 and (n - 2) % 5 == 0:
 		v.cycle = int(v.cycle) + 1
 		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "Ktoś w wagonie mówi: „Nowy dzień”. Nikt nie wie, skąd to wie.")})
 		Bus.sfx.emit("bell")
@@ -1299,6 +1382,8 @@ func on_arrive(kind: String) -> void:
 		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08 * maxf(0.2, 1.0 - 0.15 * mu("v_immunity")))
 	if kind == "safe":
 		_commute(n)
+	if n == 3:
+		find_note("kartka2")
 	if n == SCIENTIST_STATION:
 		_sci_board()
 	# Dziennik
@@ -1430,7 +1515,7 @@ func _tick_pet(dt: float) -> void:
 	v.petT = maxf(15.0, float(_rule(["petFind", "base"], 60)) - float(_rule(["petFind", "step"], 8)) * lvl)
 	var res := Game.roll_loot(Game.current_table(), maxf(1.0, float(Game.S.click)) * 2.0)
 	_gain_here(res, 0.5, 0.85, "pet")
-	_log("Coco przynosi znalezisko: %s ×%s." % [Data.item_name(res.id), Pal.fmt(res.n)], "good")
+	_log("%s przynosi znalezisko: %s ×%s." % [pet_name(), Data.item_name(res.id), Pal.fmt(res.n)], "good")
 
 
 ## Wołane z Game.tick po Ext.tick. dt = czas symulacji (z turbo), real = czas rzeczywisty.
@@ -1463,7 +1548,7 @@ func tick(dt: float, real: float) -> void:
 func view_v2() -> Dictionary:
 	var v = _v()
 	if v == null:
-		return {"location": "wagon", "wagon": 0, "wagons": 1, "punching": [], "sky": {"sun": {"x": 0.3, "y": 0.2, "on": false}, "moon": {"x": 0.7, "y": 0.3, "on": false}}, "faint": 0.0, "illness": "", "ill": 0.0, "dogName": "Coco", "mech": false, "drone": 0.0}
+		return {"location": "wagon", "wagon": 0, "wagons": 1, "punching": [], "sky": {"sun": {"x": 0.3, "y": 0.2, "on": false}, "moon": {"x": 0.7, "y": 0.3, "on": false}}, "faint": 0.0, "illness": "", "ill": 0.0, "dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind(), "mech": false, "drone": 0.0}
 	var pun := []
 	for e in v.punching:
 		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0)})
@@ -1483,7 +1568,7 @@ func view_v2() -> Dictionary:
 		"sky": {"sun": {"x": float(sky.sun.x), "y": float(sky.sun.y), "on": bool(sky.sun.on)}, "moon": {"x": float(sky.moon.x), "y": float(sky.moon.y), "on": bool(sky.moon.on)}},
 		"faint": fv, "faintState": String(f.state),
 		"illness": String(v.illness.get("id", "")), "ill": clampf(float(v.illness.get("severity", 0.0)), 0.0, 1.0),
-		"dogName": "Coco", "mech": mu("v_mechdog") > 0, "drone": dr,
+		"dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind(), "mech": mu("v_mechdog") > 0, "drone": dr,
 		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
 		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
@@ -1652,11 +1737,14 @@ func explosion_known() -> bool:
 	return bool(Game.meta.v2.found.get("scientist", false))
 
 
-## Karteczki znalezione w kolejnych pętlach (trwałe): [{id, title, front, back}].
+## Karteczki z instrukcjami (naukowiec i kolejne notki), trwałe: [{id, title, front, back}].
+## Kartki poprzedniego konduktora (kartka1, kartka2) zwraca notes().
 func found_notes() -> Array:
 	_ensure_meta()
 	var out := []
 	for id in Game.meta.v2.found.keys():
+		if String(id).begins_with("kartka"):
+			continue
 		out.append(_note_def(String(id)))
 	return out
 

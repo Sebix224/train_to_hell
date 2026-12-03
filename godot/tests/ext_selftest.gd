@@ -29,6 +29,9 @@ func fresh() -> void:
 	Game.meta = Game.new_meta()
 	Game.meta.loops = 1
 	Game.start_run({"pet": "cat"})
+	# Testy liczą przystanki od razu w przód (bez zawrotu z 3. na 2. przystanek ze startu gry)
+	Game.run.turn = false
+	Game.run.phase = "travel"
 
 
 func _ready() -> void:

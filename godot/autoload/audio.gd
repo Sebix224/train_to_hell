@@ -414,7 +414,7 @@ func _make_sfx(name: String, abort: Array) -> Dictionary:
 				s.noise(0.12, {"freq": 1200, "q": 1.5, "vol": 0.05, "when": t})
 				t += 0.19 - i * 0.008
 		"voice_wake":
-			# Melodyjny, rozbawiony śpiew demona: „Wake up, wake up, time for you to click their fate.”
+			# Melodyjny, rozbawiony śpiew demona: „Wake up, wake up, time to surrender to fate.”
 			# Sylaby: [start, długość, ton od, ton do, spółgłoska na początku]
 			var syl := [
 				[0.00, 0.30, 165.0, 196.0, true], [0.34, 0.22, 196.0, 175.0, false],

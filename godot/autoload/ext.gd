@@ -328,7 +328,7 @@ func _tick_window(dt: float) -> void:
 		if w.cool <= 0.0:
 			w.threatOn = true
 			w.threat = 0.0
-			w.threatWorld = Data.station_at(int(r.station) + 1).world
+			w.threatWorld = Data.station_at(Game.next_station_n()).world
 			if w.open:
 				_ev("window", {"event": "threat", "text": _line(["window", "threat", w.threatWorld], "Coś zbliża się do okien.")})
 	else:
@@ -345,7 +345,7 @@ func _tick_window(dt: float) -> void:
 			var cool := 25.0 + Rng.next() * 25.0
 			if _night():
 				cool *= 0.7
-			if Data.station_at(int(r.station) + 1).kind == "black":
+			if Data.station_at(Game.next_station_n()).kind == "black":
 				cool *= 0.7
 			w.cool = cool
 	# Otwarte okno wpuszcza ptaki i liście
@@ -989,7 +989,7 @@ func _traitor_act() -> void:
 	var t: Dictionary = Rng.pick(tr)
 	if ((r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5)) or Rng.chance(0.1 * Game.mu("v_traitors"))) and not t.traitorHint:
 		t.traitorHint = true
-		_log("Coco warczy na pasażera: %s." % t.name, "bad")
+		_log("%s jeży się na pasażera: %s." % [Cond.pet_name(), t.name], "bad")
 		return
 	if Rng.chance(0.5):
 		var cash := float(r.items.pieniadze) * (0.05 + Rng.next() * 0.1) * maxf(0.25, 1.0 - 0.15 * Game.mu("v_traitors"))
@@ -1117,7 +1117,7 @@ func combine(rid: String) -> bool:
 
 func _add_deficit(key: String, part: String, target: String, label: String) -> void:
 	var r = Game.run
-	r.x.deficits[key] = {"key": key, "part": part, "target": target, "label": label, "state": "open", "due": int(r.station) + 1, "until": 0, "build": null}
+	r.x.deficits[key] = {"key": key, "part": part, "target": target, "label": label, "state": "open", "due": Game.next_station_n(), "until": 0, "build": null}
 	var text := "%s: do następnej stacji musisz to zatrzymać fiolką stazy albo naukowym zamiennikiem." % label
 	_log(text, "bad")
 	_ev("deficit", {"key": key, "event": "new", "text": text})

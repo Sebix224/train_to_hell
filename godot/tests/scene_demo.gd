@@ -571,7 +571,7 @@ func _v2_view(location: String) -> void:
 	view["v2"] = {
 		"location": location, "wagon": 1, "wagons": 3, "punching": [],
 		"sky": {"sun": {"x": 0.28, "y": 0.25, "on": true}, "moon": {"x": 0.78, "y": 0.2, "on": false}},
-		"faint": 0.0, "illness": "", "ill": 0.0, "dogName": "Coco", "mech": false, "drone": 0.0,
+		"faint": 0.0, "illness": "", "ill": 0.0, "petKind": "cat", "mech": false, "drone": 0.0,
 	}
 
 
@@ -743,7 +743,7 @@ func _pick_v2() -> void:
 	var res := {}
 	res["bed"] = tr.pick(Art.ROOM_BED.get_center())
 	res["journal"] = tr.pick(Art.ROOM_JOURNAL.get_center())
-	res["coco"] = tr.pick(Art.ROOM_COCO.get_center())
+	res["coco"] = tr.pick(Art.ROOM_PET.get_center())
 	res["room_door_r"] = tr.pick(Art.DOOR_R.get_center())
 	res["room_door_l"] = tr.pick(Art.DOOR_L.get_center())
 	view.v2.location = "toaleta"

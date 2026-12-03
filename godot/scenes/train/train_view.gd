@@ -938,9 +938,21 @@ func _draw_loot(ci: CanvasItem, l: Dictionary) -> void:
 			ci.draw_rect(Rect2(sx - 1, sy, 3, 1), Color("#faf5ff"))
 
 
-func _draw_pet(ci: CanvasItem) -> void:
+## Gatunek zwierzaka gracza: view.pet.kind, potem view.v2.petKind, domyślnie pies.
+func _pet_kind() -> String:
 	var p = v.get("pet")
-	var kind := "dog"   # 0.2: pupil to zawsze pies Coco
+	var k := ""
+	if typeof(p) == TYPE_DICTIONARY:
+		k = String(p.get("kind", ""))
+	if String(v2.get("petKind", "")) == "none":
+		return ""
+	if k == "":
+		k = String(v2.get("petKind", ""))
+	return k if k in ["cat", "dog", "rabbit"] else "dog"
+
+
+func _draw_pet(ci: CanvasItem) -> void:
+	var kind := _pet_kind()
 	var pose := "walk0"
 	var hop := 0.0
 	match pet_state:
@@ -1072,8 +1084,8 @@ func _pick_door(p: Vector2, left_ok: bool) -> Dictionary:
 func _pick_room(p: Vector2) -> Dictionary:
 	if Art.ROOM_JOURNAL.has_point(p):
 		return {"type": "journal"}
-	if Art.ROOM_COCO.has_point(p):
-		return {"type": "coco"}
+	if Art.ROOM_PET.has_point(p):
+		return {"type": "coco"}   # id „coco” zostaje dla zgodności: zwierzak gracza
 	if Art.ROOM_BED.has_point(p):
 		return {"type": "bed"}
 	var d := _pick_door(p, true)
@@ -1130,12 +1142,16 @@ func _draw_room(ci: CanvasItem) -> void:
 		for i in 3:
 			var k2 := 0.0 if still or reduced else fmod(time * 0.5 + i * 0.33, 1.0)
 			ci.draw_texture(S.prop("z"), Vector2(bx + i * 6, 168 - i * 7 - roundi(k2 * 6.0)), Color(1, 1, 1, 1.0 - k2 * 0.7))
-	# Coco śpi na posłaniu
-	var dog: Texture2D = S.pet_tex("dog", "sleep", false)
-	ci.draw_texture(dog, Vector2(Art.COCO_POS.x - 13, Art.COCO_POS.y - 20))
+	# zwierzak gracza śpi na posłaniu (gatunek z widoku); oddech: grzbiet unosi się o piksel
+	if _pet_kind() == "":
+		_draw_plaques(ci)
+		return
+	var pet_sleep: Texture2D = S.pet_tex(_pet_kind(), "sleep", false)
+	var breath := 0 if still or reduced else (1 if fmod(time, 2.6) < 1.1 else 0)
+	ci.draw_texture_rect(pet_sleep, Rect2(Art.PET_BED_POS.x - 13, Art.PET_BED_POS.y - 20 - breath, 26, 20 + breath), false)
 	if not still and not reduced:
 		var k := fmod(time * 0.45, 1.0)
-		ci.draw_texture(S.prop("z"), Vector2(Art.COCO_POS.x - 10, Art.COCO_POS.y - 20 - roundi(k * 9.0)), Color(1, 1, 1, 1.0 - k))
+		ci.draw_texture(S.prop("z"), Vector2(Art.PET_BED_POS.x - 10, Art.PET_BED_POS.y - 14 - roundi(k * 9.0)), Color(1, 1, 1, 1.0 - k))
 	_draw_plaques(ci)
 
 

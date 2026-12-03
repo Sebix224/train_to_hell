@@ -2,11 +2,11 @@
  "intro": {
   "pages": [
    "Budzisz się w małym pokoju na końcu wagonu. Łóżko jest ciepłe, jakby ktoś dopiero z niego wstał. Za oknem wisi słońce, a obok niego, bez żadnego powodu, księżyc.",
-   "W kieszeni masz bilet. Miejsce 17. W rubryce „skąd” jest puste pole. W rubryce „dokąd” także. Ważność: do odwołania. Obok biletu leżą dwie złożone kartki, a na stole kasownik.",
-   "Na ścianie wisi rozkład. Pięć przystanków i znów od początku: Zaułek Mosiężny, Bezimienna, Szklane Ogrody, Odwrotna, Stacja Kości. Bezimienna i Odwrotna są odbite na czarno. Przy Stacji Kości ktoś dopisał ołówkiem: miej drobne.",
+   "W kieszeni masz bilet. Miejsce 17. W rubryce „skąd” jest puste pole. W rubryce „dokąd” także. Ważność: do odwołania. Na stole leży kasownik, a pod kubkiem czyjaś złożona kartka.",
+   "Na ścianie wisi rozkład. Pierwsza pozycja jest zamalowana, numeracja zaczyna się od dwójki: Bezimienna, Szklane Ogrody, Odwrotna, Stacja Kości, Zaułek Mosiężny. Potem lista wraca na górę, a numery rosną dalej. Bezimienna i Odwrotna są odbite na czarno. Przy Stacji Kości ktoś dopisał ołówkiem: miej drobne.",
    "Na przodzie składu nie ma lokomotywy. Jest ślepa ściana z blachy, bez drzwi i bez szybki. Nikt nie prowadzi. Pociąg i tak jedzie, równo, jakby wiedział dokąd.",
    "Współpasażerowie patrzą w okna. Część czyta gazety ze światów, o których nikt nie słyszał. Część ma płaszcze uszyte w krajach, których nie ma na mapach. Każde z nich twierdzi, że wysiada na następnej.",
-   "Coś ociera się o twoją nogę. Pies, ciepły i żywy, jedyny w tym wagonie, który niczego od ciebie nie chce. Na obroży ktoś wyskrobał imię: Coco. Od tego trzeba zacząć."
+   "Za oknem stoi peron z tabliczką „3”. Pociąg zaraz ruszy, cofnie się na drugi przystanek i zacznie nowy dzień. Ktoś obiecał, że nie będziesz tu sam. Od tego trzeba zacząć."
   ]
  },
  "loopWake": [
@@ -15,11 +15,11 @@
   "Ktoś właśnie z tego łóżka wstał. Ty.",
   "Bilet wciąż ważny. Ktoś przybił nowy stempel, obok poprzednich.",
   "Ręce są całe. Pamięć nie. Nie wiesz, która z nich kłamie.",
-  "Coco liże cię po dłoni, jakbyście nie widzieli się bardzo długo. Może tak było.",
+  "Twój zwierzak trąca cię nosem w dłoń, jakbyście nie widzieli się bardzo długo. Może tak było.",
   "Znów rozkład na ścianie. Znów pięć przystanków. Ołówkiem dopisano: miło znów widzieć.",
   "Stukot kół układa się w znajomy rytm. Twoje palce już go wybijają.",
   "Gdzieś z tyłu wagonu ktoś cicho się śmieje. Liczy coś. Dodaje jeden.",
-  "Kartki wciąż są w kieszeni. Pismo wciąż twoje."
+  "Na stole znowu leży cudza kartka. To samo pismo, te same słowa, ta sama plama po herbacie."
  ],
  "tunnel": [
   "Światła dwa razy przygasają i wagon zaczyna wyć cienko, jak szklanka pod palcem.",
@@ -1681,7 +1681,7 @@
    "Ktoś ma na sobie płaszcz osoby, która przed chwilą zniknęła."
   ],
   "traitorHint": [
-   "Coco warczy cicho w stronę albumu.",
+   "Twój zwierzak warczy cicho w stronę albumu.",
    "Jedna z fotografii wygląda inaczej, niż ją pamiętasz.",
    "Album jest cięższy o kilka gramów.",
    "Jeden z twoich małych pracowników unika twojego wzroku.",
@@ -1715,7 +1715,7 @@
    },
    {
     "title": "Znak",
-    "text": "Za klapą nie ma torów. Jest tunel, gładki i czarny, i drży jak struna. „Ujemna energia”, mówi demon. „Trzyma te ściany tak, jak napięta skóra trzyma bęben. Wystarczy odwrócić znak”. Opuszczasz ładunek w ciemność. Coco siedzi przy twojej nodze i nie odwraca wzroku."
+    "text": "Za klapą nie ma torów. Jest tunel, gładki i czarny, i drży jak struna. „Ujemna energia”, mówi demon. „Trzyma te ściany tak, jak napięta skóra trzyma bęben. Wystarczy odwrócić znak”. Opuszczasz ładunek w ciemność. Twój zwierzak siedzi przy twojej nodze i nie odwraca wzroku."
    },
    {
     "title": "Wybuch",
@@ -1731,40 +1731,42 @@
    },
    {
     "title": "Miejsce 17",
-    "text": "Budzisz się w swoim pokoju. Łóżko jest ciepłe, Coco śpi w nogach. Za oknem wisi jedno słońce i powoli zachodzi, tak jak zachodzą słońca w zwykłych światach. Gdzieś daleko bije dzwon, jak w starym zegarze. Pociąg jedzie dalej."
+    "text": "Budzisz się w swoim pokoju. Łóżko jest ciepłe, twój zwierzak śpi w nogach. Za oknem wisi jedno słońce i powoli zachodzi, tak jak zachodzą słońca w zwykłych światach. Gdzieś daleko bije dzwon, jak w starym zegarze. Pociąg jedzie dalej."
    }
   ],
   "teaser": [
    "Koniec części pierwszej.",
    "Tunel się zapadł. Pociąg jedzie dalej, a to nie powinno być możliwe.",
    "Część druga: Bicie dzwonu.",
-   "Na stole w twoim pokoju leży trzecia kartka. Twoje pismo. Jeszcze jej nie czytałeś."
+   "Na stole w twoim pokoju leży trzecia kartka. To samo cudze pismo co na dwóch pierwszych. Jeszcze jej nie czytałeś."
   ]
  },
  "wake": {
-  "voice": "Wake up, wake up, time for you to click their fate.",
+  "voice": "Wake up, wake up, time to surrender to fate.",
   "howto": [
    "Kasuj bilety pasażerów. To twoja praca i źródło wszystkiego, czego potrzebuje pociąg.",
-   "Przeszukuj wagon, poluj z Coco na to, co biega pod ławkami, i buduj pociąg z tego, co znajdziesz.",
+   "Przeszukuj wagon, poluj ze swoim zwierzakiem na to, co biega pod ławkami, i buduj pociąg z tego, co znajdziesz.",
    "Co pięć stacji przychodzi demon. Rzuca kośćmi i bierze daninę: ludzi albo mięso.",
    "Dbaj o siebie: odpoczywaj na łóżku w pokoju, choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
    "Gdy zginiesz, zaczynasz od nowa, ale Echa zostają. Wydasz je w drzewku ulepszeń."
   ],
   "roomLook": [
-   "Otwierasz oczy na łóżku w małym pokoju. Masz na sobie roboczy mundur konduktora, chociaż nie pamiętasz, żebyś go wkładał.",
-   "Nie wiesz, gdzie jesteś ani jak tu trafiłeś. Na stole leży notes, który jeszcze nie daje się otworzyć. Coco śpi zwinięty w nogach łóżka.",
-   "Podchodzisz do okna. Przesuwa się za nim świat, którego nie znasz: granatowe lasy, ptaki lecące brzuchami do nieba, słońce w kawałkach, a obok niego, bez żadnego powodu, księżyc.",
+   "Otwierasz oczy na łóżku w małym pokoju w pociągu. Masz na sobie roboczy mundur konduktora, chociaż nie pamiętasz, żebyś go wkładał.",
+   "Nie wiesz, co się dzieje, gdzie jesteś ani jak tu trafiłeś. Na stole leży notes, który jeszcze nie daje się otworzyć.",
+   "Podchodzisz do okna. Pociąg stoi przy peronie z tabliczką „3”. Za peronem szklane kopuły, dalej granatowy las, ptaki lecące brzuchami do nieba i słońce w kawałkach, a obok niego, bez żadnego powodu, księżyc.",
    "Patrzysz długo i powoli rozumiesz, że to nie sen. To twoja nowa rzeczywistość. Za drzwiami czeka wagon i ludzie z biletami. Bierzesz kasownik."
   ]
  },
  "notes": [
   {
-   "title": "Kartka pierwsza",
-   "text": "Dostałem zwierzę. Wybrałem psa i nadałem mu imię Coco. Nigdy nie chciałem mieć zwierzaka, ale teraz to mój jedyny przyjaciel. Nawet mi pomaga. Nie wiem, skąd ma ten instynkt, ale słucha się i jest wychowany. Mój syn zawsze chciał mieć psa, a ja się na to nie zgadzałem…"
+   "title": "Pierwsza kartka poprzedniego konduktora",
+   "text": "Dostałem zwierzę. Wybrałem psa i nadałem mu imię Coco. Nigdy nie chciałem mieć zwierzaka, ale teraz to mój jedyny przyjaciel. Nawet mi pomaga. Nie wiem, skąd ma ten instynkt, ale słucha się i jest wychowany. Mój syn zawsze chciał mieć psa, a ja się na to nie zgadzałem…",
+   "found": "Na stole, pod kubkiem po zimnej herbacie, leży złożona kartka. Pismo jest obce, pochyłe, pisane w pośpiechu przez kogoś, kto spał w tym łóżku przed tobą."
   },
   {
-   "title": "Kartka druga",
-   "text": "Chyba szaleję. Nie wiem, co się dzieje, ale czasami słyszę bicie dzwonu, jak w starych zegarach. Moja babcia miała taki zegar. Tęsknię za nią, za jej ciastami, obiadami i opowieściami. Czas był tam dziwny, niezgodny z zegarem, ale ten zegar zawsze dzwonił, a babcia przynosiła mi przepyszne desery. Nie wiem, co się z nią teraz dzieje i czy w ogóle jeszcze żyje. W jakim ja jestem czasie? Kiedy i gdzie jestem? Mam jednak nadzieję, że do niej dołączę, gdziekolwiek jest."
+   "title": "Druga kartka poprzedniego konduktora",
+   "text": "Chyba szaleję. Nie wiem, co się dzieje, ale czasami słyszę bicie dzwonu, jak w starych zegarach. Moja babcia miała taki zegar. Tęsknię za nią, za jej ciastami, obiadami i opowieściami. Czas był tam dziwny, niezgodny z zegarem, ale ten zegar zawsze dzwonił, a babcia przynosiła mi przepyszne desery. Nie wiem, co się z nią teraz dzieje i czy w ogóle jeszcze żyje. W jakim ja jestem czasie? Kiedy i gdzie jestem? Mam jednak nadzieję, że do niej dołączę, gdziekolwiek jest.",
+   "found": "Na trzecim przystanku zauważasz w wagonie kartkę wsuniętą za ramę okna. To samo obce pismo co w pokoju, tylko bardziej rozchwiane."
   }
  ],
  "journal": {
@@ -1952,7 +1954,7 @@
   ],
   "saved": [
    "Zapach liści ściąga cię z powrotem do wagonu. Jeszcze stoisz.",
-   "Ciemność cofa się do kątów. Coco patrzy na ciebie z wyrzutem.",
+   "Ciemność cofa się do kątów. Twój zwierzak patrzy na ciebie z wyrzutem.",
    "Głowa pachnie zielenią i znowu jest twoja.",
    "Oddychasz. Pasażerowie udają, że niczego nie widzieli."
   ],
@@ -1960,7 +1962,7 @@
    "Budzisz się na podłodze. Ktoś przeszukał ci kieszenie i nie był delikatny.",
    "Otwierasz oczy dużo później. Pociąg przejechał kawał drogi bez twojego kasownika.",
    "Dochodzisz do siebie pod ławką. Pasażerowie patrzą na ciebie z mniejszym szacunkiem.",
-   "Coco liże cię po twarzy. Ktoś w tym czasie przeszedł się po twoich zapasach."
+   "Twój zwierzak trąca cię nosem w policzek. Ktoś w tym czasie przeszedł się po twoich zapasach."
   ]
  },
  "madman": [
@@ -1978,7 +1980,7 @@
    "Od drugiego przystanku do przedostatniego i z powrotem. Tak tu liczą dzień. Starsza pani nakręca zegarek, który od dawna stoi.",
    "Ktoś składa gazetę i mówi: kolejny dzień. Nikt nie pyta który.",
    "Pasażerowie liczą dni na palcach. Komuś zabrakło palców, więc pożycza od sąsiada.",
-   "Dzień dobry, mówi chłopiec do całego wagonu. Odpowiada mu kilka osób i Coco.",
+   "Dzień dobry, mówi chłopiec do całego wagonu. Odpowiada mu kilka osób i jeden zwierzak.",
    "W kącie ktoś stawia kreskę na ścianie. Kresek jest dużo więcej, niż ktokolwiek pamięta."
   ]
  },
@@ -2123,5 +2125,53 @@
    "Banknot jest ciepły, jakby przed chwilą ktoś go trzymał. Napis: {name}.",
    "Seria, numer i napis „{name}”. Pasażerowie przysięgają, że widzą taki pierwszy raz."
   ]
+ },
+ "notesAgain": [
+  "Znowu znajdujesz kartkę „{title}”. Te same zagięcia, ta sama plama w rogu. Czytasz ją, jakby ktoś zostawił ją dziś rano.",
+  "„{title}” leży dokładnie tam, gdzie ostatnio. Ktoś ją tu położył jeszcze raz albo nikt jej nigdy nie zabrał.",
+  "Rozkładasz kartkę „{title}” i znasz każde słowo, zanim je przeczytasz. Pismo dalej jest cudze."
+ ],
+ "petPick": {
+  "prompt": "Na łóżku stoi wiklinowy kosz przykryty kocem. Coś w nim oddycha. Do ucha kosza ktoś przypiął bilet bez nazwiska: „Dla konduktora. Wybierz jedno. Nadaj imię. Ono ci pomoże”.",
+  "kinds": {
+   "cat": {
+    "name": "Kot",
+    "desc": "Widzi to, czego ty nie widzisz: zaczyna z wyższą czujnością i szybciej wypatruje zdrajców."
+   },
+   "dog": {
+    "name": "Pies",
+    "desc": "Nie odpuszcza: zaczyna z wyższym poziomem polowania i sam rzuca się na to, co biega pod ławkami."
+   },
+   "rabbit": {
+    "name": "Królik",
+    "desc": "Wchodzi wszędzie: zaczyna z wyższym poziomem zbierania i wynosi spod siedzeń więcej znalezisk."
+   }
+  },
+  "names": {
+   "cat": [
+    "Sadza",
+    "Popiel",
+    "Mrok",
+    "Kruczek",
+    "Zmierzch",
+    "Węgielek"
+   ],
+   "dog": [
+    "Cień",
+    "Kieł",
+    "Smolik",
+    "Burza",
+    "Wilczek",
+    "Czort"
+   ],
+   "rabbit": [
+    "Szron",
+    "Wrzos",
+    "Puch",
+    "Mgiełka",
+    "Bielik",
+    "Ćma"
+   ]
+  }
  }
 }

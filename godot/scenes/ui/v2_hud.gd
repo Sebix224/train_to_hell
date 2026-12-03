@@ -13,7 +13,7 @@ const SceneScript = preload("res://scenes/ui/v2_scene.gd")
 
 const TITLES := {
 	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
-	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki z kieszeni",
+	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki",
 }
 const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
 
@@ -110,7 +110,7 @@ func _build_loc() -> void:
 	_prev = V.hbtn("◀", func(): _step_wagon(-1), "W lewo [Q]")
 	_wagon_btn = V.hbtn("Wagon", func(): V.c("go", ["wagon"]), "Wagon pasażerów")
 	_next = V.hbtn("▶", func(): _step_wagon(1), "W prawo [E]")
-	_room_btn = V.hbtn("Pokój", func(): V.c("go", ["pokoj"]), "Twój pokój: łóżko, dziennik, Coco [R]")
+	_room_btn = V.hbtn("Pokój", func(): V.c("go", ["pokoj"]), "Twój pokój: łóżko, dziennik, twój zwierzak [R]")
 	_wc_btn = V.hbtn("Toaleta", func(): V.c("go", ["toaleta"]), "Lustro i apteczka [U]")
 	for b in [_prev, _wagon_btn, _next, _room_btn, _wc_btn]:
 		row.add_child(b)
@@ -130,8 +130,8 @@ func _build_status() -> Control:
 	col.add_child(sr)
 	var sr2 := K.hbox(6)
 	col.add_child(sr2)
-	_cycle_lbl = K.lbl("Cykl 0", 16, Pal.KARTON_3, "dane")
-	_cycle_lbl.tooltip_text = "Cykl to jeden obieg pięciu stacji. Pasażerowie mówią na to „dzień”."
+	_cycle_lbl = K.lbl("Koniec cyklu", 16, Pal.KARTON_3, "dane")
+	_cycle_lbl.tooltip_text = "Cykl to dzień: pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem. Nowy zaczyna się na drugim przystanku."
 	_cycle_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cycle_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr.add_child(_cycle_lbl)
@@ -204,7 +204,7 @@ func _build_right() -> void:
 	# skróty
 	_quick = K.flow(3, 3)
 	_q_journal = V.hbtn("Dziennik", func(): open("journal"), "Fragmenty o przystankach")
-	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Dwie kartki z kieszeni")
+	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Znalezione kartki poprzedniego konduktora i twoje wspomnienia")
 	_q_drone = V.hbtn("Dron", func(): open("drone"), "Zwiad następnych stacji")
 	_q_trade = V.hbtn("Handlarz", func(): open("trade"), "Handlarz jest na tym postoju")
 	for b in [_q_journal, _q_notes, _q_drone, _q_trade]:
@@ -295,7 +295,7 @@ func _update(_force: bool) -> void:
 	_turbo_tag.visible = turbo
 	# stan
 	var cyc := int(V.c("cycle", [], vv.get("cycle", 0)))
-	_set_lbl(_cycle_lbl, "Cykl %d" % cyc)
+	_set_lbl(_cycle_lbl, "Cykl %d" % cyc if cyc > 0 else "Koniec cyklu")
 	var stam := clampf(V.cf("stamina", [], float(vv.get("stamina", 100.0))), 0.0, 100.0)
 	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
 	_stam_meter.frac = stam / 100.0
@@ -346,7 +346,7 @@ func _update(_force: bool) -> void:
 		_mark(_turbo_btn, turbo)
 	# skróty
 	_q_journal.visible = V.cb("journal_unlocked", [], bool(vv.get("journal", false))) and loc != "pokoj"
-	_q_notes.visible = not S.notes_list().is_empty() and loc != "pokoj"
+	_q_notes.visible = (not S.notes_list().is_empty() or not V.ca("found_notes").is_empty()) and loc != "pokoj"
 	_q_drone.visible = V.cb("drone_unlocked")
 	_q_drone.text = "Dron •" if V.cb("drone_ready") else "Dron"
 	_q_trade.visible = V.cb("trade_open")
@@ -655,7 +655,8 @@ func _refresh_modal(force: bool) -> void:
 
 # ================================================================ karteczka z kieszeni
 
-## info: {id, title, front, back, pocket}. Kroki: kieszeń → przód (Odwróć) → tył (Zamknij).
+## info: {id, title, front, back, pocket | found}. Kroki: znalezienie → przód (Odwróć) → tył (Zamknij).
+## Kartka bez tyłu (kartki poprzedniego konduktora) zamyka się od razu z przodu.
 func show_note(info: Dictionary) -> void:
 	_modal = {}
 	_note_info = info
@@ -664,8 +665,13 @@ func show_note(info: Dictionary) -> void:
 	note_root = sh.root
 	_note_body = sh.body
 	_note_btns = sh.buttons
-	_note_go("pocket" if str(info.get("pocket", "")) != "" else "front")
+	_note_go("pocket" if _note_intro(info) != "" else "front")
 	_show(sh.root)
+
+
+func _note_intro(info: Dictionary) -> String:
+	var t := str(info.get("found", ""))
+	return t if t != "" else str(info.get("pocket", ""))
 
 
 func note_open() -> bool:
@@ -687,17 +693,19 @@ func _note_go(step: String) -> void:
 	var info := _note_info
 	match step:
 		"pocket":
-			var l := K.lbl(str(info.get("pocket", "")), 16, Pal.KARTON, "maszyna", true)
+			var l := K.lbl(_note_intro(info), 16, Pal.KARTON, "maszyna", true)
 			l.add_theme_constant_override("line_spacing", 4)
 			_note_body.add_child(l)
-			_note_btns.add_child(K.btn("Wyjmij kartkę", "lamp", func(): _note_go("front")))
+			var take := "Weź kartkę" if str(info.get("found", "")) != "" else "Wyjmij kartkę"
+			_note_btns.add_child(K.btn(take, "lamp", func(): _note_go("front")))
 		"front", "back":
 			var paper := K.ticket(step == "back", Pal.CZERN)
 			paper.rotation = deg_to_rad(-0.7 if step == "front" else 0.7)
 			var col := K.vbox(6)
 			paper.add_child(col)
 			if step == "front":
-				col.add_child(K.lbl("Przód", 11, Pal.TUSZ_2, "maszyna_b"))
+				if str(info.get("back", "")) != "":
+					col.add_child(K.lbl("Przód", 11, Pal.TUSZ_2, "maszyna_b"))
 				var f := K.lbl(str(info.get("front", "")), 15, Pal.TUSZ, "maszyna", true)
 				f.add_theme_constant_override("line_spacing", 5)
 				col.add_child(f)
@@ -709,8 +717,9 @@ func _note_go(step: String) -> void:
 			paper.modulate.a = 0.0
 			_note_body.add_child(paper)
 			paper.create_tween().tween_property(paper, "modulate:a", 1.0, 0.2)
-			_note_btns.add_child(K.btn("Odwróć", "ghost_light", func(): _note_go("back" if _note_step == "front" else "front")))
-			if step == "back":
+			if str(info.get("back", "")) != "":
+				_note_btns.add_child(K.btn("Odwróć", "ghost_light", func(): _note_go("back" if _note_step == "front" else "front")))
+			if step == "back" or str(info.get("back", "")) == "":
 				_note_btns.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): close()))
 
 
@@ -769,7 +778,13 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			if sst == "aboard" or sst == "gone":
 				_toast(txt)
 		"note":
-			if V.cb("scene_active"):
+			if bool(info.get("again", false)):
+				# kartkę gracz już zna z poprzedniej pętli: krótki tost zamiast całej nakładki
+				var again := str(info.get("againText", ""))
+				if again == "":
+					again = V.line(["notesAgain"], int(Time.get_ticks_msec()), "")
+				_toast(again if again != "" else "Na stoliku znowu leży ta sama kartka. Znasz ją na pamięć.")
+			elif V.cb("scene_active"):
 				_pending_note = info
 			else:
 				show_note(info)

@@ -6,7 +6,7 @@
   {"id": "pasazerowie", "name": "Pasażerowie"},
   {"id": "cialo", "name": "Ciało"},
   {"id": "los", "name": "Los"},
-  {"id": "coco", "name": "Coco"},
+  {"id": "coco", "name": "Zwierzak"},
   {"id": "pamiec", "name": "Pamięć"}
  ],
  "place": {
@@ -16,7 +16,7 @@
   "m_film": {"branch": "pamiec"},
   "m_pass": {"branch": "pociag"},
   "m_meat": {"branch": "pamiec"},
-  "m_pet": {"branch": "coco", "name": "Wierny Coco", "desc": "Coco zaczyna pętlę o 1 poziom wyżej w każdej gałęzi (zbieranie, polowanie, czujność)."},
+  "m_pet": {"branch": "coco", "name": "Wierny zwierzak", "desc": "Zwierzak zaczyna pętlę o 1 poziom wyżej w każdej gałęzi (zbieranie, polowanie, czujność)."},
   "m_loyal": {"branch": "pasazerowie"},
   "m_lead": {"branch": "los", "requires": ["v_dice"]},
   "m_offline": {"branch": "pamiec"},
@@ -24,7 +24,7 @@
   "m_ticket": {"branch": "cialo", "requires": ["v_rebuild"]},
   "m_boon": {"branch": "los"},
   "a_loot": {"branch": "automaty", "requires": ["v_auto"]},
-  "a_pet": {"branch": "automaty", "requires": ["v_auto"], "name": "Automat: Coco", "desc": "Więź z Coco sama rozdziela się na najtańszą gałąź."},
+  "a_pet": {"branch": "automaty", "requires": ["v_auto"], "name": "Automat: zwierzak", "desc": "Więź ze zwierzakiem sama rozdziela się na najtańszą gałąź."},
   "a_gear": {"branch": "automaty", "requires": ["v_auto"]},
   "a_photo": {"branch": "automaty", "requires": ["v_auto"]},
   "a_tribute": {"branch": "automaty", "requires": ["v_auto"]},
@@ -46,7 +46,7 @@
   {"id": "v_auto_tickets", "branch": "automaty", "name": "Autokliker kasuje", "desc": "Autokliker sam zaczyna kasować bilety.", "base": 25, "growth": 1, "max": 1, "requires": ["v_auto_rate"]},
   {"id": "v_auto_kids", "branch": "automaty", "name": "Autokliker uspokaja", "desc": "Autokliker sam sadza biegające dzieci.", "base": 25, "growth": 1, "max": 1, "requires": ["v_auto_rate"]},
   {"id": "v_machines", "branch": "automaty", "name": "Sprawne maszyny", "desc": "Maszyny (piec, laboratorium, dron, mechaniczny pies) działają o 15% szybciej i wydajniej.", "base": 12, "growth": 1.6, "max": 8},
-  {"id": "v_mechdog", "branch": "automaty", "name": "Mechaniczny pies", "desc": "Maszyna, która poluje, gdy Coco śpi albo choruje. Każdy poziom +25% siły.", "base": 20, "growth": 1.7, "max": 6},
+  {"id": "v_mechdog", "branch": "automaty", "name": "Mechaniczny pies", "desc": "Maszyna, która poluje w wagonie, gdy zwierzak śpi w pokoju albo choruje. Każdy poziom +25% siły.", "base": 20, "growth": 1.7, "max": 6},
   {"id": "v_drone", "branch": "automaty", "name": "Dron zwiadowczy", "desc": "Zwiad następnych stacji: +1 stacja zasięgu i +15% dokładności za poziom.", "base": 18, "growth": 1.9, "max": 4},
 
   {"id": "x_turbo", "branch": "pociag", "name": "Przełącznik T", "desc": "Klawisz T: przyspiesza grę ×3, żeby powtórne pętle nie dłużyły się na początku.", "base": 15, "growth": 1, "max": 1, "unlock": {"loops": 1}, "gold": true},
@@ -79,7 +79,7 @@
   {"id": "v_pech", "branch": "los", "name": "Mniej pecha", "desc": "Pech trwa krócej i słabiej działa.", "base": 8, "growth": 1.6, "max": 4},
   {"id": "v_meat", "branch": "los", "name": "Tańsze mięso", "desc": "−1 mięsa potrzebne, żeby zastąpić jedną osobę w daninie.", "base": 15, "growth": 2.2, "max": 3},
 
-  {"id": "v_pet_base", "branch": "coco", "name": "Większe zdobycze", "desc": "Coco przynosi o 15% więcej łupu i mięsa.", "base": 8, "growth": 1.55, "max": 8},
-  {"id": "v_pet_count", "branch": "coco", "name": "Częstsze zdobycze", "desc": "Coco co jakiś czas przynosi znalezisko. Częściej z każdym poziomem.", "base": 10, "growth": 1.7, "max": 5}
+  {"id": "v_pet_base", "branch": "coco", "name": "Większe zdobycze", "desc": "Zwierzak przynosi o 15% więcej łupu i mięsa.", "base": 8, "growth": 1.55, "max": 8},
+  {"id": "v_pet_count", "branch": "coco", "name": "Częstsze zdobycze", "desc": "Zwierzak co jakiś czas przynosi znalezisko. Częściej z każdym poziomem.", "base": 10, "growth": 1.7, "max": 5}
  ]
 }

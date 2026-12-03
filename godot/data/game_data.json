@@ -3262,7 +3262,7 @@
    "phase": "travel",
    "minStation": 0,
    "once": false,
-   "text": "Coco znajduje pod siedzeniem coś, co kiedyś było kanapką. Albo planowało nią zostać.",
+   "text": "Twój zwierzak znajduje pod siedzeniem coś, co kiedyś było kanapką. Albo planowało nią zostać.",
    "choices": [
     {
      "label": "Pozwól zjeść",
@@ -4783,7 +4783,7 @@
    "phase": "black",
    "minStation": 3,
    "once": false,
-   "text": "Znajdujesz w kieszeni kartkę zapisaną twoim pismem. Napisano na niej: nie ufaj temu w zielonym szaliku.",
+   "text": "Znajdujesz w kieszeni kartkę zapisaną pismem poprzedniego konduktora. Napisano na niej: nie ufaj temu w zielonym szaliku.",
    "choices": [
     {
      "label": "Przejrzyj album",
@@ -4878,7 +4878,7 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Coco tuli się do ciebie i długo drży.",
+       "text": "Twój zwierzak tuli się do ciebie i długo drży.",
        "fx": [
         {
          "t": "bond",
@@ -4897,7 +4897,7 @@
    "phase": "black",
    "minStation": 0,
    "once": false,
-   "text": "Coco stoi nieruchomo i wpatruje się w pusty kąt wagonu. Sierść ma zjeżoną.",
+   "text": "Twój zwierzak stoi nieruchomo i wpatruje się w pusty kąt wagonu. Sierść ma zjeżoną.",
    "choices": [
     {
      "label": "Uspokój go",
@@ -5234,7 +5234,7 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Coco nadzoruje całą operację. Kruk odlatuje przez zamknięte okno.",
+       "text": "Twój zwierzak nadzoruje całą operację. Kruk odlatuje przez zamknięte okno.",
        "fx": [
         {
          "t": "bond",

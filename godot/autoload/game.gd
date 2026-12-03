@@ -139,7 +139,10 @@ func new_run(opts: Dictionary) -> Dictionary:
 	var pet = null
 	if not flags.get("noPet", false):
 		var start := mu("m_pet")
-		pet = {"kind": opts.get("pet", "dog"), "bond": 0.0, "collect": start, "hunt": start, "watch": start, "moodT": 0.0, "bought": 0}
+		var pk: String = String(opts.get("pet", "dog"))
+		if not Data.pet_species.has(pk):
+			pk = "dog"
+		pet = {"kind": pk, "name": String(opts.get("petName", "")), "bond": 0.0, "collect": start, "hunt": start, "watch": start, "moodT": 0.0, "bought": 0}
 		var bonus: String = Data.pet_species[pet.kind].bonus
 		pet[bonus] = int(pet[bonus]) + 1
 
@@ -150,10 +153,12 @@ func new_run(opts: Dictionary) -> Dictionary:
 		body[k] = "lost"
 
 	var r := {
-		"station": 0, "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
+		# Gracz budzi się na 3. przystanku pod koniec trwającego cyklu (przystanku 1 nie ma).
+		# Pociąg jedzie najpierw na 2. przystanek (nowy cykl), potem 3, 4, 5…
+		"station": 3, "turn": true, "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
 		"omenId": Rng.pick(Data.omens).id,
-		"phase": "travel", "t": 0.0, "legDur": 16.0, "time": 0.0,
-		"stopLeft": 0.0, "stopDur": 0.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
+		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
+		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
 		"items": items, "passengers": [], "workers": [], "pet": pet, "body": body,
 		"gear": {}, "train": {},
 		"mods": {"clickMul": 1.0, "meatMul": 1.0, "capacity": 0, "crit": 0.0, "diceMod": 0, "auto": 0.0},
@@ -1170,9 +1175,17 @@ func depart_now() -> void:
 		depart()
 
 
+## Numer następnego przystanku: z 3. (start) pociąg zawraca na 2., potem liczy dalej.
+func next_station_n() -> int:
+	if run == null:
+		return 2
+	return 2 if bool(run.get("turn", false)) else int(run.station) + 1
+
+
 func arrive() -> void:
 	var r = run
-	r.station = int(r.station) + 1
+	r.station = next_station_n()
+	r.turn = false
 	r.stats.stations += 1
 	meta.stats.stations += 1
 	meta.bestStation = maxi(int(meta.bestStation), int(r.station))
@@ -1271,7 +1284,7 @@ func apply_black() -> void:
 			w.hinted = Rng.chance(float(S.vigil))
 			traitors += 1
 			if w.hinted:
-				_log("Coco warczy na portret: %s." % w.name, "bad")
+				_log("%s jeży się na portret: %s." % [Cond.pet_name(), w.name], "bad")
 
 	var rot: float = float(r.items.mieso) * float(S.spoil)
 	add("mieso", -rot)
@@ -2035,6 +2048,7 @@ func start_run(opts: Dictionary = {}) -> void:
 	run = new_run(opts)
 	death = null
 	Ext.ensure()
+	Cond.remember_pet()
 	calc()
 	add_passengers(16 + 2 * mu("m_pass"))
 	var pool: Array = run.passengers
@@ -2132,7 +2146,7 @@ func view():
 	var r = run
 	if r == null:
 		return null
-	var st := Data.station_at(int(r.station) + 1 if r.phase == "travel" else maxi(1, int(r.station)))
+	var st := Data.station_at(next_station_n() if r.phase == "travel" else maxi(1, int(r.station)))
 	var kind := kind_of(st)
 	var blackout := 0.0
 	if r.phase == "black":

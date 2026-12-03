@@ -665,6 +665,11 @@ func refresh_panel(_force: bool = false) -> void:
 			if not vis and tab == k:
 				set_tab("wagon")
 				return
+		if k == "pet":
+			var pn := PanelsScript.pet_tab_name()
+			if b.text != pn:
+				b.text = pn
+				b.set_meta("name", pn)
 		var badge: Control = b.get_meta("badge")
 		badge.visible = n > 0
 		var bl: Label = b.get_meta("badge_lbl")
@@ -864,7 +869,8 @@ func _enter_loaded() -> void:
 		ov.show_loop_sheet()
 
 
-## Nowa gra: ciemność, głos demona, klikanie, opis, kartki z kieszeni, potem pokój.
+## Nowa gra: ciemność, głos demona, klikanie, opis, pokój i wybór zwierzaka. Pierwszą kartkę
+## poprzedniego konduktora gracz znajduje w pokoju już po starcie (Cond.find_note).
 func start_wake() -> void:
 	mode = "wake"
 	lobby.visible = false
@@ -880,12 +886,15 @@ func start_wake() -> void:
 
 func _on_wake_done() -> void:
 	Game.meta["seenIntro"] = true
+	var pet := "dog"
+	var pet_name := ""
 	if _wake != null:
+		pet = str(_wake.pick_pet)
+		pet_name = str(_wake.pick_name)
 		_wake.queue_free()
 		_wake = null
 	mode = "game"
-	start_run("dog", "")
-	ov.show_room_look()
+	start_run(pet, "", pet_name)
 
 
 func open_pause() -> void:
@@ -948,20 +957,23 @@ func start_intro_or_loop() -> void:
 		ov.show_loop_sheet()
 
 
-func start_run(pet: String, challenge: String) -> void:
+func start_run(pet: String, challenge: String, pet_name: String = "") -> void:
 	mode = "game"
 	pause.close()
 	hide_demon()
 	hide_overlay()
 	clear_log()
 	clear_panels()
-	Game.start_run({"pet": pet, "challengeId": challenge if challenge != "" else null})
+	Game.start_run({"pet": pet, "petName": pet_name, "challengeId": challenge if challenge != "" else null})
 	# Konduktor budzi się w swoim pokoju
 	if Cond.has_method("ensure"):
 		Cond.ensure()
 	Cond.go("pokoj")
 	set_tab("wagon")
 	after_start()
+	# W pokoju leży pierwsza kartka poprzedniego konduktora
+	if Cond.has_method("find_note"):
+		Cond.find_note("kartka1")
 
 
 func after_start() -> void:
