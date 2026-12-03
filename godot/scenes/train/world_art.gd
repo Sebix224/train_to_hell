@@ -432,13 +432,16 @@ const IN := {
 ## Strefy kliknięć w nowych miejscach (piksele logiczne).
 const DOOR_L := Rect2(6, 36, 34, 178)
 const DOOR_R := Rect2(435, 32, 42, 182)
+## Pokój konduktora: zwykły przedział 3 × 3 m (łóżko, rozkładany stół, rozkładane krzesło, kosz).
 const ROOM_WIN := Rect2i(170, SY, 140, SH)
-const ROOM_BED := Rect2(46, 158, 138, 56)
-const ROOM_JOURNAL := Rect2(324, 160, 32, 20)
-const ROOM_PET := Rect2(194, 224, 56, 30)
-## Posłanie zwierzaka gracza w pokoju (trafienie „coco” zostaje pod tą nazwą dla zgodności).
-const PET_BED_POS := Vector2(222, 248)
-const ROOM_CLOCK := Vector2(112, 64)
+const ROOM_BED := Rect2(46, 158, 136, 54)
+const ROOM_JOURNAL := Rect2(240, 150, 32, 18)
+## Zwierzak gracza śpi NA ŁÓŻKU, w nogach (trafienie „coco” zostaje pod tą nazwą dla zgodności).
+const ROOM_PET := Rect2(130, 158, 40, 28)
+const PET_BED_POS := Vector2(150, 184)
+## Rozkładany stół pod oknem: tu leżą kartki do znalezienia w pokoju.
+const ROOM_TABLE := Rect2(236, 148, 66, 22)
+const ROOM_NOTE_POS := Vector2(286, 161)
 const TOILET_WIN := Rect2i(108, 46, 48, 50)
 const TOILET_MIRROR := Rect2(202, 40, 76, 94)
 const MIRROR_GLASS := Rect2i(210, 52, 60, 76)
@@ -948,96 +951,31 @@ func _build_room() -> void:
 	var g: Image = S.new_img(W, H)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	# tapeta w adamaszek
-	S.R(g, Color("#2a2238"), 0, 0, W, 212)
-	for yy in range(18, 150, 14):
-		var off := 6 if ((yy - 18) / 14) % 2 else 0
-		for xx in range(off - 12, W, 12):
-			S.P(g, Color("#32284a"), [xx + 6, yy, xx + 9, yy + 4, xx + 6, yy + 8, xx + 3, yy + 4])
-			S.R(g, Color("#3d3258"), xx + 6, yy + 3, 1, 2)
-			S.R(g, Color("#2e2542"), xx + 6, yy + 10, 1, 1)
+	# zwykła, malowana ściana z jednym paskiem (bez tapety, bez ozdób)
+	S.R(g, Color("#27222f"), 0, 0, W, 212)
+	S.R(g, Color("#2d2836"), 0, 96, W, 2)
+	S.R(g, Color("#221e2a"), 0, 98, W, 1)
+	for i in 70:
+		S.R(g, Color("#2b2633"), int(rng.randf() * W), 20 + int(rng.randf() * 126), 1 + int(rng.randf() * 3), 1)
 	_band(g, 0, 16, W, 40, Color.BLACK, 0.62, 0.0)
 	_band(g, 0, 108, W, 44, Color.BLACK, 0.0, 0.5)
-	_band(g, 0, 16, 120, 196, Color.BLACK, 0.45, 0.0, false)
-	_band(g, 360, 16, 120, 196, Color.BLACK, 0.0, 0.45, false)
 	_ceiling(g)
 	_wainscot(g, 0, W)
 	_window(g, ROOM_WIN.position.x, SY, ROOM_WIN.size.x, SH, true)
-	# klepsydra na parapecie
-	var hx := ROOM_WIN.position.x + ROOM_WIN.size.x - 22
-	var hy := SY + SH
-	S.R(g, K("trim"), hx, hy, 7, 1)
-	S.R(g, K("trim"), hx, hy - 11, 7, 1)
-	S.P(g, S.rgba(220, 214, 236, 0.5), [hx + 1, hy - 10, hx + 6, hy - 10, hx + 3.5, hy - 5.5])
-	S.P(g, S.rgba(220, 214, 236, 0.5), [hx + 3.5, hy - 5.5, hx + 6, hy - 1, hx + 1, hy - 1])
-	S.R(g, Color("#b8a6e6"), hx + 2, hy - 3, 3, 2)
-	_wall_clock(g, ROOM_CLOCK)
-	_portrait_frame(g, 336, 58)
-	_coat_rack(g, 404, 42)
 	_floor(g, rng, false)
-	_rug(g, 146, 226, 156, 30)
-	# łóżko rysowane z przesunięciem, żeby nie wchodziło pod drzwi
-	var bimg: Image = S.new_img(W, H)
-	_bed(bimg)
-	g.blend_rect(bimg, Rect2i(0, 0, W, H), Vector2i(22, 0))
-	_table(g)
-	_chair(g)
-	_bin(g, 404, 196)
-	# posłanie zwierzaka
-	var cx := int(PET_BED_POS.x)
-	var cy := int(PET_BED_POS.y)
-	S.E(g, Color("#1d1428"), cx, cy + 1, 24, 6)
-	S.E(g, Color("#3d2c58"), cx, cy - 1, 22, 6)
-	S.E(g, Color("#4f3a72"), cx, cy - 2, 19, 4)
-	S.R(g, Color("#6a54a0"), cx - 19, cy - 2, 38, 1)
-	# drzwi z przodu pociągu: zaryglowane (za nimi pusta kabina)
-	_left_end(g, false)
-	S.R(g, Color("#08070b"), 5, 117, 38, 6)
-	S.R(g, K("trim_d"), 5, 118, 38, 4)
-	S.R(g, K("trim"), 5, 118, 38, 1)
-	for bx in [8, 22, 36]:
-		S.R(g, K("silver"), bx, 119, 2, 2)
+	# ciasno: lewa ściana przedziału blisko, mocny cień po bokach
+	S.P(g, Color("#1a1620"), [0, 0, 40, 16, 40, 212, 0, 262])
+	S.P(g, Color("#14111a"), [0, 0, 12, 4, 12, 247, 0, 262])
+	S.R(g, Color("#0d0b11"), 40, 16, 2, 196)
+	_band(g, 40, 16, 110, 196, Color.BLACK, 0.5, 0.0, false)
+	_band(g, 330, 16, 100, 196, Color.BLACK, 0.0, 0.5, false)
+	_coat_rack(g, 402, 42)
+	_bunk(g)
+	_fold_table(g)
+	_fold_chair(g, 312)
+	_bin(g, 356, 194)
 	_gangway_door(g)
 	room = S.tex(g)
-
-
-func _wall_clock(g: Image, c: Vector2) -> void:
-	var cx := int(c.x)
-	var cy := int(c.y)
-	S.R(g, K("wood_d"), cx - 13, cy - 26, 26, 82)
-	S.R(g, K("wood"), cx - 12, cy - 25, 24, 80)
-	S.R(g, K("wood_l"), cx - 12, cy - 25, 1, 80)
-	S.P(g, K("wood_d"), [cx - 15, cy - 25, cx, cy - 35, cx + 15, cy - 25])
-	S.P(g, K("wood_l"), [cx - 12, cy - 26, cx, cy - 33, cx + 12, cy - 26])
-	S.R(g, K("trim"), cx - 1, cy - 38, 2, 4)
-	S.E(g, K("trim_d"), cx, cy - 12, 10, 10)
-	S.E(g, K("trim"), cx, cy - 12, 9, 9)
-	S.E(g, Color("#d9d4e2"), cx, cy - 12, 8, 8)
-	for i in 12:
-		var a := float(i) / 12.0 * TAU
-		S.R(g, K("ink"), cx + roundi(cos(a) * 6.5), cy - 12 + roundi(sin(a) * 6.5), 1, 1)
-	# okienko wahadła
-	S.R(g, Color("#08070b"), cx - 8, cy + 2, 16, 46)
-	S.R(g, Color("#120e1c"), cx - 7, cy + 3, 14, 44)
-	S.R(g, S.rgba(236, 232, 248, 0.1), cx - 6, cy + 4, 2, 30)
-	# dzwonek u dołu skrzynki
-	S.E(g, K("silver"), cx, cy + 51, 3, 2)
-	S.P(g, K("wood_d"), [cx - 12, cy + 55, cx + 12, cy + 55, cx, cy + 63])
-
-
-func _portrait_frame(g: Image, x: int, y: int) -> void:
-	S.R(g, Color("#08070b"), x - 1, y - 1, 44, 46)
-	S.R(g, K("trim_d"), x, y, 42, 44)
-	S.R(g, K("trim"), x + 1, y + 1, 40, 1)
-	S.R(g, K("trim"), x + 1, y + 1, 1, 42)
-	S.R(g, Color("#18142a"), x + 4, y + 4, 34, 36)
-	# zatarta sylwetka kobiety (zagadka bez wyjaśnienia)
-	S.E(g, Color("#2c2442"), x + 21, y + 16, 6, 7)
-	S.P(g, Color("#2c2442"), [x + 8, y + 40, x + 34, y + 40, x + 30, y + 26, x + 12, y + 26])
-	S.R(g, Color("#3a3058"), x + 15, y + 12, 12, 1)
-	for i in 5:
-		S.R(g, Color("#6a5a94"), x + 16 + i * 2, y + 14 + (i % 2), 3, 1)
-	S.R(g, K("trim_l"), x + 20, y - 4, 2, 4)
 
 
 func _coat_rack(g: Image, x: int, y: int) -> void:
@@ -1049,7 +987,7 @@ func _coat_rack(g: Image, x: int, y: int) -> void:
 	S.R(g, Color("#5a3a8a"), x + 2, y + 6, 16, 1)
 	S.R(g, Color("#0b0b12"), x, y + 8, 12, 2)
 	S.R(g, K("silver"), x + 9, y + 4, 2, 2)
-	# płaszcz
+	# roboczy płaszcz
 	S.P(g, Color("#22274a"), [x + 3, y + 12, x + 17, y + 12, x + 22, y + 92, x - 2, y + 92])
 	S.P(g, Color("#181c36"), [x + 12, y + 12, x + 17, y + 12, x + 22, y + 92, x + 13, y + 92])
 	S.P(g, Color("#2e3460"), [x + 3, y + 12, x + 9, y + 12, x + 6, y + 30])
@@ -1058,105 +996,95 @@ func _coat_rack(g: Image, x: int, y: int) -> void:
 	S.R(g, Color("#2e3460"), x - 2, y + 91, 24, 1)
 
 
-func _rug(g: Image, x: int, y: int, w: int, h: int) -> void:
-	S.R(g, Color("#120d1a"), x - 1, y + 1, w + 2, h)
-	S.R(g, Color("#2c1c44"), x, y, w, h)
-	S.R(g, Color("#6a54a0"), x + 2, y + 2, w - 4, 1)
-	S.R(g, Color("#6a54a0"), x + 2, y + h - 3, w - 4, 1)
-	S.R(g, Color("#6a54a0"), x + 2, y + 2, 1, h - 4)
-	S.R(g, Color("#6a54a0"), x + w - 3, y + 2, 1, h - 4)
-	for xx in range(x + 8, x + w - 8, 14):
-		S.P(g, Color("#3e2a5e"), [xx, y + h / 2.0, xx + 6, y + 5, xx + 12, y + h / 2.0, xx + 6, y + h - 5])
-		S.R(g, Color("#8f78c8"), xx + 6, y + h / 2, 1, 1)
-	for xx in range(x, x + w, 3):
-		S.R(g, Color("#8f86a0"), xx, y + h, 1, 2)
-		S.R(g, Color("#8f86a0"), xx, y - 2, 1, 2)
+## Zwykłe łóżko kolejowe: rama z rurek, cienki materac, szary wełniany koc.
+func _bunk(g: Image) -> void:
+	var tube := Color("#6f6a7c")
+	var tube_l := Color("#9a95a6")
+	var tube_d := Color("#3c3846")
+	# wezgłowie przy ścianie: dwie rurki i poprzeczki
+	S.R(g, tube_d, 46, 150, 5, 62)
+	S.R(g, tube, 47, 150, 3, 62)
+	S.R(g, tube_l, 47, 150, 1, 62)
+	for yy in [156, 166]:
+		S.R(g, tube_d, 46, yy, 18, 3)
+		S.R(g, tube, 47, yy, 16, 2)
+	# rama i nogi
+	S.R(g, tube_d, 46, 194, 134, 5)
+	S.R(g, tube, 46, 195, 134, 3)
+	S.R(g, tube_l, 46, 195, 134, 1)
+	for lx in [48, 174]:
+		S.R(g, tube_d, lx, 198, 4, 14)
+		S.R(g, tube, lx + 1, 198, 2, 14)
+	S.R(g, Color("#09080b"), 52, 199, 122, 12)
+	# cienki materac
+	S.R(g, Color("#8e889a"), 50, 184, 128, 11)
+	S.R(g, Color("#a6a0b1"), 50, 184, 128, 1)
+	for xx in range(54, 176, 8):
+		S.R(g, Color("#7d7789"), xx, 189, 1, 3)
+	# poduszka
+	S.R(g, Color("#cfcad8"), 52, 175, 26, 10)
+	S.R(g, Color("#e4e0ea"), 53, 175, 24, 2)
+	S.R(g, Color("#aaa4b6"), 52, 184, 26, 1)
+	S.R(g, Color("#bab4c5"), 60, 178, 10, 2)
+	# szary wełniany koc z dwoma paskami, zwisa z boku
+	S.P(g, Color("#57525f"), [78, 182, 178, 181, 180, 200, 76, 200])
+	S.R(g, Color("#6a6573"), 79, 182, 99, 1)
+	for sx in [96, 150]:
+		S.R(g, Color("#433e4c"), sx, 182, 3, 18)
+		S.R(g, Color("#4c3a6c"), sx + 1, 182, 1, 18)
+	S.R(g, Color("#4b4654"), 76, 199, 104, 5)
+	S.R(g, Color("#3a3642"), 76, 203, 104, 1)
 
 
-func _bed(g: Image) -> void:
-	# wezgłowie z ozdobną główką
-	S.R(g, K("wood_d"), 22, 138, 12, 76)
-	S.R(g, K("wood"), 23, 139, 10, 74)
-	S.R(g, K("wood_l"), 24, 141, 1, 70)
-	S.E(g, K("trim"), 28, 136, 4, 3)
-	S.R(g, K("trim_l"), 27, 134, 2, 1)
-	for yy in range(150, 200, 12):
-		S.R(g, K("wood_d"), 26, yy, 4, 1)
-	# rama
-	S.R(g, K("wood_d"), 30, 196, 126, 11)
-	S.R(g, K("wood"), 30, 197, 126, 8)
-	S.R(g, K("wood_l"), 30, 197, 126, 1)
-	S.R(g, K("wood_d"), 32, 205, 4, 9)
-	S.R(g, K("wood_d"), 150, 205, 4, 9)
-	S.R(g, Color("#09080b"), 36, 207, 114, 6)
-	# materac i poduszka
-	S.R(g, Color("#aaa3b6"), 32, 184, 122, 13)
-	S.R(g, Color("#c6c0d0"), 32, 184, 122, 2)
-	S.R(g, Color("#e1dce8"), 36, 175, 28, 10)
-	S.R(g, Color("#f0ecf5"), 37, 175, 26, 2)
-	S.R(g, Color("#bdb6c8"), 36, 184, 28, 2)
-	S.R(g, Color("#cdc7d7"), 45, 178, 11, 3)
-	# koc z aksamitu, zwisa z boku
-	S.P(g, K("velvet"), [60, 181, 152, 179, 156, 199, 58, 199])
-	S.R(g, K("velvet_l"), 61, 181, 91, 1)
-	for fx in [78, 98, 122, 140]:
-		S.P(g, K("velvet_d"), [fx, 182, fx + 2, 182, fx + 5, 199, fx + 3, 199])
-	for xx in range(64, 152, 8):
-		S.R(g, Color("#8f78c8"), xx, 189, 1, 1)
-	S.R(g, K("velvet"), 58, 199, 98, 7)
-	S.R(g, K("velvet_d"), 58, 205, 98, 1)
-	for xx in range(59, 156, 3):
-		S.R(g, K("silver"), xx, 206, 1, 2)
-	# krawędź nóg łóżka
-	S.R(g, K("wood_d"), 152, 166, 8, 48)
-	S.R(g, K("wood"), 153, 167, 6, 46)
-	S.R(g, K("wood_l"), 153, 167, 6, 1)
-	S.E(g, K("trim"), 156, 164, 3, 2)
+## Rozkładany stół przykręcony do ściany pod oknem: blat na zawiasie i ukośna podpórka.
+func _fold_table(g: Image) -> void:
+	var x0 := int(ROOM_TABLE.position.x)
+	var top := 166
+	# zawias i listwa na ścianie
+	S.R(g, Color("#3c3846"), x0, top + 3, 66, 2)
+	S.R(g, Color("#6f6a7c"), x0 + 4, top + 3, 4, 1)
+	S.R(g, Color("#6f6a7c"), x0 + 56, top + 3, 4, 1)
+	# blat (laminat, zwykły)
+	S.R(g, Color("#0d0b11"), x0 - 1, top - 1, 68, 5)
+	S.R(g, Color("#4a4552"), x0, top, 66, 3)
+	S.R(g, Color("#6b6575"), x0, top, 66, 1)
+	# ukośne podpórki z płaskownika
+	for sx in [x0 + 8, x0 + 54]:
+		S.P(g, Color("#3c3846"), [sx, top + 3, sx + 2, top + 3, sx + 6, top + 30, sx + 4, top + 30])
+	S.R(g, Color("#3c3846"), x0 + 10, top + 29, 50, 1)
+	# dziennik i blaszany kubek
+	S.R(g, Color("#0e0a16"), x0 + 6, top - 10, 26, 10)
+	S.R(g, Color("#2d2540"), x0 + 7, top - 9, 24, 6)
+	S.R(g, Color("#3a3052"), x0 + 7, top - 9, 24, 1)
+	S.R(g, K("paper"), x0 + 8, top - 3, 23, 2)
+	S.R(g, Color("#8f78c8"), x0 + 12, top - 7, 10, 1)
+	S.R(g, Color("#141118"), x0 + 38, top - 9, 9, 9)
+	S.R(g, Color("#8c8798"), x0 + 39, top - 8, 7, 8)
+	S.R(g, Color("#b3aebe"), x0 + 39, top - 8, 7, 1)
+	S.R(g, Color("#6c6778"), x0 + 46, top - 6, 2, 4)
 
 
-func _table(g: Image) -> void:
-	S.R(g, K("wood_d"), 315, 175, 60, 9)
-	S.R(g, K("wood"), 316, 176, 58, 6)
-	S.R(g, K("wood_l"), 316, 176, 58, 1)
-	S.R(g, K("velvet"), 334, 176, 24, 10)
-	S.R(g, K("velvet_l"), 334, 176, 24, 1)
-	for xx in range(334, 358, 2):
-		S.R(g, K("silver"), xx, 186, 1, 1)
-	S.R(g, K("wood_d"), 319, 184, 3, 30)
-	S.R(g, K("wood_d"), 368, 184, 3, 30)
-	S.R(g, K("wood"), 320, 184, 1, 30)
-	S.R(g, K("wood_d"), 322, 204, 46, 2)
-	S.R(g, Color("#09080b"), 318, 212, 54, 2)
-	# dziennik w skórzanej oprawie ze srebrnym zapięciem
-	S.R(g, Color("#0e0a16"), 326, 166, 26, 11)
-	S.R(g, Color("#3a2460"), 327, 167, 24, 7)
-	S.R(g, Color("#4c3278"), 327, 167, 24, 1)
-	S.R(g, K("paper"), 328, 174, 23, 2)
-	S.R(g, Color("#9e97ad"), 328, 175, 23, 1)
-	S.R(g, K("silver"), 349, 168, 3, 4)
-	S.R(g, Color("#8f78c8"), 333, 169, 11, 1)
-	S.R(g, Color("#8f78c8"), 336, 171, 5, 1)
-	# świeca w srebrnym lichtarzu
-	S.R(g, K("silver"), 360, 174, 8, 2)
-	S.R(g, K("trim"), 362, 172, 4, 2)
-	S.R(g, Color("#e6e0ef"), 363, 163, 2, 9)
-	S.R(g, Color("#c4bcd2"), 364, 166, 1, 4)
-	# luźne kartki
-	S.R(g, K("paper"), 352, 173, 6, 2)
-	S.R(g, Color("#b9b2c6"), 353, 174, 4, 1)
-
-
-func _chair(g: Image) -> void:
-	S.R(g, K("wood_d"), 392, 148, 5, 66)
-	S.R(g, K("wood"), 393, 149, 3, 64)
-	S.R(g, K("wood_l"), 386, 148, 11, 2)
-	S.R(g, K("velvet"), 392, 156, 2, 28)
-	S.P(g, K("velvet"), [376, 190, 396, 190, 398, 186, 380, 186])
-	S.R(g, K("velvet_l"), 380, 186, 17, 1)
-	S.R(g, K("wood"), 376, 190, 21, 3)
-	S.R(g, K("wood_l"), 376, 190, 21, 1)
-	S.R(g, K("wood_d"), 377, 193, 2, 21)
-	S.R(g, K("wood_d"), 393, 193, 2, 21)
+## Rozkładane krzesło: metalowa rama na krzyż, deska siedziska, wąskie oparcie.
+func _fold_chair(g: Image, x: int) -> void:
+	var m := Color("#7d788a")
+	var md := Color("#3c3846")
+	# oparcie
+	S.R(g, md, x + 1, 158, 3, 30)
+	S.R(g, md, x + 21, 158, 3, 30)
+	S.R(g, m, x + 2, 158, 1, 30)
+	S.R(g, m, x + 22, 158, 1, 30)
+	S.R(g, Color("#433c4e"), x + 1, 160, 23, 7)
+	S.R(g, Color("#57506a"), x + 1, 160, 23, 1)
+	# siedzisko
+	S.R(g, Color("#0d0b11"), x - 1, 186, 27, 4)
+	S.R(g, Color("#4a4258"), x, 186, 25, 3)
+	S.R(g, Color("#625a74"), x, 186, 25, 1)
+	# nogi na krzyż
+	for i in 22:
+		var t := float(i) / 21.0
+		S.R(g, md, x + 2 + roundi(t * 20.0), 190 + i, 2, 1)
+		S.R(g, md, x + 22 - roundi(t * 20.0), 190 + i, 2, 1)
+	S.R(g, m, x + 11, 200, 3, 2)
 
 
 func _bin(g: Image, x: int, y: int) -> void:

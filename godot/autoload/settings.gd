@@ -14,7 +14,7 @@ const LABELS := {
 	"zapisz": "Zapisz grę",
 	"wagon_lewo": "Poprzedni wagon",
 	"wagon_prawo": "Następny wagon",
-	"pokoj": "Pokój",
+	"pokoj": "Pokój (na dłuższym postoju)",
 	"toaleta": "Toaleta",
 	"tab_1": "Zakładka 1", "tab_2": "Zakładka 2", "tab_3": "Zakładka 3", "tab_4": "Zakładka 4", "tab_5": "Zakładka 5",
 	"tab_6": "Zakładka 6", "tab_7": "Zakładka 7", "tab_8": "Zakładka 8", "tab_9": "Zakładka 9",
@@ -109,10 +109,15 @@ func reset_keys() -> void:
 	save_cfg()
 
 
+## Wersja zestawu klawiszy: 2 = pokój pod K (Prompt 4). Starszy zapis klawisza pokoju jest pomijany.
+const KEYS_VERSION := 2
+
+
 func save_cfg() -> void:
 	if not persist:
 		return
 	var cf := ConfigFile.new()
+	cf.set_value("meta", "keysVersion", KEYS_VERSION)
 	for k in values.keys():
 		cf.set_value("game", k, values[k])
 	for a in LABELS.keys():
@@ -132,11 +137,14 @@ func load_cfg() -> void:
 		return
 	for k in cf.get_section_keys("game") if cf.has_section("game") else []:
 		values[k] = cf.get_value("game", k)
+	var kv := int(cf.get_value("meta", "keysVersion", 1))
 	if cf.has_section("keys"):
 		for a in cf.get_section_keys("keys"):
 			var v = cf.get_value("keys", a)
 			if not InputMap.has_action(a) or typeof(v) != TYPE_ARRAY or v.size() < 4:
 				continue
+			if kv < 2 and a == "pokoj":
+				continue   # dawniej R, teraz domyślnie K
 			var k := InputEventKey.new()
 			k.physical_keycode = int(v[0])
 			k.ctrl_pressed = bool(v[1])

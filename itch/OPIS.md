@@ -28,7 +28,7 @@ Gotowe teksty do wklejenia (wersja 0.2). Sformatowaną wersję opisu najłatwiej
 ### Kasownik w twojej dłoni
 - Kasuj bilety. Każdy trwa kilka sekund, a ulepszenia skracają ten czas i pozwalają kasować kilku pasażerów naraz.
 - Szperaj w wagonie i zbieraj złom, mięso i wszystko, co wypada pasażerom.
-- Pilnuj sił. Gdy ciemnieje ci przed oczami, szybko rozcieraj liście na skroniach. Odpoczywasz na łóżku w swoim pokoju.
+- Pilnuj sił. Gdy ciemnieje ci przed oczami, szybko rozcieraj liście na skroniach. Odpoczywasz na łóżku w swoim pokoju, gdy co dziesięć przystanków pociąg staje na dłużej dla pracowników.
 - Skoki między światami męczą ciało: oparzenia, bezsenność, gorączka, mdłości. Pasażerowie znają sposoby, trzeba tylko z nimi rozmawiać.
 
 ### Pasażerowie
@@ -44,7 +44,7 @@ Gotowe teksty do wklejenia (wersja 0.2). Sformatowaną wersję opisu najłatwiej
 - Demon opowiada swoją historię. Zna cię dłużej, niż myślisz.
 
 ### Pętla
-Śmierć nie kończy podróży. Zostają Echa, za które rozwijasz drzewko ulepszeń: kasownik, automaty, pociąg, pasażerowie, ciało, los, zwierzak i pamięć. Po pierwszym spotkaniu z demonem odblokujesz autokliker, później przełącznik T, który przyspiesza grę. Wybierasz też zwierzaka (kota, psa albo królika), który poluje z tobą. W pokoju leżą kartki poprzedniego konduktora. Czytaj je uważnie.
+Śmierć nie kończy podróży. Zostają Echa, za które rozwijasz drzewko ulepszeń: kasownik, automaty, pociąg, pasażerowie, ciało, los, zwierzak i pamięć. Po pierwszym spotkaniu z demonem odblokujesz autokliker, później przełącznik T, który przyspiesza grę. Wybierasz też zwierzaka (kota, psa albo królika), który poluje z tobą. Kartki poprzednich konduktorów leżą wszędzie: w pokoju, w wagonie, na peronie, a czasem przelatują za oknem. Czytaj je uważnie.
 
 ### Kolekcja
 Banknoty z innych światów nie są tu nic warte, ale światów jest więcej, niż ktokolwiek policzył. Kolekcja w lobby pokazuje te, które już znasz, i przystanki, które poznałeś.
@@ -56,7 +56,7 @@ To wczesna, grywalna wersja. Gra jest tylko po polsku, ma 4 sloty zapisu i autoz
 Gra jest darmowa. Jeśli chcesz, żeby pociąg jechał dalej, możesz wrzucić dowolną kwotę przy pobieraniu. Każda wpłata to czas na kolejne stacje.
 
 ### Sterowanie
-Mysz lub Spacja: szukaj · Q/E: wagony · R/U: pokój i toaleta · T: turbo · 1–9: zakładki · W: okno · D: odjazd · M: dźwięk · F11: pełny ekran · Ctrl+S: zapis · Esc: pauza. Klawisze zmienisz w ustawieniach.
+Mysz lub Spacja: szukaj · Q/E: wagony · K: pokój (na dłuższym postoju) · U: toaleta · T: turbo · 1–9: zakładki · W: okno · D: odjazd · M: dźwięk · F11: pełny ekran · Ctrl+S: zapis · Esc: pauza. Klawisze zmienisz w ustawieniach.
 
 ---
 

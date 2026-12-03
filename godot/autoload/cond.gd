@@ -58,6 +58,7 @@ func ensure() -> void:
 		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
 		"petT": 60.0, "oid": 1,
 		"sci": {"stage": "none", "t": 0.0, "pid": 0},
+		"pickups": [], "pickT": 45.0,
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -124,6 +125,11 @@ func go(loc: String) -> void:
 	if v == null or not (loc in LOCS) or String(v.faint.state) == "fainted":
 		return
 	if String(v.location) == loc:
+		return
+	if loc == "pokoj" and not room_open():
+		var t := _say(["workerStop", "locked"], "Drzwi do pokoju są zamknięte. Klucz działa tylko na dłuższym postoju dla pracowników.")
+		_ev("room_locked", {"text": t})
+		Bus.sfx.emit("thunk")
 		return
 	v.location = loc
 	v.resting = false
@@ -348,6 +354,8 @@ func rest() -> void:
 		return
 	if location() != "pokoj":
 		go("pokoj")
+	if location() != "pokoj":
+		return
 	v.resting = true
 	_ev("rest", {"on": true})
 
@@ -427,9 +435,10 @@ func _faint_wake() -> void:
 	var v: Dictionary = Game.run.v2
 	v.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 30.0}
 	v.stamina = float(_rule(["stamina", "woke"], 35.0))
-	v.location = "pokoj"
-	_ev("location", {"location": "pokoj", "wagon": int(v.wagon)})
-	_ev("faint", {"state": "woke", "text": "Budzisz się na łóżku w swoim pokoju. %s trąca cię nosem." % pet_name()})
+	v.location = "wagon"
+	_ev("location", {"location": "wagon", "wagon": int(v.wagon)})
+	var woke := _say(["faint", "woke"], "Budzisz się na podłodze wagonu. %s trąca cię nosem, ktoś odsuwa się z przejścia." % pet_name())
+	_ev("faint", {"state": "woke", "text": woke.replace("{pet}", pet_name())})
 
 
 func _tick_stamina(dt: float, real: float) -> void:
@@ -1177,7 +1186,8 @@ func _kartka(id: String) -> Dictionary:
 		"found": String(d.get("found", "Znajdujesz kartkę zapisaną cudzym pismem."))}
 
 
-## Kartki poprzedniego konduktora, które gracz już znalazł: [{id, title, text, found}].
+## Kartki poprzednich konduktorów, które gracz już znalazł: [{id, title, text, found}].
+## Najpierw dwie pierwsze (kartka1, kartka2), potem kn01… w kolejności z danych.
 func notes() -> Array:
 	_ensure_meta()
 	var out := []
@@ -1185,6 +1195,9 @@ func notes() -> Array:
 		var id := "kartka%d" % (i + 1)
 		if bool(Game.meta.v2.found.get(id, false)):
 			out.append(_kartka(id))
+	for d in _cnotes():
+		if bool(Game.meta.v2.found.get(String(d.id), false)):
+			out.append(_cnote(String(d.id), "wagon"))
 	return out
 
 
@@ -1396,6 +1409,10 @@ func on_arrive(kind: String) -> void:
 	if not v.illness.is_empty() and not known_cure(String(v.illness.id)) and (Game.has_job("lekarz") or Game.has_job("biochemik")) and Rng.chance(0.5):
 		var th: Array = Data.story.get("illness", {}).get(String(v.illness.id), {}).get("theory", [])
 		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "Specjalista z Albumu rozpoznaje objawy.")
+	if kind == "safe" and is_worker_station(n):
+		var ws := _say(["workerStop", "start"], "Dłuższy postój dla pracowników. Ludzie wysiadają na zmianę, a ty masz chwilę dla siebie. Pokój jest otwarty [K].")
+		_ev("worker_stop", {"on": true, "text": ws})
+		_log(ws, "good")
 	if kind == "safe" and bool(_plan(n).get("trader", false)):
 		_gen_offers()
 
@@ -1460,6 +1477,12 @@ func on_depart() -> void:
 	if v == null:
 		return
 	v.trade = {"station": -1, "offers": []}
+	# kartki zostawione na peronie zostają na peronie
+	for i in range(v.pickups.size() - 1, -1, -1):
+		if String(v.pickups[i].where) == "stop":
+			v.pickups.remove_at(i)
+	if is_worker_station(int(Game.run.station)):
+		_ev("worker_stop", {"on": false, "text": _say(["workerStop", "end"], "Gwizdek. Postój dla pracowników się kończy.")})
 	if drone_unlocked() and float(v.drone.anim) <= 0.0:
 		v.drone.cd = 0.0
 		drone_launch()
@@ -1525,6 +1548,8 @@ func tick(dt: float, real: float) -> void:
 	if v == null or r.over:
 		return
 	_tick_sci()
+	_tick_room()
+	_tick_pickups(dt)
 	_tick_stamina(dt, real)
 	if String(v.faint.state) == "none":
 		_tick_punch(dt)
@@ -1574,6 +1599,7 @@ func view_v2() -> Dictionary:
 		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "journal": journal_unlocked(),
 		"scene": scene(),
+		"roomOpen": room_open(), "workerStop": worker_stop(), "idle": float(v.idle), "pickups": pickups_here(),
 	}
 
 
@@ -1743,7 +1769,7 @@ func found_notes() -> Array:
 	_ensure_meta()
 	var out := []
 	for id in Game.meta.v2.found.keys():
-		if String(id).begins_with("kartka"):
+		if String(id).begins_with("kartka") or String(id).begins_with("kn"):
 			continue
 		out.append(_note_def(String(id)))
 	return out
@@ -1762,3 +1788,174 @@ func part_visible(id: String) -> bool:
 	if id == "klucz":
 		return explosion_known()
 	return true
+
+
+
+# =====================================================================
+# Pokój konduktora i dłuższy postój dla pracowników (Prompt 4)
+# =====================================================================
+
+## Co 10 przystanków (11, 21, 31… — przystanki 10, 20, 30 to zawsze Stacja Kości z demonem).
+const WORKER_FIRST := 11
+const WORKER_EVERY := 10
+const WORKER_MULT := 3.0
+
+
+func is_worker_station(n: int) -> bool:
+	return n >= WORKER_FIRST and (n - WORKER_FIRST) % WORKER_EVERY == 0
+
+
+func worker_stop() -> bool:
+	var r = Game.run
+	return r != null and r.phase == "stop" and is_worker_station(int(r.station))
+
+
+## Pokój jest otwarty na dłuższym postoju dla pracowników i na samym starcie gry (do pierwszego przyjazdu).
+func room_open() -> bool:
+	var r = Game.run
+	if r == null:
+		return false
+	return worker_stop() or bool(r.get("turn", false))
+
+
+func _tick_room() -> void:
+	var v: Dictionary = Game.run.v2
+	if String(v.location) == "pokoj" and not room_open() and String(v.faint.state) == "none" and not scene_active():
+		v.location = "wagon"
+		v.resting = false
+		_ev("location", {"location": "wagon", "wagon": int(v.wagon), "text": "Pociąg rusza dalej. Zamykasz pokój i wracasz do wagonu."})
+		_log("Pociąg rusza dalej. Zamykasz pokój i wracasz do wagonu.", "info")
+		Bus.sfx.emit("door")
+
+
+# ---------------------------------------------------------------- kartki do znalezienia
+
+func _cnotes() -> Array:
+	var c = Data.story.get("conductorNotes")
+	return c if typeof(c) == TYPE_ARRAY else []
+
+
+func _cnote(id: String, where: String) -> Dictionary:
+	for d in _cnotes():
+		if String(d.id) == id:
+			var f = d.get("found", {})
+			var found := ""
+			if typeof(f) == TYPE_DICTIONARY:
+				found = String(f.get(where, f.get("wagon", "")))
+			elif typeof(f) == TYPE_STRING:
+				found = f
+			if found == "":
+				found = "Znajdujesz kartkę zapisaną cudzym pismem."
+			return {"id": id, "title": String(d.get("title", "Kartka")), "text": String(d.get("text", "")), "found": found}
+	return {}
+
+
+## Następna nieznaleziona kartka (z bramką needFlag), albo "".
+func _next_cnote() -> String:
+	_ensure_meta()
+	for d in _cnotes():
+		if bool(Game.meta.v2.found.get(String(d.id), false)):
+			continue
+		var nf := String(d.get("needFlag", ""))
+		if nf != "" and not flag(nf):
+			continue
+		return String(d.id)
+	return ""
+
+
+func notes_left() -> bool:
+	return _next_cnote() != ""
+
+
+## Kartki do znalezienia w bieżącym miejscu (do rysowania): [{id, where, u, v}].
+func pickups_here() -> Array:
+	var v = _v()
+	if v == null or not v.has("pickups"):
+		return []
+	var loc := location()
+	var out := []
+	for p in v.pickups:
+		var w := String(p.where)
+		if (loc == "pokoj" and w == "room") or (loc == "wagon" and (w == "wagon" or w == "stop") and int(p.get("wagon", 0)) == wagon()):
+			out.append({"id": p.id, "where": w, "u": float(p.u), "v": float(p.v)})
+	return out
+
+
+func _tick_pickups(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	for i in range(v.pickups.size() - 1, -1, -1):
+		var p: Dictionary = v.pickups[i]
+		if p.has("ttl"):
+			p.ttl = float(p.ttl) - dt
+			if float(p.ttl) <= 0.0:
+				v.pickups.remove_at(i)
+	if not (r.phase == "travel" or r.phase == "stop"):
+		return
+	v.pickT = float(v.pickT) - dt
+	if float(v.pickT) > 0.0:
+		return
+	v.pickT = 70.0 + Rng.next() * 70.0
+	if v.pickups.size() >= 2 or not notes_left():
+		return
+	var opts := ["wagon"]
+	if r.phase == "stop":
+		opts.append("stop")
+	if room_open():
+		opts.append("room")
+	var where: String = Rng.pick(opts)
+	spawn_pickup(where)
+
+
+## Kładzie kartkę do znalezienia: wagon (podłoga bieżącego wagonu), stop (przy drzwiach, znika po odjeździe), room (na stole).
+func spawn_pickup(where: String) -> int:
+	var v = _v()
+	if v == null:
+		return 0
+	var id := Game.next_uid()
+	var p := {"id": id, "where": where, "u": 0.15 + Rng.next() * 0.7, "v": 0.2 + Rng.next() * 0.6, "wagon": wagon()}
+	if where == "wagon":
+		p.ttl = 60.0
+	if where == "stop":
+		p.u = 0.06 if Rng.chance(0.5) else 0.94
+	v.pickups.append(p)
+	_ev("pickup", {"id": id, "where": where})
+	return id
+
+
+## Klik w kartkę w wagonie, na przystanku albo w pokoju.
+func collect_pickup(id) -> bool:
+	var v = _v()
+	if v == null or not can_act():
+		return false
+	for i in v.pickups.size():
+		var p: Dictionary = v.pickups[i]
+		if int(p.id) != int(id):
+			continue
+		v.pickups.remove_at(i)
+		return _collect_note(String(p.where))
+	return false
+
+
+## Kartka złapana przez otwarte okno (Ext.click_flyer dla kind == "note").
+func collect_window_note() -> bool:
+	return _collect_note("window")
+
+
+func _collect_note(where: String) -> bool:
+	_ensure_meta()
+	var nid := _next_cnote()
+	if nid == "":
+		_log("To tylko stary, skasowany bilet. Ktoś go tu zgubił dawno temu.", "info")
+		return false
+	Game.meta.v2.found[nid] = true
+	var d := _cnote(nid, where)
+	_ev("note", {"id": nid, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": false, "where": where})
+	_log(d.found, "info")
+	Bus.sfx.emit("card")
+	return true
+
+
+## Czy za otwartym oknem może przelecieć kartka (Ext przy losowaniu ptaków i liści).
+func window_note_chance() -> float:
+	return 0.12 if notes_left() else 0.0

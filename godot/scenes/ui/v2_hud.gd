@@ -16,6 +16,8 @@ const TITLES := {
 	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki",
 }
 const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
+const ROOM_TIP_OPEN := "Twój pokój: łóżko, dziennik, twój zwierzak"
+const ROOM_TIP_LOCKED := "Pokój otworzysz na dłuższym postoju dla pracowników (co 10 przystanków: 11, 21, 31…)"
 
 var ui
 var _t := 0.0
@@ -26,6 +28,10 @@ var _prev: Button
 var _wagon_btn: Button
 var _next: Button
 var _room_btn: Button
+var _room_open := true
+var _worker := false
+var _room_pulse := 0.0
+static var _bed_tex: Texture2D
 var _wc_btn: Button
 var _ctx: HBoxContainer
 var _ctx_key := ""
@@ -110,7 +116,11 @@ func _build_loc() -> void:
 	_prev = V.hbtn("◀", func(): _step_wagon(-1), "W lewo [Q]")
 	_wagon_btn = V.hbtn("Wagon", func(): V.c("go", ["wagon"]), "Wagon pasażerów")
 	_next = V.hbtn("▶", func(): _step_wagon(1), "W prawo [E]")
-	_room_btn = V.hbtn("Pokój", func(): V.c("go", ["pokoj"]), "Twój pokój: łóżko, dziennik, twój zwierzak [R]")
+	_room_btn = V.hbtn("[%s]" % _key("pokoj", "K"), func(): V.c("go", ["pokoj"]), ROOM_TIP_OPEN)
+	_room_btn.icon = bed_icon()
+	_room_btn.expand_icon = false
+	_room_btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_room_btn.add_theme_constant_override("h_separation", 5)
 	_wc_btn = V.hbtn("Toaleta", func(): V.c("go", ["toaleta"]), "Lustro i apteczka [U]")
 	for b in [_prev, _wagon_btn, _next, _room_btn, _wc_btn]:
 		row.add_child(b)
@@ -204,7 +214,7 @@ func _build_right() -> void:
 	# skróty
 	_quick = K.flow(3, 3)
 	_q_journal = V.hbtn("Dziennik", func(): open("journal"), "Fragmenty o przystankach")
-	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Znalezione kartki poprzedniego konduktora i twoje wspomnienia")
+	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Znalezione kartki poprzednich konduktorów i twoje wspomnienia")
 	_q_drone = V.hbtn("Dron", func(): open("drone"), "Zwiad następnych stacji")
 	_q_trade = V.hbtn("Handlarz", func(): open("trade"), "Handlarz jest na tym postoju")
 	for b in [_q_journal, _q_notes, _q_drone, _q_trade]:
@@ -236,6 +246,7 @@ func _process(delta: float) -> void:
 			_pending_note = {}
 			show_note(pn)
 	_update_punch()
+	_pulse_room(delta)
 	if _t > 0.0:
 		return
 	_t = 0.2
@@ -280,7 +291,14 @@ func _update(_force: bool) -> void:
 	var info: Array = vv.get("wagonInfo", [])
 	_prev.text = "◀" + _side_mark(info, 0, w - 1)
 	_next.text = _side_mark(info, w + 1, n - 1) + "▶"
-	_prev.tooltip_text = ("Pokój [Q]" if in_wagon and w == 0 else "W lewo [Q]") + _side_tip(info, 0, w - 1)
+	_room_open = V.cb("room_open", [], bool(vv.get("roomOpen", true)))
+	_worker = V.cb("worker_stop", [], bool(vv.get("workerStop", false)))
+	var to_room := ("Pokój [Q]" if _room_open else "Pokój zamknięty do postoju dla pracowników")
+	_prev.tooltip_text = (to_room if in_wagon and w == 0 else "W lewo [Q]") + _side_tip(info, 0, w - 1)
+	_set_text(_room_btn, "[%s]" % _key("pokoj", "K"))
+	_room_btn.tooltip_text = ("%s [%s]" % [ROOM_TIP_OPEN, _key("pokoj", "K")]) if (_room_open or loc == "pokoj") else ROOM_TIP_LOCKED
+	if _worker and loc != "pokoj":
+		_room_btn.tooltip_text = "Dłuższy postój dla pracowników: pokój otwarty [%s]" % _key("pokoj", "K")
 	_next.tooltip_text = ("Toaleta [E]" if in_wagon and w == n - 1 else "W prawo [E]") + _side_tip(info, w + 1, n - 1)
 	if not in_wagon:
 		_prev.text = "◀"
@@ -438,6 +456,68 @@ func _step_wagon(d: int) -> void:
 	_update(true)
 
 
+## Ikonka pokoju: przygaszona, gdy pokój zamknięty; pulsuje na dłuższym postoju dla pracowników.
+func _pulse_room(delta: float) -> void:
+	if _room_btn == null or not V.run_ok():
+		return
+	var loc := str(V.c("location", [], "wagon"))
+	var a := 1.0
+	if loc == "pokoj":
+		a = 1.0
+	elif _worker and _room_open:
+		_room_pulse += delta * (0.0 if Game.reduced_motion else 3.2)
+		a = 0.72 + 0.28 * (0.5 + 0.5 * sin(_room_pulse))
+		_room_btn.self_modulate = Color(1.0, 1.0, 1.0).lerp(Pal.LILIA, 0.35 + 0.25 * sin(_room_pulse))
+	elif not _room_open:
+		a = 0.42
+	if not (_worker and _room_open and loc != "pokoj"):
+		_room_btn.self_modulate = Color(1, 1, 1)
+	_room_btn.modulate.a = a
+
+
+## Nazwa klawisza akcji (Settings), z zapasową literą.
+func _key(action: String, fallback: String) -> String:
+	if Settings != null and Settings.has_method("key_text"):
+		var k := str(Settings.key_text(action))
+		if k != "" and k != "—":
+			return k
+	return fallback
+
+
+## Ikonka pokoju: piksele łóżka z poduszką i kocem (w palecie HUD-u), raz na grę.
+static func bed_icon() -> Texture2D:
+	if _bed_tex != null:
+		return _bed_tex
+	var w := 14
+	var h := 9
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var frame := Pal.KARTON_2
+	var sheet := Pal.KARTON_3
+	var blanket := Pal.LILIA
+	var pillow := Pal.BIEL
+	# wezgłowie i nogi
+	for y in range(1, 9):
+		img.set_pixel(0, y, frame)
+	for y in range(5, 9):
+		img.set_pixel(13, y, frame)
+	# materac
+	for x in range(1, 13):
+		img.set_pixel(x, 6, frame)
+		img.set_pixel(x, 5, sheet)
+	# poduszka
+	for x in range(1, 4):
+		for y in range(3, 5):
+			img.set_pixel(x, y, pillow)
+	# koc
+	for x in range(4, 13):
+		img.set_pixel(x, 4, blanket)
+		img.set_pixel(x, 3, blanket.darkened(0.15) if x % 3 == 0 else blanket)
+	img.resize(w * 2, h * 2, Image.INTERPOLATE_NEAREST)
+	_bed_tex = ImageTexture.create_from_image(img)
+	return _bed_tex
+
+
 func _mark(b: Button, on: bool) -> void:
 	var want := "BtnLampDark" if on else "BtnDark"
 	if b.theme_type_variation != want:
@@ -511,7 +591,7 @@ func open(what: String) -> void:
 	var content := K.vbox(8)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var body: VBoxContainer = sh.body
-	if what in ["mirror", "notes"]:
+	if what == "mirror":
 		body.add_child(content)
 	else:
 		body.add_child(V.scroll(content, clampf(vh - 220.0, 200.0, 520.0)))
@@ -773,6 +853,23 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"drone":
 			if txt != "":
 				_toast(txt)
+		"worker_stop":
+			if bool(info.get("on", false)):
+				var sub := txt if txt != "" else "Dłuższy postój. Możesz zajrzeć do swojego pokoju [%s]." % _key("pokoj", "K")
+				if ui != null and ui.has_method("banner") and is_inside_tree():
+					# po banerze z nazwą stacji (przyjazd), żeby się nie nałożyły
+					get_tree().create_timer(2.6).timeout.connect(func():
+						if ui != null and is_instance_valid(ui) and V.cb("worker_stop"):
+							ui.banner("Postój dla pracowników", "Pokój otwarty [%s]" % _key("pokoj", "K")))
+				_toast(sub)
+			else:
+				var sub2 := txt if txt != "" else "Koniec postoju dla pracowników. Pokój zamyka się do następnego."
+				if ui != null and ui.has_method("banner"):
+					ui.banner("Odjazd", sub2)
+				_toast(sub2)
+			_update(true)
+		"room_locked":
+			_toast(txt if txt != "" else ROOM_TIP_LOCKED + ".")
 		"scientist":
 			var sst := str(info.get("stage", ""))
 			if sst == "aboard" or sst == "gone":
@@ -789,7 +886,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			else:
 				show_note(info)
 		_:
-			if txt != "" and kind not in ["trade", "autoclick", "turbo", "location", "unlock"]:
+			if txt != "" and kind not in ["trade", "autoclick", "turbo", "location", "unlock", "worker_stop", "room_locked"]:
 				_toast(txt)
 	if not _modal.is_empty():
 		_refresh_modal(false)

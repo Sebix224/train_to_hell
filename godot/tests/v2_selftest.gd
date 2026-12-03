@@ -116,9 +116,14 @@ func _run_all() -> void:
 	ok(Cond.location() == "wagon" and Cond.wagon() == 1, "z toalety do ostatniego wagonu")
 	Cond.set_wagon(0)
 	Cond.door(-1)
-	ok(Cond.location() == "pokoj", "drzwi lewe z wagonu 1 → pokój")
+	ok(Cond.location() == "wagon", "pokój zamknięty poza dłuższym postojem")
+	r.station = 11
+	r.phase = "stop"
+	Cond.door(-1)
+	ok(Cond.location() == "pokoj", "na postoju dla pracowników: drzwi lewe z wagonu 1 → pokój")
 	Cond.door(1)
 	ok(Cond.location() == "wagon" and Cond.wagon() == 0, "z pokoju do wagonu 1")
+	r.phase = "travel"
 
 	# --- Kasowanie
 	_fresh()
@@ -166,7 +171,12 @@ func _run_all() -> void:
 	ok(Cond.faint().state == "fainted", "brak klikania → omdlenie")
 	ok(float(r.v2.pech.s) > 0.0, "omdlenie daje pecha")
 	_tick(5.5)
-	ok(Cond.faint().state == "none" and Cond.location() == "pokoj", "pobudka w pokoju")
+	ok(Cond.faint().state == "none" and Cond.location() == "wagon", "pobudka na podłodze wagonu")
+	Cond.rest()
+	ok(Cond.location() == "wagon", "poza postojem nie da się iść spać")
+	r.station = 11
+	r.phase = "stop"
+	r.stopLeft = 60.0
 	Cond.rest()
 	var before_rest := Cond.stamina()
 	_tick(2.0)
@@ -377,6 +387,60 @@ func _run_all() -> void:
 	Bus.v2_event.disconnect(cb)
 	ok(Cond.part_visible("klucz") and Game.part_block(kl).find("możliwe") < 0, "Ładunek odkryty po karteczce")
 	ok(Cond.found_notes().size() == 1 and String(Cond.found_notes()[0].back) == "Szukaj więcej notek.", "notatka: z tyłu „Szukaj więcej notek.”")
+
+	# --- Dłuższy postój dla pracowników i pokój (Prompt 4)
+	_fresh({}, true)
+	r = Game.run
+	ok(Cond.room_open(), "na starcie pokój otwarty")
+	Cond.go("pokoj")
+	_tick(15.0)
+	r.t = 999.0
+	_tick(0.2)
+	ok(int(r.station) == 2 and not Cond.room_open() and Cond.location() == "wagon", "po zawrocie pokój się zamyka, gracz wraca do wagonu")
+	var locked := [false]
+	var cb_lock := func(kind, _i): if kind == "room_locked": locked[0] = true
+	Bus.v2_event.connect(cb_lock)
+	Cond.go("pokoj")
+	Bus.v2_event.disconnect(cb_lock)
+	ok(locked[0] and Cond.location() == "wagon", "pokój zamknięty: komunikat")
+	ok(Cond.is_worker_station(11) and Cond.is_worker_station(21) and not Cond.is_worker_station(10) and not Cond.is_worker_station(12), "postój dla pracowników co 10 przystanków (11, 21…)")
+	r.station = 10
+	r.phase = "travel"
+	r.t = 999.0
+	r.demon = null
+	_tick(0.2)
+	if r.phase == "demon":
+		r.demon = null
+		r.phase = "travel"
+		r.station = 10
+		r.t = 999.0
+		_tick(0.2)
+	ok(int(r.station) == 11 and Cond.worker_stop() and Cond.room_open(), "przystanek 11: dłuższy postój, pokój otwarty")
+	ok(float(r.stopDur) >= float(Game.S.stopDur) * 2.9, "postój dla pracowników trwa dłużej")
+	Cond.go("pokoj")
+	ok(Cond.location() == "pokoj", "wejście do pokoju [K]")
+	_tick(float(r.stopLeft) + 0.5, 0.5)
+	ok(r.phase == "travel" and Cond.location() == "wagon", "po postoju gracz wraca do wagonu")
+
+	# --- Kartki do znalezienia wszędzie
+	if Cond.notes_left():
+		var n0 := Cond.notes().size()
+		var pid := Cond.spawn_pickup("wagon")
+		ok(Cond.pickups_here().size() >= 1, "kartka leży w wagonie")
+		ok(Cond.collect_pickup(pid) and Cond.notes().size() == n0 + 1, "kartka z wagonu znaleziona")
+		r.x.window.open = true
+		r.phase = "travel"
+		Ext._spawn_flyer("note")
+		var fid = r.x.flyers[r.x.flyers.size() - 1].id
+		Ext.click_flyer(fid, 0, 0)
+		ok(Cond.notes().size() == n0 + 2, "kartka złapana za otwartym oknem")
+		var expl_gated := true
+		for d in Data.story.get("conductorNotes", []):
+			if String(d.get("needFlag", "")) == "explosion" and bool(Game.meta.v2.found.get(String(d.id), false)):
+				expl_gated = false
+		ok(expl_gated, "kartki o wybuchu dopiero po naukowcu")
+	else:
+		print("(kartek poprzednich konduktorów jeszcze nie ma w danych — pomijam)")
 
 	# --- Barmańskie oko
 	_fresh()

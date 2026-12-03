@@ -358,7 +358,13 @@ func draw_air(ci: CanvasItem) -> void:
 		var p := flyer_pos(f).round()
 		var kind := String(f.get("kind", "bird"))
 		var vx := float(f.get("vx", -1.0))
-		if kind == "leaf":
+		if kind == "note":
+			# kartka poprzedniego konduktora wpada przez okno i trzepocze jak liść
+			var nf: int = 0 if reduced else int([0, 1, 2, 1][int(time * 5.0 + float(f.get("id", 0))) % 4])
+			var glow := 0.4 if reduced else 0.3 + 0.2 * sin(time * 3.0 + float(f.get("id", 0)))
+			ci.draw_rect(Rect2(p.x - 7, p.y - 6, 14, 12), Color(0.72, 0.6, 0.94, glow * 0.3))
+			ci.draw_texture(S.note_paper(nf), p - Vector2(5, 4))
+		elif kind == "leaf":
 			var fr := 0 if reduced else int(time * 6.0 + float(f.get("id", 0))) % 3
 			var lt: Texture2D = _leaf(world, fr)
 			ci.draw_texture(lt, p - Vector2(3, 3))

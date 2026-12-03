@@ -1747,7 +1747,7 @@
    "Kasuj bilety pasażerów. To twoja praca i źródło wszystkiego, czego potrzebuje pociąg.",
    "Przeszukuj wagon, poluj ze swoim zwierzakiem na to, co biega pod ławkami, i buduj pociąg z tego, co znajdziesz.",
    "Co pięć stacji przychodzi demon. Rzuca kośćmi i bierze daninę: ludzi albo mięso.",
-   "Dbaj o siebie: odpoczywaj na łóżku w pokoju, choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
+   "Dbaj o siebie: gdy nie klikasz, siły wracają same, a na dłuższym postoju dla pracowników odpoczniesz na łóżku w swoim pokoju. Choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
    "Gdy zginiesz, zaczynasz od nowa, ale Echa zostają. Wydasz je w drzewku ulepszeń."
   ],
   "roomLook": [
@@ -1963,6 +1963,11 @@
    "Otwierasz oczy dużo później. Pociąg przejechał kawał drogi bez twojego kasownika.",
    "Dochodzisz do siebie pod ławką. Pasażerowie patrzą na ciebie z mniejszym szacunkiem.",
    "Twój zwierzak trąca cię nosem w policzek. Ktoś w tym czasie przeszedł się po twoich zapasach."
+  ],
+  "woke": [
+   "Budzisz się na podłodze wagonu. Ktoś podłożył ci pod głowę zwiniętą kurtkę.",
+   "Otwierasz oczy na zimnych deskach wagonu. Twój zwierzak siedzi obok i pilnuje.",
+   "Dochodzisz do siebie na podłodze między ławkami. Pasażerowie omijają cię wzrokiem."
   ]
  },
  "madman": [
@@ -2173,5 +2178,207 @@
     "Ćma"
    ]
   }
- }
+ },
+ "workerStop": {
+  "start": [
+   "Dłuższy postój dla pracowników. Połowa wagonu wysiada na zmianę, druga połowa wsiada z kanapkami w papierze. Masz chwilę dla siebie: pokój jest otwarty.",
+   "Gwizdek gra inaczej niż zwykle. Postój dla pracowników, pociąg postoi dłużej. Klucz do twojego pokoju wreszcie chce się obrócić.",
+   "Ludzie w roboczych kurtkach wymieniają się miejscami jak przy zmianie warty. Długi postój. Możesz zajrzeć do pokoju i choć na chwilę usiąść.",
+   "Ktoś na peronie woła: „Zmiana!”. Pół wagonu wstaje naraz. Pociąg nigdzie się nie spieszy, a drzwi twojego pokoju są otwarte."
+  ],
+  "end": [
+   "Gwizd. Ostatni pracownicy wskakują w biegu. Wracasz do wagonu, a pokój zamyka się za tobą.",
+   "Koniec postoju. Pociąg szarpie, a klucz w zamku twojego pokoju sztywnieje. Wagon czeka.",
+   "Zmiana wsiadła, zmiana wysiadła. Drzwi pokoju zatrzaskują się same i czas wrócić do biletów."
+  ],
+  "locked": [
+   "Drzwi do pokoju nie puszczają. Klucz obraca się tylko na dłuższym postoju dla pracowników.",
+   "Zamknięte. Pokój otwiera się dopiero wtedy, kiedy pociąg staje na dłużej, na zmianę pracowników.",
+   "Klamka ani drgnie. Twój pokój czeka na długi postój, tak jak wszyscy tutaj.",
+   "Przykładasz ucho do drzwi pokoju. Cisza. Wejdziesz, kiedy pociąg stanie na dłużej."
+  ]
+ },
+ "conductorNotes": [
+  {
+   "id": "kn01",
+   "title": "Kartka w kratkę",
+   "text": "Nie śpij w mundurze. Po przebudzeniu nigdy nie wiesz, czy wstajesz do pracy, czy z niej wracasz, a mundur tylko to pogarsza. Zdejmij chociaż buty. M.",
+   "found": {
+    "room": "Pod materacem szeleści kartka w kratkę, złożona na czworo.",
+    "wagon": "W siatce na bagaż, między cudzymi szalikami, ktoś zostawił kartkę w kratkę.",
+    "stop": "Na peronie, przy samych drzwiach wagonu, leży przyciśnięta kamykiem kartka.",
+    "window": "Przez otwarte okno wpada kartka w kratkę. Łapiesz ją, zanim wyleci drugim."
+   }
+  },
+  {
+   "id": "kn02",
+   "title": "Kartka pisana ołówkiem",
+   "text": "Bilet oburącz trzyma tylko ktoś, kto nie wie, dokąd jedzie. Takich kasuj delikatnie i powiedz coś miłego. Reszta i tak nie sprawdza, czy dziurka jest prosta.",
+   "found": {
+    "room": "W szufladzie rozkładanego stołu leży kartka pisana ołówkiem, prawie starta.",
+    "wagon": "Pod ławką, wśród okruchów, leży kartka zapisana ołówkiem.",
+    "stop": "Wiatr przyciska do kosza na peronie kartkę pisaną ołówkiem. Zdążasz ją zabrać.",
+    "window": "Za oknem leci kartka zapisana ołówkiem. Wychylasz rękę i łapiesz ją w ostatniej chwili."
+   }
+  },
+  {
+   "id": "kn03",
+   "title": "Kartka z poplamionym rogiem",
+   "text": "Demon lubi, kiedy mówi się do niego grzecznie. Nie lubi, kiedy targujesz się o mięso. Raz się targowałem. Mam teraz jedną rękę mniej i znacznie lepsze maniery.",
+   "found": {
+    "room": "Za oparciem rozkładanego krzesła tkwi kartka z poplamionym rogiem.",
+    "wagon": "Ktoś wsunął między listwy podłogi kartkę z poplamionym rogiem.",
+    "stop": "Na ławce peronu ktoś zostawił kartkę z poplamionym rogiem, jakby czekała właśnie na ciebie.",
+    "window": "Kartka z poplamionym rogiem przykleja się do szyby z zewnątrz. Otwierasz okno i ją łapiesz."
+   }
+  },
+  {
+   "id": "kn04",
+   "title": "Kartka pisana drukowanymi literami",
+   "text": "NA CZARNYM PRZYSTANKU NIE LICZ NA GŁOS. LICZ W MYŚLACH I NIE PATRZ NIKOMU W OCZY, DOPÓKI NIE WRÓCI ŚWIATŁO. CI, KTÓRZY WRACAJĄ Z INNĄ TWARZĄ, NIE WIEDZĄ O TYM. NIE MÓW IM.",
+   "found": {
+    "room": "Na dnie kosza, pod zgniecionym papierem, leży kartka zapisana drukowanymi literami.",
+    "wagon": "Za ramą lampy ktoś wcisnął kartkę zapisaną wielkimi, drukowanymi literami.",
+    "stop": "Na peronie, w szparze między płytami, utknęła kartka zapisana drukowanymi literami.",
+    "window": "Przez otwarte okno wlatuje kartka zapisana wielkimi literami. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn05",
+   "title": "Kartka pachnąca liśćmi",
+   "text": "Kiedy zaczyna ciemnieć, nie walcz z tym oczami. Trzyj skronie liśćmi, mocno i szybko, aż zapiecze. Najpierw wraca zapach, potem światło, potem ty. Liście noś zawsze w lewej kieszeni.",
+   "found": {
+    "room": "Na rozkładanym stole leży kartka, która pachnie zielenią, jakby ktoś zawijał w nią liście.",
+    "wagon": "Między siedzeniami leży zmięta kartka pachnąca liśćmi.",
+    "stop": "Przy drzwiach, na stopniu wagonu, ktoś zostawił kartkę owiniętą wokół garści liści.",
+    "window": "Razem z liśćmi wpada przez okno kartka. Łapiesz ją, zanim opadnie pod ławkę."
+   }
+  },
+  {
+   "id": "kn06",
+   "title": "Kartka pisana drżącą ręką",
+   "text": "Po kilku dniach skóra zaczęła mi schodzić płatami, chociaż słońca prawie tu nie ma. Starsza pani z siódmego miejsca dała mi maść i powiedziała, że jej babka też tak miała. Nie zapytałem, w którym świecie. Szkoda.",
+   "found": {
+    "room": "Pod poduszką leży kartka zapisana drżącą, nierówną ręką.",
+    "wagon": "W kieszeni porzuconego płaszcza na wieszaku tkwi kartka pisana drżącą ręką.",
+    "stop": "Na peronie leży kartka zapisana drżącą ręką. Ktoś musiał ją zgubić w pośpiechu.",
+    "window": "Kartka pisana drżącą ręką trzepocze za otwartym oknem. Udaje ci się ją złapać."
+   }
+  },
+  {
+   "id": "kn07",
+   "title": "Kartka z kocimi śladami",
+   "text": "Mój kot śpi tylko na moich butach. Myślałem, że to z miłości. To dlatego, że buty to jedyna rzecz w pociągu, która się nie zmienia. Zwierzaki wiedzą więcej, niż pokazują. L.",
+   "found": {
+    "room": "Na łóżku, tuż przy twoim zwierzaku, leży kartka z odciśniętymi śladami łap.",
+    "wagon": "Pod ławką, obok miski, której nikt nie używa, leży kartka ze śladami łap.",
+    "stop": "Na peronie leży kartka. Ktoś przeszedł po niej czterema łapami.",
+    "window": "Przez okno wpada kartka z odciśniętymi łapkami. Twój zwierzak patrzy, jak ją łapiesz."
+   }
+  },
+  {
+   "id": "kn08",
+   "title": "Kartka spięta spinaczem",
+   "text": "Na długim postoju, kiedy ludzie zmieniają się w wagonach, idź do pokoju i połóż się choć na chwilę. Tylko wtedy klucz obraca się w zamku, sprawdzałem setki razy. Reszta czasu należy do pasażerów.",
+   "found": {
+    "room": "Do ramy łóżka ktoś przypiął spinaczem kartkę.",
+    "wagon": "Do kasownika przy drzwiach przypięto spinaczem kartkę.",
+    "stop": "Do słupa na peronie ktoś przypiął spinaczem kartkę na wysokości oczu.",
+    "window": "Kartka ze spinaczem stuka o szybę. Otwierasz okno i ją zgarniasz."
+   }
+  },
+  {
+   "id": "kn09",
+   "title": "Kartka pisana fioletowym atramentem",
+   "text": "Nie otwieraj okna, kiedy niebo za szybą robi się gęste. Otwieraj, kiedy jest puste. Ptaki, liście i kartki wpadają same. To, co nadciąga, też wpada samo.",
+   "found": {
+    "room": "Za zasłonką okna w pokoju ktoś zostawił kartkę zapisaną fioletowym atramentem.",
+    "wagon": "W rowku pod szybą tkwi kartka pisana fioletowym atramentem.",
+    "stop": "Na peronie, pod oknem wagonu, leży kartka pisana fioletowym atramentem.",
+    "window": "Fioletowe litery mignęły za oknem. Łapiesz kartkę, zanim porwie ją wiatr."
+   }
+  },
+  {
+   "id": "kn10",
+   "title": "Kartka wyrwana z notesu",
+   "text": "Zdrajca zawsze siada trochę bliżej drzwi niż wczoraj. Nie wiem, skąd to wiem. Zapisuję, zanim zapomnę, bo ostatnio zapominam szybciej, niż jadę.",
+   "found": {
+    "room": "Pod rozkładanym stołem leży kartka wyrwana z notesu.",
+    "wagon": "Przy drzwiach wagonu, pod wycieraczką, leży kartka wyrwana z notesu.",
+    "stop": "Kartka wyrwana z notesu leży na peronie, przy samych drzwiach.",
+    "window": "Kartka wyrwana z notesu wpada przez otwarte okno i ląduje ci w dłoni."
+   }
+  },
+  {
+   "id": "kn11",
+   "title": "Kartka z kreskami",
+   "text": "Próbowałem liczyć dni kreskami na ścianie pokoju. Po dwudziestu kreskach ściana była czysta. Teraz liczę tylko przystanki i bilety. To mi wystarcza, przynajmniej na razie.",
+   "found": {
+    "room": "Za łóżkiem, przy samej ścianie, leży kartka pokryta rzędami kresek.",
+    "wagon": "Na półce na bagaż ktoś zostawił kartkę pokrytą rzędami kresek.",
+    "stop": "Na peronie leży kartka pokryta kreskami, równymi jak podkłady torów.",
+    "window": "Kartka pełna kresek frunie za oknem. Łapiesz ją jednym ruchem."
+   }
+  },
+  {
+   "id": "kn12",
+   "title": "Kartka ze szkicem ramy",
+   "needFlag": "explosion",
+   "text": "Jeśli czytasz to po naukowcu, to wiesz już tyle co ja. Ładunek nie wybacza oszczędzania. Rama z grubych płyt, sprężyny napięte do granic, części bez śladu rdzy. Złoto tylko na styki, osobliwości na zapłon.",
+   "found": {
+    "room": "Pod materacem leży kartka z ołówkowym szkicem jakiejś ramy.",
+    "wagon": "W siatce na bagaż tkwi kartka ze starannym szkicem ramy.",
+    "stop": "Na peronie leży kartka ze szkicem ramy i strzałkami w miejscach styków.",
+    "window": "Przez okno wpada kartka ze szkicem ramy. Łapiesz ją oburącz."
+   }
+  },
+  {
+   "id": "kn13",
+   "title": "Kartka o inżynierze",
+   "needFlag": "explosion",
+   "text": "Bez inżyniera nie zaczynaj. Nie wystarczy ktoś, kto umie przykręcić ławkę: musi mieć za sobą coś więcej niż pierwsze zlecenie. Mój umiał tylko przykręcać. Ładunek nawet nie drgnął.",
+   "found": {
+    "room": "Na rozkładanym krześle leży kartka zapisana równym, technicznym pismem.",
+    "wagon": "Pod ławką przy oknie leży kartka pisana technicznym pismem.",
+    "stop": "Na peronie, przy skrzynce z narzędziami, ktoś zostawił kartkę.",
+    "window": "Kartka z technicznymi literami wpada przez okno. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn14",
+   "title": "Kartka z rachunkami",
+   "needFlag": "explosion",
+   "text": "Ktoś musi to przeliczyć: uczony albo biochemik, byle trzeźwy. Liczby sprawdzaj w historiach demona. On sam nie wie, ile zdradza, kiedy opowiada. Słuchaj go do końca.",
+   "found": {
+    "room": "Na dnie kosza leży kartka gęsto zapisana rachunkami.",
+    "wagon": "W rowku pod szybą tkwi kartka pełna rachunków.",
+    "stop": "Na ławce peronu leży kartka z kolumnami liczb.",
+    "window": "Kartka z rachunkami trzepocze za oknem. Łapiesz ją, zanim liczby rozmyje wiatr."
+   }
+  },
+  {
+   "id": "kn15",
+   "title": "Kartka z rysunkiem kości",
+   "needFlag": "explosion",
+   "text": "Odpalić tylko tam, gdzie demon siedzi przy stole. Na innych przystankach energia nie ma dokąd spaść. Przy kościach czuć ciężar wszystkiego naraz, nie pomylisz tego miejsca.",
+   "found": {
+    "room": "Pod poduszką leży kartka z narysowaną kością do gry.",
+    "wagon": "Między siedzeniami leży kartka z rysunkiem kości do gry.",
+    "stop": "Na peronie leży kartka z rysunkiem kości, przygnieciona prawdziwą kostką.",
+    "window": "Kartka z rysunkiem kości wpada przez okno i obraca się w powietrzu jak rzucona kostka."
+   }
+  },
+  {
+   "id": "kn16",
+   "title": "Kartka ostatnia w stosie",
+   "needFlag": "explosion",
+   "text": "Nie bój się o resztę światów. Dodatnia energia waży i spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do samego środka. Pęknie tylko tunel. Tak mi powiedział naukowiec. Albo ktoś, kto bardzo dobrze go udawał.",
+   "found": {
+    "room": "Na rozkładanym stole, przyciśnięta kubkiem, leży kartka podpisana „ostatnia”.",
+    "wagon": "W siatce na bagaż leży kartka z dopiskiem „ostatnia” w rogu.",
+    "stop": "Na peronie leży kartka z dopiskiem „ostatnia”, jakby ktoś wiedział, że tu staniesz.",
+    "window": "Przez okno wpada kartka z dopiskiem „ostatnia”. Łapiesz ją i długo trzymasz w dłoni."
+   }
+  }
+ ]
 }

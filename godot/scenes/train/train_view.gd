@@ -337,6 +337,9 @@ func pick(p: Vector2) -> Dictionary:
 			best = m
 	if best != null:
 		return {"type": "vermin", "id": int(best.id)}
+	var pk := _pick_pickup(p, false)
+	if not pk.is_empty():
+		return pk
 	var loot: Array = v.get("loot", [])
 	for i in range(loot.size() - 1, -1, -1):
 		var x := map_u(float(loot[i].u))
@@ -732,6 +735,8 @@ func _draw_in2(ci: CanvasItem) -> void:
 		items.append([PET_Y - 1.0, 5, null])
 	if tomato_pos.x >= 0.0:
 		items.append([tomato_pos.y, 6, null])
+	for pu in _pickups(false):
+		items.append([map_v(float(pu.get("v", 0.5))), 7, pu])
 	for m in v.get("vermin", []):
 		items.append([map_v(float(m.v)), 2, m])
 	for e in crowd.walkers():
@@ -755,6 +760,8 @@ func _draw_in2(ci: CanvasItem) -> void:
 				_draw_mech(ci)
 			6:
 				_draw_tomato(ci)
+			7:
+				_draw_note_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
 	crowd.draw_bubbles(ci, art.need_bubble, reduced)
 	crowd.draw_flags(ci, life.icons, reduced)
 	_draw_punch(ci)
@@ -1082,6 +1089,9 @@ func _pick_door(p: Vector2, left_ok: bool) -> Dictionary:
 
 
 func _pick_room(p: Vector2) -> Dictionary:
+	var pk := _pick_pickup(p, true)
+	if not pk.is_empty():
+		return pk
 	if Art.ROOM_JOURNAL.has_point(p):
 		return {"type": "journal"}
 	if Art.ROOM_PET.has_point(p):
@@ -1118,41 +1128,105 @@ func _draw_plaques(ci: CanvasItem) -> void:
 
 func _draw_room(ci: CanvasItem) -> void:
 	ci.draw_texture(art.room, Vector2.ZERO)
-	var c: Vector2 = Art.ROOM_CLOCK
-	var silver := Color("#c9c6d6")
-	# wahadło i wskazówki: czas w pociągu płynie dziwnie
-	var sw := 0.0 if still or reduced else sin(time * 2.2) * 0.3
-	var top := Vector2(c.x, c.y + 4)
-	var bob := top + Vector2(sin(sw) * 30.0, cos(sw) * 30.0)
-	ci.draw_line(top, bob, silver, 1.0)
-	ci.draw_rect(Rect2(roundf(bob.x) - 2, roundf(bob.y) - 2, 5, 5), Color("#9e97ad"))
-	ci.draw_rect(Rect2(roundf(bob.x) - 1, roundf(bob.y) - 2, 2, 1), Color("#e6e2ee"))
-	var face := Vector2(c.x + 0.5, c.y - 11.5)
-	var ha := -1.1 if still else time * 0.05 + sin(time * 0.31) * 0.6
-	var ma := 0.6 if still else time * 0.7 + sin(time * 0.17) * 2.0
-	ci.draw_line(face, face + Vector2(cos(ha), sin(ha)) * 4.0, Color("#121016"), 1.0)
-	ci.draw_line(face, face + Vector2(cos(ma), sin(ma)) * 6.0, Color("#3a2460"), 1.0)
-	# płomień świecy (zimny, biało-fioletowy)
-	var fl := 0 if still or reduced else int(time * 9.0) % 3
-	ci.draw_rect(Rect2(363, 159 - (1 if fl == 1 else 0), 2, 4), Color("#c3aef0"))
-	ci.draw_rect(Rect2(363, 160, 2, 2), Color("#f4efff"))
 	# konduktor odpoczywa w łóżku
 	if bool(v2.get("resting", false)):
-		var bx := 80.0
+		var bx := 62.0
 		for i in 3:
 			var k2 := 0.0 if still or reduced else fmod(time * 0.5 + i * 0.33, 1.0)
-			ci.draw_texture(S.prop("z"), Vector2(bx + i * 6, 168 - i * 7 - roundi(k2 * 6.0)), Color(1, 1, 1, 1.0 - k2 * 0.7))
-	# zwierzak gracza śpi na posłaniu (gatunek z widoku); oddech: grzbiet unosi się o piksel
-	if _pet_kind() == "":
-		_draw_plaques(ci)
-		return
-	var pet_sleep: Texture2D = S.pet_tex(_pet_kind(), "sleep", false)
-	var breath := 0 if still or reduced else (1 if fmod(time, 2.6) < 1.1 else 0)
-	ci.draw_texture_rect(pet_sleep, Rect2(Art.PET_BED_POS.x - 13, Art.PET_BED_POS.y - 20 - breath, 26, 20 + breath), false)
-	if not still and not reduced:
-		var k := fmod(time * 0.45, 1.0)
-		ci.draw_texture(S.prop("z"), Vector2(Art.PET_BED_POS.x - 10, Art.PET_BED_POS.y - 14 - roundi(k * 9.0)), Color(1, 1, 1, 1.0 - k))
+			ci.draw_texture(S.prop("z"), Vector2(bx + i * 6, 166 - i * 7 - roundi(k2 * 6.0)), Color(1, 1, 1, 1.0 - k2 * 0.7))
+	# kartki do znalezienia na stole (i na łóżku, gdy jest ich więcej)
+	for pu in _pickups(true):
+		_draw_note_at(ci, _pickup_pos(pu, true), float(pu.get("id", 0)))
+	if _pet_kind() != "":
+		_draw_bed_pet(ci)
 	_draw_plaques(ci)
+
+
+## Zwierzak gracza śpi na łóżku. Gdy gracz długo nic nie klika (w lobby zawsze), co jakiś czas
+## podnosi główkę, rozgląda się w lewo i w prawo i znów się kładzie.
+func _draw_bed_pet(ci: CanvasItem) -> void:
+	var kind := _pet_kind()
+	var pose := pet_bed_pose()
+	var tex: Texture2D = S.pet_tex(kind, pose, false)
+	var breath := 0
+	if pose == "sleep" and not still and not reduced:
+		breath = 1 if fmod(time, 2.6) < 1.1 else 0
+	var at: Vector2 = Art.PET_BED_POS
+	ci.draw_texture_rect(tex, Rect2(at.x - 13, at.y - 20 - breath, 26, 20 + breath), false)
+	if pose == "sleep" and not still and not reduced:
+		var k := fmod(time * 0.45, 1.0)
+		ci.draw_texture(S.prop("z"), Vector2(at.x - 12, at.y - 14 - roundi(k * 9.0)), Color(1, 1, 1, 1.0 - k))
+
+
+## Poza zwierzaka na łóżku: sleep | rest_l | rest_r (rozglądanie się, gdy gracz jest bezczynny).
+func pet_bed_pose() -> String:
+	if reduced:
+		return "sleep"
+	var idle := float(v2.get("idle", 0.0)) if typeof(v2) == TYPE_DICTIONARY else 0.0
+	if not still and idle < 6.0:
+		return "sleep"
+	var ph := fmod(time + 2.0, 9.0)
+	if ph > 6.4 and ph < 7.2:
+		return "rest_l"
+	if ph >= 7.2 and ph < 8.0:
+		return "rest_r"
+	if ph >= 8.0 and ph < 8.6:
+		return "rest_l"
+	return "sleep"
+
+
+# ---------- kartki do znalezienia (view.v2.pickups) ----------
+
+
+## in_room = true: kartki z where „room”; inaczej „wagon” i „stop” (na podłodze wagonu).
+func _pickups(in_room: bool) -> Array:
+	var out: Array = []
+	if typeof(v2) != TYPE_DICTIONARY:
+		return out
+	var list = v2.get("pickups", [])
+	if typeof(list) != TYPE_ARRAY:
+		return out
+	for pu in list:
+		if typeof(pu) != TYPE_DICTIONARY:
+			continue
+		var w := String(pu.get("where", "wagon"))
+		if in_room and w == "room":
+			out.append(pu)
+		elif not in_room and (w == "wagon" or w == "stop"):
+			out.append(pu)
+	return out
+
+
+## Środek kartki w pikselach logicznych (dół kartki leży na podłodze, stole albo łóżku).
+func _pickup_pos(pu: Dictionary, in_room: bool) -> Vector2:
+	if in_room:
+		var list := _pickups(true)
+		var i := list.find(pu)
+		if i <= 0:
+			return Art.ROOM_NOTE_POS
+		# kolejne kartki: na łóżku obok poduszki i przy nogach łóżka
+		return [Vector2(92, 182), Vector2(118, 182), Vector2(70, 182)][(i - 1) % 3]
+	return Vector2(map_u(float(pu.get("u", 0.5))), map_v(float(pu.get("v", 0.5))))
+
+
+func _draw_note_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
+	var pulse := 0.5 if reduced else 0.35 + 0.25 * (0.5 + 0.5 * sin(time * 2.4 + seed_v))
+	# delikatny liliowy blask pod kartką
+	ci.draw_rect(Rect2(roundf(pos.x) - 8, roundf(pos.y) - 2, 16, 3), Color(0.72, 0.6, 0.94, pulse * 0.35))
+	ci.draw_rect(Rect2(roundf(pos.x) - 6, roundf(pos.y) - 9, 12, 9), Color(0.72, 0.6, 0.94, pulse * 0.18))
+	var fr := 0
+	if not reduced and fmod(time * 0.7 + seed_v * 0.37, 4.0) < 0.5:
+		fr = 1
+	ci.draw_texture(S.note_paper(fr), Vector2(roundf(pos.x) - 5, roundf(pos.y) - 8))
+
+
+func _pick_pickup(p: Vector2, in_room: bool) -> Dictionary:
+	var list := _pickups(in_room)
+	for i in range(list.size() - 1, -1, -1):
+		var q := _pickup_pos(list[i], in_room)
+		if absf(p.x - q.x) <= 11 and p.y >= q.y - 14 and p.y <= q.y + 5:
+			return {"type": "pickup", "id": list[i].get("id")}
+	return {}
 
 
 func _draw_toilet(ci: CanvasItem) -> void:
@@ -1172,12 +1246,11 @@ func _draw_toilet(ci: CanvasItem) -> void:
 func _draw_place_lamps(ci: CanvasItem) -> void:
 	var a: float = lamp_a[1]
 	if loc == "pokoj":
-		# żyrandol z kryształami
-		ci.draw_rect(Rect2(239, 0, 2, 8), Color("#463f54"))
-		ci.draw_rect(Rect2(230, 8, 20, 2), Color("#7e7690"))
-		for k in 4:
-			ci.draw_rect(Rect2(231 + k * 6, 10, 2, 3), Color("#e4dcff") if a > 0.5 else Color("#7a6a98"))
-		ci.draw_rect(Rect2(236, 10, 8, 4), Color("#f2ecff") if a > 0.4 else Color("#6a5a88"))
+		# zwykła kolejowa lampa sufitowa: matowy klosz w blaszanej obręczy
+		ci.draw_rect(Rect2(228, 4, 24, 2), Color("#463f54"))
+		ci.draw_rect(Rect2(230, 6, 20, 5), Color("#e9e4f2") if a > 0.4 else Color("#5f566e"))
+		ci.draw_rect(Rect2(230, 6, 20, 1), Color("#faf7ff") if a > 0.4 else Color("#6e647f"))
+		ci.draw_rect(Rect2(229, 11, 22, 1), Color("#7e7690"))
 	else:
 		# goła żarówka nad lustrem
 		ci.draw_rect(Rect2(239, 0, 2, 16), Color("#2a2533"))
@@ -1190,8 +1263,6 @@ func _draw_place_glow(ci: CanvasItem) -> void:
 	var a: float = minf(1.0, lamp_a[1] * 0.95 * (1.0 - demon_amt * 0.55))
 	if loc == "pokoj":
 		ci.draw_texture(art.glow, Vector2(240 - 75, 12), Color(1, 1, 1, a))
-		var fl := 1.0 if still or reduced else 0.85 + sin(time * 11.0) * 0.1
-		ci.draw_texture_rect(art.glow, Rect2(364 - 22, 150, 44, 62), false, Color(1, 1, 1, 0.55 * fl))
 	else:
 		ci.draw_texture(art.glow, Vector2(240 - 75, 22), Color(1, 1, 1, minf(1.0, a * 1.15)))
 

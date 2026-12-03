@@ -18,7 +18,8 @@ Strona na itch.io (z dobrowolnymi wpłatami): materiały i instrukcja publikacji
 | LPM / Spacja | Szukaj przedmiotów w wagonie |
 | LPM na biletach, „?”, dzieciach, ptakach, zwierzętach | Skasuj (trwa), wysłuchaj, uspokój, złap, zabij |
 | Q / E | Poprzedni / następny wagon (za pierwszym jest twój pokój, za ostatnim toaleta) |
-| R / U | Pokój (łóżko, dziennik, twój zwierzak) / toaleta (lustro, apteczka) |
+| K | Pokój (łóżko, dziennik, twój zwierzak), otwarty tylko na dłuższym postoju dla pracowników co 10 przystanków |
+| U | Toaleta (lustro, apteczka) |
 | T | Turbo ×3 (po odblokowaniu w drzewku) |
 | 1–9 | Zakładki panelu |
 | W | Okno: otwórz lub zamknij |

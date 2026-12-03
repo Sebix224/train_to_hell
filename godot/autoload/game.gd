@@ -1208,8 +1208,10 @@ func arrive() -> void:
 func enter_stop() -> void:
 	var r = run
 	r.phase = "stop"
-	r.stopDur = float(S.stopDur)
-	r.stopLeft = float(S.stopDur)
+	# Co 10 przystanków dłuższy postój dla pracowników (wtedy otwiera się pokój konduktora)
+	var stop_dur := float(S.stopDur) * (Cond.WORKER_MULT if Cond.is_worker_station(int(r.station)) else 1.0)
+	r.stopDur = stop_dur
+	r.stopLeft = stop_dur
 	var off := remove_random_passengers(Rng.irange(0, 2))
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
 	var on := add_passengers(on_n)

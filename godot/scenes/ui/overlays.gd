@@ -88,7 +88,7 @@ func show_room_look() -> void:
 	var hsb: StyleBoxFlat = hint.get_theme_stylebox("panel")
 	hsb.border_width_left = 3
 	hsb.border_color = Pal.LAMPA
-	hint.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. %s wraca do pokoju, %s prowadzi do toalety. Łóżko daje odpoczynek, zeszyt leży na stoliku." % [
+	hint.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. Do pokoju wrócisz (%s) dopiero na dłuższym postoju dla pracowników, co 10 przystanków. %s prowadzi do toalety. Łóżko daje odpoczynek, zeszyt leży na stoliku." % [
 		Settings.key_text("wagon_prawo"), Settings.key_text("pokoj"), Settings.key_text("toaleta")], 13, Pal.KARTON_3, "maszyna", true))
 	v.add_child(hint)
 	_btns(v).add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): ui.hide_overlay()))

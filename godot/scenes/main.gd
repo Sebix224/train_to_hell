@@ -1086,7 +1086,8 @@ func move_place(d: int) -> void:
 		Cond.set_wagon(w)
 
 
-## R / U: do pokoju albo toalety, a drugi raz z powrotem do wagonu.
+## K / U: do pokoju albo toalety, a drugi raz z powrotem do wagonu. Pokój otwiera się tylko na
+## dłuższym postoju dla pracowników (Cond sam odmawia i wysyła „room_locked”).
 func go_place(loc: String) -> void:
 	Cond.go("wagon" if _loc() == loc else loc)
 
@@ -1146,6 +1147,10 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			Ext.click_kid(int(hit.id), logical.x, logical.y)
 		"flyer":
 			Ext.click_flyer(int(hit.id), logical.x, logical.y)
+		"pickup":
+			# kartka poprzedniego konduktora leżąca w wagonie, na postoju albo w pokoju
+			if Cond.has_method("collect_pickup"):
+				Cond.collect_pickup(hit.get("id"))
 		"window":
 			Ext.toggle_window(int(hit.get("id", -1)))
 		"bed":

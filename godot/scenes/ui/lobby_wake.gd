@@ -283,7 +283,7 @@ func show_room() -> void:
 		var lb := K.lbl(str(l), 15, Pal.KARTON, "maszyna", true)
 		lb.add_theme_constant_override("line_spacing", 4)
 		v.add_child(lb)
-	v.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. %s wraca do pokoju, %s prowadzi do toalety. Łóżko daje odpoczynek." % [
+	v.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. Do pokoju wrócisz (%s) dopiero na dłuższym postoju dla pracowników, co 10 przystanków. %s prowadzi do toalety." % [
 		Settings.key_text("wagon_prawo"), Settings.key_text("pokoj"), Settings.key_text("toaleta")], 12, Pal.KARTON_2, "maszyna", true))
 	var h := K.hbox(8)
 	h.alignment = BoxContainer.ALIGNMENT_END

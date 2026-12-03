@@ -353,7 +353,10 @@ func _tick_window(dt: float) -> void:
 		w.nextFly = float(w.nextFly) - dt
 		if w.nextFly <= 0.0:
 			w.nextFly = 3.0 + Rng.next() * 4.0
-			_spawn_flyer("bird" if Rng.chance(0.6) else "leaf")
+			if Rng.chance(Cond.window_note_chance()):
+				_spawn_flyer("note")
+			else:
+				_spawn_flyer("bird" if Rng.chance(0.6) else "leaf")
 
 
 func _attack() -> void:
@@ -412,6 +415,9 @@ func _spawn_flyer(kind: String) -> void:
 		"vx": (Rng.next() - 0.5) * 0.3, "vy": 0.04 + Rng.next() * 0.06 if kind == "leaf" else (Rng.next() - 0.5) * 0.1, "ttl": 7.0})
 	if kind == "bird":
 		_log(_line(["window", "bird"], "Przez okno wlatuje ptak."), "info")
+	elif kind == "note":
+		x.flyers[x.flyers.size() - 1].ttl = 9.0
+		_log("Za oknem łopocze kartka zapisana cudzym pismem. Złap ją!", "good")
 
 
 func _tick_flyers(dt: float) -> void:
@@ -443,6 +449,10 @@ func click_flyer(id, x, y) -> void:
 		if f.id != id:
 			continue
 		fl.remove_at(i)
+		if f.kind == "note":
+			Cond.collect_window_note()
+			_pt(2)
+			return
 		if f.kind == "bird":
 			var n := float(Rng.irange(1, 2)) * float(Game.S.meatMul)
 			Game.add("mieso", n)

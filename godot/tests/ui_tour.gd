@@ -160,6 +160,7 @@ func _tour() -> void:
 		main.set_tab(t)
 		await _wait(0.3)
 		await shot("tab_" + t)
+	_ensure_workers(["inzynier", "zlomiarz"])
 	main.set_tab("work")
 	await press("Kup")
 	await press("Zbuduj")
@@ -272,6 +273,7 @@ func _tour() -> void:
 	if main.mode != "lobby":
 		errors.append("Wyjdź do lobby nie pokazało lobby")
 	await shot("lobby_with_run")
+	_ensure_workers(["zlomiarz"])
 	Game.meta.savedAt = Game.now_sec() - 3 * 3600.0
 	main._enter_loaded()
 	await _wait(0.2)
@@ -882,8 +884,10 @@ func _lobby_tour() -> void:
 		await _wait(0.3)
 		await shot("notes_section")
 		var nt := _all_texts(main._overlay)
-		if nt.find("Pismo poprzedniego konduktora") < 0:
-			errors.append("sekcja kartek nie mówi o poprzednim konduktorze")
+		if nt.find("poprzednich konduktorów") < 0:
+			errors.append("sekcja kartek nie mówi o poprzednich konduktorach")
+		if nt.find("Znalezione:") < 0:
+			errors.append("sekcja kartek nie ma licznika znalezionych")
 		if nt.find("Twoje pismo") >= 0:
 			errors.append("sekcja kartek nadal mówi „Twoje pismo”")
 		main.hud.close()
@@ -926,16 +930,106 @@ func _lobby_tour() -> void:
 	await _place_keys()
 
 
-## Q/E/R/U i turbo (sprawdzane, gdy pełny Cond już jest).
+## Pracownicy w Albumie potrzebni dalej w teście (losowe czarne przystanki mogą ich zabrać).
+func _ensure_workers(jobs: Array) -> void:
+	var r = Game.run
+	if r == null:
+		return
+	for job in jobs:
+		var have := false
+		for w in r.workers:
+			if str(w.job) == job and not bool(w.get("traitor", false)):
+				have = true
+		if have:
+			continue
+		var p: Dictionary = Game.make_passenger(job)
+		if Cond.has_method("place"):
+			Cond.place(p)
+		r.passengers.append(p)
+		Game.photo_free(p.id)
+
+
+## Klawisz akcji z InputMap (po zmianie w ustawieniach też działa).
+func _action_key(action: String, fallback: int) -> int:
+	if InputMap.has_action(action):
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventKey:
+				return ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
+	return fallback
+
+
+## Pierwszy przystanek z dłuższym postojem dla pracowników (Cond.is_worker_station).
+func _worker_station() -> int:
+	if Cond.has_method("is_worker_station"):
+		for n in range(2, 80):
+			if Cond.is_worker_station(n):
+				return n
+	return 11
+
+
+## Dojazd na dłuższy postój dla pracowników (prawdziwy przyjazd, z banerem i tostem).
+func _arrive_worker_stop() -> void:
+	var r = Game.run
+	var n := _worker_station()
+	r.eventId = null
+	r.turn = false
+	r.station = n - 1
+	r.phase = "travel"
+	r.demon = null
+	r.t = float(r.legDur) + 1.0
+	await _wait(0.4)
+
+
+func _has_toast(part: String) -> bool:
+	for c in main._toasts.get_children():
+		if c.get_child_count() > 0 and c.get_child(0) is Label and c.get_child(0).text.findn(part) >= 0:
+			return true
+	return false
+
+
+## Q/E/K/U i turbo (sprawdzane, gdy pełny Cond już jest). Pokój: tylko na postoju dla pracowników.
 func _place_keys() -> void:
 	if not _cond_ready():
 		print("PLACES pominięte: Cond to jeszcze zaślepka")
 		return
+	var rk := _action_key("pokoj", KEY_K)
+	if rk != KEY_K:
+		errors.append("klawisz pokoju to nie K (%s)" % OS.get_keycode_string(rk))
+	var gated := Cond.has_method("room_open")
+	var r = Game.run
+	if gated:
+		# Poza dłuższym postojem pokój jest zamknięty: K i Q z pierwszego wagonu nie wpuszczają
+		r.turn = false
+		r.eventId = null
+		r.phase = "travel"
+		r.t = 0.0
+		Cond.go("wagon")
+		Cond.set_wagon(0)
+		await _wait(0.1)
+		await key(rk)
+		var locked_k := Cond.location()
+		await key(KEY_Q)
+		var locked_q := "%s%d" % [Cond.location(), Cond.wagon()]
+		await _wait(0.2)
+		print("ROOM locked K=%s Q=%s open=%s" % [locked_k, locked_q, str(Cond.room_open())])
+		if Cond.room_open():
+			errors.append("pokój otwarty w trakcie jazdy")
+		if locked_k != "wagon" or locked_q != "wagon0":
+			errors.append("zamknięty pokój wpuścił gracza: K=%s Q=%s" % [locked_k, locked_q])
+		if not _has_toast("postoj") and not _has_toast("pokój"):
+			errors.append("brak tostu przy zamkniętym pokoju")
+		await shot("room_locked")
+		# Dłuższy postój dla pracowników: pokój otwarty
+		await _arrive_worker_stop()
+		print("ROOM worker station=%d stop=%s open=%s" % [int(r.station), str(Cond.worker_stop()), str(Cond.room_open())])
+		if not Cond.worker_stop() or not Cond.room_open():
+			errors.append("na postoju dla pracowników (przystanek %d) pokój się nie otworzył" % int(r.station))
+		await shot("worker_stop")
 	Cond.go("wagon")
 	Cond.set_wagon(0)
-	await key(KEY_R)
+	await key(rk)
 	var a := Cond.location()
-	await key(KEY_R)
+	await key(rk)
 	var b := Cond.location()
 	await key(KEY_U)
 	var c := Cond.location()
@@ -946,9 +1040,21 @@ func _place_keys() -> void:
 	var e := Cond.location()
 	await key(KEY_E)
 	var f := "%s%d" % [Cond.location(), Cond.wagon()]
-	print("PLACES R=%s R=%s U=%s Q=%s Q..=%s E=%s wagony=%d" % [a, b, c, d, e, f, Cond.wagons()])
+	print("PLACES K=%s K=%s U=%s Q=%s Q..=%s E=%s wagony=%d" % [a, b, c, d, e, f, Cond.wagons()])
 	if a != "pokoj" or b != "wagon" or c != "toaleta" or d != "wagon%d" % (Cond.wagons() - 1) or e != "pokoj" or f != "wagon0":
-		errors.append("klawisze miejsc działają źle: R=%s R=%s U=%s Q=%s Q..=%s E=%s" % [a, b, c, d, e, f])
+		errors.append("klawisze miejsc działają źle: K=%s K=%s U=%s Q=%s Q..=%s E=%s" % [a, b, c, d, e, f])
+	if gated:
+		# Koniec postoju: gracz w pokoju wraca sam do wagonu
+		Cond.go("pokoj")
+		await _wait(0.1)
+		await shot("worker_stop_room")
+		Game.run.eventId = null
+		Game.run.stopLeft = 0.05
+		await _wait(0.5)
+		print("ROOM after stop phase=%s loc=%s open=%s" % [str(Game.run.phase), Cond.location(), str(Cond.room_open())])
+		if Cond.location() == "pokoj":
+			errors.append("po końcu postoju gracz został w zamkniętym pokoju")
+		Cond.go("wagon")
 	var t0: bool = Cond.turbo()
 	await key(KEY_T)
 	if Cond.turbo_unlocked() and Cond.turbo() == t0:

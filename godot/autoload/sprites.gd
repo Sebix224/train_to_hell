@@ -1296,6 +1296,72 @@ const RAB_SLEEP := [
 ]
 
 
+## Leżący pupil z podniesioną głową, patrzy w lewo (rest_l). Ciało jak w śnie, głowa wyżej, oczy otwarte.
+## rest_r powstaje z zamiany źrenicy (patrzy w prawo, w stronę ogona), bez odbijania ciała.
+const DOG_REST := [
+	"..kkkk....................",
+	".kDDBBk...................",
+	"kDDBBBBk..................",
+	"kDBBBBBBk.................",
+	"kDBkYBBBBk................",
+	"kLLBBBBBBk.....kkkkkk.....",
+	"knLLLBBBBBk..kkBBBBBBkk...",
+	".kLLLLBBBBkkkBBBBBBBBBBk..",
+	"..kkkkBBBBBBBBBBDBBBBBBBk.",
+	"....kBBBBBBBBBBBDBBBBBBBk.",
+	"....kBBBBBBBBBBBDBBBBBBBBk",
+	"....kBBBBBBBBBBBDBBBBBkkBk",
+	"....kLLkLLLBBBBBBBBBBkBBBk",
+	"....kkkkkkkkkkkkkkkkkkkkk.",
+]
+const CAT_REST := [
+	"..k...k...................",
+	".kCk.kCk..................",
+	".kCCkCCk..................",
+	"kCCCCCCCk.................",
+	"kCYyCCYyCk................",
+	"kCCCpCCCCk................",
+	".kCCCCCCk....kkkkkk.......",
+	"..kCCCCCkk.kkCCCCCCkk.....",
+	"..kCCCCCCCkCCCDCCCCCCk....",
+	"..kCCCCCCCCCCCDCCCCCCCk...",
+	"..kWWCCCCCCCCCDCCCCCCCCk..",
+	"..kWkkkkkkkkkkkkkCCCCCCk..",
+	"...kDDDDDDDDDDDDDkCCCCk...",
+	"....kkkkkkkkkkkkkkkkkk....",
+]
+const RAB_REST := [
+	"...kk..kk.................",
+	"..kWpk.kWpk...............",
+	"..kWpk.kWpk...............",
+	"..kWpk.kWpk...............",
+	"..kWWkkkWWk...............",
+	".kWWWWWWWWWk..............",
+	"kWWkYWWWWWWWk.............",
+	"kWWWWWppWWWWk....kkkkk....",
+	".kWWWWWWWWWWkkkkkWWWWWk...",
+	"..kWWWWWWWWWWWWWWDWWWWWk..",
+	".kWWWWWWWWWWWWWWWDWWWWWWk.",
+	".kWWWWWWWWWWWWWWWDWWWWWWk.",
+	"..kWWWkkWWWWWWWWDWWWWWkWk.",
+	"...kkkkkkkkkkkkkkkkkkkkkk.",
+]
+
+
+func _pet_rest_rows(kind: String, right: bool) -> Array:
+	var rows: Array = ({"cat": CAT_REST, "dog": DOG_REST, "rabbit": RAB_REST}[kind] as Array).duplicate()
+	if right:
+		for i in rows.size():
+			var r: String = rows[i]
+			match kind:
+				"dog", "rabbit":
+					r = r.replace("kY", "Yk")
+				"cat":
+					r = r.replace("Yy", "yY")
+			rows[i] = r
+	return rows
+
+
 func _pet_rows(kind: String, frame: int) -> Array:
 	var rows: Array
 	match kind:
@@ -1342,10 +1408,19 @@ func _pet_pal(kind: String) -> Dictionary:
 	return CAT_PAL
 
 
-## Obraz pupila. pose: walk0 | walk1 | sit | sleep. Grafika bazowa patrzy w lewo.
+## Obraz pupila. pose: walk0 | walk1 | sit | sleep | rest_l | rest_r. Grafika bazowa patrzy w lewo.
+## rest_l / rest_r: leży z podniesioną głową i rozgląda się (pokój, gdy gracz nic nie klika).
 func pet_image(kind: String, pose: String) -> Image:
 	var k := kind if kind in ["cat", "dog", "rabbit"] else "cat"
 	var img := new_img(26, 20)
+	if pose == "rest_l" or pose == "rest_r":
+		var rr := _pet_rest_rows(k, pose == "rest_r")
+		var pad: Array = []
+		for i in 20 - rr.size():
+			pad.append("")
+		pad.append_array(rr)
+		G(img, pad, _pet_pal(k))
+		return img
 	var rows := _pet_rows(k, 1 if pose == "walk1" else 0)
 	if pose == "sleep":
 		# zwinięty w kłębek, oczy zamknięte (wiersze wyrównane do dołu obrazka)
@@ -1364,6 +1439,40 @@ func pet_image(kind: String, pose: String) -> Image:
 		return img
 	G(img, rows, _pet_pal(k))
 	return img
+
+
+## Złożona kartka poprzedniego konduktora do znalezienia (10×8). frame 0: leży płasko, 1: uniesiony róg,
+## 2: na krawędzi (lot za oknem). Biel i szarość z liliowym brzegiem, żeby dało się ją wypatrzyć.
+func note_paper(frame: int = 0) -> Texture2D:
+	return _cached("notepaper%d" % frame, func():
+		var img := new_img(10, 8)
+		var ink := Color("#121016")
+		var paper := Color("#e6e1ee")
+		var shade_c := Color("#b6afc4")
+		var edge := Color("#b79cf0")
+		match frame:
+			1:
+				P(img, ink, [0, 7, 0, 3, 9, 1, 9, 6])
+				P(img, paper, [1, 6, 1, 3, 8, 2, 8, 5])
+				R(img, shade_c, 4, 3, 1, 3)
+				R(img, edge, 1, 6, 7, 1)
+				R(img, Color("#8b8499"), 2, 4, 2, 1)
+				R(img, Color("#8b8499"), 5, 3, 2, 1)
+			2:
+				R(img, ink, 3, 0, 4, 8)
+				R(img, paper, 4, 1, 2, 6)
+				R(img, edge, 4, 6, 2, 1)
+			_:
+				R(img, ink, 0, 1, 10, 7)
+				R(img, paper, 1, 2, 8, 5)
+				R(img, shade_c, 5, 2, 1, 5)
+				R(img, Color("#8b8499"), 2, 3, 2, 1)
+				R(img, Color("#8b8499"), 2, 5, 3, 1)
+				R(img, Color("#8b8499"), 6, 4, 2, 1)
+				R(img, edge, 1, 6, 8, 1)
+				# zagięty róg
+				R(img, Color("#f6f3fa"), 8, 2, 1, 1)
+		return img)
 
 
 func pet_tex(kind: String, pose: String, flip := false) -> Texture2D:

@@ -312,6 +312,10 @@ func _tour() -> void:
 	if Cond.has_method("scene") and Cond.has_method("_sci_board"):
 		await _scientist_tour(hud)
 
+	# Prompt 4: ikonka pokoju, postój dla pracowników, kartki w wagonie i za oknem
+	if Cond.has_method("room_open") and Cond.has_method("spawn_pickup"):
+		await _room_tour(hud)
+
 	# stół demona: rzut z notatkami szczęścia, potem karty
 	r.demon = {"stage": "rolled", "dice": [6, 2], "sum": 8, "need": 8, "hunger": 1.0, "mode": "people", "line": "", "luck": ["Podróżnik przerzuca kość: 6 → 2"]}
 	host.show_demon()
@@ -326,6 +330,117 @@ func _tour() -> void:
 	await shot("demon_karty")
 	host.hide_demon()
 	r.demon = null
+
+
+# ---------------------------------------------------------------- pokój i kartki (Prompt 4)
+
+func _last_toast() -> String:
+	var n: int = host._toasts.get_child_count()
+	if n == 0:
+		return ""
+	var p = host._toasts.get_child(n - 1)
+	if p.get_child_count() > 0 and p.get_child(0) is Label:
+		return String(p.get_child(0).text)
+	return ""
+
+
+## Przeczytaj kartkę w nakładce do końca (znalezienie → przód → zamknij).
+func _read_note(hud, label: String) -> void:
+	await _wait(0.3)
+	if hud.note_step() == "pocket":
+		await shot(label + "_znaleziona")
+		var take := _btn(host._overlay, "Weź kartkę")
+		if take == null:
+			take = _btn(host._overlay, "Wyjmij kartkę")
+		if take != null:
+			take.emit_signal("pressed")
+		await _wait(0.3)
+	await shot(label)
+	var cl := _btn(host._overlay, "Zamknij")
+	if cl != null:
+		cl.emit_signal("pressed")
+	await _wait(0.2)
+
+
+func _room_tour(hud) -> void:
+	var r = Game.run
+	r.turn = false
+	r.eventId = null
+	r.phase = "travel"
+	r.demon = null
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	await _wait(0.4)
+	check(not Cond.room_open(), "w trakcie jazdy pokój zamknięty")
+	check(hud._room_btn.icon != null and String(hud._room_btn.text).find("K") >= 0, "ikonka pokoju z klawiszem K: " + String(hud._room_btn.text))
+	check(hud._room_btn.modulate.a < 0.7, "ikonka pokoju przygaszona poza postojem")
+	check(String(hud._room_btn.tooltip_text).findn("postoju dla pracowników") >= 0, "podpowiedź o postoju dla pracowników")
+	Cond.go("pokoj")
+	await _wait(0.2)
+	check(Cond.location() == "wagon", "zamknięty pokój nie wpuszcza")
+	var lt := _last_toast()
+	check(lt.findn("pokój") >= 0 or lt.findn("postoj") >= 0, "tost przy zamkniętym pokoju: " + lt)
+	await shot("pokoj_zamkniety")
+	# postój dla pracowników: pokój otwarty, ikonka pulsuje
+	var n := 11
+	for k in range(2, 80):
+		if Cond.is_worker_station(k):
+			n = k
+			break
+	r.station = n
+	r.phase = "stop"
+	r.stopLeft = 60.0
+	Bus.v2_event.emit("worker_stop", {"on": true, "text": ""})
+	await _wait(0.6)
+	check(Cond.worker_stop() and Cond.room_open(), "postój dla pracowników otwiera pokój (przystanek %d)" % n)
+	check(hud._room_btn.modulate.a > 0.6, "ikonka pokoju wyraźna na postoju")
+	await shot("postoj_pracownikow")
+	Cond.go("pokoj")
+	await _wait(0.3)
+	check(Cond.location() == "pokoj", "na postoju można wejść do pokoju")
+	await shot("pokoj_na_postoju")
+	# kartka w wagonie
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	if Cond.notes_left():
+		var before: int = Cond.notes().size()
+		var pid: int = Cond.spawn_pickup("wagon")
+		await _wait(0.3)
+		var seen := false
+		for pk in Game.view().v2.get("pickups", []):
+			if int(pk.id) == pid:
+				seen = true
+		check(seen, "kartka w wagonie w view.v2.pickups")
+		await shot("kartka_w_wagonie")
+		check(Cond.collect_pickup(pid), "klik w kartkę w wagonie")
+		check(hud.note_open(), "nakładka kartki z wagonu")
+		await _read_note(hud, "kartka_wagon")
+		check(Cond.notes().size() == before + 1, "kartka z wagonu wśród znalezionych")
+	else:
+		print("V2TOUR: brak nieznalezionych kartek w story (conductorNotes)")
+	# kartka za oknem
+	r.phase = "travel"
+	r.t = 1.0
+	r.legDur = 400.0
+	if Cond.notes_left():
+		var before2: int = Cond.notes().size()
+		r.x.window.open = true
+		Ext._spawn_flyer("note")
+		var fid = r.x.flyers[r.x.flyers.size() - 1].id
+		await _wait(0.3)
+		await shot("kartka_za_oknem")
+		Ext.click_flyer(fid, null, null)
+		check(hud.note_open(), "nakładka kartki złapanej za oknem")
+		await _read_note(hud, "kartka_okno")
+		check(Cond.notes().size() == before2 + 1, "kartka zza okna wśród znalezionych")
+		r.x.window.open = false
+	# sekcja kartek
+	hud.open("notes")
+	await _wait(0.3)
+	await shot("kartki_poprzednich")
+	hud.close()
+	Bus.v2_event.emit("worker_stop", {"on": false, "text": ""})
+	await _wait(0.2)
 
 
 # ---------------------------------------------------------------- naukowiec (Prompt 1)

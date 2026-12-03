@@ -113,48 +113,73 @@ static func notes_list() -> Array:
 	return out
 
 
-## Wszystkie kartki do sekcji: kartki poprzedniego konduktora i karteczki znalezione później (bez powtórek).
+## Karteczki spoza kartek poprzednich konduktorów (np. od naukowca), bez powtórek po id.
+static func _other_found(skip: Dictionary) -> Array:
+	var out := []
+	for fn in V.ca("found_notes"):
+		if typeof(fn) != TYPE_DICTIONARY:
+			continue
+		var id := str(fn.get("id", ""))
+		if id != "" and skip.has(id):
+			continue
+		out.append({"title": str(fn.get("title", "Karteczka")), "front": str(fn.get("front", "")), "back": str(fn.get("back", ""))})
+	return out
+
+
+## Wszystkie kartki do sekcji: kartki poprzednich konduktorów i karteczki znalezione później (bez powtórek).
 static func _all_found() -> Array:
 	var out := []
 	var ids := {}
 	for nt in notes_list():
 		ids[str(nt.get("id", ""))] = true
 		out.append({"title": str(nt.get("title", "")), "front": str(nt.get("text", nt.get("front", ""))), "back": str(nt.get("back", ""))})
-	for fn in V.ca("found_notes"):
-		if typeof(fn) != TYPE_DICTIONARY:
-			continue
-		var id := str(fn.get("id", ""))
-		if id != "" and ids.has(id):
-			continue
-		out.append({"title": str(fn.get("title", "Karteczka")), "front": str(fn.get("front", "")), "back": str(fn.get("back", ""))})
+	out.append_array(_other_found(ids))
 	return out
+
+
+static func _note_ticket(nt: Dictionary, i: int) -> Control:
+	var t := K.ticket(i % 2 == 1, Pal.CZERN)
+	t.rotation = deg_to_rad(-0.8 if i % 2 == 0 else 0.6)
+	var col := K.vbox(6)
+	t.add_child(col)
+	if str(nt.get("title", "")) != "":
+		col.add_child(K.title(str(nt.title), 20, Pal.TUSZ))
+	var l := K.lbl(str(nt.get("front", "")), 14, Pal.TUSZ, "maszyna", true)
+	l.add_theme_constant_override("line_spacing", 5)
+	col.add_child(l)
+	if str(nt.get("back", "")) != "":
+		col.add_child(K.lbl("Na odwrocie:", 11, Pal.TUSZ_2, "maszyna_b"))
+		col.add_child(K.lbl(str(nt.back), 17, Pal.TUSZ, "gotyk", true))
+	return t
 
 
 static func notes() -> Control:
 	var out: Array = []
-	var list := _all_found()
-	if list.is_empty():
-		out.append(_note("Nie masz jeszcze żadnej kartki. Rozglądaj się po pokoju i po przystankach."))
+	# Kartki poprzednich konduktorów (Cond.notes): w pokoju, w wagonie, na przystankach i za oknem
+	var kartki := []
+	var ids := {}
+	for nt in notes_list():
+		ids[str(nt.get("id", ""))] = true
+		kartki.append({"title": str(nt.get("title", "")), "front": str(nt.get("text", nt.get("front", ""))), "back": str(nt.get("back", ""))})
+	var others := _other_found(ids)
+	if kartki.is_empty() and others.is_empty():
+		out.append(_note("Nie masz jeszcze żadnej kartki. Kartki poprzednich konduktorów leżą wszędzie: w pokoju, w wagonie, na przystankach, a czasem przelatują za oknem."))
+	if not kartki.is_empty():
+		var head := K.spread(K.lbl("Kartki poprzednich konduktorów", 15, Pal.KARTON_3, "maszyna_b"), K.lbl("Znalezione: %d" % kartki.size(), 13, Pal.KARTON_2, "dane"))
+		out.append(head)
 	var i := 0
-	for nt in list:
-		var t := K.ticket(i % 2 == 1, Pal.CZERN)
-		t.rotation = deg_to_rad(-0.8 if i % 2 == 0 else 0.6)
-		var col := K.vbox(6)
-		t.add_child(col)
-		if str(nt.title) != "":
-			col.add_child(K.title(str(nt.title), 20, Pal.TUSZ))
-		var l := K.lbl(str(nt.front), 14, Pal.TUSZ, "maszyna", true)
-		l.add_theme_constant_override("line_spacing", 5)
-		col.add_child(l)
-		if str(nt.back) != "":
-			col.add_child(K.lbl("Na odwrocie:", 11, Pal.TUSZ_2, "maszyna_b"))
-			col.add_child(K.lbl(str(nt.back), 17, Pal.TUSZ, "gotyk", true))
-		out.append(t)
+	for nt in kartki:
+		out.append(_note_ticket(nt, i))
 		i += 1
-	if not list.is_empty():
-		var foot := K.lbl("Pismo poprzedniego konduktora. Ktoś jechał tym pociągiem przed tobą.", 12, Pal.KARTON_2, "maszyna", true)
+	if not kartki.is_empty():
+		var foot := K.lbl("Różne pisma, różni konduktorzy. Ktoś jechał tym pociągiem przed tobą. Szukaj dalej: w wagonie, na przystankach i za otwartym oknem.", 12, Pal.KARTON_2, "maszyna", true)
 		foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		out.append(foot)
+	if not others.is_empty():
+		out.append(K.lbl("Inne karteczki", 15, Pal.KARTON_3, "maszyna_b"))
+		for nt in others:
+			out.append(_note_ticket(nt, i))
+			i += 1
 	# Wspomnienia gracza: pamięta całe życie z czasów, gdy był pasażerem (to jego własne, nie kartki)
 	var mem = V.story().get("memories")
 	if typeof(mem) == TYPE_DICTIONARY and typeof(mem.get("pages")) == TYPE_ARRAY and not mem.pages.is_empty():
