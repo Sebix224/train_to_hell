@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Train to Hell — podgląd strony itch.io</title>
+<title>Train to Hell — podgląd strony itch.io (0.2)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Grenze+Gotisch:wght@500;800&family=Jersey+10&display=swap">
 <style>
   /* Kolory takie, jakie ustawiasz w Edit theme na itch.io */
   :root {
-    --bg: #0b0d0c; --inner: #14241f; --text: #d8c8a4; --link: #f0b04a; --button: #8e2320;
-    --muted: #a8977a; --line: #27443c;
+    --bg: #0a090d; --inner: #17141f; --text: #d6d2dc; --link: #9b7fe0; --button: #6b46b0;
+    --muted: #b4afbd; --line: #2f2a3c;
     --display: 'Grenze Gotisch', Georgia, serif; --body: 'Courier Prime', 'Courier New', monospace;
     color-scheme: dark;
   }
@@ -32,12 +32,12 @@
   .shots img { width: 100%; display: block; image-rendering: pixelated; border: 1px solid var(--line); }
   .buy { background: var(--bg); padding: 16px; margin: 0 24px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; border: 1px solid var(--line); }
   .buy b { font-family: var(--display); font-size: 24px; color: var(--link); font-weight: 800; }
-  .btn { background: var(--button); color: #f3e6c4; padding: 9px 18px; font-weight: 700; text-decoration: none; display: inline-block; }
+  .btn { background: var(--button); color: #f2f0f6; padding: 9px 18px; font-weight: 700; text-decoration: none; display: inline-block; }
   .muted { color: var(--muted); font-size: 13px; }
   .play { position: relative; display: block; margin: 0 24px; }
   .play img { width: 100%; display: block; image-rendering: pixelated; }
   .play span { position: absolute; inset: 0; display: grid; place-items: center; }
-  .play span em { font-style: normal; background: var(--button); color: #f3e6c4; padding: 12px 26px; font-weight: 700; font-size: 18px; }
+  .play span em { font-style: normal; background: var(--button); color: #f2f0f6; padding: 12px 26px; font-weight: 700; font-size: 18px; }
   @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } h1 { font-size: 36px; } }
 </style>
 </head>
@@ -51,52 +51,60 @@
   <div class="cols">
     <div id="opis">
       <h1>Train to Hell</h1>
-      <p class="tagline">Klikerowy roguelite o pociągu bez ostatniej stacji. Co pięć przystanków demon losu liczy pasażerów.</p>
+      <p class="tagline">Klikerowy roguelite o pociągu, którego nikt nie prowadzi. Co pięć przystanków demon losu liczy pasażerów.</p>
 
-      <p><strong>Ten pociąg nie ma pierwszej ani ostatniej stacji.</strong> Budzisz się na miejscu numer 17. Za oknem w ciągu minuty mija dzień i noc. Co pięć przystanków drzwi otwiera demon losu, rzuca dwiema kośćmi i mówi, ilu pasażerów mu oddasz.</p>
+      <p><strong>Nikt nie prowadzi tego pociągu.</strong> Budzisz się w roboczym mundurze konduktora, w małym pokoju, na trzecim przystanku. Za oknem jest świat, którego nie znasz: granatowe lasy, ptaki lecące brzuchami do nieba, słońce w kawałkach. Nie ma tu dat ani zegarów, są tylko cykle. Co pięć przystanków drzwi otwiera demon losu, rzuca kośćmi i mówi, ilu pasażerów mu oddasz.</p>
 
-      <h3>W wagonie</h3>
+      <h3>Kasownik w twojej dłoni</h3>
       <ul>
-        <li>Klikaj, szperaj i zbieraj złom, bilety, ubrania, złoto i mięso.</li>
-        <li>Kasuj bilety, wyłapuj gapowiczów i oceń, czy ich historia trzyma się kupy.</li>
-        <li>Uspokajaj pijących, rozdzielaj kłótnie i sadzaj biegające dzieci. Szacunek pasażerów to waluta.</li>
-        <li>Otwórz okno, żeby złapać ptaki i liście. Patrz tylko, co nadciąga za szybą.</li>
-        <li>Rób zdjęcia pasażerom, a zostaną twoimi małymi pracownikami w albumie: inżynier, lekarz, biolog, złomiarz, rzeźnik...</li>
+        <li>Kasuj bilety. Każdy trwa kilka sekund, a ulepszenia skracają ten czas i pozwalają kasować kilku pasażerów naraz.</li>
+        <li>Szperaj w wagonie i zbieraj złom, mięso i wszystko, co wypada pasażerom.</li>
+        <li>Pilnuj sił. Gdy ciemnieje ci przed oczami, szybko rozcieraj liście na skroniach. Odpoczywasz na łóżku w swoim pokoju.</li>
+        <li>Skoki między światami męczą ciało: oparzenia, bezsenność, gorączka, mdłości. Pasażerowie znają sposoby, trzeba tylko z nimi rozmawiać.</li>
       </ul>
 
-      <h3>Czarne przystanki</h3>
-      <p>Dwie stacje w każdym cyklu to czarne przystanki. Ludzie znikają, pojawiają się nowi, a niektórzy wracają z inną twarzą. Porównuj zdjęcia z albumu i znajdź zdrajców, zanim sprzedadzą cię demonowi.</p>
+      <h3>Pasażerowie</h3>
+      <ul>
+        <li>Wyłapuj gapowiczów. Lata za barem nauczyły cię słuchać ludzi, ale przeczucie nie zawsze ma rację.</li>
+        <li>Uspokajaj pijących, rozdzielaj kłótnie i sadzaj biegające dzieci. Szacunek pasażerów to waluta.</li>
+        <li>Rób zdjęcia, a zostaną w albumie jako mali pracownicy: inżynier, biochemik, historyk, lekarz, łowca...</li>
+        <li>Na czarnych przystankach ludzie znikają, pojawiają się nowi, a niektórzy wracają z inną twarzą. Znajdź zdrajców, zanim sprzedadzą cię demonowi.</li>
+      </ul>
 
       <h3>Demon losu</h3>
       <ul>
         <li>Danina w ludziach, w mięsie albo w grze: kości, oczko, koperty, bilety.</li>
-        <li>Stawką bywa ręka, wątroba, element pociągu albo życie.</li>
-        <li>Oddani pasażerowie stają się kartami. Graj nimi o los: k6 × punkty trasy, k9 decyduje o losie, a dwie małe kości zmieniają wiek karty.</li>
-        <li>Demon opowiada swoją historię. Dowiesz się, kim był, kogo stracił i kto naprawdę prowadzi ten pociąg.</li>
+        <li>Stawką bywa ręka, wątroba, część pociągu albo życie.</li>
+        <li>Oddani pasażerowie stają się kartami. Graj nimi o los: k6, dziewięciościenna kość losu i dwie małe kości wieku.</li>
+        <li>Demon opowiada swoją historię. Zna cię dłużej, niż myślisz.</li>
       </ul>
 
-      <h3>Każda pętla jest inna</h3>
-      <p>Śmierć cofa cię na miejsce numer 17. Zostają opowieści, karty i Echa, za które rozwijasz pamięć. Za każdym razem jedziesz trochę dalej.</p>
+      <h3>Pętla</h3>
+      <p>Śmierć nie kończy podróży. Zostają Echa, za które rozwijasz drzewko ulepszeń: kasownik, automaty, pociąg, pasażerowie, ciało, los, zwierzak i pamięć. Po pierwszym spotkaniu z demonem odblokujesz autokliker, później przełącznik T, który przyspiesza grę. Wybierasz też zwierzaka (kota, psa albo królika), który poluje z tobą. W pokoju leżą kartki poprzedniego konduktora. Czytaj je uważnie.</p>
+
+      <h3>Kolekcja</h3>
+      <p>Banknoty z innych światów nie są tu nic warte, ale światów jest więcej, niż ktokolwiek policzył. Kolekcja w lobby pokazuje te, które już znasz, i przystanki, które poznałeś.</p>
 
       <h3>Stan gry</h3>
-      <p>To wczesna, grywalna wersja. Gra jest tylko po polsku, zapisuje się sama i działa w przeglądarce albo na Windows. Każda uwaga pomaga, więc zostaw komentarz albo zgłoś błąd na GitHubie.</p>
+      <p>To wczesna, grywalna wersja. Gra jest tylko po polsku, ma 4 sloty zapisu i autozapis, działa w przeglądarce albo na Windows. Każda uwaga pomaga, więc zostaw komentarz albo zgłoś błąd na GitHubie.</p>
 
       <h3>Wsparcie</h3>
       <p>Gra jest darmowa. Jeśli chcesz, żeby pociąg jechał dalej, możesz wrzucić dowolną kwotę przy pobieraniu. Każda wpłata to czas na kolejne stacje.</p>
 
       <h3>Sterowanie</h3>
-      <p>Mysz lub Spacja: szukaj · 1–9: zakładki · W: okno · D: odjazd · M: dźwięk · F11: pełny ekran · Esc: menu</p>
+      <p>Mysz lub Spacja: szukaj · Q/E: wagony · R/U: pokój i toaleta · T: turbo · 1–9: zakładki · W: okno · D: odjazd · M: dźwięk · F11: pełny ekran · Ctrl+S: zapis · Esc: pauza. Klawisze zmienisz w ustawieniach.</p>
 
       <hr>
-      <p><em>In English:</em> a clicker roguelite about an endless train, a demon of fate who rolls dice for your passengers, and the cards you make from the ones you gave away. Currently in Polish only.</p>
+      <p><em>In English:</em> a clicker roguelite about a train nobody drives, a demon of fate who rolls dice for your passengers, and the cards you make from the ones you gave away. Currently in Polish only.</p>
       <p class="muted">Zrobione w Godocie 4.4. Fonty: Grenze Gotisch, Courier Prime i Jersey 10 (SIL Open Font License). Kod i zgłoszenia błędów: <a href="https://github.com/Sebix224/train_to_hell">github.com/Sebix224/train_to_hell</a></p>
     </div>
 
     <div class="shots">
+      <img src="zrzut_wagon.png" alt="Wagon i panel pasażerów">
       <img src="scena_demon.png" alt="Demon w wagonie">
       <img src="zrzut_karty.png" alt="Gra kartami">
       <img src="scena_czarny_przystanek.png" alt="Czarny przystanek">
-      <img src="zrzut_wagon.png" alt="Wagon i panel pasażerów">
+      <img src="ekran_tytulowy.png" alt="Lobby: pokój konduktora">
       <img src="scena_zagrozenie.png" alt="Zagrożenie za oknem">
       <img src="zrzut_danina.png" alt="Danina">
       <img src="zrzut_talia.png" alt="Talia kart">

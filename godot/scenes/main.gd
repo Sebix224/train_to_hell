@@ -959,6 +959,7 @@ func start_intro_or_loop() -> void:
 
 func start_run(pet: String, challenge: String, pet_name: String = "") -> void:
 	mode = "game"
+	lobby.visible = false
 	pause.close()
 	hide_demon()
 	hide_overlay()

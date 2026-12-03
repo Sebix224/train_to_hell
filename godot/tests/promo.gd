@@ -19,8 +19,12 @@ func _ready() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	main = load("res://scenes/main.tscn").instantiate()
+	main._tour_mode = true   # bez intro i pobudki: od razu lobby
 	add_child(main)
 	await _wait(0.8)
+	if main.lobby.has_method("skip_wake"):
+		main.lobby.skip_wake()
+	await _wait(1.0)
 	await _promo()
 	print("PROMO_DONE ", out)
 	get_tree().quit()
@@ -58,9 +62,15 @@ func _setup() -> void:
 	Game.meta.tutorial = Data.tutorial_quests.size()
 	Game.run = null
 	main.hide_overlay()
-	main.start_run("cat", "")
+	main.start_run("cat", "", "Sadza")
 	await _wait(0.5)
+	if main.hud != null and main.hud.has_method("close"):
+		main.hud.close()
+	Cond.go("wagon")
 	var r = Game.run
+	r.turn = false
+	# kartki poprzedniego konduktora już znalezione: nakładka nie zasłoni ujęć
+	r.v2["notesRun"] = {"kartka1": true, "kartka2": true}
 	Ext.ensure()
 	r.train["siedzenia"] = {"level": 4, "broken": false}
 	r.train["lampy"] = {"level": 2, "broken": false}
@@ -78,7 +88,7 @@ func _setup() -> void:
 	r.x.pt = 720
 	for job in ["inzynier", "biolog", "lekarz"]:
 		var p: Dictionary = Game.make_passenger(job)
-		p.seat = Game.free_seat()
+		Cond.place(p)
 		r.passengers.append(p)
 		Game.photo(p.id)
 	for w in r.workers:
