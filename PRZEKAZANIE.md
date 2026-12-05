@@ -1,0 +1,112 @@
+# Train to Hell — przekazanie projektu
+
+Stan na 5 grudnia 2026, wersja 0.2.3.
+
+## W skrócie
+
+**Train to Hell** to polski, mroczny kliker z elementami roguelite, zrobiony w Godocie 4.4. Grasz konduktorem w pociągu, którego nikt nie prowadzi, jadącym przez tunel czasoprzestrzenny. Kasujesz bilety (sekundy życia pasażerów), pilnujesz porządku i co pięć przystanków stajesz przed demonem losu, który bierze daninę.
+
+Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfikacji autora (Prompty 1–5). Grafika i dźwięk są generowane w kodzie, bez zewnętrznych plików poza fontami.
+
+| Co | Link |
+| --- | --- |
+| Gra w przeglądarce (zawsze najnowsza) | https://sebix224.github.io/train_to_hell/ |
+| Wydania do pobrania | https://github.com/Sebix224/train_to_hell/releases |
+| Kod | https://github.com/Sebix224/train_to_hell |
+| Błędy | https://github.com/Sebix224/train_to_hell/issues |
+
+## Jak zacząć pracę
+
+1. Zainstaluj Godot 4.4 stable (wersja standard, nie .NET) i jego wersję konsolową do testów.
+2. Poproś właściciela repozytorium o zaproszenie: GitHub → Settings → Collaborators → Add people.
+3. `git clone https://github.com/Sebix224/train_to_hell.git` albo GitHub Desktop.
+4. W Godocie **Importuj** → `godot/project.godot`, potem **F5**.
+5. Zapisy: `%APPDATA%\Godot\app_userdata\Train to Hell\` (`slot_1.json`…`slot_4.json`, `settings.cfg`, `profile.cfg`).
+
+## Świat i fabuła
+
+- Świat to wnętrze tunelu czasoprzestrzennego trzymanego ujemną energią. Cel części I: zbudować Ładunek egzotyczny i wywołać wybuch, który zamienia energię w dodatnią; tunel się zapada, a energia spływa do jąder planet, Słońca i wszechświata. „Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu.”
+- Pociągu nikt nie prowadzi; o maszyniście mówi tylko obłąkaniec.
+- Nie ma dat. Słońce i księżyc pojawiają się bez rytmu. Dzień = cykl od 2. przystanku do przedostatniego i z powrotem; ludzie jadą do pracy i wracają do domu, starzeją się nieprzewidywalnie.
+- Światów jest nieskończenie wiele, pętle się powielają; gra tego nie tłumaczy.
+- Trasa: Zaułek Mosiężny (bezpieczny), Bezimienna (czarny), Szklane Ogrody (bezpieczny), Odwrotna (czarny), Stacja Kości (demon). Przystanku 1 nie ma: start na 3., zawrót na 2., potem 3, 4, 5…
+- Konduktor: 32 lata, pamięta życie jako pasażer; rozbita rodzina, matka zmarła, gdy miał 19 lat; kasjer zwolniony przez nieporozumienie, potem barman („barmańskie oko” przy gapowiczach). Julia: dzień przed pociągiem on zagadał pierwszy. Demon znał go wcześniej. Omdlenie przy przenoszeniu jest tajemnicą.
+- Kartki poprzedniego konduktora: pierwsza w pokoju, druga na 3. przystanku (pies Coco, babcia, zegar to jego). Kolejne kartki konduktorów leżą wszędzie.
+- Naukowiec na 22. przystanku: „Tylko w tobie jest nadzieja.”, gasną światła, znika; potem karteczka z instrukcją wybuchu, z tyłu „Szukaj więcej notek.”
+- Demon losu opowiada swoją historię w tematach; finał części I to gra o Ładunek.
+
+## Rozgrywka: co już działa
+
+| System | Jak działa |
+| --- | --- |
+| Kasowanie biletów | Bilet = sekunda życia. 3 s (ulepszenia skracają, kilka naraz), +1 s energii, szacunek, punkty trasy. Energia → Echa przy śmierci (1 za 25 s). |
+| Klikanie | Tylko to, co się pojawia (znaleziska, zwierzęta, bilety, dzieci, ptaki, kartki, „!”). Pusty wagon nic nie daje. Bez nagród offline. |
+| Wagony, pokój, toaleta | Q/E między wagonami. Pokój tylko na dłuższym postoju dla pracowników (11, 21, 31…) i na starcie (K). Toaleta: lustro, apteczka. |
+| Wytrzymałość i omdlenia | Klikanie męczy; omdlenie = szybkie klikanie; porażka kosztuje; pobudka w wagonie. |
+| Choroby i leki | Oparzenia, bezsenność, gorączka, mdłości od 3. dnia; sposób leczenia od pasażerów; laboratorium z biochemikiem, handlarz. |
+| Okno | Klik w szybę albo W. Ptaki, liście, kartki, ryzyko ataku. |
+| Pasażerowie | Gapowicze (bezdomni), pijący, kłótnie, dzieci, zdrajcy, szacunek. „!” → rozmowa na dole ekranu; zakładka Pomoc. |
+| Album | Zdjęcie = mały pracownik z fachem. |
+| Zwierzak | Kot, pies albo królik z imieniem; poluje, zbiera, pilnuje; śpi na łóżku. |
+| Demon | Danina w ludziach, mięsie albo minigrze; stawki; karty z oddanych pasażerów. |
+| Pech | Mniej łupu i krytyków; zabicie ptaka przy mięsie psuje kolejne rzuty. |
+| Drzewko | 8 gałęzi za Echa (śmierć, energia, demon: 5 za pierwszą wizytę w pętli, potem 2). |
+| Autokliker, turbo | Autokliker po 5. demonie, tylko dzieci i bilety; ulepszenie otwiera okno. Turbo T od 2. pętli albo stacji 30. |
+| Maszyny | Dron, handlarz, piec, laboratorium, mechaniczny pies. |
+| Dziennik, kolekcja | Dziennik od stacji 6; banknoty tylko kolekcjonerskie, z nieskończenie wielu światów. |
+| Finał | Ładunek: technika, inżynier poz. 2, uczony albo biochemik; odkrywa się po karteczce naukowca. |
+
+## Menu, interfejs i sterowanie
+
+Intro bez słów → pobudka w pokoju → lobby (Graj, Zapisy ×4, Kolekcja, Ustawienia z klawiszami, Wyjdź). Nowa gra: głos „Wake up, wake up, time to surrender to fate.”, klikanie ze śmiechem, opis, pokój, wybór zwierzaka, pierwsza kartka. Pauza Esc, autozapis i Ctrl+S, kursor-kasownik.
+
+Klawisze: LPM (to, co się pojawia, okno), Spacja (skasuj bilet), Q/E (wagony), K (pokój), U (toaleta), W (okno), D (odjazd), T (turbo), 1–9 (zakładki), M, F11, Ctrl+S, Esc.
+
+## Grafika i dźwięk
+
+Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z syntezatora (`autoload/audio.gd`). Paleta: szarości, biel, czerń, fiolet; złoto tylko w drzewku, czerwień tylko w drobiazgach (pomidor, pasek). Fonty OFL: Grenze Gotisch, Courier Prime, Jersey 10. Nagranie `godot/audio/demon_wake.ogg` zastąpi syntetyczny głos.
+
+## Specyfikacja autora: Prompty 1–5
+
+| Prompt | Temat | W grze |
+| --- | --- | --- |
+| 1 | Świat, cel, styl | Tunel i wybuch, naukowiec na 22. przystanku, karteczka; wybuch ukryty do niej. |
+| 2 | Wstęp, lobby, menu | Pobudka po intro, banknoty kolekcjonerskie, kolekcja przystanków. |
+| 3 | Początek gry i gracz | Nowy głos, start na 3. przystanku, kartki poprzedniego konduktora, własny zwierzak. |
+| 4 | Pokój gracza | Postój dla pracowników co 10, pokój 3×3, zwierzak na łóżku, kartki wszędzie. |
+| 5 | Czas, bilety, klikanie | Bilety jako energia, klik tylko w to, co się pojawia, „!” i Pomoc, pech za ptaka, autokliker po 5. demonie. |
+
+Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci.
+
+## Budowa kodu
+
+| Miejsce | Zawartość |
+| --- | --- |
+| `godot/autoload/game.gd` | Rdzeń: stan, podróż, przystanki, demon, śmierć, `Game.view()`. |
+| `godot/autoload/ext.gd` | Rozbudowa: szacunek, okno, bilety, gapowicze, incydenty, rozmowy, zdrajcy, ekwipunek, nauka, karty (`run.x`). |
+| `godot/autoload/cond.gd` | Konduktor 0.2: miejsca, kasowanie, energia, omdlenia, choroby, automaty, maszyny, dziennik, banknoty, kartki, naukowiec, postój, rozmowy (`run.v2`). |
+| `godot/autoload/prog.gd` | Drzewko ulepszeń. |
+| `godot/autoload/save.gd`, `settings.gd` | Sloty i ustawienia. |
+| `godot/data/*.json` | Dane, drzewko, reguły 0.2, fabuła (`story_v2.json`). |
+| `godot/scenes/main.gd`, `scenes/ui/` | Ekran główny, lobby, panele, HUD. |
+| `godot/scenes/train/` | Sceny wagonu, pokoju, toalety, intro. |
+| `godot/tests/` | Testy, symulacja, generator obrazków. |
+
+Zasady: `CLAUDE.md` i `godot/GODOT.md`.
+
+## Testy, buildy i wydania
+
+Polecenia w `CLAUDE.md`. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
+
+## Otwarte sprawy
+
+- Prompty 6–16 od autora.
+- Prompt 16: podmienić kartki `kn01`–`kn16` na treść autora.
+- Własny banknot gracza: czeka na schemat.
+- Balans: część I dłuższa niż w 0.1; decyzja, czy skracać.
+- itch.io: strona w trybie Draft ze starym opisem; nowe materiały w `itch/`; wysyłka przez CI po dodaniu `BUTLER_API_KEY`.
+- Głos demona syntetyczny (opcjonalne nagranie).
+
+## Praca z Claude Code
+
+Otwórz folder repozytorium w Claude Code (czyta `CLAUDE.md`), wklej kolejny prompt autora, poproś o porównanie z grą, wdrożenie, testy i commit. Rozmowy z Claude Code nie da się udostępnić linkiem; wiedza z niej jest w tym pliku, `CLAUDE.md`, `godot/V2.md` i historii commitów.
