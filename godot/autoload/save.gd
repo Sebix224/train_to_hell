@@ -13,7 +13,7 @@ const INT_KEYS := {
 	"bestStation": true, "bestJourney": true, "loyalty": true, "favor": true, "lootPlan": true,
 	"collect": true, "hunt": true, "watch": true, "bought": true, "need": true, "short": true,
 	"cid": true, "pt": true, "due": true, "until": true, "left": true, "asked": true, "cardsPlayed": true, "drunk": true, "fight": true, "talked": true,
-	"wagon": true, "wagons": true, "cycle": true, "pid": true,
+	"wagon": true, "wagons": true, "cycle": true, "pid": true, "faints": true, "illNext": true, "done": true,
 }
 const LOOK_KEYS := {"look": true, "photoLook": true}
 

@@ -275,19 +275,24 @@ static func cabinet(refresh: Callable) -> Control:
 		mc.add_child(K.head(str(md.get("name", mid)), 13))
 		var sub := "Masz: %d" % have
 		var cures := str(md.get("cures", ""))
-		if known and cures != "":
+		var faint_med := bool(md.get("faint", false))
+		if faint_med:
+			sub += " · na omdlenia, sięgasz po nie sam, gdy zaczyna ci ciemnieć przed oczami"
+		elif known and cures != "":
 			var cs := _illness_story(cures)
 			var cn := str(V.rules().get("illnesses", {}).get(cures, {}).get("name", cs.get("name", "")))
 			if cn != "":
 				sub += " · na: " + cn.to_lower()
 		elif not known:
 			sub += " · nie wiesz, na co to"
-		if known and have < 1:
+		if mid == "masc_kwiat" and V.cb("scratched"):
+			sub += " · posmaruj zadrapanie na dłoni"
+		elif known and have < 1 and mid != "masc_kwiat":
 			sub += " · zrobisz w laboratorium"
 		mc.add_child(K.ink(sub, 11, false, false))
 		row.add_child(mc)
 		var bt := K.btn("Zażyj", "lamp", _do(func(): V.c("use_med", [mid], false), refresh), "Zużywa 1 sztukę.")
-		bt.disabled = have < 1
+		bt.disabled = have < 1 or faint_med
 		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(bt)
 		col.add_child(row)

@@ -554,13 +554,33 @@ func _input(e: InputEvent) -> void:
 		close()
 		get_viewport().set_input_as_handled()
 		return
-	if qte != null and qte.visible and qte.state == "warning" and (e.keycode == KEY_SPACE or e.keycode == KEY_ENTER):
-		qte.click()
+	if qte != null and qte.visible and qte.state == "warning" and e.keycode != KEY_ESCAPE:
+		# Prompt 6: przycisk (Spacja, Enter), litera albo strzałka; inne klawisze nic nie robią
+		var inp := qte_input_for(e.keycode)
+		if inp != "":
+			qte.click(inp)
 		get_viewport().set_input_as_handled()
 		return
 	if e.keycode == KEY_ESCAPE and is_modal_open():
 		close()
 		get_viewport().set_input_as_handled()
+
+
+static func qte_input_for(code: int) -> String:
+	match code:
+		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+			return "space"
+		KEY_LEFT:
+			return "arrow:left"
+		KEY_RIGHT:
+			return "arrow:right"
+		KEY_UP:
+			return "arrow:up"
+		KEY_DOWN:
+			return "arrow:down"
+	if code >= KEY_A and code <= KEY_Z:
+		return "key:" + char(code)
+	return "wrong"
 
 
 func _unhandled_input(e: InputEvent) -> void:

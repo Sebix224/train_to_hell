@@ -6,7 +6,7 @@ Stan na 5 grudnia 2026, wersja 0.2.3.
 
 **Train to Hell** to polski, mroczny kliker z elementami roguelite, zrobiony w Godocie 4.4. Grasz konduktorem w pociągu, którego nikt nie prowadzi, jadącym przez tunel czasoprzestrzenny. Kasujesz bilety (sekundy życia pasażerów), pilnujesz porządku i co pięć przystanków stajesz przed demonem losu, który bierze daninę.
 
-Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfikacji autora (Prompty 1–5). Grafika i dźwięk są generowane w kodzie, bez zewnętrznych plików poza fontami.
+Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfikacji autora (Prompty 1–5). Na `main` jest już Prompt 6 (bez nowego wydania). Grafika i dźwięk są generowane w kodzie, bez zewnętrznych plików poza fontami.
 
 | Co | Link |
 | --- | --- |
@@ -42,8 +42,8 @@ Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfika
 | Kasowanie biletów | Bilet = sekunda życia. 3 s (ulepszenia skracają, kilka naraz), +1 s energii, szacunek, punkty trasy. Energia → Echa przy śmierci (1 za 25 s). |
 | Klikanie | Tylko to, co się pojawia (znaleziska, zwierzęta, bilety, dzieci, ptaki, kartki, „!”). Pusty wagon nic nie daje. Bez nagród offline. |
 | Wagony, pokój, toaleta | Q/E między wagonami. Pokój tylko na dłuższym postoju dla pracowników (11, 21, 31…) i na starcie (K). Toaleta: lustro, apteczka. |
-| Wytrzymałość i omdlenia | Klikanie męczy; omdlenie = szybkie klikanie; porażka kosztuje; pobudka w wagonie. |
-| Choroby i leki | Oparzenia, bezsenność, gorączka, mdłości od 3. dnia; sposób leczenia od pasażerów; laboratorium z biochemikiem, handlarz. |
+| Wytrzymałość i omdlenia | Klikanie męczy; omdlenie zaczyna się objawem (ból głowy); ratunek: przycisk, litera albo strzałka; lek: liść, potem krople z kwiatu; przegapione zabiera część sekund; pobudka w wagonie. |
+| Choroby i leki | Oparzenia, bezsenność, gorączka, mdłości: test co 2–3 cykle od 3.; wolniejsze kasowanie i częstsze omdlenia; sposób leczenia od pasażerów; laboratorium z lekarzem albo biochemikiem, handlarz. Starsza pani na 2. przystanku daje maść z żółto-fioletowym kwiatem; potem kwiat rośnie na peronach. |
 | Okno | Klik w szybę albo W. Ptaki, liście, kartki, ryzyko ataku. |
 | Pasażerowie | Gapowicze (bezdomni), pijący, kłótnie, dzieci, zdrajcy, szacunek. „!” → rozmowa na dole ekranu; zakładka Pomoc. |
 | Album | Zdjęcie = mały pracownik z fachem. |
@@ -66,7 +66,7 @@ Klawisze: LPM (to, co się pojawia, okno), Spacja (skasuj bilet), Q/E (wagony), 
 
 Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z syntezatora (`autoload/audio.gd`). Paleta: szarości, biel, czerń, fiolet; złoto tylko w drzewku, czerwień tylko w drobiazgach (pomidor, pasek). Fonty OFL: Grenze Gotisch, Courier Prime, Jersey 10. Nagranie `godot/audio/demon_wake.ogg` zastąpi syntetyczny głos.
 
-## Specyfikacja autora: Prompty 1–5
+## Specyfikacja autora: Prompty 1–6
 
 | Prompt | Temat | W grze |
 | --- | --- | --- |
@@ -75,6 +75,7 @@ Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z synte
 | 3 | Początek gry i gracz | Nowy głos, start na 3. przystanku, kartki poprzedniego konduktora, własny zwierzak. |
 | 4 | Pokój gracza | Postój dla pracowników co 10, pokój 3×3, zwierzak na łóżku, kartki wszędzie. |
 | 5 | Czas, bilety, klikanie | Bilety jako energia, klik tylko w to, co się pojawia, „!” i Pomoc, pech za ptaka, autokliker po 5. demonie. |
+| 6 | Omdlenia, choroby, leki | Objaw przed omdleniem, przycisk/litera/strzałka, liść → krople z kwiatu (lekarz albo biochemik, fiolka), utrata sekund, starsza pani z maścią na 2. przystanku, kwiat na peronach, test choroby co kilka cykli. |
 
 Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci.
 
@@ -100,7 +101,7 @@ Polecenia w `CLAUDE.md`. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, 
 
 ## Otwarte sprawy
 
-- Prompty 6–16 od autora.
+- Prompty 7–16 od autora.
 - Prompt 16: podmienić kartki `kn01`–`kn16` na treść autora.
 - Własny banknot gracza: czeka na schemat.
 - Balans: część I dłuższa niż w 0.1; decyzja, czy skracać.

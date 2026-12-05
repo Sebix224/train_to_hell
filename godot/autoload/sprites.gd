@@ -1162,6 +1162,7 @@ var ICON_PAL := {
 	"y": Color("#c6a3f4"), "Y": Color("#946fc4"), "o": Color("#664f7a"), "r": Color("#9961bf"), "R": Color("#693c87"), "D": Color("#422656"), "f": Color("#e5d9ef"),
 	"F": Color("#a77ec2"), "s": Color("#b1b6c7"), "S": Color("#6f7485"), "b": Color("#4a64a0"), "B": Color("#2c406e"), "v": Color("#9a78c0"), "V": Color("#5a4080"),
 	"n": Color("#4a4d5a"), "N": Color("#8d92a0"), "W": Color("#ffffff"), "E": Color("#dee6ff"), "e": Color("#98a3c8"),
+	"Z": Color("#d9b45a"),   # złoty środek kwiatu (Prompt 6: kwiat żółto-fioletowy)
 }
 
 const ICONS := {
@@ -1472,6 +1473,40 @@ func note_paper(frame: int = 0) -> Texture2D:
 				R(img, edge, 1, 6, 8, 1)
 				# zagięty róg
 				R(img, Color("#f6f3fa"), 8, 2, 1, 1)
+		return img)
+
+
+## Leczniczy kwiat z peronu (Prompt 6): 11×14, fioletowe płatki, złoty środek, łodyga z dwoma liśćmi.
+## frame 1 = lekko pochylony na wietrze.
+func flower(frame: int = 0) -> Texture2D:
+	return _cached("flower%d" % frame, func():
+		var img := new_img(11, 14)
+		var ink := Color("#121016")
+		var stem := Color("#8d92a0")
+		var leaf := Color("#b3bfd6")
+		var leaf_d := Color("#7c8396")
+		var pet := Color("#8a5fd0")
+		var pet_l := Color("#b58cf0")
+		var gold := Color("#d9b45a")
+		var dx := 1 if frame == 1 else 0
+		# łodyga i liście
+		R(img, stem, 5, 6, 1, 8)
+		R(img, leaf_d, 2, 9, 3, 1)
+		R(img, leaf, 3, 8, 2, 1)
+		R(img, leaf_d, 6, 11, 3, 1)
+		R(img, leaf, 6, 10, 2, 1)
+		# kwiat
+		var cx := 5 + dx
+		R(img, ink, cx - 3, 1, 7, 5)
+		R(img, ink, cx - 2, 0, 5, 7)
+		R(img, pet, cx - 2, 1, 5, 5)
+		R(img, pet, cx - 3, 2, 7, 3)
+		R(img, pet_l, cx - 2, 1, 1, 1)
+		R(img, pet_l, cx + 2, 1, 1, 1)
+		R(img, pet_l, cx - 3, 4, 1, 1)
+		R(img, pet_l, cx + 3, 4, 1, 1)
+		R(img, gold, cx - 1, 2, 3, 3)
+		R(img, Color("#a8862f"), cx, 3, 1, 1)
 		return img)
 
 
@@ -1827,6 +1862,8 @@ const ArtScript = preload("res://scenes/train/world_art.gd")
 
 const ICONS_X := {
 	"masc": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwVVVVVVwk...", "...kwVyyyyVwk...", "...kwVVVVVVwk...", "...kwwwwwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
+	"masc_kwiat": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwwryrwwwk...", "...kwryZyrwwk...", "...kwwryrwwwk...", "...kwwwNwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
+	"krople": ["................", "......kkkk......", "......kHHk......", ".......kk.......", "......kkkk......", ".....kssssk.....", "....kssssssk....", "....kwwwwwwk....", "....kwryrwwk....", "....kryZyrwk....", "....kwryrwwk....", "....kssssssk....", "....kssssssk....", ".....kkkkkk.....", "................", "................"],
 	"tabl_usp": ["................", "..kkkkkkkkkkkk..", "..kggggggggggk..", "..kgyYgyYgyYgk..", "..kgYYgYYgYYgk..", "..kggggggggggk..", "..kgyYgyYgyYgk..", "..kgYYgYYgYYgk..", "..kggggggggggk..", "..kgyYgyYgggWk..", "..kgYYgYYggWWk..", "..kggggggggWgk..", "..kkkkkkkkkkkk..", "................", "................", "................"],
 	"tabl_gor": ["................", ".....kkkkkk.....", ".....kHHHHk.....", "....kkkkkkkk....", "....kWWWWWWk....", "....kWbbbbWk....", "....kWbWWbWk....", "....kWbbbbWk....", "....kWWWWWWk....", "....kWWWWWWk....", "....kkkkkkkk....", "................", "..kWWk..kEEk....", "..kWWk..kEEk....", "...kk....kk.....", "................"],
 	"oklad": ["................", "......E.........", ".....EeE....E...", "......E....EeE..", "............E...", "..kkkkkkkkkkkk..", "..kssssssssssk..", "..kSSSSSSSSSSk..", "..kssssssssssk..", "..kwwwwwwwwwwk..", "..kssssssssssk..", "..kSSSSSSSSSSk..", "..kkkkkkkkkkkk..", "................", "................", "................"],

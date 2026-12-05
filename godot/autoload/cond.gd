@@ -34,7 +34,7 @@ func _ensure_meta() -> void:
 	var m: Dictionary = Game.meta
 	if not m.has("v2") or typeof(m.v2) != TYPE_DICTIONARY:
 		m.v2 = {}
-	var defs := {"banknotes": {}, "journal": {}, "cures": {}, "journalOpen": false, "found": {}}
+	var defs := {"banknotes": {}, "journal": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0}
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
@@ -59,6 +59,7 @@ func ensure() -> void:
 		"petT": 60.0, "oid": 1,
 		"sci": {"stage": "none", "t": 0.0, "pid": 0},
 		"pickups": [], "pickT": 45.0, "energy": 0, "chatT": 20.0, "winT": 1.0,
+		"lady": {"stage": "none", "t": 0.0, "pid": 0}, "scratch": false, "illNext": 0,
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -241,8 +242,11 @@ func punch_dur() -> float:
 	var d := maxf(float(_rule(["punch", "min"], 1.0)), float(_rule(["punch", "base"], 3.0)) - float(_rule(["punch", "step"], 0.2)) * mu("k_speed"))
 	d *= Game.body_v("prawa_reka", 1.0, 1.1, 1.35)
 	var ill := illness()
-	if not ill.is_empty() and String(ill.effect) == "sleep":
-		d *= 1.0 + 0.3 * float(ill.severity)
+	if not ill.is_empty():
+		# Prompt 6: każda choroba cyklu spowalnia kasowanie, bezsenność najbardziej
+		d *= 1.0 + float(_rule(["illnessSlow"], 0.25)) * float(ill.severity)
+		if String(ill.effect) == "sleep":
+			d *= 1.0 + 0.3 * float(ill.severity)
 	return d
 
 
@@ -367,35 +371,103 @@ func faint() -> Dictionary:
 	return v.faint
 
 
+const QTE_LETTERS := ["F", "G", "H", "J", "L", "Z", "X", "C", "V", "B", "N"]
+const QTE_ARROWS := ["left", "right", "up", "down"]
+
+
+## Lek na omdlenie, po który sięga konduktor: krople z kwiatu (z laboratorium), liść kwiatu albo nic.
+func faint_med() -> String:
+	var v = _v()
+	if v != null and int(v.meds.get("krople", 0)) >= 1:
+		return "krople"
+	if Ext.inv_count("lisc") >= 1.0:
+		return "lisc"
+	return ""
+
+
+## Jak trzeba się ratować: pierwsze omdlenie zawsze przyciskiem, potem przycisk, litera albo strzałka.
+func _qte_input() -> Dictionary:
+	_ensure_meta()
+	var modes: Array = _rule(["faint", "modes"], ["click", "key", "arrow"])
+	var mode := "click"
+	if int(Game.meta.v2.get("faints", 0)) > 0 and not modes.is_empty():
+		mode = String(Rng.pick(modes))
+	match mode:
+		"key":
+			return {"mode": "key", "key": String(Rng.pick(QTE_LETTERS))}
+		"arrow":
+			return {"mode": "arrow", "key": String(Rng.pick(QTE_ARROWS))}
+	return {"mode": "click", "key": ""}
+
+
 func _start_warning() -> void:
 	var v: Dictionary = Game.run.v2
+	_ensure_meta()
 	var need := maxi(4, int(_rule(["stamina", "qteNeed"], 12)) - 2 * mu("v_clicks"))
 	var time := float(_rule(["stamina", "qteTime"], 4.0)) + mu("v_reaction")
-	v.faint = {"state": "warning", "t": 0.0, "need": need, "done": 0, "time": time, "cd": 0.0}
+	var med := faint_med()
+	match med:
+		"krople":
+			need = maxi(3, int(ceil(float(need) * float(_rule(["faint", "dropsNeed"], 0.5)))))
+		"":
+			need = int(ceil(float(need) * float(_rule(["faint", "bareNeed"], 1.5))))
+	var inp := _qte_input()
+	var sym := _say(["faint", "symptom"], "Ból głowy rozsadza ci skronie.")
+	v.faint = {"state": "warning", "t": 0.0, "need": need, "done": 0, "time": time, "cd": 0.0,
+		"mode": String(inp.mode), "key": String(inp.key), "med": med, "symptom": sym}
+	Game.meta.v2.faints = int(Game.meta.v2.get("faints", 0)) + 1
 	v.resting = false
 	v.punching.clear()
 	if Game.run.has("x"):
 		Game.run.x.window.open = false
-	_ev("faint", {"state": "warning", "text": _say(["faint", "warn"], "Ciemnieje ci przed oczami. Rozetrzyj liście na skroniach, szybko!")})
+	_ev("faint", {"state": "warning", "symptom": sym, "mode": String(inp.mode), "key": String(inp.key), "med": med,
+		"text": _say(["faint", "warn"], "Ciemnieje ci przed oczami. Rozetrzyj liście na skroniach, szybko!")})
 	Bus.sfx.emit("heartbeat")
 
 
-func qte_click() -> void:
+## Czego oczekuje QTE: "click" (przycisk, LPM albo Spacja), "key:F" (litera) albo "arrow:left" (strzałka).
+func qte_expect() -> String:
 	var v = _v()
 	if v == null or String(v.faint.state) != "warning":
-		return
+		return ""
+	var mode := String(v.faint.get("mode", "click"))
+	if mode == "click":
+		return "click"
+	return "%s:%s" % [mode, String(v.faint.get("key", ""))]
+
+
+## Jedno kliknięcie albo naciśnięcie w QTE. input: "click", "space", "key:F", "arrow:left".
+## Zwraca true, gdy się liczy (zły klawisz nic nie daje).
+func qte_click(input: String = "") -> bool:
+	var v = _v()
+	if v == null or String(v.faint.state) != "warning":
+		return false
+	var want := qte_expect()
+	if input == "":
+		input = want   # wywołanie bez argumentu (stare testy, symulacja): zawsze właściwe
+	if input == "space":
+		input = "click"
+	if input != want:
+		return false
 	v.faint.done = int(v.faint.done) + 1
 	if int(v.faint.done) >= int(v.faint.need):
 		_faint_saved()
+	return true
 
 
 func _faint_saved() -> void:
 	var v: Dictionary = Game.run.v2
 	var power := 1.0 + 0.25 * mu("v_medpower")
 	var st := float(_rule(["stamina", "saved"], 40.0)) * power
-	if Ext.inv_count("lisc") >= 1.0:
-		Ext._inv_take("lisc", 1)
-		st += 20.0 * power
+	match String(v.faint.get("med", "")):
+		"krople":
+			if int(v.meds.get("krople", 0)) >= 1:
+				v.meds["krople"] = int(v.meds["krople"]) - 1
+				st += 40.0 * power
+		"lisc":
+			if Ext.inv_count("lisc") >= 1.0:
+				Ext._inv_take("lisc", 1)
+				st += 20.0 * power
 	v.stamina = minf(float(_rule(["stamina", "max"], 100.0)), st)
 	v.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 25.0}
 	_ev("faint", {"state": "saved", "text": _say(["faint", "saved"], "Zapach liści wraca cię do wagonu. Jeszcze stoisz.")})
@@ -408,6 +480,14 @@ func _faint_fail() -> void:
 	v.faint = {"state": "fainted", "t": 0.0, "need": 0, "done": 0, "time": float(_rule(["stamina", "fainted"], 5.0)), "cd": 0.0}
 	v.punching.clear()
 	var text := _say(["faint", "fainted"], "Podłoga wagonu jest zimna. Potem nie ma nic.")
+	# Prompt 6: przegapione omdlenie zabiera część zebranych sekund (energii z biletów)
+	var en := int(v.get("energy", 0))
+	if en > 0:
+		var lr: Array = _rule(["faint", "energyLoss"], [0.15, 0.25])
+		var lost := maxi(1, int(round(float(en) * (float(lr[0]) + Rng.next() * (float(lr[1]) - float(lr[0]))))))
+		v.energy = en - lost
+		text += " Uciekło ci %d %s zebranej energii." % [lost, _sec_word(lost)]
+		_ev("energy", {"n": -lost, "why": "faint"})
 	var roll := Rng.next()
 	if roll < 0.35 and float(r.items.pieniadze) > 1.0:
 		var cash := floorf(float(r.items.pieniadze) * (0.1 + Rng.next() * 0.15))
@@ -429,6 +509,14 @@ func _faint_fail() -> void:
 	_ev("faint", {"state": "fainted", "text": text})
 	_log(text, "bad")
 	Bus.sfx.emit("faint")
+
+
+func _sec_word(n: int) -> String:
+	if n == 1:
+		return "sekunda"
+	if n % 10 >= 2 and n % 10 <= 4 and (n % 100 < 12 or n % 100 > 14):
+		return "sekundy"
+	return "sekund"
 
 
 func _faint_wake() -> void:
@@ -481,8 +569,13 @@ func _tick_stamina(dt: float, real: float) -> void:
 	var risk := 0.0
 	if float(v.stamina) < float(_rule(["stamina", "riskBelow"], 20.0)):
 		risk += float(_rule(["stamina", "riskPerSec"], 0.03)) * (1.0 - 0.1 * mu("v_stamina"))
-	if not ill.is_empty() and String(ill.effect) == "fever":
-		risk += 0.004 * float(ill.severity)
+	if not ill.is_empty():
+		# Prompt 6: choroba cyklu = częstsze omdlenia (gorączka najbardziej)
+		risk += float(_rule(["illnessFaint"], 0.003)) * float(ill.severity)
+		if float(v.stamina) < 50.0:
+			risk += float(_rule(["illnessFaint"], 0.003)) * float(ill.severity)
+		if String(ill.effect) == "fever":
+			risk += 0.004 * float(ill.severity)
 	if risk > 0.0 and Rng.chance(risk * dt):
 		_start_warning()
 
@@ -552,6 +645,14 @@ func use_med(id: String) -> bool:
 	var def: Dictionary = _rule(["meds", id], {})
 	if def.is_empty() or int(v.meds.get(id, 0)) < 1:
 		return false
+	if bool(def.get("faint", false)):
+		_ev("med", {"id": id, "ok": false, "text": "%s czekają na chwilę, gdy zacznie ci ciemnieć przed oczami. Sięgniesz po nie sam." % String(def.name)})
+		return false
+	if id == "masc_kwiat" and bool(v.get("scratch", false)):
+		v.meds[id] = int(v.meds[id]) - 1
+		v.scratch = false
+		_ev("med", {"id": id, "ok": true, "text": "Smarujesz zadrapanie. Piecze chwilę, potem przestaje."})
+		return true
 	if v.illness.is_empty():
 		_ev("med", {"id": id, "ok": false, "text": "Nic ci nie dolega. Lek zostaje w apteczce."})
 		return false
@@ -561,7 +662,7 @@ func use_med(id: String) -> bool:
 		_ev("med", {"id": id, "ok": false, "text": "%s nie pomaga. To nie ta choroba." % String(def.name)})
 		Bus.sfx.emit("bad")
 		return true
-	var power := (0.35 if id == "oklad" else 0.6) * (1.0 + 0.25 * mu("v_medpower"))
+	var power := float(def.get("power", 0.35 if id == "oklad" else 0.6)) * (1.0 + 0.25 * mu("v_medpower"))
 	v.illness.severity = float(v.illness.severity) - power
 	Game.meta.v2.cures[ill_id] = true
 	if float(v.illness.severity) <= 0.0:
@@ -579,7 +680,8 @@ func meds() -> Array:
 	var defs: Dictionary = _rule(["meds"], {})
 	for id in defs.keys():
 		var d: Dictionary = defs[id]
-		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known_cure(String(d.illness)), "cures": String(d.illness)})
+		var known := known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or id == "masc_kwiat"
+		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known, "cures": String(d.get("illness", "")), "faint": bool(d.get("faint", false))})
 	return out
 
 
@@ -944,8 +1046,8 @@ func item_name(id: String) -> String:
 func lab_ok() -> Dictionary:
 	if Game.run == null:
 		return {"ok": false, "why": ""}
-	if not Game.has_job("biochemik"):
-		return {"ok": false, "why": "Laboratorium prowadzi biochemik. Zrób mu zdjęcie do Albumu."}
+	if not Game.has_job("biochemik") and not Game.has_job("lekarz"):
+		return {"ok": false, "why": "Laboratorium prowadzi biochemik albo lekarz. Zrób zdjęcie któremuś z nich do Albumu."}
 	return {"ok": true, "why": ""}
 
 
@@ -1405,6 +1507,12 @@ func on_arrive(kind: String) -> void:
 		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08 * maxf(0.2, 1.0 - 0.15 * mu("v_immunity")))
 	if kind == "safe":
 		_commute(n)
+	if n == 2:
+		_lady_arrive()
+	elif String(v.lady.get("stage", "none")) == "offer":
+		_lady_give(true)
+	if kind == "safe":
+		maybe_flower()
 	if n == 3:
 		find_note("kartka2")
 	if n == SCIENTIST_STATION:
@@ -1469,7 +1577,12 @@ func _cycle_illness() -> void:
 		return
 	if int(v.cycle) < int(_rule(["illnessFromCycle"], 2)):
 		return
-	if Rng.chance(float(_rule(["illnessChance"], 0.4)) * (1.0 - 0.12 * mu("v_immunity"))):
+	# Prompt 6: losowy test co kilka cykli, nie w każdym
+	if int(v.get("illNext", 0)) > int(v.cycle):
+		return
+	var every: Array = _rule(["illnessEvery"], [2, 3])
+	v.illNext = int(v.cycle) + Rng.irange(int(every[0]), int(every[1]))
+	if Rng.chance(float(_rule(["illnessChance"], 0.4)) * maxf(0.1, 1.0 - 0.12 * mu("v_immunity"))):
 		_start_illness()
 
 
@@ -1558,6 +1671,7 @@ func tick(dt: float, real: float) -> void:
 	if v == null or r.over:
 		return
 	_tick_sci()
+	_tick_lady(dt)
 	_tick_room()
 	_tick_pickups(dt)
 	_tick_chat(dt)
@@ -1890,7 +2004,7 @@ func pickups_here() -> Array:
 	for p in v.pickups:
 		var w := String(p.where)
 		if (loc == "pokoj" and w == "room") or (loc == "wagon" and (w == "wagon" or w == "stop") and int(p.get("wagon", 0)) == wagon()):
-			out.append({"id": p.id, "where": w, "u": float(p.u), "v": float(p.v)})
+			out.append({"id": p.id, "where": w, "u": float(p.u), "v": float(p.v), "kind": String(p.get("kind", "note"))})
 	return out
 
 
@@ -1909,7 +2023,11 @@ func _tick_pickups(dt: float) -> void:
 	if float(v.pickT) > 0.0:
 		return
 	v.pickT = 70.0 + Rng.next() * 70.0
-	if v.pickups.size() >= 2 or not notes_left():
+	var notes_n := 0
+	for q in v.pickups:
+		if String(q.get("kind", "note")) == "note":
+			notes_n += 1
+	if notes_n >= 2 or not notes_left():
 		return
 	var opts := ["wagon"]
 	if r.phase == "stop":
@@ -1946,6 +2064,8 @@ func collect_pickup(id) -> bool:
 		if int(p.id) != int(id):
 			continue
 		v.pickups.remove_at(i)
+		if String(p.get("kind", "note")) == "flower":
+			return _collect_flower(float(p.u), float(p.v))
 		return _collect_note(String(p.where))
 	return false
 
@@ -2055,6 +2175,10 @@ func speak(pid) -> Dictionary:
 	if p.is_empty():
 		return {}
 	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": []}
+	if bool(p.get("lady", false)):
+		out.text = _say(["flower", "lady"], LADY_LINE)
+		out.options.append({"id": "lady_take", "label": "Weź maść", "ok": true})
+		return out
 	if p.need != null:
 		out.kind = "need"
 		var line := String(p.get("needLine", ""))
@@ -2075,6 +2199,11 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 	if p.is_empty():
 		return {"text": "", "close": true}
 	match opt:
+		"lady_take":
+			if not bool(p.get("lady", false)):
+				return {"text": "", "close": true}
+			_lady_give(false)
+			return {"text": _say(["flower", "given"], "Oddaje ci maść i wraca na swoje miejsce. Na wieczku żółto-fioletowy kwiat."), "close": true}
 		"give":
 			if p.need == null:
 				return {"text": "", "close": true}
@@ -2129,3 +2258,142 @@ func _tick_auto_window(real: float) -> void:
 		Ext.toggle_window()
 	elif bool(w.open) and bool(w.threatOn):
 		Ext.toggle_window()
+
+
+
+# =====================================================================
+# Prompt 6: starsza pani z maścią na 2. przystanku i leczniczy kwiat na peronach
+# =====================================================================
+
+const LADY_LINE := "Ma to skaleczenie? Proszę, ta maść pomoże. Na opakowaniu jest kwiat, żółto-fioletowy. Takie kwiaty rosną bardzo rzadko, ale esencja z nich wystarcza na długi czas. Proszę ją wziąć. Ta praca bardzo łatwo prowadzi do zranień."
+const LADY_DELAY := 4.0
+
+
+func flower_known() -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.get("flower", false))
+
+
+func scratched() -> bool:
+	var v = _v()
+	return v != null and bool(v.get("scratch", false))
+
+
+## Przyjazd na 2. przystanek: za chwilę konduktor się drapie (raz na pętlę).
+func _lady_arrive() -> void:
+	var v: Dictionary = Game.run.v2
+	if String(v.lady.get("stage", "none")) != "none":
+		return
+	v.lady = {"stage": "wait", "t": LADY_DELAY, "pid": 0}
+
+
+func _tick_lady(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	var l: Dictionary = v.lady
+	# 2. przystanek to Bezimienna (czarny): czekamy, aż wróci światło i pociąg ruszy albo stanie
+	if String(l.get("stage", "none")) != "wait" or not can_act() or not (Game.run.phase == "travel" or Game.run.phase == "stop"):
+		return
+	l.t = float(l.t) - dt
+	if float(l.t) > 0.0:
+		return
+	_lady_scratch()
+
+
+## Konduktor drapie się o kasownik. Podchodzi starsza pani z maścią (wykrzyknik nad głową).
+func _lady_scratch() -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	v.scratch = true
+	var text := _say(["flower", "scratch"], "Kasownik zahacza o dłoń. Ostra krawędź zostawia na skórze czerwoną kreskę, a ty drapiesz się odruchowo.")
+	_ev("scratch", {"text": text})
+	_log(text, "bad")
+	Bus.sfx.emit("bad")
+	var p: Dictionary = Game.make_passenger("")
+	p.name = String(_say(["flower", "ladyName"], "Starsza pani"))
+	var look: Dictionary = p.look.duplicate()
+	look.gender = "f"
+	look.age = 2
+	look.beard = 0
+	look.hair = 0
+	p.look = look
+	p.age = Rng.irange(68, 84)
+	p.lady = true
+	p.ticket = false
+	p.stow = null
+	p.traitor = false
+	p.need = null
+	p.chat = true
+	p.chatT = 99999.0
+	place(p)
+	var w := wagon()
+	if int(p.wagon) != w:
+		var used := {}
+		for q in r.passengers:
+			if int(q.get("wagon", 0)) == w:
+				used[int(q.seat)] = true
+		var seat := 0
+		while used.has(seat):
+			seat += 1
+		p.wagon = w
+		p.seat = seat
+	r.passengers.append(p)
+	v.lady = {"stage": "offer", "t": 0.0, "pid": p.id}
+	var near := _say(["flower", "approach"], "Starsza pani podnosi się z ławki i patrzy na twoją dłoń. Kiwa na ciebie palcem.")
+	_ev("lady", {"stage": "offer", "pid": p.id, "text": near})
+
+
+## Maść przechodzi do apteczki, a gracz wie już o kwiecie (trwale). auto = nie porozmawiał z panią.
+func _lady_give(auto: bool) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if String(v.lady.get("stage", "none")) == "done":
+		return
+	var pid := int(v.lady.get("pid", 0))
+	for p in r.passengers:
+		if int(p.id) == pid:
+			p.lady = false
+			p.chat = false
+	v.lady.stage = "done"
+	v.meds["masc_kwiat"] = int(v.meds.get("masc_kwiat", 0)) + int(_rule(["flower", "ointment"], 3))
+	_ensure_meta()
+	var first := not flower_known()
+	Game.meta.v2.flower = true
+	var text := ""
+	if auto:
+		text = _say(["flower", "auto"], "Starsza pani wysiadając wciska ci do ręki maść. Na wieczku żółto-fioletowy kwiat.")
+		_log(text, "good")
+	_ev("lady", {"stage": "done", "first": first, "auto": auto, "text": text})
+	_ev("med", {"id": "masc_kwiat", "ok": true, "text": "Maść z kwiatem trafia do apteczki w toalecie. Rozglądaj się za tym kwiatem na peronach."})
+
+
+## Na bezpiecznym peronie czasem rośnie leczniczy kwiat (tylko gdy gracz już o nim wie).
+func maybe_flower() -> void:
+	var v = _v()
+	if v == null or not flower_known():
+		return
+	if not Rng.chance(float(_rule(["flower", "chance"], 0.35))):
+		return
+	spawn_flower()
+
+
+func spawn_flower() -> int:
+	var v = _v()
+	if v == null:
+		return 0
+	var id := Game.next_uid()
+	var p := {"id": id, "where": "stop", "kind": "flower", "u": 0.06 if Rng.chance(0.5) else 0.94, "v": 0.25 + Rng.next() * 0.5, "wagon": wagon()}
+	v.pickups.append(p)
+	_ev("pickup", {"id": id, "where": "stop", "kind": "flower"})
+	_log(_say(["flower", "seen"], "Przy drzwiach, w szparze peronu, rośnie żółto-fioletowy kwiat. Taki jak na maści."), "good")
+	return id
+
+
+func _collect_flower(u: float = 0.5, fv: float = 0.5) -> bool:
+	var lv: Array = _rule(["flower", "leaves"], [2, 3])
+	var n := float(Rng.irange(int(lv[0]), int(lv[1])))
+	if not Ext._inv_add("lisc", n):
+		return false
+	Bus.gain.emit({"item": "lisc", "n": n, "x": null, "y": null, "kind": "item", "source": "flower", "u": u, "v": fv})
+	_log(_say(["flower", "picked"], "Zrywasz kwiat, nie wychodząc z wagonu. Liście pachną jak maść starszej pani.") + " Liście ×%d." % int(n), "good")
+	Bus.sfx.emit("good")
+	return true

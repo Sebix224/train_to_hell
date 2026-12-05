@@ -2,7 +2,7 @@
  "items": {
   "notes": {"name": "Notes", "desc": "Sześć kartek zszytych nicią. Prezent dla pracownika albo materiał na książkę."},
   "ksiazka": {"name": "Książka", "desc": "Osiem notesów w jednej oprawie. Naukowcy zrobią za nią wiele."},
-  "lisc": {"name": "Liście", "desc": "Wpadły przez okno. Pachną światem, który właśnie minęliście."},
+  "lisc": {"name": "Liście", "desc": "Liście żółto-fioletowego kwiatu. Wpadają przez okno albo rosną w szparach peronów. Rozcierane na skroniach ratują przed omdleniem."},
   "herbata": {"name": "Herbata z liści", "desc": "Uspokaja pijących i kłócących się. Pracownicy też ją lubią."},
   "szklo": {"name": "Szkło", "desc": "Odłamki butelek i Szklanych Ogrodów. Materiał na fiolki."},
   "fiolka": {"name": "Fiolka", "desc": "Pusta. Czeka na płyn."},

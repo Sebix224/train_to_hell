@@ -154,21 +154,32 @@ func _run_all() -> void:
 	for i in 20:
 		Cond.on_click()
 	ok(Cond.stamina() < st0, "klikanie męczy")
+	Ext._inv_add("lisc", 3)
 	r.v2.stamina = 0.0
 	r.v2.faint.cd = 0.0
 	_tick(0.2)
 	ok(Cond.faint().state == "warning", "zero sił → ostrzeżenie")
+	ok(String(Cond.faint().mode) == "click" and String(Cond.faint().med) == "lisc", "pierwsze omdlenie: przycisk i liść")
+	ok(String(Cond.faint().symptom) != "", "omdlenie zaczyna się objawem (np. ból głowy)")
 	ok(int(Cond.faint().need) == 10 and is_equal_approx(float(Cond.faint().time), 5.0), "QTE: 10 kliknięć, 5 s (drzewko)")
 	ok(not Game.clickable(), "przy omdleniu nie da się klikać wagonu")
 	for i in 10:
 		Cond.qte_click()
 	ok(Cond.faint().state == "none" and Cond.stamina() >= 40.0, "ocucenie")
+	ok(is_equal_approx(Ext.inv_count("lisc"), 2.0), "ocucenie zużywa liść")
 	r.v2.stamina = 0.0
 	r.v2.faint.cd = 0.0
+	r.v2.energy = 100
 	_tick(0.2)
 	ok(Cond.faint().state == "warning", "drugie ostrzeżenie")
+	var want := Cond.qte_expect()
+	if want != "click":
+		ok(not Cond.qte_click("click"), "przy literze albo strzałce klik myszą się nie liczy")
+	ok(Cond.qte_click("wrong") == false and int(Cond.faint().done) == 0, "zły klawisz nic nie daje")
+	ok(Cond.qte_click(want) and int(Cond.faint().done) == 1, "właściwy klawisz się liczy (%s)" % want)
 	_tick(5.5)
 	ok(Cond.faint().state == "fainted", "brak klikania → omdlenie")
+	ok(int(r.v2.energy) < 100 and int(r.v2.energy) >= 74, "przegapione omdlenie zabiera część sekund (%d)" % int(r.v2.energy))
 	ok(float(r.v2.pech.s) > 0.0, "omdlenie daje pecha")
 	_tick(5.5)
 	ok(Cond.faint().state == "none" and Cond.location() == "wagon", "pobudka na podłodze wagonu")
@@ -220,6 +231,83 @@ func _run_all() -> void:
 	_tick(40.0, 0.5)
 	ok(float(r.items.czesci) > czesci0, "piec oddał części")
 	ok(int(r.v2.meds.get("masc", 0)) >= 1, "laboratorium oddało maść")
+
+	# --- Prompt 6: lek na omdlenie, objawy choroby, test co kilka cykli
+	_fresh()
+	r = Game.run
+	Cond.ensure()
+	Game.meta.v2.faints = 3
+	r.v2.stamina = 0.0
+	r.v2.faint.cd = 0.0
+	_tick(0.2)
+	var need_bare := int(Cond.faint().need)
+	ok(String(Cond.faint().med) == "" and need_bare == 18, "bez liści trzeba więcej (%d)" % need_bare)
+	r.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 0.0}
+	r.v2.meds["krople"] = 1
+	r.v2.stamina = 0.0
+	_tick(0.2)
+	ok(String(Cond.faint().med) == "krople" and int(Cond.faint().need) == 6, "krople z kwiatu: połowa kliknięć")
+	for i in 6:
+		Cond.qte_click()
+	ok(Cond.faint().state == "none" and int(r.v2.meds.krople) == 0, "krople zużyte przy ocuceniu")
+	ok(not Cond.use_med("krople"), "kropli nie zażywa się z apteczki")
+	var pd0 := Cond.punch_dur()
+	r.v2.illness = {"id": "oparzenia", "severity": 0.8, "left": 3}
+	ok(Cond.punch_dur() > pd0, "choroba spowalnia kasowanie")
+	r.v2.illness = {}
+	r.v2.cycle = 5
+	r.v2.illNext = 7
+	Cond._cycle_illness()
+	ok(r.v2.illness.is_empty() and int(r.v2.illNext) == 7, "test choroby nie w każdym cyklu")
+	r.v2.cycle = 7
+	Cond._cycle_illness()
+	ok(int(r.v2.illNext) >= 9 and int(r.v2.illNext) <= 10, "następny test za 2-3 cykle")
+	# laboratorium: lekarz wystarczy; krople z liści i fiolki
+	ok(not Cond.lab_ok().ok, "bez specjalisty laboratorium stoi")
+	r.workers.append(Game._new_worker(Game.make_passenger("lekarz")))
+	ok(Cond.lab_ok().ok, "lekarz prowadzi laboratorium")
+	Ext._inv_add("lisc", 4)
+	Ext._inv_add("fiolka", 1)
+	ok(Cond.machine_start("lab", "krople"), "krople z kwiatu w laboratorium")
+	_tick(40.0, 0.5)
+	ok(int(r.v2.meds.get("krople", 0)) == 2, "laboratorium oddało krople")
+
+	# --- Prompt 6: starsza pani na 2. przystanku i kwiat na peronie
+	_fresh()
+	r = Game.run
+	ok(not Cond.flower_known(), "na start gracz nie wie o kwiecie")
+	Cond.maybe_flower()
+	var fl0 := 0
+	for pk in r.v2.pickups:
+		if String(pk.get("kind", "")) == "flower":
+			fl0 += 1
+	ok(fl0 == 0, "kwiaty nie rosną, zanim gracz o nich usłyszy")
+	Cond._lady_arrive()
+	ok(String(r.v2.lady.stage) == "wait", "2. przystanek: czekamy na zadrapanie")
+	r.phase = "travel"
+	_tick(5.0)
+	ok(Cond.scratched() and String(r.v2.lady.stage) == "offer", "konduktor się drapie")
+	var lady := {}
+	for p in r.passengers:
+		if bool(p.get("lady", false)):
+			lady = p
+	ok(not lady.is_empty() and bool(lady.chat), "starsza pani z wykrzyknikiem")
+	var sp := Cond.speak(lady.id)
+	ok(String(sp.text).find("żółto-fioletowy") >= 0 and String(sp.options[0].id) == "lady_take", "starsza pani mówi tekst autora")
+	var lady_res := Cond.dialog_choose(lady.id, "lady_take")
+	ok(bool(lady_res.close) and int(r.v2.meds.get("masc_kwiat", 0)) == 3 and Cond.flower_known(), "maść z kwiatem i wiedza o kwiecie")
+	ok(Cond.use_med("masc_kwiat") and not Cond.scratched(), "maść goi zadrapanie")
+	r.phase = "stop"
+	var flower_id := Cond.spawn_flower()
+	var lisc0 := Ext.inv_count("lisc")
+	ok(Cond.collect_pickup(flower_id) and Ext.inv_count("lisc") >= lisc0 + 2.0, "kwiat z peronu daje liście")
+	r.v2.lady = {"stage": "none", "t": 0.0, "pid": 0}
+	Cond._lady_arrive()
+	r.v2.lady.t = 0.0
+	_tick(0.2)
+	r.station = 3
+	Cond.on_arrive("safe")
+	ok(String(r.v2.lady.stage) != "offer", "nieodebraną maść pani wciska przy następnym przystanku")
 
 	# --- Autokliker, turbo, dron
 	_fresh({"v_auto": 1, "v_auto_rate": 2, "x_turbo": 1, "v_drone": 2})

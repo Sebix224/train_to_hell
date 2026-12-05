@@ -10,15 +10,22 @@
   "goraczka": {"name": "Gorączka i dreszcze", "cure": "tabl_gor", "alt": "oklad", "effect": "fever", "power": 0.06},
   "mdlosci": {"name": "Mdłości i zawroty głowy", "cure": "tabl_mdl", "effect": "miss", "power": 0.25}
  },
- "illnessChance": 0.4,
+ "illnessChance": 0.45,
  "illnessFromCycle": 3,
- "illnessCycles": [2, 3],
+ "illnessEvery": [2, 3],
+ "illnessCycles": [3, 4],
+ "illnessSlow": 0.25,
+ "illnessFaint": 0.003,
+ "faint": {"modes": ["click", "key", "arrow"], "bareNeed": 1.5, "dropsNeed": 0.5, "energyLoss": [0.15, 0.25]},
+ "flower": {"chance": 0.35, "ointment": 3, "leaves": [2, 3]},
  "meds": {
   "masc": {"name": "Maść na oparzenia", "price": 14, "illness": "oparzenia"},
   "tabl_usp": {"name": "Tabletki uspokajające", "price": 12, "illness": "bezsennosc"},
   "tabl_gor": {"name": "Tabletki przeciwgorączkowe", "price": 12, "illness": "goraczka"},
   "oklad": {"name": "Okłady", "price": 6, "illness": "goraczka"},
-  "tabl_mdl": {"name": "Tabletki na mdłości", "price": 12, "illness": "mdlosci"}
+  "tabl_mdl": {"name": "Tabletki na mdłości", "price": 12, "illness": "mdlosci"},
+  "masc_kwiat": {"name": "Maść z kwiatem", "price": 0, "illness": "oparzenia", "power": 0.5},
+  "krople": {"name": "Krople z kwiatu", "price": 10, "faint": true}
  },
  "machines": {
   "piec": [
@@ -32,7 +39,8 @@
    {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "szklo": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},
    {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
    {"id": "oklad", "name": "Okłady", "in": {"ubrania": 2, "lisc": 2}, "out": {"oklad": 2}, "time": 12, "illness": "goraczka"},
-   {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 3}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"}
+   {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 3}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"},
+   {"id": "krople", "name": "Krople z kwiatu (na omdlenia)", "in": {"lisc": 4, "fiolka": 1}, "out": {"krople": 2}, "time": 30}
   ]
  },
  "trade": {

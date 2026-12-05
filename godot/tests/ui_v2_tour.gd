@@ -284,6 +284,27 @@ func _tour() -> void:
 	Game.run.v2.faint = {"state": "fainted", "t": 1.0, "need": 0, "done": 0, "time": 5.0, "cd": 0.0}
 	await _wait(0.2)
 	await shot("qte_zemdlal")
+	# Prompt 6: litera albo strzałka zamiast przycisku; zły klawisz nic nie daje
+	Game.run.v2.faint = {"state": "warning", "t": 1.0, "need": 12, "done": 2, "time": 4.0, "cd": 0.0, "mode": "key", "key": "G", "med": "lisc", "symptom": "Ból głowy rozsadza ci skronie."}
+	await _wait(0.2)
+	hud.qte.click("click")
+	hud.qte.click("key:F")
+	check(int(Game.run.v2.faint.done) == 2, "QTE: mysz i zły klawisz nie liczą się przy literze")
+	hud.qte.click("key:G")
+	check(int(Game.run.v2.faint.done) == 3, "QTE: właściwa litera się liczy")
+	check(hud.qte._hint.text.find("G") >= 0, "podpowiedź pokazuje literę")
+	await _wait(0.1)
+	await shot("qte_litera")
+	Game.run.v2.faint = {"state": "warning", "t": 2.2, "need": 18, "done": 5, "time": 4.0, "cd": 0.0, "mode": "arrow", "key": "left", "med": "", "symptom": "W uszach dzwoni, jakby ktoś uderzył w szynę tuż obok."}
+	await _wait(0.2)
+	hud.qte.click("arrow:left")
+	check(int(Game.run.v2.faint.done) == 6, "QTE: strzałka się liczy")
+	check(hud.qte._hint.text.find("gołymi") >= 0, "bez liści: gołe palce")
+	await _wait(0.1)
+	await shot("qte_strzalka_bez_lisci")
+	Game.run.v2.faint = {"state": "warning", "t": 0.6, "need": 6, "done": 1, "time": 4.0, "cd": 0.0, "mode": "click", "key": "", "med": "krople", "symptom": "Pulsuje ci za oczami. Światło lamp kłuje."}
+	await _wait(0.2)
+	await shot("qte_krople")
 	Game.run.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 30.0}
 	await _wait(0.1)
 	check(not hud.qte.visible, "QTE schowane")
@@ -582,6 +603,33 @@ func _main_tour() -> void:
 	await _wait(0.3)
 	await shot("main_qte")
 	Game.run.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 30.0}
+	# Prompt 6: zadrapanie i starsza pani z maścią (2. przystanek), kwiat na peronie
+	Game.run.phase = "travel"
+	Cond._lady_scratch()
+	await _wait(0.3)
+	var lady_pid := int(Game.run.v2.lady.pid)
+	check(lady_pid > 0 and Cond.scratched(), "zadrapanie i starsza pani w wagonie")
+	await shot("starsza_pani_wykrzyknik")
+	main.open_dialog(lady_pid)
+	await _wait(0.3)
+	check(main.dialog_open() and _has_text(main, "żółto-fioletowy"), "starsza pani mówi o kwiecie")
+	await shot("starsza_pani_rozmowa")
+	main._dialog_pick("lady_take")
+	await _wait(0.3)
+	check(int(Game.run.v2.meds.get("masc_kwiat", 0)) >= 1 and Cond.flower_known(), "maść z kwiatem w apteczce")
+	main.close_dialog()
+	Game.run.phase = "stop"
+	var fid: int = Cond.spawn_flower()
+	await _wait(0.4)
+	check(fid > 0, "kwiat na peronie")
+	await shot("kwiat_na_peronie")
+	var leaves0 := Ext.inv_count("lisc")
+	check(Cond.collect_pickup(fid) and Ext.inv_count("lisc") > leaves0, "zerwany kwiat daje liście")
+	main._hud_open("cabinet")
+	await _wait(0.3)
+	await shot("apteczka_masc_kwiat")
+	hud.close()
+	Game.run.phase = "travel"
 	Cond.go("toaleta")
 	main.set_tab("body")
 	await _wait(0.4)

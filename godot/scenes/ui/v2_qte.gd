@@ -1,6 +1,8 @@
 extends Control
 ## Nakładka omdlenia (QTE): ekran gaśnie, duża dłoń z liśćmi kwiatu. Każde kliknięcie to rozcieranie
-## liści na skroniach (Cond.qte_click). Stan czyta z Cond.faint(): {state: none|warning|fainted, t, need, done, time}.
+## liści na skroniach (Cond.qte_click). Stan czyta z Cond.faint():
+## {state: none|warning|fainted, t, need, done, time, mode: click|key|arrow, key, med: krople|lisc|"", symptom}.
+## Prompt 6: zamiast przycisku czasem trzeba wciskać literę albo strzałkę (widać ją na dużym klawiszu).
 
 const K = preload("res://scenes/ui/theme_kit.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
@@ -14,6 +16,7 @@ var _hint: Label
 var _count: Label
 var _vig: TextureRect
 var _seed := 0
+var _wrong := 0.0
 
 
 func _init() -> void:
@@ -85,8 +88,9 @@ func set_state(fd: Dictionary) -> void:
 	var need := maxi(1, int(fd.get("need", 12)))
 	var done := clampi(int(fd.get("done", 0)), 0, need)
 	if st == "warning":
-		_top.text = V.line(["faint", "warn"], _seed, "Robi ci się ciemno przed oczami")
-		_hint.text = "Klikaj szybko! Rozcieraj liście kwiatu na skroniach. (Spacja też działa)"
+		var sym := str(fd.get("symptom", ""))
+		_top.text = sym if sym != "" else V.line(["faint", "warn"], _seed, "Robi ci się ciemno przed oczami")
+		_hint.text = hint_text(fd)
 		_count.text = "%d / %d" % [done, need]
 		_count.visible = true
 	else:
@@ -96,16 +100,45 @@ func set_state(fd: Dictionary) -> void:
 	queue_redraw()
 
 
+## Podpowiedź pod objawem: czym się ratujesz i co trzeba wciskać.
+static func hint_text(fd: Dictionary) -> String:
+	var med := ""
+	match str(fd.get("med", "lisc")):
+		"krople":
+			med = "Krople z kwiatu: kilka kropli na język."
+		"lisc":
+			med = "Rozcieraj liść kwiatu na skroniach."
+		_:
+			med = "Nie masz liści. Rozcieraj skronie gołymi palcami, to trwa dłużej."
+	var how := "Klikaj szybko (albo Spacja)!"
+	match str(fd.get("mode", "click")):
+		"key":
+			how = "Wciskaj szybko klawisz %s!" % str(fd.get("key", "")).to_upper()
+		"arrow":
+			var names := {"left": "w lewo", "right": "w prawo", "up": "w górę", "down": "w dół"}
+			how = "Wciskaj szybko strzałkę %s!" % str(names.get(str(fd.get("key", "")), ""))
+	return med + " " + how
+
+
+func mode() -> String:
+	return str(f.get("mode", "click"))
+
+
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		click()
+		click("click")
 		accept_event()
 
 
-func click() -> void:
+## input: "click" (mysz), "space", "key:F", "arrow:left". Zły klawisz miga na czerwono i nic nie daje.
+func click(input: String = "click") -> void:
 	if state != "warning":
 		return
-	V.c("qte_click")
+	var hit = V.c("qte_click", [input], true)
+	if typeof(hit) == TYPE_BOOL and not hit:
+		_wrong = 0.45
+		queue_redraw()
+		return
 	_rub = 1.0
 	var c := _hand_center()
 	for i in 5:
@@ -120,6 +153,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_rub = maxf(0.0, _rub - delta * 4.0)
+	_wrong = maxf(0.0, _wrong - delta)
 	for b in _bits:
 		b.p += b.v * delta
 		b.v.y += 260.0 * delta
@@ -153,12 +187,46 @@ func _draw() -> void:
 	for b in _bits:
 		var col := Color(Pal.SNIEDZ, clampf(b.life / 0.7, 0.0, 1.0))
 		_leaf(b.p, b.r, b.rot, col)
+	_draw_cap(c + Vector2(minf(230.0, size.x * 0.3), -10.0))
 	# pasek czasu
 	var w := minf(420.0, size.x * 0.6)
 	var r := Rect2(Vector2(size.x * 0.5 - w * 0.5, size.y - 46.0), Vector2(w, 8.0))
 	draw_rect(r, Color(Pal.KARTON_2, 0.25))
 	var left := _left()
 	draw_rect(Rect2(r.position, Vector2(w * left, 8.0)), Pal.KARTON_3 if left > 0.3 else Pal.ZLE)
+
+
+## Duży klawisz z tym, co trzeba wciskać: przycisk myszy, litera albo strzałka. Wciśnięcie go „wgniata”.
+func _draw_cap(c: Vector2) -> void:
+	var r := Rect2(c - Vector2(46, 46) + Vector2(0, _rub * 5.0), Vector2(92, 92))
+	var face := Pal.KARTON_3 if _wrong <= 0.0 else Pal.ZLE
+	draw_rect(Rect2(r.position + Vector2(0, 8), r.size), Pal.TUSZ_2)
+	draw_rect(r, face)
+	draw_rect(r, Pal.TUSZ, false, 3.0)
+	var ink := Pal.TUSZ
+	var m := mode()
+	var key := str(f.get("key", ""))
+	var mid := r.get_center()
+	if m == "arrow":
+		var dirs := {"left": Vector2.LEFT, "right": Vector2.RIGHT, "up": Vector2.UP, "down": Vector2.DOWN}
+		var dir: Vector2 = dirs.get(key, Vector2.RIGHT)
+		var nrm := Vector2(-dir.y, dir.x)
+		var tip := mid + dir * 30.0
+		var back := mid - dir * 28.0
+		draw_line(back, mid + dir * 4.0, ink, 12.0)
+		draw_colored_polygon(PackedVector2Array([tip, mid + dir * 2.0 + nrm * 22.0, mid + dir * 2.0 - nrm * 22.0]), ink)
+		return
+	var font := get_theme_default_font()
+	var txt := key.to_upper() if m == "key" else "KLIK"
+	var fs := 58 if m == "key" else 26
+	if font != null:
+		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		draw_string(font, Vector2(mid.x - tw.x * 0.5, mid.y + fs * 0.35), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	if m == "click":
+		# zarys myszy z wciśniętym lewym przyciskiem
+		var mr := Rect2(mid + Vector2(-12, -40), Vector2(24, 18))
+		draw_rect(mr, ink, false, 2.0)
+		draw_rect(Rect2(mr.position, Vector2(12, 8)), ink)
 
 
 ## Dłoń (wnętrze, palce w górę) z garścią liści kwiatu.
@@ -197,6 +265,17 @@ func _draw_hand(c: Vector2, s: float) -> void:
 	var tn := Vector2(tdir.y, -tdir.x) * 11.0 * s
 	draw_colored_polygon(PackedVector2Array([tb - tn, tb + tn, tt + tn, tt - tn]), skin)
 	draw_circle(tt, 11.0 * s, skin)
+	var med := str(f.get("med", "lisc"))
+	if med == "":
+		return   # gołe palce: bez liści i kwiatu
+	if med == "krople":
+		# buteleczka kropli z kwiatem na etykiecie
+		var b := c + Vector2(0, 6) * s
+		draw_rect(Rect2(b + Vector2(-16, -30) * s, Vector2(32, 52) * s), Pal.SREBRO.darkened(0.2))
+		draw_rect(Rect2(b + Vector2(-7, -44) * s, Vector2(14, 14) * s), Pal.TUSZ_2)
+		draw_rect(Rect2(b + Vector2(-12, -14) * s, Vector2(24, 20) * s), Pal.KARTON_3)
+		_flower(b + Vector2(0, -4) * s, 7.0 * s)
+		return
 	# liście kwiatu na dłoni
 	var leaf := Pal.SNIEDZ
 	var spin := Time.get_ticks_msec() / 900.0
@@ -204,9 +283,16 @@ func _draw_hand(c: Vector2, s: float) -> void:
 		var a := float(i) / 7.0 * TAU + spin * 0.2
 		var p := c + Vector2(cos(a) * 34.0, sin(a) * 26.0 + 20.0) * s
 		_leaf(p, 22.0 * s, a + 0.6, leaf.darkened(0.15 * float(i % 3)))
-	# kwiat (fiolet)
-	draw_circle(c + Vector2(0, 18) * s, 13.0 * s, Pal.SUKNO.lightened(0.35))
-	draw_circle(c + Vector2(0, 18) * s, 6.0 * s, Pal.KARTON_3)
+	# kwiat żółto-fioletowy (Prompt 6)
+	_flower(c + Vector2(0, 18) * s, 13.0 * s)
+
+
+## Żółto-fioletowy kwiat: fioletowe płatki, złoty środek (drobny detal, wyjątek od palety za słowami autora).
+func _flower(p: Vector2, r: float) -> void:
+	for i in 5:
+		var a := TAU * float(i) / 5.0 - PI * 0.5
+		draw_circle(p + Vector2(cos(a), sin(a)) * r * 0.7, r * 0.55, Pal.FIOLET.lightened(0.15))
+	draw_circle(p, r * 0.42, Pal.ZLOTO)
 
 
 func _leaf(p: Vector2, r: float, rot: float, col: Color) -> void:

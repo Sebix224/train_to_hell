@@ -1946,6 +1946,13 @@
   ]
  },
  "faint": {
+  "symptom": [
+   "Ból głowy rozsadza ci skronie.",
+   "W uszach dzwoni, jakby ktoś uderzył w szynę tuż obok.",
+   "Pulsuje ci za oczami. Światło lamp kłuje.",
+   "Robi ci się zimno w karku, a palce drętwieją.",
+   "Głowa staje się ciężka jak walizka bez rączki."
+  ],
   "warn": [
    "Przed oczami robi się ciemno. Rozetrzyj liście, szybko.",
    "Wagon przechyla się, chociaż pociąg jedzie prosto. Kwiat, liście, czoło.",
@@ -2459,5 +2466,15 @@
    "Bilet tam i z powrotem: jedna sekunda. Pasażer płaci ją bez słowa."
   ],
   "death": "Zebrałeś {s} s cudzego życia. Zostaje z tego {e} Ech."
+ },
+ "flower": {
+  "scratch": "Kasownik zahacza o dłoń. Ostra krawędź zostawia na skórze czerwoną kreskę, a ty drapiesz się odruchowo.",
+  "ladyName": "Starsza pani",
+  "approach": "Starsza pani podnosi się z ławki i patrzy na twoją dłoń. Kiwa na ciebie palcem.",
+  "lady": "Ma to skaleczenie? Proszę, ta maść pomoże. Na opakowaniu jest kwiat, żółto-fioletowy. Takie kwiaty rosną bardzo rzadko, ale esencja z nich wystarcza na długi czas. Proszę ją wziąć. Ta praca bardzo łatwo prowadzi do zranień.",
+  "given": "Oddaje ci maść i wraca na swoje miejsce. Na wieczku żółto-fioletowy kwiat.",
+  "auto": "Starsza pani, wysiadając, wciska ci do ręki maść. Na wieczku żółto-fioletowy kwiat.",
+  "seen": "Przy drzwiach, w szparze peronu, rośnie żółto-fioletowy kwiat. Taki jak na maści.",
+  "picked": "Sięgasz przez drzwi i zrywasz kwiat, nie stawiając stopy na peronie. Liście pachną jak maść starszej pani."
  }
 }

@@ -769,7 +769,10 @@ func _draw_in2(ci: CanvasItem) -> void:
 			6:
 				_draw_tomato(ci)
 			7:
-				_draw_note_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
+				if String(it[2].get("kind", "note")) == "flower":
+					_draw_flower_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
+				else:
+					_draw_note_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
 	crowd.draw_bubbles(ci, art.need_bubble, reduced)
 	crowd.draw_flags(ci, life.icons, reduced)
 	_draw_punch(ci)
@@ -1352,6 +1355,17 @@ func _draw_note_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
 	if not reduced and fmod(time * 0.7 + seed_v * 0.37, 4.0) < 0.5:
 		fr = 1
 	ci.draw_texture(S.note_paper(fr), Vector2(roundf(pos.x) - 5, roundf(pos.y) - 8))
+
+
+## Leczniczy kwiat w szparze peronu przy drzwiach (Prompt 6). Delikatny złoty blask, kołysze się.
+func _draw_flower_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
+	var pulse := 0.5 if reduced else 0.35 + 0.25 * (0.5 + 0.5 * sin(time * 2.0 + seed_v))
+	ci.draw_rect(Rect2(roundf(pos.x) - 7, roundf(pos.y) - 1, 14, 2), Color(0.85, 0.7, 0.35, pulse * 0.35))
+	ci.draw_rect(Rect2(roundf(pos.x) - 5, roundf(pos.y) - 12, 10, 8), Color(0.72, 0.6, 0.94, pulse * 0.2))
+	var fr := 0
+	if not reduced and fmod(time * 0.8 + seed_v * 0.31, 3.0) < 1.0:
+		fr = 1
+	ci.draw_texture(S.flower(fr), Vector2(roundf(pos.x) - 5, roundf(pos.y) - 13))
 
 
 func _pick_pickup(p: Vector2, in_room: bool) -> Dictionary:
