@@ -170,7 +170,8 @@ func _tour() -> void:
 	main.set_tab("log")
 	await _wait(0.3)
 
-	# demon: danina
+	# demon: danina (pierwszy test na ślepo pokazuje ui_v2_tour)
+	Game.meta.v2.firstTestDone = true
 	_arrive_at(4)
 	await _wait(2.6)
 	await shot("demon_greet")

@@ -179,7 +179,8 @@ func look_hash(L: Dictionary) -> int:
 	return (_li(L, "skin") + _li(L, "hair") * 5 + _li(L, "hairStyle") * 35 + _li(L, "top") * 210
 		+ _li(L, "topStyle") * 1680 + _li(L, "pants") * 6720 + (_li(L, "hat", -1) + 1) * 40320
 		+ _li(L, "glasses") * 201600 + _li(L, "beard") * 403200 + _li(L, "age", 1) * 806400
-		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200 + _li(L, "era") * 4838400)
+		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200 + _li(L, "era") * 4838400
+		+ _li(L, "suitcase") * 48384000 + _li(L, "gear") * 96768000)
 
 
 func _hair_color(L: Dictionary) -> Color:
@@ -1153,10 +1154,48 @@ func _fade(img: Image) -> void:
 	R(img, rgba(234, 229, 240, 0.35), 0, 28, 40, 1)
 
 
+## Plecak podróżnika (paski i koc nad ramieniem) i okuta walizka w rogu portretu.
+func _bust_props(g0: Image, L: Dictionary) -> void:
+	if _li(L, "gear") == 1:
+		var strap := Color("#211f23")
+		var roll := Color("#cfc8d8")
+		var body := Color("#6d6577")
+		# karimata i plecak za plecami: tylko tam, gdzie nie ma postaci
+		for x in range(1, 39):
+			for y in range(19, 30):
+				var bg := g0.get_pixel(x, y)
+				if bg.a > 0.1 and not (bg.is_equal_approx(Color("#303135")) or bg.is_equal_approx(Color("#45474c"))):
+					continue
+				if y < 24:
+					g0.set_pixel(x, y, strap if y == 19 or y == 23 or x == 1 or x == 38 or x % 9 == 0 else roll)
+				else:
+					g0.set_pixel(x, y, strap if x == 1 or x == 38 else body)
+		# szelki na ramionach
+		for y in range(29, 40):
+			for dx in 2:
+				g0.set_pixel(11 + dx, y, strap)
+				g0.set_pixel(27 + dx, y, strap)
+	if _li(L, "suitcase") == 1:
+		var dark := Color("#211f23")
+		var body := Color("#3d3446")
+		var metal := Color("#c9c6d6")
+		for x in range(1, 13):
+			for y in range(30, 40):
+				g0.set_pixel(x, y, dark if x == 1 or x == 12 or y == 30 or y == 39 else body)
+		for x in range(5, 9):
+			g0.set_pixel(x, 28, dark)
+			g0.set_pixel(x, 29, dark if x == 5 or x == 8 else Color(0, 0, 0, 0))
+		for c in [Vector2i(2, 31), Vector2i(10, 31), Vector2i(2, 37), Vector2i(10, 37)]:
+			for dx in 2:
+				for dy in 2:
+					g0.set_pixel(c.x + dx, c.y + dy, metal)
+
+
 func portrait(look: Dictionary, size: int = 64, faded: bool = false) -> Texture2D:
 	return _cached("por%d|%d|%s" % [look_hash(look), size, faded], func():
 		var base := new_img(40, 40)
 		_paint_bust(base, look)
+		_bust_props(base, look)
 		if faded:
 			_fade(base)
 		return blit(base, size))

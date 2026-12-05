@@ -1705,6 +1705,11 @@
    "Zabrakło jednego. Zawsze jest jeden, który akurat się znajdzie.",
    "Kości mówią liczbę. Wagon jest pusty. Ty jesteś pozycją ostatnią.",
    "Pociąg jedzie dalej. Dla niego to niewielka różnica."
+  ],
+  "traveler": [
+   "Dwie kości. Za mało oczek. Podróżnik nie musi już nic mówić.",
+   "Liczba, którą powiedział podróżnik, okazuje się twoja.",
+   "Plecak znika za drzwiami wagonu. Ty zostajesz w tej podróży na zawsze."
   ]
  },
  "ending": {
@@ -2574,5 +2579,82 @@
    "tributeF": "Oddana demonowi.",
    "watch": "Zegarek tyka."
   }
+ },
+ "firstTest": {
+  "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",
+  "wait": "Demon czeka, aż wybierzesz {n}.",
+  "laugh": "Demon patrzy na tych, których wybrałeś. Długo. Potem wybucha śmiechem, aż drżą szyby. Nic nie mówi. Wstaje i odchodzi.",
+  "askLog": "Ktoś w wagonie woła: „Czy ktoś widział lekarza?”",
+  "ask": "Przepraszam… czy ktoś widział lekarza? Takiego pana z walizką. Starą, okutą na rogach. Jechał z nami od rana. Tu ktoś potrzebuje pomocy.",
+  "askF": "Przepraszam… czy ktoś widział lekarkę? Taką panią z walizką. Starą, okutą na rogach. Jechała z nami od rana. Tu ktoś potrzebuje pomocy.",
+  "remember": "Przypominam sobie…",
+  "memory": "Pamiętasz tę walizkę. Okute rogi, pasek zamiast zamka. Ta osoba stała przy drzwiach i trzymała ją oburącz. To ją przed chwilą oddałeś demonowi.",
+  "lead": "Prowadź",
+  "leadText": "Kobieta prowadzi cię przez wagon. Przy oknie, na podłodze, leży {name}. Oddycha płytko, coraz rzadziej. Nikt tu nie umie pomóc.",
+  "kneel": "Uklęknij przy nim",
+  "kneelF": "Uklęknij przy niej",
+  "die": "Nie zdążyłeś. {name} przestaje oddychać. Kobieta odwraca wzrok, a wagon jedzie dalej, jakby nic się nie stało.\nZastanawiasz się, czy to jest teraz twoja rzeczywistość. Śmierć w pociągu.",
+  "dieLog": "{name} umiera w wagonie. Lekarza już nie ma.",
+  "fact": "Zmarł w wagonie. Lekarz został oddany demonowi.",
+  "factF": "Zmarła w wagonie. Lekarz został oddany demonowi.",
+  "docFact": "Lekarz z okutą walizką. Oddany demonowi przy pierwszym spotkaniu.",
+  "docFactF": "Lekarka z okutą walizką. Oddana demonowi przy pierwszym spotkaniu."
+ },
+ "traveler": {
+  "board": [
+   "Wsiada podróżnik z wypchanym plecakiem. Przy pasku dzwonią mu menażka i zwinięta lina.",
+   "Na peronie ktoś zarzuca plecak na ramię i wsiada. Buty ma zdarte, jakby szedł przez kilka światów naraz.",
+   "Wsiada podróżnik. Plecak, karimata, kompas na rzemieniu. Ludzie robią mu miejsce, choć nikt nie wie dlaczego."
+  ],
+  "greet": "Podróżnik zdejmuje plecak. „Za tymi przystankami jest więcej, niż widać z okna. Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
+  "greetF": "Podróżniczka zdejmuje plecak. „Za tymi przystankami jest więcej, niż widać z okna. Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
+  "order": "„{item} ×{n}? Da się załatwić. Kosztuje tyle, co towar wart {value}. Czym płacisz?”",
+  "noGoods": "Nie masz niczego, co mogłoby to pokryć. Zostaje kredyt.",
+  "refuse": [
+   "Obraca to w palcach i oddaje. „Tego nie wezmę.”",
+   "Kręci głową. „Tam, dokąd idę, to nic nie jest warte.”",
+   "„Nie. Daj coś innego.”"
+  ],
+  "agree": "Chowa zapłatę do plecaka. „Wysiadam na najbliższym przystanku. Wrócę za {k}.”",
+  "credit": "„Dobrze. Wrócę z tym za {k}. Potem przyjdę po zapłatę: {promise}. Nie zapomnij, ja nie zapominam.”",
+  "leave": "{name} wysiada i znika za peronem, tam gdzie nie sięgają latarnie.",
+  "back": "{name} wraca z wyprawy, cały w cudzym kurzu. Oddaje ci: {item} ×{n}.",
+  "backCredit": "„Po swoje przyjdę za {k}: {promise}.”",
+  "dueLog": "{name} wsiada. Przyszedł po to, co mu obiecałeś.",
+  "due": "„Przyszedłem po swoje: {promise}.”",
+  "repay": "Bierze swoje, przelicza i chowa. „Uczciwie. Do następnego razu.”",
+  "curse": "Podróżnik długo na ciebie patrzy. „{n}”, mówi tylko. „Na następnym przystanku rzucisz dwiema kośćmi. Jeśli wypadnie mniej, zostaniesz w tej podróży na zawsze.”",
+  "curseLog": "Podróżnik powiedział: {n}. Na następnym przystanku rzucisz dwiema kośćmi.",
+  "curseRoll": "Kości toczą się po podłodze wagonu: {a} i {b}, razem {sum}. Podróżnik powiedział {n}.",
+  "curseOk": "Przeżyłeś. Kiedy podnosisz wzrok, podróżnika już nie ma.",
+  "curseBad": "To za mało.",
+  "take": "„Nie masz tego, co obiecałeś. To wezmę coś innego, wartego {value}. Ty wybierasz co.”",
+  "taken": "Bierze: {item} ×{n}. „Rachunek wyrównany.”",
+  "autoTaken": "{name} nie doczekał się rozmowy i sam bierze: {item} ×{n}.",
+  "away": "Podróżnik jest na wyprawie. Wróci za {k}.",
+  "barter": [
+   "{tv} przynosi pasażerowi {name} to, czego szukał: {item}. W zamian dostaje obietnicę.",
+   "{tv} wyjmuje z plecaka {item} dla {name}. Ustalają coś szeptem, na później."
+  ],
+  "fact": "Podróżnik. Chodzi tam, dokąd pociąg nie dojeżdża.",
+  "factF": "Podróżniczka. Chodzi tam, dokąd pociąg nie dojeżdża."
+ },
+ "traitors": {
+  "first": "Ktoś w wagonie zaczyna cię obserwować. Nie wiesz jeszcze kto, ale czujesz to na karku przy każdym bilecie.",
+  "neglectChat": "{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.",
+  "neglectChatF": "{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.",
+  "neglectKids": "{name} zbiera dzieci z przejścia i długo na ciebie patrzy, bez słowa.",
+  "steal": [
+   "Kasownik jest lżejszy. Brakuje {n} s życia z biletów. Ktoś przy nim majstrował.",
+   "Licznik w kasowniku cofnął się o {n} s. Sam z siebie by się nie cofnął."
+  ],
+  "sabPunch": "Ktoś wsypał piasek do kasownika. Przez chwilę każdy bilet idzie opornie.",
+  "sabWindow": "Ktoś wbił klin w zawias okna. Przez jakiś czas się nie otworzy.",
+  "windowJam": "Okno ani drgnie. W zawiasie tkwi drewniany klin.",
+  "punchFree": "Kasownik znowu chodzi gładko.",
+  "windowFree": "Wyciągasz klin z zawiasu. Okno znowu się otwiera.",
+  "pet": "{pet} nie przybiega, kiedy wołasz. Znajdujesz go pod ławką. Ktoś w tym wagonie to zrobił.",
+  "clue": "Kątem oka widzisz, jak {name} odsuwa się od twoich rzeczy, kiedy się odwracasz.",
+  "clueF": "Kątem oka widzisz, jak {name} odsuwa się od twoich rzeczy, kiedy się odwracasz."
  }
 }

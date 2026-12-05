@@ -20,6 +20,8 @@ var _card_res: Dictionary = {}
 var _card_fresh := false
 var _card_say := ""
 var _busy_until := 0
+## Bez dziennika (pierwsze spotkanie) gracz nic nie wie o pasażerach: na kartach są pytajniki.
+var _blind := false
 
 var _margin: MarginContainer
 var _img: TextureRect
@@ -281,14 +283,14 @@ func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable, 
 	b.tooltip_text = "%s · %s" % [nm, job]
 	if not p.is_empty():
 		b.custom_minimum_size = Vector2(96, 120)
-		var sub := K.lbl(_pax_sub(p), 9, Pal.TUSZ_2)
+		var sub := K.lbl("?" if _blind else _pax_sub(p), 9, Pal.TUSZ_2)
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sub.clip_text = true
 		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		v.add_child(sub)
-		b.tooltip_text = "%s · %s · %s" % [String(p.name), job, _pax_sub(p)]
+		b.tooltip_text = String(p.name) if _blind else "%s · %s · %s" % [String(p.name), job, _pax_sub(p)]
 		# gwiazdka: przydatny (np. inżynier), żeby gracz wiedział, kogo oddaje; oznaczenia z notesu
-		if Cond.useful(p):
+		if not _blind and Cond.useful(p):
 			var star := K.tex(Sprites.star_tex(), 14)
 			star.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 			star.offset_left = 3
@@ -296,7 +298,7 @@ func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable, 
 			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(star)
 			b.tooltip_text += " · przydatny"
-		var m: Dictionary = p.get("marks", {})
+		var m: Dictionary = {} if _blind else p.get("marks", {})
 		var mk := PackedStringArray()
 		if bool(m.get("liar", false)):
 			mk.append("kłamca")
@@ -470,6 +472,11 @@ func render() -> void:
 					render())
 		"story_answer":
 			_act("Dalej", "lamp_big", _da("continue"))
+		"laugh":
+			mood = "grin"
+			say = ""
+			_body.add_child(_box([_text(str(Data.story.get("firstTest", {}).get("laugh", "Demon wybucha śmiechem i odchodzi.")), 15, Pal.KARTON_3, true)]))
+			_act("Wracaj do wagonu", "lamp_big", _da("continue"))
 		"reward":
 			say = "Weź to. I tak nie wiesz, co to jest."
 			var rw: Dictionary = d.reward
@@ -574,24 +581,37 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 	_tribute_x(r, d)
 	var sel_row := K.hbox(10)
 	var short := maxi(0, need_p - tribute_sel.size())
+	# test w nowym zapisie: demon czeka, aż gracz wybierze wszystkich (nie ma rozliczenia braków)
+	if bool(d.get("test", false)):
+		short = 0
 	sel_row.add_child(_text("Wybrani: %d z %d. Demon nie wybiera za ciebie.%s" % [tribute_sel.size(), need_p, (" Brakujących %d odbierze ci w inny sposób." % short) if short > 0 else ""], 14))
 	_body.add_child(sel_row)
-	var all := _sorted_passengers()
-	_body.add_child(_filters(all))
-	var shown := _filtered(all)
+	_blind = not Cond.journal_unlocked()
+	var all: Array = Game.run.passengers.duplicate() if _blind else _sorted_passengers()
+	var test := bool(d.get("test", false))
+	if _blind:
+		_body.add_child(_text(str(Data.story.get("firstTest", {}).get("cards", "Nic o nich nie wiesz. Wybierz, kogo oddajesz.")), 14))
+	else:
+		_body.add_child(_filters(all))
+	var shown := all if _blind else _filtered(all)
 	if shown.size() < all.size():
 		_body.add_child(_text("Pokazano %d z %d osób." % [shown.size(), all.size()], 12))
 	var grid := K.flow(6, 6)
 	for p in shown:
 		var pid := int(p.id)
 		var on: bool = tribute_sel.has(pid)
-		grid.add_child(_person(p.look, _pax_short(p), Cond.job_name(String(p.job), true), on, func(): _toggle(pid), p))
+		grid.add_child(_person(p.look, _pax_short(p), "?" if _blind else Cond.job_name(String(p.job), true), on, func(): _toggle(pid), p))
 	_body.add_child(grid)
-	_act("Oddaj", "lamp_big", func():
+	var pay := K.btn("Oddaj", "lamp_big", func():
 		var ids := []
 		for k in tribute_sel.keys():
 			ids.append(int(k))
 		Game.demon_act("pay", {"ids": ids, "meat": tribute_meat, "bound": tribute_bound}))
+	# test w nowym zapisie: demon czeka na pełny wybór
+	if test and tribute_sel.size() < need_p:
+		pay.disabled = true
+		pay.tooltip_text = str(Data.story.get("firstTest", {}).get("wait", "Demon czeka, aż wybierzesz {n}.")).replace("{n}", str(need_p))
+	_actions.add_child(pay)
 
 
 func _toggle(pid: int) -> void:

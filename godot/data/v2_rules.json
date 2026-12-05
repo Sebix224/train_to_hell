@@ -1,6 +1,6 @@
 {
  "pax": {
-  "start": 40, "limit": 200, "wagonCap": 44, "visible": 40, "fare": 0.4, "maxTraitors": 6, "ticketRed": 0.05, "ticketHome": 0.1,
+  "start": 40, "limit": 200, "wagonCap": 44, "visible": 40, "fare": 0.4, "maxTraitors": 6, "ride": 5, "homeFrom": 2, "stowBoard": 0.08,
   "useful": ["inzynier", "mechanik", "lekarz", "biochemik", "historyk", "podroznik", "lowca", "fotograf"],
   "liars": {"base": 0.06, "jobs": {"kieszonkowiec": 0.55, "hazardzista": 0.4, "pomocnik": 0.12, "zlotnik": 0.2}, "factions": {"lawa": 0.3, "blyskawica": 0.2}},
   "respectHigh": 60, "respectLow": 25, "traitorLowMul": 1.8, "traitorHighMul": 0.5,
@@ -84,5 +84,28 @@
   "podroznik": {"name": "Podróżnik", "weight": 4, "desc": "Zna kości demona. Szansa, że najwyższa kość daniny zostanie przerzucona."},
   "lowca": {"name": "Łowca", "weight": 4, "desc": "+15% mięsa na poziom i sam poluje na zwierzęta w wagonie."}
  },
- "specialJobs": ["inzynier", "biochemik", "historyk", "lekarz", "podroznik", "lowca"]
+ "specialJobs": ["inzynier", "biochemik", "historyk", "lekarz", "podroznik", "lowca"],
+ "traveler": {
+  "firstStation": 4, "appear": 0.22, "barter": 0.35, "chatT": 150, "stockN": [2, 3],
+  "stock": [
+   {"item": "film", "n": [1, 2], "price": 8},
+   {"item": "lisc", "n": [4, 8], "price": 1.5},
+   {"item": "fiolka", "n": [1, 2], "price": 7},
+   {"item": "zloto", "n": [1, 1], "price": 9},
+   {"item": "osobliwosci", "n": [1, 2], "price": 6},
+   {"item": "drugi_bilet", "n": [1, 1], "price": 40, "w": 0.3}
+  ],
+  "priceMul": 2.5, "growthStation": 0.03, "growthJourney": 0.5,
+  "values": {"plyty": 3, "szklo": 2, "czesci": 6, "proteza": 30, "masc": 8, "tabl_usp": 6, "tabl_gor": 6, "tabl_mdl": 6, "oklad": 3, "krople": 10, "masc_kwiat": 12,
+   "osobliwosci": 5, "zloto": 8, "film": 6, "organ": 10, "fiolka": 5, "ksiazka": 4, "sznur": 3, "kanapka": 4, "fiolka_stazy": 6},
+  "locked": {"proteza": "v_limbs", "czesci": "v_machines"},
+  "promise": ["plyty", "szklo", "czesci", "masc", "tabl_usp", "tabl_gor", "tabl_mdl", "oklad", "krople"],
+  "agree": 0.6, "trip": [1, 2], "loan": [3, 5], "loanMul": 1.3,
+  "curse": {"min": 2, "max": 12, "step": 0.35, "delay": 2.5}
+ },
+ "traitors": {
+  "firstAt": 8, "neglectChat": 0.25, "neglectKids": 0.4, "clue": 0.3,
+  "attack": {"steal": 0.5, "sabotage": 0.35, "pet": 0.15}, "petAfter": 2,
+  "steal": [2, 5], "sabotage": 45.0, "punchSlow": 1.8
+ }
 }

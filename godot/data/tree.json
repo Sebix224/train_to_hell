@@ -338,7 +338,7 @@
    "id": "v_traitors",
    "branch": "pasazerowie",
    "name": "Czujny wagon",
-   "desc": "Zdrajcy pojawiają się rzadziej, kradną mniej i szybciej ich wykrywasz.",
+   "desc": "Zdrajcy pojawiają się rzadziej, kradną mniej sekund, a ich sabotaż trwa krócej.",
    "base": 12,
    "growth": 1.7,
    "max": 5
@@ -347,7 +347,7 @@
    "id": "v_traveler",
    "branch": "pasazerowie",
    "name": "Podróżnik",
-   "desc": "Podróżnik w Albumie przerzuca najwyższą kość daniny. +10% szansy za poziom.",
+   "desc": "Podróżnik w Albumie przerzuca najwyższą kość daniny (+10% za poziom), a oszukany podróżnik rzadziej mówi wysokie liczby.",
    "base": 12,
    "growth": 1.7,
    "max": 5

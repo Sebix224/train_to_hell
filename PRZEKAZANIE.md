@@ -76,9 +76,10 @@ Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z synte
 | 4 | Pokój gracza | Postój dla pracowników co 10, pokój 3×3, zwierzak na łóżku, kartki wszędzie. |
 | 5 | Czas, bilety, klikanie | Bilety jako energia, klik tylko w to, co się pojawia, „!” i Pomoc, pech za ptaka, autokliker po 5. demonie. |
 | 6 | Omdlenia, choroby, leki | Objaw przed omdleniem, przycisk/litera/strzałka, liść → krople z kwiatu (lekarz albo biochemik, fiolka), utrata sekund, starsza pani z maścią na 2. przystanku, kwiat na peronach, test choroby co kilka cykli. |
-| 7 | Pasażerowie | 40 na start, limit 200, numery zamiast imion, 9 stylów ubrań (gotyk, barok, punk, lata 50./70./90., dziwna przyszłość, dziwne), dziennik „Pasażerowie” zamiast listy, notes (kłamca, zdrajca, przydatny) i wyrzucanie, danina tylko z wyboru gracza z filtrami i gwiazdką, kłamcy potrzeb według fachu i pochodzenia, maks. 6 zdrajców, dioda kasownika, gapowicze i układ z demonem, mężczyzna w niedźwiedzim polarze na 17. przystanku (zegarek, handel), mięso ×10. |
+| 7 | Pasażerowie | 40 na start, limit 200, numery zamiast imion, 9 stylów ubrań (gotyk, barok, punk, lata 50./70./90., dziwna przyszłość, dziwne), dziennik „Pasażerowie” zamiast listy, notes (kłamca, zdrajca, przydatny) i wyrzucanie, danina tylko z wyboru gracza z filtrami i gwiazdką, kłamcy potrzeb według fachu i pochodzenia, maks. 6 zdrajców, dioda kasownika, gapowicze i układ z demonem, mężczyzna w niedźwiedzim polarze na 17. przystanku (zegarek, handel), mięso ×10; dioda bez losowania (dojazdy tam i z powrotem). |
+| 8 | Podróżnik i zdrajcy | Pierwszy demon w nowym zapisie jako test na ślepo (lekarz z walizką, śmiech demona, śmierć w wagonie), podróżnik (plecak, zamówienia za towar albo na kredyt, wyprawy, kara: liczba na dwie kości albo zabrana rzecz), zdrajcy (pierwszy sam, kolejni z zaniedbań, maks. 6; kradzież sekund, sabotaż kasownika lub okna, zabicie zwierzaka). |
 
-Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci. Prompt 7: wszystkie ilości mięsa ×10 (100 kawałków ≈ 1 dziecko), wagon mieści 44, a widać 40 osób, dioda kasownika w kolorach czerwonym, zielonym i żółtym (wyjątek od palety), gapowicz przyjęty bez mięsa blokuje zbieranie na 60 s, nagroda gapowicza po przegranej: +10 Ech z szansą 8%, rzadki przedmiot 25%, komunikaty w pasku pod sceną zamiast na niej.
+Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci. Prompt 7: wszystkie ilości mięsa ×10 (100 kawałków ≈ 1 dziecko), wagon mieści 44, a widać 40 osób, dioda kasownika w kolorach czerwonym, zielonym i żółtym (wyjątek od palety), gapowicz przyjęty bez mięsa blokuje zbieranie na 60 s, nagroda gapowicza po przegranej: +10 Ech z szansą 8%, rzadki przedmiot 25%, komunikaty w pasku pod sceną zamiast na niej. Prompt 8: po teście z lekarzem gra toczy się dalej; „kolejna tura” liczby podróżnika = następny przystanek; części zapasowe i protezy jako zapłata dopiero po węzłach `v_machines` i `v_limbs`; liczby podróżnika i zdrajców w `v2_rules.traveler` i `v2_rules.traitors`.
 
 ## Budowa kodu
 
@@ -86,7 +87,7 @@ Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/
 | --- | --- |
 | `godot/autoload/game.gd` | Rdzeń: stan, podróż, przystanki, demon, śmierć, `Game.view()`. |
 | `godot/autoload/ext.gd` | Rozbudowa: szacunek, okno, bilety, gapowicze, incydenty, rozmowy, zdrajcy, ekwipunek, nauka, karty (`run.x`). |
-| `godot/autoload/cond.gd` | Konduktor 0.2: miejsca, kasowanie, energia, omdlenia, choroby, automaty, maszyny, dziennik, banknoty, kartki, naukowiec, postój, rozmowy, pasażerowie (notes, gapowicze, handel, niedźwiedzi polar) (`run.v2`). |
+| `godot/autoload/cond.gd` | Konduktor 0.2: miejsca, kasowanie, energia, omdlenia, choroby, automaty, maszyny, dziennik, banknoty, kartki, naukowiec, postój, rozmowy, pasażerowie (notes, gapowicze, handel, niedźwiedzi polar, dojazdy), pierwszy demon-test, podróżnik, zdrajcy (`run.v2`). |
 | `godot/autoload/prog.gd` | Drzewko ulepszeń. |
 | `godot/autoload/save.gd`, `settings.gd` | Sloty i ustawienia. |
 | `godot/data/*.json` | Dane, drzewko, reguły 0.2, fabuła (`story_v2.json`). |

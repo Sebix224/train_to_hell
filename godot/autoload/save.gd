@@ -14,6 +14,7 @@ const INT_KEYS := {
 	"collect": true, "hunt": true, "watch": true, "bought": true, "need": true, "short": true,
 	"cid": true, "pt": true, "due": true, "until": true, "left": true, "asked": true, "cardsPlayed": true, "drunk": true, "fight": true, "talked": true,
 	"wagon": true, "wagons": true, "cycle": true, "pid": true, "faints": true, "illNext": true, "done": true,
+	"oid": true, "tvOid": true, "no": true, "back": true, "waitS": true, "trip": true, "tvPick": true, "boardS": true,
 }
 const LOOK_KEYS := {"look": true, "photoLook": true}
 

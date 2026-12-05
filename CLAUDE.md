@@ -4,7 +4,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 
 ## Jak pracujemy
 
-- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–7, zapowiedziane do 16). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
+- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–8, zapowiedziane do 16). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
 - Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
 - Nowe wydanie (tag `v0.2.x`) tylko za zgodą autora. Na itch.io nic nie publikujemy bez jego zgody.

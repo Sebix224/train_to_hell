@@ -450,7 +450,7 @@ func remove_random_passengers(n: int) -> int:
 	for i in n:
 		var pool := []
 		for j in run.passengers.size():
-			if not bool(run.passengers[j].get("scientist", false)):
+			if not bool(run.passengers[j].get("scientist", false)) and not bool(run.passengers[j].get("tvKeep", false)):
 				pool.append(j)
 		if pool.is_empty():
 			break
@@ -1004,7 +1004,7 @@ func update_needs(dt: float) -> void:
 		r.timers.need = float(Rng.irange(18, 36))
 		var free := []
 		for p in r.passengers:
-			if p.need == null and int(p.seat) < 14 and not bool(p.get("bear", false)) and not bool(p.get("lady", false)) and not bool(p.get("scientist", false)):
+			if p.need == null and int(p.seat) < 14 and not bool(p.get("bear", false)) and not bool(p.get("lady", false)) and not bool(p.get("scientist", false)) and not bool(p.get("tvKeep", false)):
 				free.append(p)
 		if not free.is_empty():
 			var p: Dictionary = Rng.pick(free)
@@ -1281,11 +1281,10 @@ func enter_stop() -> void:
 	var stop_dur := float(S.stopDur) * (Cond.WORKER_MULT if Cond.is_worker_station(int(r.station)) else 1.0)
 	r.stopDur = stop_dur
 	r.stopLeft = stop_dur
-	# wysiadają najpierw ci z żółtą diodą (wracają do domu), a reszta odejść jest losowa
-	var home_off := Cond.leave_home()
-	var off := home_off + remove_random_passengers(maxi(0, Rng.irange(0, 2) - home_off))
+	# Wysiadają ci, którzy wrócili na swój przystanek; na ich miejsce wsiadają tutejsi, jadący do pracy.
+	var off := Cond.commute_leave()
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
-	var on := add_passengers(on_n)
+	var on := add_passengers(maxi(0, off + on_n - Rng.irange(0, 2)))
 	var fare: float = r.passengers.size() * float(Cond.pax_rule("fare", 0.4)) * float(S.fareMul)
 	add("pieniadze", fare)
 	Ext.on_stop(fare)
@@ -1333,8 +1332,9 @@ func apply_black() -> void:
 	var calm := buff("calm")
 	var vanish_n: int = maxi(0, int(round((base + om("vanish") + (int(r.journey) - 1) * 0.8 - part_l("lampy") * 0.4) * (1.0 - minf(0.9, calm)))))
 	var appear_n: int = Rng.weighted([0, 1, 2, 3, 4, 5], func(n): return [2, 4, 5, 4, 2, 1][n])
-	var gone := remove_random_passengers(vanish_n)
-	var came := add_passengers(appear_n)
+	var home_off := Cond.commute_leave()
+	var gone := home_off + remove_random_passengers(vanish_n)
+	var came := add_passengers(appear_n + home_off)
 	Ext.on_black(came)
 
 	var changed := 0
@@ -1486,8 +1486,15 @@ func roll_dice() -> void:
 	else:
 		d.mode = "game" if Rng.chance(game_chance()) else "tribute"
 
+	# Pierwsze spotkanie w nowym zapisie to test: ludzie zamiast mięsa, wybierani na ślepo
+	if Cond.first_test():
+		d.mode = "tribute"
+		d.test = true
+		d.need = clampi(int(d.need), 2, 3)
 	if d.mode == "tribute":
 		var accepted: bool = true if first_loop and int(r.demonVisits) == 1 else Rng.chance(meat_chance())
+		if bool(d.get("test", false)):
+			accepted = false
 		d.meat = {"accepted": accepted and not r.flags.get("noMeat", false), "per": meat_price()}
 	else:
 		d.stake = pick_stake()
@@ -1535,6 +1542,14 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 	meta.stats.tribute += int(d.need) - need
 	d.short = need
 	d.line = say("shortPaid" if need > 0 else ("meatYes" if meat_used == int(d.need) else "paid"))
+	# Test w nowym zapisie: jeden z oddanych był lekarzem. Demon tylko się śmieje i odchodzi.
+	if bool(d.get("test", false)) and not given.is_empty():
+		Cond.first_test_given(given)
+		d.short = 0
+		d.line = ""
+		d.stage = "laugh"
+		Bus.sfx.emit("laugh")
+		return
 	if need > 0:
 		resolve_shortage()
 	else:
@@ -1782,7 +1797,7 @@ func die(reason: String) -> void:
 	death = {
 		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey, "energy": energy, "energyEchoes": energy_echoes,
 		"kills": r.stats.kills, "photos": r.stats.photos, "tribute": r.stats.tributePaid,
-		"line": Rng.pick(Data.story.death["life" if reason == "life" else "tribute"]),
+		"line": Rng.pick(Data.story.death[reason if Data.story.death.has(reason) else "tribute"]),
 	}
 	r.demon = null
 	Save.save()
@@ -1975,7 +1990,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			finish_fragment(int(p.get("i", 0)))
 		"story_answer:continue":
 			to_reward()
-		"reward:continue":
+		"reward:continue", "laugh:continue":
 			leave_demon()
 		"final_game:result":
 			if p.get("win", false):
@@ -2132,6 +2147,8 @@ func start_run(opts: Dictionary = {}) -> void:
 	Cond.remember_pet()
 	calc()
 	add_passengers(int(Cond.pax_rule("start", 40)) + 2 * mu("m_pass"))
+	Cond.stagger_start()
+	Cond.first_test_setup()
 	var pool: Array = run.passengers
 	var has_ing := false
 	var has_zlom := false
@@ -2166,6 +2183,7 @@ func tick(dt: float) -> void:
 		return
 	dt *= Cond.time_scale()
 	calc()
+	Cond.tick_curse(real)
 	if r.eventId != null:
 		return
 	if r.phase == "demon" or r.phase == "tunnel":

@@ -1625,6 +1625,8 @@ func _render_dialog(d: Dictionary) -> void:
 		head.add_child(K.tag("Prosi o pomoc", "warn"))
 	elif str(d.get("kind", "")) == "trade":
 		head.add_child(K.tag("Handel", ""))
+	elif str(d.get("kind", "")) == "traveler":
+		head.add_child(K.tag("Podróżnik", ""))
 	col.add_child(head)
 	# Prompt 7: to, czego dowiadujesz się po kliknięciu wykrzyknika (fach, skąd jest, notatki z notesu)
 	if str(d.get("info", "")) != "":

@@ -443,6 +443,7 @@ func _run_all() -> void:
 	Game.remove_random_passengers(999)
 	ok(r.passengers.has(sci), "naukowiec nie znika na czarnym przystanku")
 	Game.add_passengers(3)
+	r.blackDone = true  # czarny przystanek już był: nikt więcej nie znika
 	for p in r.passengers:
 		if not bool(p.get("scientist", false)):
 			p.ticket = false
@@ -655,6 +656,7 @@ func _run_all() -> void:
 	ok(Settings.key_text("turbo") != old_key, "zmiana klawisza")
 	Settings.reset_keys()
 	ok(Settings.key_text("turbo") == old_key, "reset klawiszy")
+	_prompt8()
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -775,23 +777,49 @@ func _prompt7() -> void:
 	# dioda kasownika
 	_fresh()
 	r = Game.run
-	var kinds := {}
-	for k in 300:
-		kinds[Cond.ticket_kind({})] = true
-	ok(kinds.has("none") and kinds.has("home") and kinds.has("paid"), "P7: trzy stany diody")
+	var now := int(r.stats.stations)
 	var red: Dictionary = r.passengers[0]
+	red.gapa = true
 	red.ticket = true
-	red.ticketKind = "none"
 	var e0 := Cond.energy()
 	Ext.punch(red.id, null, null)
-	ok(red.get("stow") != null and Cond.energy() == e0 and Cond.led_state() == "red", "P7: czerwona dioda: brak sekundy, gapowicz")
-	var yel: Dictionary = r.passengers[1]
+	ok(red.get("stow") != null and Cond.energy() == e0 and Cond.led_state() == "red", "P7: czerwona dioda: gapowicz, nie oddał sekundy życia")
+	var grn: Dictionary = r.passengers[1]
+	grn.gapa = false
+	grn.boardS = now
+	grn.ticket = true
+	Ext.punch(grn.id, null, null)
+	ok(Cond.led_state() == "green" and Cond.ticket_kind(grn) == "paid", "P7: zielona dioda: wsiadł tu, jedzie do pracy")
+	var yel: Dictionary = r.passengers[2]
+	yel.gapa = false
+	yel.boardS = now - 3
 	yel.ticket = true
-	yel.ticketKind = "home"
 	Ext.punch(yel.id, null, null)
-	ok(bool(yel.get("goingHome", false)) and Cond.led_state() == "yellow", "P7: żółta dioda: wraca do domu")
+	ok(Cond.led_state() == "yellow", "P7: żółta dioda: w drugiej połowie cyklu wraca z pracy")
+	ok(Cond.ticket_kind(grn) == Cond.ticket_kind(grn) and Cond.ticket_kind(yel) == "home", "P7: dioda bez losowania (zawsze ta sama dla tej samej osoby)")
+	# wysiada tam, gdzie wsiadł: po pełnym cyklu
+	for q1 in r.passengers:
+		q1.boardS = now
+		q1.traitor = false
+	yel.boardS = now - 5
+	var trq: Dictionary = r.passengers[3]
+	trq.boardS = now - 5
+	trq.traitor = true
 	var n1: int = r.passengers.size()
-	ok(Cond.leave_home() == 1 and r.passengers.size() == n1 - 1, "P7: wraca do domu i wysiada na przystanku")
+	ok(Cond.commute_leave() == 1 and r.passengers.size() == n1 - 1 and Ext._passenger(yel.id).is_empty(), "P7: wysiada na swoim przystanku po cyklu tam i z powrotem")
+	ok(not Ext._passenger(trq.id).is_empty(), "P7: zdrajca nie wysiada (nie ma domu)")
+	_fresh()
+	r = Game.run
+	var spread := {}
+	for q2 in r.passengers:
+		spread[Cond.pax_rode(q2)] = true
+	ok(spread.size() >= 3, "P7: pasażerowie startowi wsiedli na różnych przystankach")
+	var gapy := 0
+	for k in 400:
+		var mp := Game.make_passenger()
+		if bool(mp.gapa):
+			gapy += 1
+	ok(gapy > 10 and gapy < 70, "P7: część wsiadających to gapowicze (%d/400)" % gapy)
 	# 17. przystanek: zegarek i handel
 	_fresh()
 	r = Game.run
@@ -831,3 +859,229 @@ func _prompt7() -> void:
 	pj.chat = true
 	Cond.speak(pj.id)
 	ok(r.v2.paxLog.has(str(int(pj.id))) and String(r.v2.paxLog[str(int(pj.id))].text).contains("Pochodzi"), "P7: wpis w dzienniku: kim jest i skąd")
+
+
+# ---------------------------------------------------------------- Prompt 8: pierwszy demon, podróżnik, zdrajcy
+
+func _pax_by(key: String, val) -> Dictionary:
+	for p in Game.run.passengers:
+		if p.get(key) == val:
+			return p
+	return {}
+
+
+func _prompt8() -> void:
+	# --- Pierwszy demon w nowym zapisie: test na ślepo, lekarz z walizką, śmierć w wagonie
+	_fresh()
+	var r = Game.run
+	var cases := 0
+	for p in r.passengers:
+		if int(p.look.get("suitcase", 0)) == 1:
+			cases += 1
+	ok(cases == 6, "P8: w pierwszej grze 6 osób wozi walizki")
+	ok(not Cond.journal_unlocked(), "P8: w pierwszej grze nie ma dziennika")
+	Game.enter_demon()
+	Game.demon_act("continue")
+	Game.demon_act("roll")
+	var d: Dictionary = r.demon
+	ok(bool(d.get("test", false)) and String(d.mode) == "tribute" and not bool(d.meat.accepted) and int(d.need) >= 2 and int(d.need) <= 3, "P8: pierwsza danina to test: ludzie, bez mięsa, 2–3 osoby")
+	Game.demon_act("continue")
+	var ids := []
+	for i in int(d.need):
+		ids.append(r.passengers[i].id)
+	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
+	ok(String(d.stage) == "laugh" and bool(Game.meta.v2.get("firstTestDone", false)), "P8: demon wybucha śmiechem i nic nie mówi")
+	ok(String(r.v2.ft.stage) == "given" and int(r.v2.ft.doc.look.get("suitcase", 0)) == 1, "P8: jeden z oddanych był lekarzem z walizką")
+	Game.demon_act("continue")
+	ok(r.demon == null and not Cond.first_test(), "P8: demon odchodzi, test się nie powtarza")
+	Cond._ft_arrive()
+	Cond._ft_depart()
+	var woman := _pax_by("ftWoman", true)
+	ok(not woman.is_empty() and String(woman.look.gender) == "f" and bool(woman.chat), "P8: po następnym przystanku kobieta pyta o lekarza")
+	var sp := Cond.speak(woman.id)
+	ok(String(sp.kind) == "story" and String(sp.text).contains("walizk"), "P8: pyta o lekarza z walizką")
+	Cond.dialog_choose(woman.id, "ft_remember")
+	sp = Cond.speak(woman.id)
+	ok(String(sp.name) == String(r.v2.ft.doc.name), "P8: gracz przypomina sobie oddaną osobę")
+	Cond.dialog_choose(woman.id, "ft_lead")
+	var dying := Cond._passenger(int(r.v2.ft.dying))
+	ok(not dying.is_empty(), "P8: kobieta prowadzi do umierającego")
+	var res := Cond.dialog_choose(woman.id, "ft_kneel")
+	ok(not r.passengers.has(dying) and String(r.v2.ft.stage) == "done" and String(res.text) != "", "P8: pasażer umiera w wagonie")
+
+	# --- Podróżnik
+	_fresh()
+	r = Game.run
+	var T: Dictionary = Data.v2.traveler
+	var keep := T.duplicate(true)
+	T.appear = 0.0
+	T.barter = 0.0
+	var pid := Cond.tv_board()
+	var tv := Cond._passenger(pid)
+	ok(String(tv.get("job", "")) == "podroznik" and int(tv.look.get("gear", 0)) == 1 and bool(tv.chat), "P8: podróżnik wsiada z plecakiem i wykrzyknikiem")
+	sp = Cond.speak(pid)
+	ok(String(sp.kind) == "traveler" and sp.options.size() >= 3, "P8: podróżnik ma rzeczy zza przystanków (%d)" % sp.options.size())
+	var p0 := Cond.tv_price(10.0)
+	r.stats.stations = int(r.stats.stations) + 30
+	ok(Cond.tv_price(10.0) > p0, "P8: ceny rosną razem z grą (%d → %d)" % [p0, Cond.tv_price(10.0)])
+	r.items.plyty = 999.0
+	r.items.zloto = 99.0
+	r.items.proteza = 50.0
+	var e0: Dictionary = tv.tvStock[0]
+	var have0 := Cond.tv_have(String(e0.item))
+	Cond.dialog_choose(pid, "tv_order_0")
+	sp = Cond.speak(pid)
+	var opts := []
+	for o in sp.options:
+		opts.append(String(o.id))
+	ok(opts.has("tv_pay_plyty") and opts.has("tv_credit") and not opts.has("tv_pay_proteza"), "P8: płaci się zdobytym towarem; protezy dopiero po odblokowaniu")
+	Game.meta.upgrades.v_limbs = 1
+	var has_prot := false
+	for g in Cond.tv_goods(30.0):
+		if String(g.item) == "proteza":
+			has_prot = true
+	ok(has_prot, "P8: po odblokowaniu proteza też jest towarem")
+	Game.meta.upgrades.v_limbs = 0
+	T.agree = 0.0
+	res = Cond.dialog_choose(pid, "tv_pay_plyty")
+	sp = Cond.speak(pid)
+	var still := false
+	for o in sp.options:
+		if String(o.id) == "tv_pay_plyty":
+			still = true
+	ok(not bool(res.close) and not still, "P8: podróżnik nie zawsze się zgadza (odrzucony towar znika z wyboru)")
+	T.agree = 1.0
+	var z0 := float(r.items.zloto)
+	res = Cond.dialog_choose(pid, "tv_pay_zloto")
+	ok(bool(res.close) and float(r.items.zloto) < z0 and bool(tv.get("tvKeep", false)), "P8: zapłata towarem, podróżnik bierze zlecenie")
+	var o1: Dictionary = Cond.tv_orders().back()
+	Cond._tv_stop()
+	ok(not r.passengers.has(tv) and String(o1.stage) == "away", "P8: wysiada i idzie w nieznane")
+	r.stats.stations = int(o1.back)
+	Cond._tv_stop()
+	ok(Cond.tv_have(String(e0.item)) >= have0 + float(e0.n) - 0.01 and Cond.tv_orders().is_empty(), "P8: wraca z rzeczą (%s ×%d)" % [String(e0.item), int(e0.n)])
+	# kredyt: wraca po zapłatę jak po pożyczkę
+	pid = Cond.tv_board()
+	tv = Cond._passenger(pid)
+	Cond.speak(pid)
+	Cond.dialog_choose(pid, "tv_order_0")
+	res = Cond.dialog_choose(pid, "tv_credit")
+	var o2: Dictionary = Cond.tv_orders().back()
+	ok(not bool(o2.paid) and not (o2.promise as Dictionary).is_empty() and String(res.text).contains("×"), "P8: zamówienie na kredyt z obietnicą")
+	tv.boardS = int(r.stats.stations) - 9
+	ok(Cond.commute_leave() >= 0 and r.passengers.has(tv), "P8: podróżnik z interesem nie wysiada z dojazdami")
+	Cond._tv_stop()
+	r.stats.stations = int(o2.back)
+	Cond._tv_stop()
+	ok(String(o2.stage) == "owed" and int(o2.due) > int(r.stats.stations), "P8: po powrocie przyjdzie po zapłatę za kilka przystanków")
+	r.stats.stations = int(o2.due)
+	Cond._tv_stop()
+	var dp := _pax_by("tvOid", int(o2.oid))
+	ok(String(o2.stage) == "due" and not dp.is_empty() and bool(dp.chat), "P8: podróżnik wraca po swoje")
+	var pr: Dictionary = o2.promise
+	Cond._give(String(pr.item), float(pr.n))
+	sp = Cond.speak(dp.id)
+	ok(String(sp.options[0].id) == "tv_repay" and bool(sp.options[0].ok), "P8: można oddać obiecane")
+	Cond.dialog_choose(dp.id, "tv_repay")
+	ok(String(o2.stage) == "done", "P8: dług spłacony")
+	# kara: pół na pół liczba albo zabrany towar (wybiera konduktor)
+	var seen_curse := false
+	var seen_take := false
+	for i in 40:
+		var oo := {"oid": 900 + i, "base": 10.0, "stage": "due", "promise": {"item": "plyty", "n": 5}, "name": "X"}
+		r.v2.curse = {}
+		Cond._tv_penalty(oo, false)
+		if Cond.curse_n() > 0:
+			seen_curse = true
+		elif String(oo.stage) == "take":
+			seen_take = true
+	ok(seen_curse and seen_take, "P8: kara pół na pół: liczba albo zabrana rzecz")
+	r.v2.curse = {}
+	var w0 := Cond.tv_curse_weights()
+	ok(absf(float(w0[2]) - float(w0[12])) < 0.001, "P8: na początku każda liczba tak samo prawdopodobna")
+	Game.meta.upgrades.v_traveler = 3
+	var w1 := Cond.tv_curse_weights()
+	ok(float(w1[12]) < float(w1[2]) * 0.3, "P8: ulepszony podróżnik rzadziej mówi wysokie liczby")
+	Game.meta.upgrades.v_traveler = 0
+	# NPC: podróżnik załatwia pasażerom, czego szukali
+	T.barter = 1.0
+	pid = Cond.tv_board()
+	var needy: Dictionary = r.passengers[0]
+	needy.need = {"item": "ubrania", "n": 2, "t": 40.0}
+	Cond._tv_barter()
+	ok(needy.need == null, "P8: podróżnik przynosi pasażerowi, czego szukał")
+	# liczba na dwie kości rozstrzyga się na następnym przystanku
+	r.v2.curse = {"n": 2}
+	Cond._tv_roll()
+	ok(bool(r.v2.curseRoll.ok) and float(r.v2.get("curseDie", 0.0)) <= 0.0, "P8: wystarczająco oczek, przeżyłeś")
+	r.v2.curse = {"n": 13}
+	Cond._tv_roll()
+	_tick(3.0)
+	ok(bool(r.over) and Game.death != null and String(Game.death.reason) == "traveler", "P8: za mało oczek: śmierć")
+	Game.death = null
+	for k in keep.keys():
+		T[k] = keep[k]
+
+	# --- Zdrajcy: pierwszy sam, kolejni z zaniedbań (maks. 6), trzy ataki
+	_fresh()
+	r = Game.run
+	var TR: Dictionary = Data.v2.traitors
+	var keep2 := TR.duplicate(true)
+	for p in r.passengers:
+		p.traitor = false
+	r.station = 7
+	Cond._tr_first()
+	ok(Cond.traitor_count() == 0, "P8: przed 8. przystankiem nie ma zdrajcy")
+	r.station = 8
+	Cond._tr_first()
+	var first := _pax_by("trWhy", "first")
+	ok(Cond.traitor_count() == 1 and not first.is_empty() and int(first.wagon) == Cond.wagon(), "P8: pierwszy zdrajca pojawia się sam, w wagonie konduktora")
+	Cond._tr_first()
+	ok(Cond.traitor_count() == 1, "P8: pierwszy pojawia się raz")
+	TR.neglectChat = 5.0
+	var cp: Dictionary = {}
+	for p in r.passengers:
+		if not bool(p.traitor) and Cond.pax_visible(p) and p.need == null:
+			cp = p
+			break
+	cp.chat = true
+	cp.chatT = 0.05
+	_tick(0.2)
+	ok(bool(cp.traitor) and String(cp.get("trWhy", "")) == "chat", "P8: zignorowana rozmowa: pasażer przechodzi na drugą stronę")
+	TR.neglectKids = 5.0
+	var c0 := Cond.traitor_count()
+	Cond.on_kids_ignored()
+	ok(Cond.traitor_count() == c0 + 1 and not _pax_by("trWhy", "kids").is_empty(), "P8: nieuspokojone dzieci: ktoś z dorosłych zostaje zdrajcą")
+	for p in r.passengers:
+		Cond.make_traitor(p, "black")
+	ok(Cond.traitor_count() == 6, "P8: najwyżej 6 zdrajców")
+	var t1 := first
+	r.v2.energy = 50
+	TR.attack = {"steal": 1.0, "sabotage": 0.0, "pet": 0.0}
+	ok(Cond.traitor_attack(t1) == "steal" and Cond.energy() < 50, "P8: atak 1: kradnie sekundy z biletów (%d s zostało)" % Cond.energy())
+	TR.attack = {"steal": 0.0, "sabotage": 1.0, "pet": 0.0}
+	var seen := {}
+	var d0 := Cond.punch_dur()
+	for i in 30:
+		seen[Cond.traitor_attack(t1)] = true
+		if seen.has("punch") and seen.has("window"):
+			break
+	ok(seen.has("punch") and seen.has("window"), "P8: atak 2: sabotaż kasownika albo okna")
+	ok(Cond.punch_sabotaged() and Cond.punch_dur() > d0 * 1.5, "P8: zasypany kasownik kasuje wolniej")
+	r.phase = "travel"
+	r.x.window.open = false
+	Ext.toggle_window()
+	ok(Cond.window_jammed() and not bool(r.x.window.open), "P8: okno z klinem się nie otwiera")
+	r.v2.sabPunch = 0.05
+	r.x.window.jamT = 0.05
+	_tick(0.2)
+	ok(not Cond.punch_sabotaged() and not Cond.window_jammed(), "P8: sabotaż mija")
+	TR.attack = {"steal": 0.001, "sabotage": 0.0, "pet": 1.0}
+	r.v2.trAttacks = 0
+	ok(Cond.traitor_attack(t1) != "pet" and r.pet != null, "P8: zwierzak ginie dopiero po wcześniejszych atakach")
+	r.v2.trAttacks = 2
+	ok(Cond.traitor_attack(t1) == "pet" and r.pet == null, "P8: atak 3: zdrajca zabija zwierzaka")
+	_tick(1.0)
+	ok(not bool(r.over), "P8: gra toczy się dalej bez zwierzaka")
+	for k in keep2.keys():
+		TR[k] = keep2[k]

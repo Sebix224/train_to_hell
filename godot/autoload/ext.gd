@@ -192,8 +192,8 @@ func on_black(came: int) -> void:
 	var n: int = r.passengers.size()
 	for i in range(maxi(0, n - came), n):
 		# Prompt 7: niski szacunek to więcej zdrajców, ale nigdy więcej niż 6 naraz
-		if Cond.traitor_room() and Rng.chance(0.1 * maxf(0.2, 1.0 - 0.15 * Game.mu("v_traitors")) * Cond.traitor_mul()):
-			r.passengers[i].traitor = true
+		if Rng.chance(0.1 * maxf(0.2, 1.0 - 0.15 * Game.mu("v_traitors")) * Cond.traitor_mul()):
+			Cond.make_traitor(r.passengers[i], "black")
 
 
 func on_depart() -> void:
@@ -289,13 +289,15 @@ func _tick_travel(dt: float) -> void:
 		if open_n < MAX_TICKETS * Cond.wagons() and not free.is_empty() and not Cond.tickets_paused():
 			var tp: Dictionary = Rng.pick(free)
 			tp.ticket = true
-			tp.ticketKind = Cond.ticket_kind(tp)
 
 	# Gapowicze
 	t.stow = float(t.stow) - dt
 	if t.stow <= 0.0:
 		t.stow = 35.0 + Rng.next() * 35.0
-		var free2 := _free_passengers()
+		var free2 := []
+		for fp in _free_passengers():
+			if bool(fp.get("gapa", false)) and not Cond.pax_special(fp):
+				free2.append(fp)
 		var stories := _lines(["stowaways"])
 		if not free2.is_empty() and not stories.is_empty():
 			var p: Dictionary = Rng.pick(free2)
@@ -399,6 +401,10 @@ func toggle_window(_i: int = -1) -> void:
 	var x = _x()
 	if x == null or r.phase != "travel" or r.over:
 		return
+	if not x.window.open and Cond.window_jammed():
+		_log(Cond.say_line(["traitors", "windowJam"], "Okno ani drgnie."), "bad")
+		Bus.sfx.emit("bad")
+		return
 	x.window.open = not x.window.open
 	_ev("window", {"event": "open" if x.window.open else "close", "text": _line(["window", "open"], "Otwierasz okno. Wpada zimne powietrze.") if x.window.open else "Zamykasz okno."})
 	Bus.sfx.emit("door")
@@ -494,16 +500,13 @@ func punch(pid, x, y) -> void:
 	if p.is_empty() or not p.ticket:
 		return
 	p.ticket = false
-	# Prompt 7: dioda kasownika. Czerwona: nie dał sekundy życia (gapowicz), żółta: wraca do domu, zielona: zapłacił.
-	var kind := String(p.get("ticketKind", "paid"))
-	p.erase("ticketKind")
+	# Dioda kasownika: czerwona = gapowicz (nie oddał sekundy życia), żółta = wraca z pracy, zielona = jedzie do pracy
+	var kind := Cond.ticket_kind(p)
 	Cond.show_led(kind)
 	if kind == "none" and Cond.stow_from_ticket(p):
 		r.stats.tickets = int(r.stats.get("tickets", 0)) + 1
 		Bus.sfx.emit("bad")
 		return
-	if kind == "home":
-		Cond.going_home(p)
 	# Bilet to nie papierek, tylko sekunda życia pasażera (bilet tam i z powrotem)
 	var tool := 1.0 + 0.25 * Game.mu("k_tool")
 	Cond.add_energy(1)
@@ -557,6 +560,7 @@ func judge(pid, let_pass: bool) -> Dictionary:
 	var honest: bool = story.get("honest", true)
 	var truth: String = story.get("truth", "")
 	p.stow = null
+	p.gapa = false
 	var res := {"honest": honest, "truth": "", "text": ""}
 	if let_pass:
 		if honest:
@@ -564,8 +568,7 @@ func judge(pid, let_pass: bool) -> Dictionary:
 			_pt(10)
 			res.text = "%s siada i dziękuje skinieniem głowy. Ludzie w wagonie to widzieli." % p.name
 		else:
-			if Cond.traitor_room():
-				p.traitor = true
+			Cond.make_traitor(p, "stow")
 			res.text = "%s siada. Przez chwilę uśmiecha się do kogoś za twoimi plecami." % p.name
 		# Prompt 7: brakującą sekundę życia trzeba spłacić demonowi (mięsem albo czasem na zbieranie)
 		res.deal = Cond.stow_deal(p)
@@ -679,6 +682,7 @@ func _ignored(inc: Dictionary) -> void:
 			var lost := float(r.items.kartki) * 0.05
 			Game.add("kartki", -lost)
 			_respect(-3.0)
+			Cond.on_kids_ignored()
 	_log(_line(["incidents", "ignored"], "Nikt nie zareagował. Wagon to zapamięta."), "bad")
 
 
@@ -1031,15 +1035,8 @@ func _traitor_act() -> void:
 		t.traitorHint = true
 		_log("%s jeży się na pasażera: %s." % [Cond.pet_name(), t.name], "bad")
 		return
-	if Rng.chance(0.5):
-		var cash := float(r.items.pieniadze) * (0.05 + Rng.next() * 0.1) * maxf(0.25, 1.0 - 0.15 * Game.mu("v_traitors"))
-		Game.add("pieniadze", -cash)
-		_log("Ktoś grzebał w twoich rzeczach. Brakuje %s pieniędzy." % Pal.fmt(cash), "bad")
-	else:
-		var free := _free_passengers()
-		free.erase(t)
-		if not free.is_empty() and int(t.fight) == 0 and int(t.drunk) == 0:
-			_start_fight(t, Rng.pick(free))
+	# Prompt 8: trzy ataki (sekundy z biletów, sabotaż kasownika albo okna, zwierzak)
+	Cond.traitor_attack(t)
 
 
 # =====================================================================

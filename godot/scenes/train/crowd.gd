@@ -785,6 +785,8 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		ci.draw_rect(Rect2(px + 1, 31, 1, anchor.y + 22 - 31), Color("#6c558a") if not mask else mod)
 		ci.draw_rect(Rect2(px - 1, 31, 4, 2), Color("#372e3f") if not mask else mod)
 	_part(ci, e.look, legs_key, anchor, flip, mod, mask)
+	if not mask and int(e.look.get("gear", 0)) == 1:
+		_draw_pack(ci, e, o, up, mod)
 	_part(ci, e.look, torso_key, up, flip, mod, mask)
 	var coat := e.scientist and not mask
 	if coat:
@@ -799,6 +801,8 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		_part(ci, e.look, arm_key, up, flip, mod, mask)
 		if coat:
 			_part(ci, e.look, arm_key, up, flip, Color(COAT, 0.72 * mod.a), true)
+	if not mask and int(e.look.get("suitcase", 0)) == 1 and e.state in ["sit", "enter", "leave"]:
+		_draw_suitcase(ci, e, o, anchor, mod, standing_legs)
 	if o.prop != "" and not mask:
 		_draw_prop(ci, e, o, up, mod)
 	if e.state == "taken" and not mask:
@@ -806,6 +810,46 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		_part(ci, e.look, torso_key, up, flip, red, true)
 	if e.act == "doze" and e.state == "sit" and not mask and not ctx.get("reduced", false):
 		_draw_z(ci, e, up)
+
+
+## Plecak podróżnika ze zwiniętym kocem (rysowany za tułowiem).
+func _draw_pack(ci: CanvasItem, e: Pax, o: Dictionary, up: Vector2, mod: Color) -> void:
+	var tH := e.tH
+	var back := 0 if o.orient == "F" else (5 if o.flip else -5)
+	var x := up.x - 8 + back
+	var y := up.y - tH - 1
+	var body := Color("#6d6577") * mod
+	var dark := Color("#211f23") * mod
+	var roll := Color("#cfc8d8") * mod
+	# plecak wystaje zza ramion, karimata na górze szersza od barków
+	ci.draw_rect(Rect2(x - 1, y + 1, 18, tH), dark)
+	ci.draw_rect(Rect2(x, y + 2, 16, tH - 2), body)
+	ci.draw_rect(Rect2(x - 3, y - 4, 22, 6), dark)
+	ci.draw_rect(Rect2(x - 2, y - 3, 20, 4), roll)
+	ci.draw_rect(Rect2(x + 4, y - 3, 1, 4), dark)
+	ci.draw_rect(Rect2(x + 12, y - 3, 1, 4), dark)
+	# menażka i zwinięta lina po bokach
+	ci.draw_rect(Rect2(x + (16 if o.flip else -3), y + tH - 8, 3, 4), Color("#b9b4bf") * mod)
+	ci.draw_rect(Rect2(x + (-3 if o.flip else 16), y + 4, 3, 5), Color("#9f97a8") * mod)
+
+
+## Okuta walizka przy nogach (pierwsza gra: lekarz miał taką).
+func _draw_suitcase(ci: CanvasItem, e: Pax, o: Dictionary, anchor: Vector2, mod: Color, standing: bool) -> void:
+	var f := -1 if o.flip else 1
+	var bottom := anchor.y + (22.0 if standing or e.standing else 15.0)
+	var x := anchor.x + (7 if f > 0 else -16)
+	var y := bottom - 8
+	var dark := Color("#211f23") * mod
+	var body := Color("#3d3446") * mod
+	var metal := Color("#c9c6d6") * mod
+	ci.draw_rect(Rect2(x - 1, y - 1, 11, 9), dark)
+	ci.draw_rect(Rect2(x, y, 9, 7), body)
+	ci.draw_rect(Rect2(x + 3, y - 3, 3, 2), dark)
+	ci.draw_rect(Rect2(x, y, 2, 2), metal)
+	ci.draw_rect(Rect2(x + 7, y, 2, 2), metal)
+	ci.draw_rect(Rect2(x, y + 5, 2, 2), metal)
+	ci.draw_rect(Rect2(x + 7, y + 5, 2, 2), metal)
+	ci.draw_rect(Rect2(x + 2, y + 3, 5, 1), Color("#5c5168") * mod)
 
 
 func _part_tf(ci: CanvasItem, look: Dictionary, key: String, tf: Transform2D, flip: bool, mod: Color) -> void:

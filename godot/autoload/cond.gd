@@ -241,6 +241,8 @@ func wagon_info() -> Array:
 func punch_dur() -> float:
 	var d := maxf(float(_rule(["punch", "min"], 1.0)), float(_rule(["punch", "base"], 3.0)) - float(_rule(["punch", "step"], 0.2)) * mu("k_speed"))
 	d *= Game.body_v("prawa_reka", 1.0, 1.1, 1.35)
+	if punch_sabotaged():
+		d *= float(tr_rule("punchSlow", 1.8))
 	var ill := illness()
 	if not ill.is_empty():
 		# Prompt 6: każda choroba cyklu spowalnia kasowanie, bezsenność najbardziej
@@ -1495,6 +1497,8 @@ func on_arrive(kind: String) -> void:
 		return
 	var n := int(r.station)
 	v.punching.clear()
+	# Prompt 8: liczba podróżnika rozstrzyga się na następnym przystanku
+	_tv_roll()
 	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
 	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
 	if n >= 2 and (n - 2) % 5 == 0:
@@ -1517,6 +1521,8 @@ func on_arrive(kind: String) -> void:
 		find_note("kartka2")
 	if n == SCIENTIST_STATION:
 		_sci_board()
+	_ft_arrive()
+	_tr_first()
 	if n == BEAR_STATION:
 		_bear_arrive()
 	# Dziennik
@@ -1593,6 +1599,7 @@ func on_stop(fare: float) -> void:
 	compact_seats()
 	_stow_thanks()
 	_hunter_find()
+	_tv_stop()
 	if fare > 0.0:
 		var w := _here_world()
 		if not r.passengers.is_empty() and Rng.chance(0.6):
@@ -1604,6 +1611,7 @@ func on_depart() -> void:
 	var v = _v()
 	if v == null:
 		return
+	_ft_depart()
 	v.trade = {"station": -1, "offers": []}
 	# kartki zostawione na peronie zostają na peronie
 	for i in range(v.pickups.size() - 1, -1, -1):
@@ -1678,6 +1686,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_sci()
 	_tick_lady(dt)
 	_tick_pax(dt)
+	_tick_sabotage(dt)
 	_tick_room()
 	_tick_pickups(dt)
 	_tick_chat(dt)
@@ -1708,7 +1717,7 @@ func view_v2() -> Dictionary:
 		return {"location": "wagon", "wagon": 0, "wagons": 1, "punching": [], "sky": {"sun": {"x": 0.3, "y": 0.2, "on": false}, "moon": {"x": 0.7, "y": 0.3, "on": false}}, "faint": 0.0, "illness": "", "ill": 0.0, "dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind(), "mech": false, "drone": 0.0}
 	var pun := []
 	for e in v.punching:
-		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0), "led": ticket_led(String(Ext._passenger(e.pid).get("ticketKind", "paid")))})
+		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0), "led": ticket_led(ticket_kind(Ext._passenger(e.pid)))})
 	var f: Dictionary = v.faint
 	var fv := 0.0
 	match String(f.state):
@@ -2142,6 +2151,7 @@ func _tick_chat(dt: float) -> void:
 			if float(p.chatT) <= 0.0:
 				p.chat = false
 				Ext._respect(float(pax_rule("ignoreChat", -0.5)))
+				_tr_neglect_chat(p)
 	if not (r.phase == "travel" or r.phase == "stop"):
 		return
 	v.chatT = float(v.get("chatT", 20.0)) - dt
@@ -2155,7 +2165,7 @@ func _tick_chat(dt: float) -> void:
 		if bool(p.get("chat", false)):
 			if not bool(p.get("bear", false)) and not bool(p.get("lady", false)):
 				open_n += 1
-		elif p.need == null and not p.get("ticket", false) and p.get("stow") == null and int(p.get("drunk", 0)) == 0 and int(p.get("fight", 0)) == 0 and not bool(p.get("scientist", false)) and pax_visible(p):
+		elif p.need == null and not p.get("ticket", false) and p.get("stow") == null and int(p.get("drunk", 0)) == 0 and int(p.get("fight", 0)) == 0 and not bool(p.get("scientist", false)) and not bool(p.get("tvKeep", false)) and pax_visible(p):
 			free.append(p)
 	if open_n >= int(pax_rule("chatOpen", 1)) or free.is_empty():
 		return
@@ -2187,9 +2197,19 @@ func speak(pid) -> Dictionary:
 	if p.is_empty():
 		return {}
 	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
+	if bool(p.get("ftWoman", false)):
+		_ft_speak(p, out)
+		return out
 	if bool(p.get("bear", false)):
 		_bear_speak(p, out)
 		pax_note(p)
+		return out
+	# Prompt 8: podróżnik przynosi rzeczy zza przystanków (zamówienie, kredyt, zapłata)
+	if bool(p.get("tvKeep", false)) or (is_traveler(p) and p.need == null):
+		out.info = pax_info(p)
+		out.useful = useful(p)
+		pax_note(p, _tv_say("factF" if _fem(p) else "fact", "Podróżnik."))
+		_tv_speak(p, out)
 		return out
 	if bool(p.get("lady", false)):
 		out.text = _say(["flower", "lady"], LADY_LINE)
@@ -2252,6 +2272,10 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return {"text": "", "close": true}
 	if bool(p.get("bear", false)) and opt.begins_with("bear_"):
 		return _bear_choose(p, opt)
+	if bool(p.get("ftWoman", false)) and opt.begins_with("ft_"):
+		return _ft_choose(p, opt)
+	if opt.begins_with("tv_"):
+		return _tv_choose(p, opt)
 	match opt:
 		"sell_meat", "sell_sandwich", "buy":
 			if p.need == null:
@@ -2472,6 +2496,658 @@ func _collect_flower(u: float = 0.5, fv: float = 0.5) -> bool:
 # gapowicze i demon, handel z pasażerami, mężczyzna w niedźwiedzim polarze
 # =====================================================================
 
+# ---------------------------------------------------------------- pierwszy demon w nowym zapisie (test)
+
+## Pierwsze spotkanie z demonem w pierwszej grze zapisu: gracz nic nie wie o pasażerach (nie ma dziennika),
+## wybiera na ślepo, a jeden z wybranych zawsze okazuje się lekarzem z okutą walizką. Demon tylko się śmieje.
+## Po następnym przystanku kobieta pyta o lekarza i prowadzi konduktora do umierającego pasażera.
+func first_test() -> bool:
+	_ensure_meta()
+	var r = Game.run
+	return r != null and not bool(Game.meta.v2.get("firstTestDone", false)) and int(Game.meta.loops) == 0 and int(r.demonVisits) == 1
+
+
+## W pierwszej grze kilka osób wozi walizki (jedna z nich może okazać się lekarzem).
+func first_test_setup() -> void:
+	_ensure_meta()
+	if bool(Game.meta.v2.get("firstTestDone", false)) or int(Game.meta.loops) != 0:
+		return
+	var pool: Array = Rng.shuffle(Game.run.passengers.duplicate())
+	for i in mini(6, pool.size()):
+		pool[i].look.suitcase = 1
+
+
+func _ft_say(key: String, fallback: String) -> String:
+	return _say(["firstTest", key], fallback)
+
+
+func first_test_given(given: Array) -> void:
+	var v = _v()
+	_ensure_meta()
+	Game.meta.v2.firstTestDone = true
+	if given.is_empty():
+		return
+	var doc: Dictionary = given[0]
+	for g in given:
+		if int(g.get("look", {}).get("suitcase", 0)) == 1:
+			doc = g
+			break
+	doc.job = "lekarz"
+	doc.look.suitcase = 1
+	var f := _fem(doc)
+	v.ft = {"stage": "given", "arr": 0, "doc": {"name": String(doc.name), "look": (doc.look as Dictionary).duplicate(), "f": f}, "woman": 0, "dying": 0}
+	_ev("first_test", {"stage": "given"})
+
+
+func _ft() -> Dictionary:
+	var v = _v()
+	if v == null or typeof(v.get("ft")) != TYPE_DICTIONARY:
+		return {}
+	return v.ft
+
+
+func _ft_arrive() -> void:
+	var ft := _ft()
+	if not ft.is_empty() and String(ft.stage) == "given":
+		ft.arr = int(ft.arr) + 1
+
+
+## Po następnym przystanku, w jeździe: kobieta szuka lekarza.
+func _ft_depart() -> void:
+	var ft := _ft()
+	if ft.is_empty() or String(ft.stage) != "given" or int(ft.arr) < 1:
+		return
+	var r = Game.run
+	var cand := []
+	var any := []
+	for p in r.passengers:
+		if pax_special(p) or bool(p.get("traitor", false)) or int(p.get("wagon", 0)) != wagon() or not pax_visible(p):
+			continue
+		any.append(p)
+		if _fem(p):
+			cand.append(p)
+	if any.size() < 2:
+		return
+	var w: Dictionary = Rng.pick(cand) if not cand.is_empty() else any[0]
+	w.look.gender = "f"
+	w.name = Game.make_name("f", int(w.get("no", 0)))
+	w.story = true
+	w.ftWoman = true
+	w.need = null
+	w.stow = null
+	w.gapa = false
+	w.chat = true
+	w.chatT = 99999.0
+	any.erase(w)
+	var dy: Dictionary = Rng.pick(any)
+	dy.story = true
+	dy.need = null
+	dy.chat = false
+	ft.woman = int(w.id)
+	ft.dying = int(dy.id)
+	ft.stage = "ask"
+	_log(_ft_say("askLog", "Ktoś w wagonie woła: „Czy ktoś widział lekarza?”"), "info")
+	_ev("first_test", {"stage": "ask", "pid": int(w.id)})
+
+
+func _ft_speak(p: Dictionary, out: Dictionary) -> void:
+	var ft := _ft()
+	out.kind = "story"
+	var step := int(p.get("ftStep", 0))
+	var dy := _passenger(int(ft.get("dying", 0)))
+	var doc: Dictionary = ft.get("doc", {})
+	match step:
+		0:
+			out.text = _ft_say("askF" if bool(doc.get("f", false)) else "ask", "Czy ktoś widział lekarza z walizką?")
+			out.options.append({"id": "ft_remember", "label": _ft_say("remember", "Przypominam sobie…"), "ok": true})
+		1:
+			out.name = String(doc.get("name", "Wspomnienie"))
+			out.look = doc.get("look", p.look)
+			out.text = _ft_say("memory", "Pamiętasz tę walizkę.")
+			out.options.append({"id": "ft_lead", "label": _ft_say("lead", "Prowadź"), "ok": true})
+		2:
+			if not dy.is_empty():
+				out.look = dy.look
+				out.name = String(dy.name)
+			out.text = _ft_say("leadText", "Na podłodze leży {name}.").replace("{name}", String(dy.get("name", "ktoś")))
+			out.options.append({"id": "ft_kneel", "label": _ft_say("kneelF" if _fem(dy) else "kneel", "Uklęknij"), "ok": true})
+		_:
+			out.text = "Kobieta siedzi przy oknie i nie odzywa się."
+			out.options.append({"id": "close", "label": "Zamknij", "ok": true})
+
+
+func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
+	var ft := _ft()
+	match opt:
+		"ft_remember":
+			p.ftStep = 1
+		"ft_lead":
+			p.ftStep = 2
+		"ft_kneel":
+			p.ftStep = 3
+			p.chat = false
+			var r = Game.run
+			var dy := _passenger(int(ft.get("dying", 0)))
+			var nm := String(dy.get("name", "Pasażer"))
+			if not dy.is_empty():
+				pax_note(dy, _ft_say("factF" if _fem(dy) else "fact", "Zmarł w wagonie."))
+				r.passengers.erase(dy)
+			ft.stage = "done"
+			_log(_ft_say("dieLog", "{name} umiera w wagonie.").replace("{name}", nm), "bad")
+			_ev("first_test", {"stage": "done"})
+			Bus.sfx.emit("heartbeat")
+			return {"text": _ft_say("die", "{name} przestaje oddychać.").replace("{name}", nm), "close": false}
+	return {"text": "", "close": false}
+
+
+# ---------------------------------------------------------------- podróżnik (Prompt 8)
+
+## Podróżnik to rodzaj pasażera (plecak, karimata, lina). Idzie w nieznane za przystankiem, szybko załatwia,
+## czego ktoś szuka, i wraca. Konduktor może u niego zamówić rzecz: płaci towarem, który zdobył albo zbudował
+## (podróżnik musi się zgodzić), albo na kredyt (podróżnik wraca po zapłatę po kilku przystankach).
+## Kto nie odda obiecanego: 50% podróżnik mówi liczbę i na następnym przystanku dwie kości muszą dać tyle albo więcej,
+## 50% podróżnik bierze coś innego, co konduktor zdobył (konduktor wybiera co). Ceny rosną razem z grą.
+
+func tv_rule(key: String, def = null):
+	return _rule(["traveler", key], def)
+
+
+func _tv_say(key: String, fallback: String) -> String:
+	return _say(["traveler", key], fallback)
+
+
+func _tv() -> Dictionary:
+	var v = _v()
+	if not v.has("tv") or typeof(v.tv) != TYPE_DICTIONARY:
+		v.tv = {"orders": [], "oid": 0}
+	return v.tv
+
+
+func is_traveler(p: Dictionary) -> bool:
+	return String(p.get("job", "")) == "podroznik"
+
+
+func _stops_word(n: int) -> String:
+	if n == 1:
+		return "1 przystanek"
+	var m10 := n % 10
+	var m100 := n % 100
+	if m10 >= 2 and m10 <= 4 and (m100 < 12 or m100 > 14):
+		return "%d przystanki" % n
+	return "%d przystanków" % n
+
+
+## Ceny rosną razem z grą (przejechane przystanki i podróże), nie są stałe.
+func tv_growth() -> float:
+	var r = Game.run
+	if r == null:
+		return 1.0
+	return 1.0 + float(tv_rule("growthStation", 0.03)) * int(r.stats.get("stations", 0)) + float(tv_rule("growthJourney", 0.5)) * maxi(0, int(r.journey) - 1)
+
+
+func tv_price(base: float) -> int:
+	return maxi(1, int(ceil(base * float(tv_rule("priceMul", 2.5)) * tv_growth())))
+
+
+## Wartość towaru, którym można płacić (zbudowany albo znaleziony). Protezy i części dopiero po odblokowaniu.
+func tv_value(item: String) -> float:
+	var vals: Dictionary = tv_rule("values", {})
+	if not vals.has(item):
+		return 0.0
+	var lock: Dictionary = tv_rule("locked", {})
+	if lock.has(item) and mu(String(lock[item])) <= 0:
+		return 0.0
+	return float(vals[item])
+
+
+func tv_have(item: String) -> float:
+	var v = _v()
+	if _rule(["meds", item]) != null:
+		return float(v.meds.get(item, 0))
+	return _have_n(item)
+
+
+func _tv_take(item: String, n: float) -> void:
+	var v = _v()
+	if _rule(["meds", item]) != null:
+		v.meds[item] = maxi(0, int(v.meds.get(item, 0)) - int(n))
+	elif Data.items.has(item):
+		Game.add(item, -n)
+	else:
+		Ext._inv_take(item, n)
+
+
+## Czym można pokryć wartość `value`: [{item, name, have, value, n}] (n sztuk jednego towaru), najtańsze najpierw.
+func tv_goods(value: float, refused: Dictionary = {}) -> Array:
+	var out := []
+	for k in tv_rule("values", {}).keys():
+		var item := String(k)
+		var iv := tv_value(item)
+		if iv <= 0.0 or refused.has(item):
+			continue
+		var n := maxi(1, int(ceil(value / iv - 0.0001)))
+		var have := tv_have(item)
+		if have >= float(n):
+			out.append({"item": item, "name": item_name(item), "have": int(floor(have)), "value": iv, "n": n})
+	out.sort_custom(func(a, b): return float(a.n) * float(a.value) < float(b.n) * float(b.value))
+	return out
+
+
+## Co podróżnik może przynieść (2–3 rzeczy, losowane raz na rozmowę): [{item, n, base}].
+func _tv_stock(p: Dictionary) -> Array:
+	if typeof(p.get("tvStock")) == TYPE_ARRAY and not (p.tvStock as Array).is_empty():
+		return p.tvStock
+	var pool: Array = (tv_rule("stock", []) as Array).duplicate()
+	var nn: Array = tv_rule("stockN", [2, 3])
+	var want := Rng.irange(int(nn[0]), int(nn[1]))
+	var out := []
+	while out.size() < want and not pool.is_empty():
+		var idx := int(Rng.weighted(range(pool.size()), func(i): return float(pool[i].get("w", 1.0))))
+		var d: Dictionary = pool[idx]
+		pool.remove_at(idx)
+		var n := Rng.irange(int(d.n[0]), int(d.n[1]))
+		out.append({"item": String(d.item), "n": n, "base": float(d.price) * n})
+	p.tvStock = out
+	return out
+
+
+## Na kredyt podróżnik chce towaru, który widzi u konduktora (albo płyt z pieca), z narzutem.
+func tv_promise(price: float) -> Dictionary:
+	var best := "plyty"
+	var best_v := -1.0
+	for k in tv_rule("promise", ["plyty"]):
+		var item := String(k)
+		var iv := tv_value(item)
+		if iv <= 0.0:
+			continue
+		var have_v := tv_have(item) * iv
+		if have_v > best_v:
+			best_v = have_v
+			best = item
+	var val := price * float(tv_rule("loanMul", 1.3))
+	return {"item": best, "n": maxi(1, int(ceil(val / maxf(0.1, tv_value(best)) - 0.0001)))}
+
+
+func _promise_text(o: Dictionary) -> String:
+	var pr: Dictionary = o.get("promise", {})
+	if pr.is_empty():
+		return ""
+	return "%s ×%d" % [item_name(String(pr.item)), int(pr.n)]
+
+
+func tv_orders() -> Array:
+	return _tv().orders
+
+
+func _tv_order_of(p: Dictionary) -> Dictionary:
+	var oid := int(p.get("tvOid", -1))
+	if oid < 0:
+		return {}
+	for o in _tv().orders:
+		if int(o.oid) == oid:
+			return o
+	return {}
+
+
+func _tv_new_order(p: Dictionary, e: Dictionary, promise: Dictionary) -> Dictionary:
+	var tv := _tv()
+	tv.oid = int(tv.oid) + 1
+	var trip: Array = tv_rule("trip", [1, 2])
+	var o := {"oid": int(tv.oid), "item": String(e.item), "n": int(e.n), "base": float(e.base), "name": String(p.name),
+		"look": (p.look as Dictionary).duplicate(true), "f": _fem(p), "home": String(p.get("home", "")), "no": int(p.get("no", 0)), "age": int(p.get("age", 30)), "stage": "leaving", "trip": Rng.irange(int(trip[0]), int(trip[1])),
+		"back": -1, "due": -1, "waitS": -1, "paid": promise.is_empty(), "promise": promise}
+	tv.orders.append(o)
+	p.tvOid = int(o.oid)
+	p.tvKeep = true
+	p.tvStep = ""
+	p.chat = false
+	p.tvStock = []
+	_ev("traveler", {"stage": "order", "oid": int(o.oid)})
+	return o
+
+
+## Podróżnik w wagonie (z wykrzyknikiem albo w trakcie interesu).
+func _tv_aboard() -> bool:
+	for p in Game.run.passengers:
+		if is_traveler(p) and (bool(p.get("chat", false)) or bool(p.get("tvKeep", false))):
+			return true
+	return false
+
+
+func _tv_speak(p: Dictionary, out: Dictionary) -> void:
+	out.kind = "traveler"
+	var o := _tv_order_of(p)
+	var st := String(o.get("stage", ""))
+	if st == "due":
+		var pr: Dictionary = o.promise
+		out.text = _tv_say("due", "„Przyszedłem po swoje: {promise}.”").replace("{promise}", _promise_text(o))
+		out.options.append({"id": "tv_repay", "label": "Oddaj: %s" % _promise_text(o), "ok": tv_have(String(pr.item)) >= float(pr.n)})
+		out.options.append({"id": "tv_cant", "label": "Nie mam", "ok": true})
+		return
+	if st == "take":
+		var val := float(o.get("takeV", 1.0))
+		out.text = _tv_say("take", "„Wezmę coś innego, wartego {value}. Ty wybierasz.”").replace("{value}", str(int(val)))
+		for g in tv_goods(val).slice(0, 5):
+			out.options.append({"id": "tv_take_" + String(g.item), "label": "Oddaj: %s ×%d" % [String(g.name), int(g.n)], "ok": true})
+		return
+	if st == "leaving":
+		out.text = _tv_say("agree", "„Wysiadam na najbliższym przystanku. Wrócę za {k}.”").replace("{k}", _stops_word(int(o.trip)))
+		out.options.append({"id": "close", "label": "Zamknij", "ok": true})
+		return
+	var stock := _tv_stock(p)
+	var pick := int(p.get("tvPick", -1))
+	if String(p.get("tvStep", "")) == "pay" and pick >= 0 and pick < stock.size():
+		var e: Dictionary = stock[pick]
+		var price := tv_price(float(e.base))
+		out.text = _tv_say("order", "„{item} ×{n}? Kosztuje tyle, co towar wart {value}. Czym płacisz?”").replace("{item}", item_name(String(e.item))).replace("{n}", str(int(e.n))).replace("{value}", str(price))
+		var goods := tv_goods(float(price), p.get("tvNo", {}))
+		if goods.is_empty():
+			out.text += "\n" + _tv_say("noGoods", "Nie masz niczego, co mogłoby to pokryć. Zostaje kredyt.")
+		for g in goods.slice(0, 4):
+			out.options.append({"id": "tv_pay_" + String(g.item), "label": "Daj: %s ×%d" % [String(g.name), int(g.n)], "ok": true})
+		var pr2 := tv_promise(float(price))
+		out.options.append({"id": "tv_credit", "label": "Na kredyt (potem %s ×%d)" % [item_name(String(pr2.item)), int(pr2.n)], "ok": true})
+		out.options.append({"id": "tv_back", "label": "Wróć", "ok": true})
+		return
+	out.text = _tv_say("greetF" if _fem(p) else "greet", "„Przynoszę to, czego ludzie szukają. Czego szukasz ty?”")
+	for i in stock.size():
+		var e2: Dictionary = stock[i]
+		out.options.append({"id": "tv_order_%d" % i, "label": "%s ×%d (%d)" % [item_name(String(e2.item)), int(e2.n), tv_price(float(e2.base))], "ok": true})
+	out.options.append({"id": "close", "label": "Innym razem", "ok": true})
+
+
+func _tv_choose(p: Dictionary, opt: String) -> Dictionary:
+	var o := _tv_order_of(p)
+	if opt == "tv_repay":
+		if o.is_empty():
+			return {"text": "", "close": true}
+		var pr: Dictionary = o.promise
+		if tv_have(String(pr.item)) < float(pr.n):
+			return {"text": "Nie masz tyle.", "close": false}
+		_tv_take(String(pr.item), float(pr.n))
+		o.stage = "done"
+		Bus.sfx.emit("coin")
+		return {"text": _tv_say("repay", "Bierze swoje. „Uczciwie.”"), "close": true}
+	if opt == "tv_cant":
+		if o.is_empty():
+			return {"text": "", "close": true}
+		return _tv_penalty(o, false)
+	if opt.begins_with("tv_take_"):
+		if o.is_empty():
+			return {"text": "", "close": true}
+		var item := opt.trim_prefix("tv_take_")
+		for g in tv_goods(float(o.get("takeV", 1.0))):
+			if String(g.item) == item:
+				_tv_take(item, float(g.n))
+				o.stage = "done"
+				return {"text": _tv_say("taken", "Bierze: {item} ×{n}.").replace("{item}", String(g.name)).replace("{n}", str(int(g.n))), "close": true}
+		return {"text": "Nie masz tyle.", "close": false}
+	var stock := _tv_stock(p)
+	if opt.begins_with("tv_order_"):
+		p.tvPick = int(opt.trim_prefix("tv_order_"))
+		p.tvStep = "pay"
+		return {"text": "", "close": false}
+	if opt == "tv_back":
+		p.tvStep = ""
+		return {"text": "", "close": false}
+	var pick := int(p.get("tvPick", -1))
+	if pick < 0 or pick >= stock.size():
+		return {"text": "", "close": true}
+	var e: Dictionary = stock[pick]
+	var price := tv_price(float(e.base))
+	if opt == "tv_credit":
+		var pr2 := tv_promise(float(price))
+		var oc := _tv_new_order(p, e, pr2)
+		return {"text": _tv_say("credit", "„Wrócę z tym za {k}. Potem przyjdę po zapłatę: {promise}.”").replace("{k}", _stops_word(int(oc.trip))).replace("{promise}", _promise_text(oc)), "close": true}
+	if opt.begins_with("tv_pay_"):
+		var item2 := opt.trim_prefix("tv_pay_")
+		var g2 := {}
+		for g in tv_goods(float(price), p.get("tvNo", {})):
+			if String(g.item) == item2:
+				g2 = g
+		if g2.is_empty():
+			return {"text": "Nie masz tyle.", "close": false}
+		# podróżnik nie zawsze się zgadza: odrzucony towar pamięta do końca rozmowy
+		if not Rng.chance(float(tv_rule("agree", 0.6))):
+			if typeof(p.get("tvNo")) != TYPE_DICTIONARY:
+				p.tvNo = {}
+			p.tvNo[item2] = true
+			return {"text": _tv_say("refuse", "„Tego nie wezmę.”"), "close": false}
+		_tv_take(item2, float(g2.n))
+		var op := _tv_new_order(p, e, {})
+		Bus.sfx.emit("coin")
+		return {"text": _tv_say("agree", "„Wysiadam na najbliższym przystanku. Wrócę za {k}.”").replace("{k}", _stops_word(int(op.trip))), "close": true}
+	return {"text": "", "close": true}
+
+
+## Kara za nieoddany dług: 50% liczba na dwie kości, 50% podróżnik bierze coś innego (wybiera konduktor).
+## auto = gracz nie porozmawiał: podróżnik sam bierze najtańszą rzecz, która pokrywa dług.
+func _tv_penalty(o: Dictionary, auto: bool) -> Dictionary:
+	var val := float(tv_price(float(o.base))) * float(tv_rule("loanMul", 1.3))
+	o.takeV = ceilf(val)
+	var goods := tv_goods(float(o.takeV))
+	if Rng.chance(0.5) or goods.is_empty():
+		return {"text": _tv_curse(o), "close": true}
+	if auto:
+		var g: Dictionary = goods[0]
+		_tv_take(String(g.item), float(g.n))
+		o.stage = "done"
+		var t := _tv_say("autoTaken", "{name} sam bierze: {item} ×{n}.").replace("{name}", String(o.name)).replace("{item}", String(g.name)).replace("{n}", str(int(g.n)))
+		_log(t, "bad")
+		return {"text": t, "close": true}
+	o.stage = "take"
+	return {"text": "", "close": false}
+
+
+## Waga liczby, którą mówi podróżnik: na początku każda tak samo prawdopodobna,
+## podróżnik w Albumie (poziomy) i drzewko obniżają szanse wysokich liczb.
+func tv_curse_weights() -> Dictionary:
+	var C: Dictionary = tv_rule("curse", {})
+	var lo := int(C.get("min", 2))
+	var hi := int(C.get("max", 12))
+	var lv := float(Game.worker_levels("podroznik") + mu("v_traveler"))
+	var step := float(C.get("step", 0.35))
+	var out := {}
+	for n in range(lo, hi + 1):
+		out[n] = 1.0 / (1.0 + step * lv * float(n - lo))
+	return out
+
+
+func tv_curse_number() -> int:
+	var w := tv_curse_weights()
+	return int(Rng.weighted(w.keys(), func(n): return float(w[n])))
+
+
+func _tv_curse(o: Dictionary) -> String:
+	var v = _v()
+	var n := tv_curse_number()
+	v.curse = {"n": n, "name": String(o.get("name", ""))}
+	o.stage = "done"
+	_log(_tv_say("curseLog", "Podróżnik powiedział: {n}.").replace("{n}", str(n)), "bad")
+	_ev("traveler", {"stage": "curse", "n": n})
+	Bus.sfx.emit("bad")
+	return _tv_say("curse", "„{n}”, mówi tylko.").replace("{n}", str(n))
+
+
+func curse_n() -> int:
+	var v = _v()
+	if v == null or typeof(v.get("curse")) != TYPE_DICTIONARY or (v.curse as Dictionary).is_empty():
+		return 0
+	return int(v.curse.n)
+
+
+## Następny przystanek: dwie kości. Mniej niż liczba podróżnika oznacza śmierć (chwilę później, żeby było widać rzut).
+func _tv_roll() -> void:
+	var v = _v()
+	var n := curse_n()
+	if n <= 0:
+		return
+	var a := Rng.irange(1, 6)
+	var b := Rng.irange(1, 6)
+	var ok := a + b >= n
+	v.curse = {}
+	v.curseRoll = {"a": a, "b": b, "n": n, "ok": ok}
+	var text := _tv_say("curseRoll", "Kości: {a} i {b}, razem {sum}. Podróżnik powiedział {n}.").replace("{a}", str(a)).replace("{b}", str(b)).replace("{sum}", str(a + b)).replace("{n}", str(n))
+	text += " " + (_tv_say("curseOk", "Przeżyłeś.") if ok else _tv_say("curseBad", "To za mało."))
+	_ev("curse", {"a": a, "b": b, "n": n, "ok": ok, "text": text})
+	Bus.sfx.emit("dice")
+	if not ok:
+		v.curseDie = float(_rule(["traveler", "curse", "delay"], 2.5))
+
+
+## Wołane z Game.tick także u demona (zwykły czas wtedy stoi).
+func tick_curse(real: float) -> void:
+	var v = _v()
+	if v == null or float(v.get("curseDie", 0.0)) <= 0.0:
+		return
+	v.curseDie = float(v.curseDie) - real
+	if float(v.curseDie) <= 0.0:
+		v.curseDie = 0.0
+		Game.die("traveler")
+
+
+## Podróżnik przychodzi po zapłatę: wsiada na przystanku z wykrzyknikiem.
+func _tv_board_due(o: Dictionary) -> bool:
+	var r = Game.run
+	if r.passengers.size() >= int(Game.S.capacity):
+		return false
+	var p := Game.make_passenger("podroznik")
+	p.name = String(o.name)
+	p.look = (o.look as Dictionary).duplicate(true)
+	if String(o.get("home", "")) != "":
+		p.home = String(o.home)
+	p.no = int(o.get("no", p.no))
+	p.age = int(o.get("age", p.age))
+	p.tvOid = int(o.oid)
+	p.tvKeep = true
+	p.gapa = false
+	p.liar = false
+	p.chat = true
+	p.chatT = 99999.0
+	place(p)
+	r.passengers.append(p)
+	o.stage = "due"
+	o.waitS = int(r.stats.get("stations", 0))
+	_log(_tv_say("dueLog", "{name} wsiada. Przyszedł po to, co mu obiecałeś.").replace("{name}", String(p.name)), "bad")
+	_ev("traveler", {"stage": "due", "oid": int(o.oid), "pid": int(p.id)})
+	return true
+
+
+## Gracz nie porozmawiał z podróżnikiem do następnego przystanku: rozliczenie bez pytania.
+func _tv_auto(o: Dictionary) -> void:
+	var st := String(o.stage)
+	if st == "due":
+		var pr: Dictionary = o.promise
+		if tv_have(String(pr.item)) >= float(pr.n):
+			_tv_take(String(pr.item), float(pr.n))
+			o.stage = "done"
+			_log(_tv_say("autoTaken", "{name} sam bierze: {item} ×{n}.").replace("{name}", String(o.name)).replace("{item}", item_name(String(pr.item))).replace("{n}", str(int(pr.n))), "info")
+			return
+		var res := _tv_penalty(o, true)
+		if String(o.stage) != "done":
+			o.stage = "done"
+		if String(res.get("text", "")) != "" and curse_n() > 0:
+			_ev("traveler", {"stage": "curse", "n": curse_n(), "text": String(res.text)})
+	elif st == "take":
+		var goods := tv_goods(float(o.get("takeV", 1.0)))
+		if goods.is_empty():
+			var t := _tv_curse(o)
+			_ev("traveler", {"stage": "curse", "n": curse_n(), "text": t})
+			return
+		var g: Dictionary = goods[0]
+		_tv_take(String(g.item), float(g.n))
+		o.stage = "done"
+		_log(_tv_say("autoTaken", "{name} sam bierze: {item} ×{n}.").replace("{name}", String(o.name)).replace("{item}", String(g.name)).replace("{n}", str(int(g.n))), "bad")
+
+
+## Na bezpiecznym przystanku: podróżnicy wysiadają na wyprawę, wracają z towarem albo po zapłatę,
+## czasem wsiada nowy, a ci w wagonie załatwiają pasażerom to, czego szukali.
+func _tv_stop() -> void:
+	var r = Game.run
+	var tv := _tv()
+	var now := int(r.stats.get("stations", 0))
+	for i in range(r.passengers.size() - 1, -1, -1):
+		var p: Dictionary = r.passengers[i]
+		if not bool(p.get("tvKeep", false)):
+			continue
+		var o := _tv_order_of(p)
+		var st := String(o.get("stage", "done"))
+		if st == "leaving":
+			o.stage = "away"
+			o.back = now + int(o.trip)
+			r.passengers.remove_at(i)
+			_log(_tv_say("leave", "{name} wysiada i znika za peronem.").replace("{name}", String(p.name)), "info")
+		elif st == "due" or st == "take":
+			if now > int(o.get("waitS", now)):
+				_tv_auto(o)
+				r.passengers.remove_at(i)
+		else:
+			r.passengers.remove_at(i)
+	for o in tv.orders:
+		var st2 := String(o.stage)
+		if st2 == "away" and now >= int(o.back):
+			if not _give(String(o.item), float(o.n)):
+				continue
+			var line := _tv_say("back", "{name} wraca z wyprawy. Oddaje ci: {item} ×{n}.").replace("{name}", String(o.name)).replace("{item}", item_name(String(o.item))).replace("{n}", str(int(o.n)))
+			if bool(o.paid):
+				o.stage = "done"
+			else:
+				var loan: Array = tv_rule("loan", [3, 5])
+				var k := Rng.irange(int(loan[0]), int(loan[1]))
+				o.due = now + k
+				o.stage = "owed"
+				line += " " + _tv_say("backCredit", "„Po swoje przyjdę za {k}: {promise}.”").replace("{k}", _stops_word(k)).replace("{promise}", _promise_text(o))
+			_log(line, "good")
+			_ev("traveler", {"stage": "back", "oid": int(o.oid)})
+			Bus.sfx.emit("coin")
+		elif st2 == "owed" and now >= int(o.due):
+			_tv_board_due(o)
+	# rozliczone zamówienia znikają
+	for j in range(tv.orders.size() - 1, -1, -1):
+		if String(tv.orders[j].stage) == "done":
+			tv.orders.remove_at(j)
+	# nowy podróżnik (na razie losowo)
+	if int(r.station) >= int(tv_rule("firstStation", 4)) and not _tv_aboard() and Rng.chance(float(tv_rule("appear", 0.22))):
+		tv_board()
+	_tv_barter()
+
+
+## Wsiada podróżnik z wykrzyknikiem nad głową. Zwraca jego id albo -1.
+func tv_board() -> int:
+	var r = Game.run
+	if Game.add_passengers(1, "podroznik") <= 0:
+		return -1
+	var q: Dictionary = r.passengers[r.passengers.size() - 1]
+	q.chat = true
+	q.chatT = float(tv_rule("chatT", 150))
+	q.gapa = false
+	_log(_tv_say("board", "Wsiada podróżnik z wypchanym plecakiem."), "info")
+	_ev("traveler", {"stage": "board", "pid": int(q.id)})
+	return int(q.id)
+
+
+## Podróżnik w wagonie przynosi komuś to, czego szukał, za obietnicę (prośba znika).
+func _tv_barter() -> void:
+	var r = Game.run
+	for q in r.passengers:
+		if not is_traveler(q) or bool(q.get("tvKeep", false)) or bool(q.get("traitor", false)):
+			continue
+		if not Rng.chance(float(tv_rule("barter", 0.35))):
+			continue
+		var want := []
+		for x in r.passengers:
+			if x.need != null and String(x.need.get("kind", "")) == "" and not bool(x.need.get("lie", false)) and int(x.id) != int(q.id):
+				want.append(x)
+		if want.is_empty():
+			return
+		var w: Dictionary = Rng.pick(want)
+		var item := Data.item_name(String(w.need.item))
+		w.need = null
+		_log(_tv_say("barter", "{tv} przynosi {name}: {item}.").replace("{tv}", String(q.name)).replace("{name}", String(w.name)).replace("{item}", item), "info")
+		_ev("traveler", {"stage": "barter", "pid": int(w.id)})
+		return
+
+
 const BEAR_STATION := 17
 const MARKS := ["liar", "traitor", "useful"]
 
@@ -2508,6 +3184,14 @@ func decorate_pax(p: Dictionary) -> void:
 		p.marks = {}
 	if not p.has("liar"):
 		p.liar = Rng.chance(liar_chance(p))
+	# Dojazd: wsiada tu i tu wysiądzie po jednym cyklu tam i z powrotem. Gapowicz wiadomy od wejścia.
+	if not p.has("boardS"):
+		p.boardS = int(Game.run.stats.get("stations", 0)) if Game.run != null else 0
+	if not p.has("gapa"):
+		p.gapa = Rng.chance(float(pax_rule("stowBoard", 0.08)))
+	# Podróżnik wygląda jak podróżnik: plecak, karimata, lina
+	if is_traveler(p) and typeof(p.get("look")) == TYPE_DICTIONARY:
+		p.look.gear = 1
 
 
 func liar_chance(p: Dictionary) -> float:
@@ -2785,6 +3469,152 @@ func traitor_mul() -> float:
 	return 1.0
 
 
+## Prompt 8: pierwszy zdrajca pojawia się sam, kolejni (losowo i z zaniedbań) do 6 naraz.
+## Ataki: kradzież sekund z biletów, sabotaż kasownika albo okna, zabicie zwierzaka.
+func tr_rule(key: String, def = null):
+	return _rule(["traitors", key], def)
+
+
+func _tr_say(key: String, fallback: String) -> String:
+	return _say(["traitors", key], fallback)
+
+
+func _tr_ok(p: Dictionary) -> bool:
+	return not p.is_empty() and not pax_special(p) and not bool(p.get("traitor", false)) and p.get("stow") == null and int(p.get("tvOid", -1)) < 0
+
+
+## Pasażer zostaje zdrajcą (jeśli jest miejsce: maks. 6). why: first | chat | kids | black | stow
+func make_traitor(p: Dictionary, why: String) -> bool:
+	if not _tr_ok(p) or not traitor_room():
+		return false
+	p.traitor = true
+	p.trWhy = why
+	_ev("traitor", {"pid": int(p.id), "why": why})
+	return true
+
+
+## Pierwszy zdrajca pojawia się sam (raz w pętli, od kilku przystanków) i trzeba go złapać.
+func _tr_first() -> void:
+	var v = _v()
+	var r = Game.run
+	if bool(v.get("trFirst", false)) or int(r.station) < int(tr_rule("firstAt", 8)):
+		return
+	v.trFirst = true
+	if traitor_count() > 0:
+		return
+	var pool := []
+	for p in r.passengers:
+		if _tr_ok(p) and pax_visible(p) and int(p.get("wagon", 0)) == wagon():
+			pool.append(p)
+	if pool.is_empty():
+		return
+	var t: Dictionary = Rng.pick(pool)
+	if make_traitor(t, "first"):
+		_log(_tr_say("first", "Ktoś w wagonie zaczyna cię obserwować."), "bad")
+
+
+## Zignorowana rozmowa: czasem ten, kto czekał, przechodzi na drugą stronę.
+func _tr_neglect_chat(p: Dictionary) -> void:
+	if not Rng.chance(float(tr_rule("neglectChat", 0.25)) * traitor_mul()):
+		return
+	if make_traitor(p, "chat"):
+		_log(_tr_say("neglectChatF" if _fem(p) else "neglectChat", "{name} odwraca się do okna.").replace("{name}", String(p.name)), "bad")
+
+
+## Nikt nie uspokoił dzieci: ktoś z dorosłych w wagonie to zapamięta.
+func on_kids_ignored() -> void:
+	if not Rng.chance(float(tr_rule("neglectKids", 0.4)) * traitor_mul()):
+		return
+	var pool := []
+	for p in Game.run.passengers:
+		if _tr_ok(p) and pax_visible(p) and int(p.get("wagon", 0)) == wagon() and int(p.get("look", {}).get("age", 1)) >= 1:
+			pool.append(p)
+	if pool.is_empty():
+		return
+	var p: Dictionary = Rng.pick(pool)
+	if make_traitor(p, "kids"):
+		_log(_tr_say("neglectKids", "{name} długo na ciebie patrzy.").replace("{name}", String(p.name)), "bad")
+
+
+## Atak ukrytego zdrajcy. Zwraca rodzaj: steal | punch | window | pet ("" gdy nic się nie stało).
+func traitor_attack(t: Dictionary) -> String:
+	var v = _v()
+	var r = Game.run
+	var A: Dictionary = tr_rule("attack", {})
+	var kinds := ["steal", "sabotage"]
+	var weights := [float(A.get("steal", 0.5)), float(A.get("sabotage", 0.35))]
+	if r.pet != null and int(v.get("trAttacks", 0)) >= int(tr_rule("petAfter", 2)):
+		kinds.append("pet")
+		weights.append(float(A.get("pet", 0.15)))
+	var kind := String(kinds[int(Rng.weighted(range(kinds.size()), func(i): return float(weights[i])))])
+	var vig := maxf(0.25, 1.0 - 0.15 * mu("v_traitors"))
+	var steal: Array = tr_rule("steal", [2, 5])
+	var n := mini(energy(), maxi(1, int(round(Rng.irange(int(steal[0]), int(steal[1])) * vig))))
+	if kind == "steal" and n <= 0:
+		kind = "sabotage"
+	var out := ""
+	match kind:
+		"steal":
+			add_energy(-n)
+			_log(_tr_say("steal", "Brakuje {n} s życia z biletów.").replace("{n}", str(n)), "bad")
+			out = "steal"
+		"sabotage":
+			var dur := float(tr_rule("sabotage", 45.0)) * vig
+			if Rng.chance(0.5):
+				v.sabPunch = dur
+				_log(_tr_say("sabPunch", "Ktoś wsypał piasek do kasownika."), "bad")
+				out = "punch"
+			else:
+				var w: Dictionary = r.x.window
+				w.jamT = dur
+				if bool(w.get("open", false)):
+					w.open = false
+				_log(_tr_say("sabWindow", "Ktoś wbił klin w zawias okna."), "bad")
+				out = "window"
+		"pet":
+			var pn := pet_name()
+			remember_pet()
+			r.pet = null
+			v.petKilled = pn
+			_log(_tr_say("pet", "{pet} nie przybiega, kiedy wołasz.").replace("{pet}", pn), "bad")
+			Bus.sfx.emit("bad")
+			out = "pet"
+	v.trAttacks = int(v.get("trAttacks", 0)) + 1
+	t.trActs = int(t.get("trActs", 0)) + 1
+	_ev("traitor_attack", {"pid": int(t.id), "kind": out})
+	# czasem zdrajca zostawia ślad
+	if not bool(t.get("traitorHint", false)) and Rng.chance(float(tr_rule("clue", 0.3))):
+		t.traitorHint = true
+		_log(_tr_say("clueF" if _fem(t) else "clue", "Widzisz, jak {name} odsuwa się od twoich rzeczy.").replace("{name}", String(t.name)), "bad")
+	return out
+
+
+func punch_sabotaged() -> bool:
+	var v = _v()
+	return v != null and float(v.get("sabPunch", 0.0)) > 0.0
+
+
+func window_jammed() -> bool:
+	var r = Game.run
+	return r != null and typeof(r.get("x")) == TYPE_DICTIONARY and float(r.x.window.get("jamT", 0.0)) > 0.0
+
+
+func _tick_sabotage(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	if float(v.get("sabPunch", 0.0)) > 0.0:
+		v.sabPunch = float(v.sabPunch) - dt
+		if float(v.sabPunch) <= 0.0:
+			v.sabPunch = 0.0
+			_log(_tr_say("punchFree", "Kasownik znowu chodzi gładko."), "good")
+	if typeof(Game.run.get("x")) == TYPE_DICTIONARY:
+		var w: Dictionary = Game.run.x.window
+		if float(w.get("jamT", 0.0)) > 0.0:
+			w.jamT = float(w.jamT) - dt
+			if float(w.jamT) <= 0.0:
+				w.jamT = 0.0
+				_log(_tr_say("windowFree", "Okno znowu się otwiera."), "good")
+
+
 # ---------------------------------------------------------------- gapowicze i demon
 
 ## Przygarnięcie gapowicza: brakującą sekundę życia trzeba spłacić demonowi mięsem (1 s = 10 kawałków).
@@ -3059,13 +3889,54 @@ func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
 
 # ---------------------------------------------------------------- dioda kasownika
 
-func ticket_kind(_p: Dictionary) -> String:
-	var roll := Rng.next()
-	var red := float(pax_rule("ticketRed", 0.1))
-	var home := float(pax_rule("ticketHome", 0.18))
-	if roll < red:
+# ---------------------------------------------------------------- dojazdy i dioda (bez losowania)
+
+## Kasownik zna wszystkich pasażerów: każdy wsiada i wysiada na tym samym przystanku, jedzie do pracy
+## i z powrotem (jeden cykl). Gapowicza widać od razu, bo energia życiowa jest jak DNA.
+func pax_special(p: Dictionary) -> bool:
+	return bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("freeRide", false)) or bool(p.get("story", false)) or bool(p.get("tvKeep", false))
+
+
+## Ile przystanków już jedzie (licznik przyjazdów w tej pętli, więc zawracanie na starcie nic nie psuje).
+func pax_rode(p: Dictionary) -> int:
+	return int(Game.run.stats.get("stations", 0)) - int(p.get("boardS", Game.run.stats.get("stations", 0)))
+
+
+## Druga połowa cyklu: wraca z pracy do domu.
+func commute_home(p: Dictionary) -> bool:
+	return pax_rode(p) >= int(pax_rule("homeFrom", 2))
+
+
+## none: nie oddał sekundy życia (gapowicz) · home: wraca do domu · paid: jedzie do pracy
+func ticket_kind(p: Dictionary) -> String:
+	if p.is_empty() or pax_special(p):
+		return "paid"
+	if bool(p.get("gapa", false)):
 		return "none"
-	return "home" if roll < red + home else "paid"
+	return "home" if commute_home(p) else "paid"
+
+
+## Na przystanku wysiadają ci, którzy wrócili tam, gdzie wsiedli. Zdrajcy nie wysiadają: nie mają domu.
+func commute_leave() -> int:
+	var r = Game.run
+	var ride := int(pax_rule("ride", 5))
+	var n := 0
+	for i in range(r.passengers.size() - 1, -1, -1):
+		var p: Dictionary = r.passengers[i]
+		if pax_special(p) or bool(p.get("traitor", false)) or _is_punching(p.id):
+			continue
+		if pax_rode(p) >= ride:
+			r.passengers.remove_at(i)
+			n += 1
+	return n
+
+
+## Pasażerowie na starcie wsiedli wcześniej, na różnych przystankach.
+func stagger_start() -> void:
+	var ride := int(pax_rule("ride", 5))
+	var now := int(Game.run.stats.get("stations", 0))
+	for p in Game.run.passengers:
+		p.boardS = now - Rng.irange(0, ride - 1)
 
 
 ## red: nie dał sekundy życia · green: dał · yellow: wraca do domu
@@ -3097,24 +3968,6 @@ func stow_from_ticket(p: Dictionary) -> bool:
 	_log(_pax_say(["ledRed"], "Dioda kasownika świeci na czerwono: {name} nie oddaje sekundy życia.").replace("{name}", String(p.name)), "bad")
 	_ev("stow", {"pid": int(p.id)})
 	return true
-
-
-## Żółta dioda: wraca do domu i wysiądzie na najbliższym przystanku.
-func going_home(p: Dictionary) -> void:
-	p.goingHome = true
-	_log(_pax_say(["ledYellow"], "Dioda świeci na żółto: {name} wraca do domu.").replace("{name}", String(p.name)), "info")
-
-
-func leave_home() -> int:
-	var r = Game.run
-	var n := 0
-	for i in range(r.passengers.size() - 1, -1, -1):
-		if bool(r.passengers[i].get("goingHome", false)):
-			r.passengers.remove_at(i)
-			n += 1
-	if n > 0:
-		Ext._respect(0.5 * n)
-	return n
 
 
 ## Oddani demonowi: wpis w dzienniku zostaje, z dopiskiem.

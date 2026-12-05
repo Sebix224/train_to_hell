@@ -649,6 +649,7 @@ func _main_tour() -> void:
 	await _wait(0.4)
 	await shot("main_dziennik")
 	await _p7_tour(main)
+	await _p8_tour(main)
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -718,7 +719,8 @@ func _p7_tour(main) -> void:
 	main.set_tab("wagon")
 	var p3: Dictionary = r.passengers[4]
 	p3.ticket = true
-	p3.ticketKind = "home"
+	p3.gapa = false
+	p3.boardS = int(r.stats.stations) - 3
 	r.v2.auto.on = false
 	r.v2.punching = []
 	check(Cond.punch_start(int(p3.id)), "kasowanie biletu z żółtą diodą")
@@ -730,7 +732,7 @@ func _p7_tour(main) -> void:
 	r.v2.auto.on = true
 	Ext.punch(int(p3.id), null, null)
 	r.v2.punching = []
-	check(bool(p3.get("goingHome", false)) and Cond.led_state() == "yellow", "żółta dioda: wraca do domu")
+	check(Cond.led_state() == "yellow", "żółta dioda: wraca z pracy do domu")
 	# gapowicz przygarnięty bez mięsa: demon zabiera czas
 	var p4: Dictionary = r.passengers[6]
 	var stories: Array = Ext._lines(["stowaways"])
@@ -807,3 +809,199 @@ func _p7_tour(main) -> void:
 	main.hide_demon()
 	r.demon = null
 	r.phase = "travel"
+
+
+# ---------------------------------------------------------------- Prompt 8: pierwszy demon, podróżnik, zdrajcy
+
+## Ustawia osobę w pierwszym rzędzie bieżącego wagonu i odświeża tłum (bez wchodzenia przez drzwi).
+func _front(main, p: Dictionary, seat: int) -> void:
+	for q in Game.run.passengers:
+		if int(q.get("seat", 0)) >= 22 and int(q.id) != int(p.id):
+			q.wagon = 1
+	p.wagon = Cond.wagon()
+	p.seat = seat
+	var crowd = main.stage.train.crowd
+	crowd.map.clear()
+	crowd.first = true
+	await _wait(0.5)
+
+
+func _p8_tour(main) -> void:
+	var r = Game.run
+	main.close_dialog()
+	main.clear_log()
+	# --- Pierwsza gra w nowym zapisie: test na ślepo
+	Game.meta.loops = 0
+	Game.meta.v2.firstTestDone = false
+	Game.meta.v2.journalOpen = false
+	r.station = 5
+	r.demonVisits = 1
+	for q in r.passengers:
+		q.wagon = 0
+	var cnt := 0
+	for q in r.passengers:
+		if cnt < 6:
+			q.look.suitcase = 1
+		cnt += 1
+	check(Cond.first_test() and not Cond.journal_unlocked(), "pierwsza danina w nowym zapisie to test, bez dziennika")
+	r.phase = "demon"
+	r.demon = {"stage": "tribute", "need": 2, "hunger": 1.0, "meat": {"accepted": false, "per": 40}, "traitors": [], "line": "", "mode": "tribute", "dice": [1, 2], "sum": 3, "test": true}
+	main.show_demon()
+	main.demon.on_changed(r.demon)
+	await _wait(0.5)
+	await shot("p8_test_karty_pytajniki")
+	check(_has_text(main.demon, "?"), "karty pasażerów z pytajnikami")
+	var pay := _btn(main.demon, "Oddaj")
+	check(pay != null and pay.disabled, "demon czeka, aż gracz wybierze ludzi")
+	for q in r.passengers:
+		if main.demon.tribute_sel.size() >= 2:
+			break
+		main.demon.tribute_sel[int(q.id)] = true
+	main.demon.render()
+	await _wait(0.2)
+	pay = _btn(main.demon, "Oddaj")
+	check(pay != null and not pay.disabled, "po wyborze można oddać")
+	if pay != null:
+		pay.emit_signal("pressed")
+	await _wait(0.4)
+	main.demon.on_changed(r.demon)
+	await _wait(0.3)
+	await shot("p8_demon_smiech")
+	check(r.demon != null and String(r.demon.stage) == "laugh", "demon wybucha śmiechem i nic nie mówi")
+	var back := _btn(main.demon, "Wracaj do wagonu")
+	if back != null:
+		back.emit_signal("pressed")
+	await _wait(0.4)
+	main.hide_demon()
+	r.demon = null
+	r.phase = "travel"
+	r.t = 0.0
+	r.station = 6
+	Cond._ft_arrive()
+	Cond._ft_depart()
+	var woman := Ext._passenger(int(r.v2.ft.get("woman", 0)))
+	check(not woman.is_empty(), "po następnym przystanku kobieta pyta o lekarza")
+	if not woman.is_empty():
+		await _front(main, woman, 24)
+		await shot("p8_kobieta_wykrzyknik")
+		main.open_dialog(int(woman.id))
+		await _wait(0.3)
+		await shot("p8_kobieta_pyta")
+		check(_has_text(main, "walizk"), "pyta o lekarza z walizką")
+		main._dialog_pick("ft_remember")
+		await _wait(0.3)
+		await shot("p8_wspomnienie_walizka")
+		main._dialog_pick("ft_lead")
+		await _wait(0.3)
+		await shot("p8_umierajacy")
+		main._dialog_pick("ft_kneel")
+		await _wait(0.3)
+		await shot("p8_smierc_w_pociagu")
+		check(String(r.v2.ft.stage) == "done", "pasażer umiera w wagonie")
+		main.close_dialog()
+	Game.meta.v2.journalOpen = true
+	r.station = 12
+	# --- Podróżnik
+	var T: Dictionary = Data.v2.traveler
+	var keep := T.duplicate(true)
+	T.appear = 0.0
+	T.barter = 0.0
+	T.agree = 1.0
+	r.items.plyty = 120.0
+	r.items.zloto = 4.0
+	var pid := Cond.tv_board()
+	var tv := Ext._passenger(pid)
+	check(not tv.is_empty() and int(tv.look.get("gear", 0)) == 1, "podróżnik z plecakiem wsiada")
+	await _front(main, tv, 23)
+	await shot("p8_podroznik_plecak")
+	main.open_dialog(pid)
+	await _wait(0.3)
+	await shot("p8_podroznik_oferta")
+	check(_has_text(main, "Podróżnik"), "rozmowa z podróżnikiem")
+	main._dialog_pick("tv_order_0")
+	await _wait(0.3)
+	await shot("p8_podroznik_zaplata")
+	check(_btn(main, "Na kredyt") != null and _btn(main, "Daj:") != null, "płaci się towarem albo na kredyt")
+	main._dialog_pick("tv_credit")
+	await _wait(0.3)
+	await shot("p8_podroznik_kredyt")
+	main.close_dialog()
+	var o: Dictionary = Cond.tv_orders().back()
+	r.phase = "stop"
+	Cond._tv_stop()
+	r.stats.stations = int(o.back)
+	Cond._tv_stop()
+	r.stats.stations = int(o.due)
+	Cond._tv_stop()
+	var dp := {}
+	for q in r.passengers:
+		if int(q.get("tvOid", -1)) == int(o.oid):
+			dp = q
+	check(not dp.is_empty() and String(o.stage) == "due", "podróżnik wraca po zapłatę")
+	r.phase = "travel"
+	if not dp.is_empty():
+		await _front(main, dp, 22)
+		main.open_dialog(int(dp.id))
+		await _wait(0.3)
+		await shot("p8_podroznik_po_swoje")
+		var pr: Dictionary = o.promise
+		Cond._tv_take(String(pr.item), Cond.tv_have(String(pr.item)))
+		main.open_dialog(int(dp.id))
+		await _wait(0.2)
+		main._dialog_pick("tv_cant")
+		await _wait(0.3)
+		await shot("p8_podroznik_kara")
+		if String(o.stage) == "take":
+			check(_btn(main, "Oddaj:") != null, "kara: konduktor wybiera, co oddać")
+			var b := _btn(main, "Oddaj:")
+			if b != null:
+				b.emit_signal("pressed")
+			await _wait(0.3)
+			await shot("p8_podroznik_zabral")
+		else:
+			check(Cond.curse_n() > 0, "kara: podróżnik mówi liczbę")
+		main.close_dialog()
+	r.v2.curse = {"n": 2, "name": "x"}
+	main.clear_log()
+	Cond._tv_roll()
+	await _wait(0.4)
+	await shot("p8_kosci_podroznika")
+	check(bool(r.v2.curseRoll.ok), "rzut dwiema kośćmi rozstrzyga liczbę podróżnika")
+	for k in keep.keys():
+		T[k] = keep[k]
+	# --- Zdrajcy
+	var TR: Dictionary = Data.v2.traitors
+	var keep2 := TR.duplicate(true)
+	for q in r.passengers:
+		q.traitor = false
+	r.v2.trFirst = false
+	r.station = 8
+	main.clear_log()
+	Cond._tr_first()
+	var t1 := {}
+	for q in r.passengers:
+		if bool(q.get("traitor", false)):
+			t1 = q
+	check(not t1.is_empty(), "pierwszy zdrajca pojawia się sam")
+	r.v2.energy = 40
+	TR.attack = {"steal": 1.0, "sabotage": 0.0, "pet": 0.0}
+	Cond.traitor_attack(t1)
+	TR.attack = {"steal": 0.0, "sabotage": 1.0, "pet": 0.0}
+	for i in 20:
+		if Cond.window_jammed():
+			break
+		Cond.traitor_attack(t1)
+	r.phase = "travel"
+	r.x.window.open = false
+	Ext.toggle_window()
+	check(Cond.window_jammed() and not bool(r.x.window.open), "okno z klinem się nie otwiera")
+	await _wait(0.4)
+	await shot("p8_zdrajca_ataki")
+	r.v2.trAttacks = 3
+	TR.attack = {"steal": 0.001, "sabotage": 0.0, "pet": 1.0}
+	Cond.traitor_attack(t1)
+	check(r.pet == null, "zdrajca zabija zwierzaka")
+	await _wait(0.4)
+	await shot("p8_zdrajca_zwierzak")
+	for k in keep2.keys():
+		TR[k] = keep2[k]
