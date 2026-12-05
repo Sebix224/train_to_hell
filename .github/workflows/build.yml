@@ -59,10 +59,12 @@ jobs:
         run: ~/godot/godot --headless --path godot --import || true
 
       - name: Logic tests
+        timeout-minutes: 10
         run: |
-          ~/godot/godot --headless --path godot res://tests/ext_selftest.tscn | tee selftest.log
+          # timeout: test, który się zawiesi (np. błąd skryptu przed quit), kończy się błędem zamiast wisieć
+          timeout 240 ~/godot/godot --headless --path godot res://tests/ext_selftest.tscn 2>&1 | tee selftest.log
           grep -q "WYNIK: OK" selftest.log
-          ~/godot/godot --headless --path godot res://tests/v2_selftest.tscn | tee v2_selftest.log
+          timeout 240 ~/godot/godot --headless --path godot res://tests/v2_selftest.tscn 2>&1 | tee v2_selftest.log
           grep -q "WYNIK: OK" v2_selftest.log
 
       - name: Export Windows
