@@ -179,7 +179,7 @@ func look_hash(L: Dictionary) -> int:
 	return (_li(L, "skin") + _li(L, "hair") * 5 + _li(L, "hairStyle") * 35 + _li(L, "top") * 210
 		+ _li(L, "topStyle") * 1680 + _li(L, "pants") * 6720 + (_li(L, "hat", -1) + 1) * 40320
 		+ _li(L, "glasses") * 201600 + _li(L, "beard") * 403200 + _li(L, "age", 1) * 806400
-		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200)
+		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200 + _li(L, "era") * 4838400)
 
 
 func _hair_color(L: Dictionary) -> Color:
@@ -304,6 +304,7 @@ func _front_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 			R(img, g.skinD, cx - 1, tt, 3, 1)
 			R(img, g.topD, cx - half, tb - 1, half * 2 + 1, 1)
 	R(img, g.topD, cx + half, tt + 1, 1, tH - 1)
+	_era_torso(img, L, g, false)
 
 
 func _side_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
@@ -337,6 +338,7 @@ func _side_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 			R(img, g.topD, cx - 3, tb - 1, w, 1)
 	if g.f:
 		R(img, g.topL, cx + w - 4, tt + 4, 1, 3)
+	_era_torso(img, L, g, true)
 
 
 func _front_legs(img: Image, g: Dictionary, pose: String) -> void:
@@ -669,6 +671,7 @@ func _head_front(img: Image, L: Dictionary, g: Dictionary, dir: String, eyes: St
 			R(img, hc, cx - 6, ht + 3, 2, 2)
 			R(img, hc, cx + 5, ht + 3, 2, 2)
 	_hat_front(img, hat, cx, ht)
+	_era_head(img, L, g, "F")
 	if _li(L, "glasses"):
 		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		for gx in [cx - 5 + sh, cx + 1 + sh]:
@@ -770,6 +773,7 @@ func _head_back(img: Image, L: Dictionary, g: Dictionary) -> void:
 			_:
 				R(img, c, cx - 6, ht - 2, 13, 13)
 				R(img, d, cx - 1, ht + 10, 3, 3)
+	_era_head(img, L, g, "B")
 	if _li(L, "glasses"):
 		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		R(img, gc, cx - 6, ey - 1, 1, 1)
@@ -889,6 +893,7 @@ func _head_profile(img: Image, L: Dictionary, g: Dictionary, eyes: String, mouth
 				while x <= cx + 4:
 					R(img, d, x, ht - 1, 1, 1)
 					x += 3
+	_era_head(img, L, g, "P")
 	if _li(L, "glasses"):
 		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		R(img, gc, cx + 2, ey - 1, 4, 1)
@@ -1004,6 +1009,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 		_:
 			R(g0, skinD, cx - 3, 31, 6, 2)
 			R(g0, topD, cx - 6, 32, 12, 1)
+	_era_bust(g0, L, "torso", ht, sh)
 
 	R(g0, skin, cx - 9, ht, 18, 19)
 	R(g0, skinD, cx + 7, ht + 1, 2, 17)
@@ -1119,6 +1125,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 					R(g0, d, x, ht - 1, 2, 2)
 					x += 4
 				R(g0, d, cx - 2, ht + 24, 5, 3)
+	_era_bust(g0, L, "head", ht, sh)
 
 	if _li(L, "glasses"):
 		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
@@ -1861,6 +1868,7 @@ func body(body_state: Dictionary, size: int = 260) -> Texture2D:
 const ArtScript = preload("res://scenes/train/world_art.gd")
 
 const ICONS_X := {
+	"kanapka": ["................", "................", "................", "....kkkkkkkk....", "...kffffffffk...", "..kfppppppppfk..", "..kkkkkkkkkkkk..", "..kyFyFyFyFyFk..", "..kGGGGGGGGGGk..", "..kRRRRRRRRRRk..", "..kkkkkkkkkkkk..", "..kfppppppppfk..", "...kffffffffk...", "....kkkkkkkk....", "................", "................"],
 	"masc": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwVVVVVVwk...", "...kwVyyyyVwk...", "...kwVVVVVVwk...", "...kwwwwwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
 	"masc_kwiat": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwwryrwwwk...", "...kwryZyrwwk...", "...kwwryrwwwk...", "...kwwwNwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
 	"krople": ["................", "......kkkk......", "......kHHk......", ".......kk.......", "......kkkk......", ".....kssssk.....", "....kssssssk....", "....kwwwwwwk....", "....kwryrwwk....", "....kryZyrwk....", "....kwryrwwk....", "....kssssssk....", "....kssssssk....", ".....kkkkkk.....", "................", "................"],
@@ -2741,3 +2749,392 @@ func _station_image(world: String, w: int, h: int) -> Image:
 	R(crop, line, 3, 3, 1, h - 6)
 	R(crop, line, w - 4, 3, 1, h - 6)
 	return crop
+
+
+# ---------- style epok (Prompt 7): gotyk, barok, punk, lata 50./70./90., przyszłość, obcy, niedźwiedzi polar ----------
+
+const ERA_INK := Color("#141217")
+const ERA_WHITE := Color("#e7e4ed")
+const ERA_WHITE_D := Color("#b9b4bf")
+const ERA_VIOLET := Color("#5e2f80")
+const ERA_SILVER := Color("#cfcbd6")
+const ERA_SILVER_D := Color("#8c8e99")
+const FUR := Color("#5b5459")
+const FUR_D := Color("#3e383d")
+const FUR_L := Color("#7d757b")
+const WATCH := Color("#f4efff")
+
+
+## Dodatki na głowie w wagonie. view: F (przód / 3/4), B (tył), P (profil w prawo).
+func _era_head(img: Image, L: Dictionary, g: Dictionary, view: String) -> void:
+	var era := _li(L, "era")
+	if era <= 0:
+		return
+	var cx: int = g.cx
+	var ht: int = g.ht
+	var hc: Color = g.hc
+	var back := view == "B"
+	var prof := view == "P"
+	var alt := _li(L, "skin") % 2 == 0
+	match era:
+		1:
+			if alt:
+				R(img, ERA_INK, cx - 9, ht, 19, 2)
+				R(img, ERA_INK, cx - 5, ht - 6, 11, 6)
+				R(img, ERA_VIOLET, cx - 5, ht - 2, 11, 1)
+			else:
+				R(img, ERA_INK, cx - 6, ht - 1, 13, 2)
+				var x := cx - 5
+				while x <= cx + 5:
+					R(img, LAMPA, x, ht - 1, 1, 1)
+					x += 3
+		2:
+			R(img, ERA_WHITE, cx - 6, ht - 4, 13, 4)
+			R(img, ERA_WHITE_D, cx - 6, ht - 1, 13, 1)
+			R(img, ERA_WHITE, cx - 8, ht + 1, 3, 8)
+			if not prof:
+				R(img, ERA_WHITE, cx + 6, ht + 1, 3, 8)
+			var y := ht + 2
+			while y < ht + 9:
+				R(img, ERA_WHITE_D, cx - 8, y, 2, 1)
+				if not prof:
+					R(img, ERA_WHITE_D, cx + 7, y, 2, 1)
+				y += 2
+			if back:
+				R(img, ERA_WHITE, cx - 3, ht, 7, 10)
+				R(img, ERA_VIOLET, cx - 2, ht + 9, 5, 2)
+		3:
+			var hs := [3, 5, 7, 5, 3]
+			for i in 5:
+				var h: int = hs[i]
+				R(img, hc, cx - 4 + i * 2, ht - h, 1, h)
+			if not back and not prof:
+				R(img, LAMPA, cx + 5, ht + 7, 1, 1)
+		4:
+			if String(L.get("gender", "m")) == "f":
+				R(img, Color("#c095dc"), cx + 2, ht - 2, 5, 2)
+				R(img, Color("#8f6fc0"), cx + 4, ht - 2, 1, 2)
+			else:
+				R(img, hc, cx - 5, ht - 4, 9, 4)
+				R(img, shade(hc, 0.25), cx - 4, ht - 4, 6, 1)
+		5:
+			R(img, hc, cx - 8, ht - 6, 17, 7)
+			R(img, hc, cx - 9, ht - 3, 19, 4)
+			if back:
+				R(img, hc, cx - 9, ht, 19, 10)
+			else:
+				R(img, hc, cx - 9, ht + 1, 4, 7)
+				if not prof:
+					R(img, hc, cx + 6, ht + 1, 4, 7)
+			R(img, Color("#8f78b8"), cx - 8, ht - 1, 17, 1)
+		6:
+			var cc: Color = TOP[(_li(L, "top") + 2) % 8]
+			R(img, cc, cx - 6, ht - 3, 13, 4)
+			R(img, shade(cc, -0.3), cx - 6, ht, 13, 1)
+			if back:
+				R(img, shade(cc, -0.3), cx - 4, ht + 1, 9, 2)
+			elif prof:
+				R(img, shade(cc, -0.3), cx - 10, ht, 5, 2)
+			else:
+				R(img, g.hc, cx - 1, ht - 1, 3, 1)
+		7:
+			R(img, ERA_SILVER, cx - 6, ht - 3, 13, 4)
+			R(img, ERA_SILVER_D, cx - 6, ht, 13, 1)
+			R(img, ERA_INK, cx, ht - 9, 1, 6)
+			R(img, LAMPA, cx - 1, ht - 11, 3, 2)
+			if alt:
+				R(img, ERA_INK, cx + 3, ht - 6, 1, 3)
+				R(img, LAMPA, cx + 3, ht - 7, 2, 1)
+		8:
+			R(img, LAMPA, cx - 5, ht - 8, 11, 1)
+			R(img, LAMPA, cx - 5, ht - 6, 11, 1)
+			R(img, LAMPA, cx - 6, ht - 7, 1, 1)
+			R(img, LAMPA, cx + 6, ht - 7, 1, 1)
+			if not back and not prof:
+				R(img, LAMPA, cx, ht + 2, 1, 1)
+		9:
+			R(img, FUR, cx - 7, ht - 3, 15, 5)
+			R(img, FUR, cx - 6, ht - 6, 3, 3)
+			R(img, FUR, cx + 4, ht - 6, 3, 3)
+			R(img, FUR_D, cx - 5, ht - 5, 1, 1)
+			R(img, FUR_D, cx + 5, ht - 5, 1, 1)
+			if back:
+				R(img, FUR, cx - 7, ht, 15, 12)
+			else:
+				R(img, FUR, cx - 7, ht + 2, 2, 10)
+				if not prof:
+					R(img, FUR, cx + 6, ht + 2, 2, 10)
+			var x2 := cx - 6
+			while x2 <= cx + 6:
+				R(img, FUR_L, x2, ht - 2, 1, 1)
+				x2 += 3
+
+
+## Wzór na tułowiu w wagonie (side = profil).
+func _era_torso(img: Image, L: Dictionary, g: Dictionary, side: bool) -> void:
+	var era := _li(L, "era")
+	if era <= 0:
+		return
+	var cx: int = g.cx
+	var tt: int = g.tt
+	var tb: int = g.tb
+	var tH: int = g.tH
+	var w: int = (7 if g.f else 8) if side else int(g.half) * 2 + 1
+	var x0: int = cx - 3 if side else cx - int(g.half)
+	match era:
+		1:
+			var y := tt + 3
+			while y < tb - 1:
+				R(img, LAMPA, cx - 1 if not side else cx + 1, y, 1, 1)
+				R(img, LAMPA, cx + 1 if not side else cx + 2, y + 1, 1, 1)
+				y += 2
+			R(img, ERA_VIOLET, cx - 3 if not side else cx, tt - 1, 7 if not side else 4, 2)
+		2:
+			R(img, ERA_WHITE, x0 - 1, tt - 1, w + 2, 2)
+			var x := x0
+			while x < x0 + w:
+				R(img, ERA_WHITE_D, x, tt, 1, 1)
+				x += 2
+			var y2 := tt + 3
+			while y2 < tb - 1:
+				R(img, ERA_WHITE, cx if not side else x0 + w - 2, y2, 1, 1)
+				y2 += 3
+		3:
+			var x3 := x0
+			while x3 < x0 + w:
+				R(img, Color("#e2dfe6"), x3, tt + 1, 1, 1)
+				x3 += 2
+			for i in tH - 4:
+				R(img, ERA_SILVER_D, (cx - 2 if not side else cx) + i / 4, tt + 3 + i, 1, 1)
+		4:
+			var y4 := tt + 2
+			while y4 < tb - 1:
+				var x4 := x0 + 1 + (((y4 - tt) / 3) % 2)
+				while x4 < x0 + w - 1:
+					R(img, ERA_WHITE, x4, y4, 1, 1)
+					x4 += 3
+				y4 += 3
+			if not side:
+				R(img, ERA_WHITE, cx - 3, tt, 2, 2)
+				R(img, ERA_WHITE, cx + 2, tt, 2, 2)
+		5:
+			var band: Color = TOP[(_li(L, "top") + 3) % 8]
+			if side:
+				R(img, ERA_WHITE, cx + 1, tt, 3, 2)
+				R(img, band, cx, tt + 3, 2, tH - 3)
+			else:
+				R(img, ERA_WHITE, cx - 4, tt, 3, 2)
+				R(img, ERA_WHITE, cx - 5, tt + 2, 2, 1)
+				R(img, ERA_WHITE, cx + 2, tt, 3, 2)
+				R(img, ERA_WHITE, cx + 4, tt + 2, 2, 1)
+				R(img, band, cx - 1, tt + 3, 3, tH - 3)
+		6:
+			var y6 := tt + 1
+			while y6 < tb:
+				R(img, g.topD, x0, y6, w, 1)
+				y6 += 3
+			var x6 := x0 + 1
+			while x6 < x0 + w:
+				R(img, g.topD, x6, tt, 1, tH)
+				x6 += 3
+		7:
+			R(img, g.topL, x0 - 2, tt, 3, 3)
+			if not side:
+				R(img, g.topL, x0 + w - 1, tt, 3, 3)
+			for i in tH - 2:
+				R(img, LAMPA, x0 + 1 + (i * maxi(1, w - 3)) / maxi(1, tH - 2), tt + 1 + i, 1, 1)
+		8:
+			var other: Color = TOP[(_li(L, "top") + 4) % 8]
+			if side:
+				R(img, other, x0, tt + 1, 3, tH - 1)
+			else:
+				R(img, other, cx + 1, tt + 1, int(g.half), tH - 1)
+			R(img, LAMPA, cx - 3, tt + 5, 1, 1)
+			R(img, LAMPA, cx - 2, tt + 6, 1, 1)
+		9:
+			R(img, FUR, x0 - 1, tt, w + 2, tH)
+			R(img, FUR_D, x0 - 1, tt, 1, tH)
+			var y9 := tt + 1
+			while y9 < tb:
+				var x9 := x0 + ((y9 - tt) % 2)
+				while x9 < x0 + w:
+					R(img, FUR_L, x9, y9, 1, 1)
+					x9 += 3
+				y9 += 2
+			if not side:
+				R(img, ERA_SILVER, cx - 3, tt + 4, 4, 1)
+				R(img, WATCH, cx - 4, tt + 5, 2, 2)
+			else:
+				R(img, WATCH, cx + 2, tt + 5, 2, 2)
+
+
+## Portret (popiersie 40×40): part = torso | head.
+func _era_bust(g0: Image, L: Dictionary, part: String, ht: int, sh: int) -> void:
+	var era := _li(L, "era")
+	if era <= 0:
+		return
+	var cx := 20
+	var hc := _hair_color(L)
+	var top: Color = TOP[clampi(_li(L, "top"), 0, 7)]
+	var topD := shade(top, -0.3)
+	var topL := shade(top, 0.24)
+	var alt := _li(L, "skin") % 2 == 0
+	if part == "torso":
+		match era:
+			1:
+				R(g0, ERA_VIOLET, cx - 5, 29, 10, 3)
+				var y := 33
+				while y < 40:
+					R(g0, LAMPA, cx - 2, y, 1, 1)
+					R(g0, LAMPA, cx + 1, y + 1, 1, 1)
+					y += 2
+			2:
+				R(g0, ERA_WHITE, cx - 10, 29, 20, 4)
+				var x := cx - 10
+				while x < cx + 10:
+					R(g0, ERA_WHITE_D, x, 30, 1, 2)
+					x += 2
+				R(g0, ERA_WHITE, cx, 35, 1, 1)
+				R(g0, ERA_WHITE, cx, 38, 1, 1)
+			3:
+				var x3 := cx - sh + 1
+				while x3 < cx + sh - 1:
+					R(g0, Color("#e2dfe6"), x3, 33, 1, 1)
+					x3 += 3
+				for i in 6:
+					R(g0, ERA_SILVER_D, cx - 3 + i, 34 + i, 1, 1)
+			4:
+				var y4 := 33
+				while y4 < 40:
+					var x4 := cx - sh + 1 + (((y4 - 33) / 3) % 2) * 2
+					while x4 < cx + sh - 1:
+						R(g0, ERA_WHITE, x4, y4, 1, 1)
+						x4 += 4
+					y4 += 3
+				R(g0, ERA_WHITE, cx - 5, 31, 3, 2)
+				R(g0, ERA_WHITE, cx + 2, 31, 3, 2)
+			5:
+				P(g0, ERA_WHITE, [cx - 2, 31, cx - 9, 31, cx - 6, 37])
+				P(g0, ERA_WHITE, [cx + 2, 31, cx + 9, 31, cx + 6, 37])
+				R(g0, TOP[(_li(L, "top") + 3) % 8], cx - 1, 33, 3, 7)
+			6:
+				var y6 := 33
+				while y6 < 40:
+					R(g0, topD, cx - sh, y6, sh * 2, 1)
+					y6 += 3
+				var x6 := cx - sh + 1
+				while x6 < cx + sh:
+					R(g0, topD, x6, 32, 1, 8)
+					x6 += 4
+			7:
+				R(g0, topL, cx - sh - 1, 31, 6, 4)
+				R(g0, topL, cx + sh - 5, 31, 6, 4)
+				for i in 8:
+					R(g0, LAMPA, cx - 7 + i * 2, 32 + i, 1, 1)
+			8:
+				R(g0, TOP[(_li(L, "top") + 4) % 8], cx + 1, 33, sh - 1, 7)
+				R(g0, LAMPA, cx - 6, 36, 1, 1)
+				R(g0, LAMPA, cx - 5, 37, 1, 1)
+			9:
+				R(g0, FUR, cx - sh - 2, 30, sh * 2 + 4, 10)
+				var y9 := 31
+				while y9 < 40:
+					var x9 := cx - sh - 1 + ((y9 - 31) % 2)
+					while x9 < cx + sh + 2:
+						R(g0, FUR_L, x9, y9, 1, 1)
+						x9 += 3
+					y9 += 2
+				R(g0, ERA_SILVER, cx - 9, 34, 5, 1)
+				R(g0, WATCH, cx - 10, 35, 3, 3)
+				R(g0, Color.WHITE, cx - 10, 35, 1, 1)
+		return
+	match era:
+		1:
+			if alt:
+				R(g0, ERA_INK, cx - 14, ht - 1, 28, 3)
+				R(g0, ERA_INK, cx - 8, maxi(0, ht - 9), 16, ht - 1 - maxi(0, ht - 9))
+				R(g0, ERA_VIOLET, cx - 8, ht - 3, 16, 2)
+			else:
+				R(g0, ERA_INK, cx - 10, ht - 2, 20, 2)
+				var x := cx - 9
+				while x <= cx + 9:
+					R(g0, LAMPA, x, ht - 2, 1, 1)
+					x += 3
+		2:
+			R(g0, ERA_WHITE, cx - 11, maxi(0, ht - 6), 22, 7)
+			R(g0, ERA_WHITE, cx - 13, ht + 1, 5, 16)
+			R(g0, ERA_WHITE, cx + 8, ht + 1, 5, 16)
+			var y := ht + 2
+			while y < ht + 17:
+				R(g0, ERA_WHITE_D, cx - 12, y, 3, 1)
+				R(g0, ERA_WHITE_D, cx + 9, y, 3, 1)
+				y += 3
+		3:
+			var hs := [5, 8, 10, 8, 5]
+			for i in 5:
+				var h: int = hs[i]
+				var top_y := maxi(0, ht - h)
+				R(g0, hc, cx - 7 + i * 3, top_y, 2, ht - top_y + 1)
+			R(g0, LAMPA, cx + 9, ht + 12, 1, 2)
+		4:
+			if String(L.get("gender", "m")) == "f":
+				R(g0, Color("#c095dc"), cx + 3, maxi(0, ht - 4), 8, 4)
+				R(g0, Color("#8f6fc0"), cx + 6, maxi(0, ht - 3), 2, 2)
+			else:
+				R(g0, hc, cx - 9, maxi(0, ht - 6), 16, 6)
+				R(g0, shade(hc, 0.25), cx - 7, maxi(0, ht - 6), 10, 1)
+		5:
+			R(g0, hc, cx - 14, maxi(0, ht - 8), 28, ht + 1 - maxi(0, ht - 8))
+			R(g0, hc, cx - 15, ht, 6, 14)
+			R(g0, hc, cx + 9, ht, 6, 14)
+			R(g0, Color("#8f78b8"), cx - 13, ht - 1, 26, 2)
+		6:
+			var cc: Color = TOP[(_li(L, "top") + 2) % 8]
+			R(g0, cc, cx - 10, maxi(0, ht - 4), 20, 6)
+			R(g0, shade(cc, -0.3), cx - 10, ht + 1, 20, 1)
+			R(g0, hc, cx - 2, ht, 4, 1)
+		7:
+			R(g0, ERA_SILVER, cx - 10, maxi(0, ht - 4), 20, 6)
+			R(g0, ERA_SILVER_D, cx - 10, ht + 1, 20, 1)
+			R(g0, ERA_INK, cx, maxi(0, ht - 13), 1, 9)
+			R(g0, LAMPA, cx - 2, maxi(0, ht - 15), 4, 3)
+			if alt:
+				R(g0, ERA_INK, cx + 6, maxi(0, ht - 9), 1, 5)
+				R(g0, LAMPA, cx + 6, maxi(0, ht - 10), 3, 2)
+		8:
+			var hy := maxi(1, ht - 7)
+			R(g0, LAMPA, cx - 8, hy - 1, 16, 1)
+			R(g0, LAMPA, cx - 8, hy + 2, 16, 1)
+			R(g0, LAMPA, cx - 9, hy, 1, 2)
+			R(g0, LAMPA, cx + 8, hy, 1, 2)
+			R(g0, LAMPA, cx - 1, ht + 3, 2, 2)
+		9:
+			R(g0, FUR, cx - 12, maxi(0, ht - 5), 24, 8)
+			R(g0, FUR, cx - 12, ht + 3, 4, 22)
+			R(g0, FUR, cx + 8, ht + 3, 4, 22)
+			R(g0, FUR, cx - 11, maxi(0, ht - 9), 5, 5)
+			R(g0, FUR, cx + 6, maxi(0, ht - 9), 5, 5)
+			R(g0, FUR_D, cx - 10, maxi(0, ht - 8), 3, 3)
+			R(g0, FUR_D, cx + 7, maxi(0, ht - 8), 3, 3)
+			var x9 := cx - 11
+			while x9 <= cx + 11:
+				R(g0, FUR_L, x9, ht + 1, 1, 1)
+				x9 += 3
+
+
+## Gwiazdka przydatnego pasażera na liście daniny.
+func star_tex() -> Texture2D:
+	return _cached("star", func():
+		var img := new_img(9, 9)
+		var c := Color("#efe6ff")
+		var d := Color("#9a78c0")
+		R(img, c, 4, 0, 1, 3)
+		R(img, c, 0, 3, 9, 1)
+		R(img, c, 1, 4, 7, 1)
+		R(img, c, 2, 5, 5, 1)
+		R(img, c, 2, 6, 2, 1)
+		R(img, c, 5, 6, 2, 1)
+		R(img, c, 1, 7, 2, 1)
+		R(img, c, 6, 7, 2, 1)
+		R(img, d, 4, 4, 1, 1)
+		return img)

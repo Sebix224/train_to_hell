@@ -42,6 +42,7 @@ func _tick(sec: float, step: float = 0.1) -> void:
 
 
 func _run_all() -> void:
+	_prompt7()
 	# --- Start i stan
 	_fresh()
 	var r = Game.run
@@ -654,3 +655,179 @@ func _run_all() -> void:
 	ok(Settings.key_text("turbo") != old_key, "zmiana klawisza")
 	Settings.reset_keys()
 	ok(Settings.key_text("turbo") == old_key, "reset klawiszy")
+
+
+# ---------------------------------------------------------------- Prompt 7: pasażerowie
+
+func _prompt7() -> void:
+	_fresh()
+	var r = Game.run
+	ok(r.passengers.size() >= 40, "P7: 40 pasażerów na start (jest %d)" % r.passengers.size())
+	ok(int(Game.S.capacity) >= 40 and int(Game.S.capacity) <= 200, "P7: pojemność między 40 a 200 (%d)" % int(Game.S.capacity))
+	Game.meta.upgrades["v_wagons"] = 4
+	Game.meta.upgrades["v_seats"] = 0
+	Game.calc()
+	ok(int(Game.S.capacity) <= 200, "P7: limit pociągu 200 nawet z wagonami (%d)" % int(Game.S.capacity))
+	Game.meta.upgrades.erase("v_wagons")
+	Game.calc()
+	var named := true
+	var eras := {}
+	for p in r.passengers:
+		if not String(p.name).begins_with("Pasażer"):
+			named = false
+		eras[int(p.look.get("era", 0))] = true
+	ok(named, "P7: pasażerowie bez imion (numer w pętli)")
+	ok(eras.size() >= 5, "P7: różne style ubrań (%d stylów)" % eras.size())
+	ok(Game.meat_price() >= 10, "P7: cena mięsa w małych kawałkach (%d za osobę)" % Game.meat_price())
+	# danina: demon nic nie dobiera sam
+	r.phase = "demon"
+	r.demon = {"stage": "tribute", "need": 3, "hunger": 1.0, "meat": {"accepted": false, "per": 40}, "traitors": [], "line": ""}
+	var n0: int = r.passengers.size()
+	Game.demon_act("pay", {"ids": [r.passengers[0].id], "meat": 0, "bound": 0})
+	ok(n0 - r.passengers.size() == 1 and int(r.demon.get("short", 0)) == 2, "P7: oddany tylko wybrany, brak 2 idzie do rozliczenia")
+	_fresh()
+	r = Game.run
+	# automat daniny płaci wyłącznie mięsem
+	r.phase = "demon"
+	r.demon = {"stage": "rolled", "mode": "tribute", "need": 2, "hunger": 1.0, "meat": {"accepted": true, "per": 40}, "traitors": [], "line": ""}
+	r.items.mieso = 10.0
+	ok(not Game.auto_pay() and r.passengers.size() >= 40, "P7: automat nie oddaje ludzi, gdy brakuje mięsa")
+	r.items.mieso = 100.0
+	var np: int = r.passengers.size()
+	ok(Game.auto_pay() and r.passengers.size() == np and float(r.items.mieso) < 100.0, "P7: automat płaci mięsem")
+	_fresh()
+	r = Game.run
+	# notes: oznaczenia i wyrzucanie
+	var p: Dictionary = r.passengers[0]
+	ok(Cond.throw_off(p.id).is_empty(), "P7: bez oznaczenia nie da się wyrzucić")
+	ok(Cond.pax_mark(p.id, "liar"), "P7: zaznaczenie kłamcy w notesie")
+	var resp0 := Ext.respect()
+	p.liar = false
+	p.traitor = false
+	var res := Cond.throw_off(p.id)
+	ok(not res.is_empty() and not bool(res.guilty) and Ext.respect() < resp0 - 2.0, "P7: wyrzucenie niewinnego mocno obniża szacunek")
+	ok(Cond.useful({"job": "inzynier"}) and not Cond.useful({"job": "pomocnik"}), "P7: inżynier jest przydatny (gwiazdka)")
+	# kłamca w prośbie
+	var q: Dictionary = r.passengers[1]
+	q.need = {"item": "pieniadze", "n": 3, "t": 40.0, "lie": true}
+	r.items.pieniadze = 50.0
+	ok(Game.give_need(q.id) and bool(q.marks.get("liar", false)) and q.need == null, "P7: kłamca dostaje i trafia do notesu")
+	ok(int(Game.meta.v2.get("liarJobs", {}).get(String(q.job), 0)) >= 1 and Cond.liar_pattern() != "", "P7: wzór kłamców (fach) zapamiętany")
+	# zdrajcy: najwyżej 6
+	for pp in r.passengers.slice(0, 6):
+		pp.traitor = true
+	ok(not Cond.traitor_room(), "P7: najwyżej 6 zdrajców")
+	r.passengers.append(Game.make_passenger())
+	Ext.on_black(1)
+	ok(Cond.traitor_count() == 6, "P7: po czarnej stacji dalej 6 zdrajców")
+	r.x.respect = 10.0
+	ok(Cond.traitor_mul() > 1.0, "P7: niski szacunek to więcej zdrajców")
+	r.x.respect = 80.0
+	ok(Cond.traitor_mul() < 1.0, "P7: wysoki szacunek to mniej zdrajców")
+	# gapowicz: wyrzucenie bez skutków u demona, przygarnięcie kosztuje mięso albo czas
+	_fresh()
+	r = Game.run
+	var stories: Array = Ext._lines(["stowaways"])
+	var g1: Dictionary = r.passengers[0]
+	g1.stow = stories[0].id
+	Ext.judge(g1.id, false)
+	ok(not Cond.collect_blocked(), "P7: wyrzucenie gapowicza bez skutków ze strony demona")
+	var yes := 0
+	var blocked := 0
+	for k in 40:
+		var g: Dictionary = r.passengers[k + 1]
+		g.stow = stories[0].id
+		r.items.mieso = 100.0
+		r.v2.noCollect = 0.0
+		Ext.judge(g.id, true)
+		if Cond.collect_blocked():
+			blocked += 1
+		elif float(r.items.mieso) < 100.0:
+			yes += 1
+			ok(absf(float(r.items.mieso) - 90.0) < 0.01, "P7: 1 sekunda = 10 kawałków mięsa")
+		if r.passengers.size() < 45:
+			r.passengers.append(Game.make_passenger())
+	ok(yes > 5 and blocked > 5, "P7: demon zgadza się mniej więcej w połowie (%d tak, %d nie)" % [yes, blocked])
+	r.v2.noCollect = 30.0
+	var loot0: int = r.loot.size()
+	r.loot.append({"id": 9999, "item": "kartki", "qty": 3.0, "u": 0.5, "v": 0.5, "ttl": 10.0, "age": 0.0})
+	Game.click_loot(9999, null, null)
+	ok(r.loot.size() == loot0 + 1, "P7: gdy demon zabrał czas, nie da się zbierać")
+	r.loot.clear()
+	_tick(31.0, 0.5)
+	ok(not Cond.collect_blocked(), "P7: czas wraca")
+	# nagrody od gapowiczów: echo w ok. 8%
+	var echo := 0
+	var items := 0
+	for k in 400:
+		var t := Game.make_passenger()
+		t.stowTaken = true
+		r.passengers = [t]
+		var eb := int(r.echoBonus)
+		var before := float(r.items.osobliwosci) + float(r.items.zloto) + float(r.items.film)
+		Cond._stow_thanks()
+		if int(r.echoBonus) > eb:
+			echo += 1
+		elif float(r.items.osobliwosci) + float(r.items.zloto) + float(r.items.film) > before:
+			items += 1
+	ok(echo >= 14 and echo <= 54, "P7: punkt do ulepszeń od gapowicza rzadko, ok. 8%% (%d/400)" % echo)
+	ok(items > 40, "P7: rzadkie przedmioty od gapowiczów (%d/400)" % items)
+	# dioda kasownika
+	_fresh()
+	r = Game.run
+	var kinds := {}
+	for k in 300:
+		kinds[Cond.ticket_kind({})] = true
+	ok(kinds.has("none") and kinds.has("home") and kinds.has("paid"), "P7: trzy stany diody")
+	var red: Dictionary = r.passengers[0]
+	red.ticket = true
+	red.ticketKind = "none"
+	var e0 := Cond.energy()
+	Ext.punch(red.id, null, null)
+	ok(red.get("stow") != null and Cond.energy() == e0 and Cond.led_state() == "red", "P7: czerwona dioda: brak sekundy, gapowicz")
+	var yel: Dictionary = r.passengers[1]
+	yel.ticket = true
+	yel.ticketKind = "home"
+	Ext.punch(yel.id, null, null)
+	ok(bool(yel.get("goingHome", false)) and Cond.led_state() == "yellow", "P7: żółta dioda: wraca do domu")
+	var n1: int = r.passengers.size()
+	ok(Cond.leave_home() == 1 and r.passengers.size() == n1 - 1, "P7: wraca do domu i wysiada na przystanku")
+	# 17. przystanek: zegarek i handel
+	_fresh()
+	r = Game.run
+	ok(not Cond.trade_unlocked(), "P7: handel z pasażerami zamknięty na starcie")
+	var probe: Dictionary = r.passengers[0]
+	ok(not Cond.trade_need(probe), "P7: bez rozmowy na 17. przystanku nie ma próśb handlowych")
+	r.station = 17
+	Cond._bear_arrive()
+	var bear := Ext._passenger(int(r.v2.bearPid))
+	ok(not bear.is_empty() and bool(bear.get("bear", false)) and int(bear.look.era) == 9, "P7: mężczyzna w niedźwiedzim polarze wsiada")
+	var sp := Cond.speak(bear.id)
+	ok(String(sp.get("kind", "")) == "bear" and sp.options.size() >= 1, "P7: rozmowa o zegarku")
+	Cond.dialog_choose(bear.id, "bear_ask")
+	Cond.dialog_choose(bear.id, "bear_what")
+	sp = Cond.speak(bear.id)
+	ok(String(sp.text).contains("czasu"), "P7: chce czasu (darmowych przejazdów)")
+	Cond.dialog_choose(bear.id, "bear_no")
+	ok(Cond.trade_unlocked() and not bool(Game.meta.v2.get("watch", false)), "P7: „nie” też odblokowuje handel, ale bez sekretu")
+	var got := false
+	for k in 30:
+		probe.need = null
+		if Cond.trade_need(probe):
+			got = true
+			break
+	ok(got, "P7: po rozmowie są prośby handlowe")
+	probe.need = {"kind": "food", "item": "mieso", "n": 20, "t": 45.0}
+	r.items.mieso = 50.0
+	var money0 := float(r.items.pieniadze)
+	var tr := Cond.dialog_choose(probe.id, "sell_meat")
+	ok(float(r.items.pieniadze) > money0 and absf(float(r.items.mieso) - 30.0) < 0.01, "P7: sprzedaż mięsa głodnemu")
+	probe.need = {"kind": "food", "item": "mieso", "n": 20, "t": 45.0}
+	ok(Cond.food_price(probe, true) > Cond.food_price(probe, false), "P7: kanapka (lepsza jakość) warta więcej niż mięso")
+	# dziennik: wpis dopiero po kliknięciu wykrzyknika
+	var pj: Dictionary = r.passengers[2]
+	Game.meta.v2.journalOpen = true
+	ok(not r.v2.get("paxLog", {}).has(str(int(pj.id))), "P7: bez kliknięcia nie ma wpisu")
+	pj.chat = true
+	Cond.speak(pj.id)
+	ok(r.v2.paxLog.has(str(int(pj.id))) and String(r.v2.paxLog[str(int(pj.id))].text).contains("Pochodzi"), "P7: wpis w dzienniku: kim jest i skąd")

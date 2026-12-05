@@ -556,6 +556,16 @@ func _scientist_tour(hud) -> void:
 	await shot("warsztat_ladunek")
 
 
+func _find_text(root: Node, txt: String) -> Control:
+	for c in root.get_children():
+		if (c is Label or c is Button) and String(c.text) == txt and c.is_visible_in_tree():
+			return c
+		var f := _find_text(c, txt)
+		if f != null:
+			return f
+	return null
+
+
 func _has_text(root: Node, txt: String) -> bool:
 	for c in root.get_children():
 		if (c is Label or c is Button) and String(c.text).find(txt) >= 0 and c.is_visible_in_tree():
@@ -638,3 +648,162 @@ func _main_tour() -> void:
 	main.set_tab("log")
 	await _wait(0.4)
 	await shot("main_dziennik")
+	await _p7_tour(main)
+
+
+# ---------------------------------------------------------------- Prompt 7: pasażerowie
+
+func _p7_tour(main) -> void:
+	var r = Game.run
+	check(Game.run.passengers.size() >= 40, "na starcie co najmniej 40 pasażerów (jest %d)" % r.passengers.size())
+	check(int(Game.S.capacity) <= 200, "limit pociągu najwyżej 200")
+	check(not String(r.passengers[0].name).contains(" ") or String(r.passengers[0].name).begins_with("Pasaż"), "pasażer bez imienia: %s" % r.passengers[0].name)
+	# wszyscy w jednym wagonie: tłum na stojąco
+	Cond.set_wagon(0)
+	var i := 0
+	for p in r.passengers:
+		p.wagon = 0
+		p.seat = i
+		p.ticket = false
+		p.need = null
+		p.chat = false
+		i += 1
+	r.v2.punching = []
+	r.phase = "travel"
+	r.t = 0.0
+	main.set_tab("wagon")
+	main.clear_log()
+	# tłum od razu na miejscach (bez wchodzenia przez drzwi), żeby zrzut pokazał 40 osób
+	var crowd = main.stage.train.crowd
+	crowd.map.clear()
+	crowd.first = true
+	await _wait(0.5)
+	await shot("p7_wagon_tlum")
+	check(crowd.map.size() >= 38, "w wagonie widać tłum (%d osób)" % crowd.map.size())
+	check(not _has_text(main._scroll, String(r.passengers[5].name)), "pasażerowie nie są wypisani w zakładce Wagon")
+	# wykrzyknik: rozmowa z fachem i pochodzeniem, wpis do dziennika
+	var p1: Dictionary = r.passengers[2]
+	p1.chat = true
+	await _wait(0.3)
+	main.open_dialog(int(p1.id))
+	await _wait(0.3)
+	await shot("p7_rozmowa_info")
+	check(main.dialog_open() and _has_text(main, Cond.job_name(String(p1.job), true)), "rozmowa pokazuje fach")
+	main.close_dialog()
+	check(r.v2.paxLog.has(str(int(p1.id))), "wpis w dzienniku po kliknięciu wykrzyknika")
+	# kłamca w prośbie: oddane przepada, notes sam zaznacza kłamcę
+	var p2: Dictionary = r.passengers[3]
+	p2.need = {"item": "pieniadze", "n": 5, "t": 40.0, "lie": true}
+	r.items.pieniadze = 100.0
+	main.open_dialog(int(p2.id))
+	await _wait(0.2)
+	main._dialog_pick("give")
+	await _wait(0.2)
+	main.close_dialog()
+	check(bool(p2.marks.get("liar", false)) and p2.need == null, "kłamca złapany i zaznaczony w notesie")
+	Cond.pax_mark(int(p1.id), "traitor")
+	main.set_tab("log")
+	await _wait(0.5)
+	var sec := _find_text(main._scroll, "Pasażerowie")
+	check(sec != null, "dziennik ma kategorię Pasażerowie")
+	if sec != null:
+		main._scroll.scroll_vertical = int(sec.global_position.y - main._scroll.global_position.y) + main._scroll.scroll_vertical - 8
+		await _wait(0.2)
+	await shot("p7_dziennik_pasazerowie")
+	check(_has_text(main, "Wyrzuć z pociągu"), "w dzienniku można wyrzucić kłamcę albo zdrajcę")
+	var n0: int = r.passengers.size()
+	check(not Cond.throw_off(int(r.passengers[10].id)).size() > 0, "nie da się wyrzucić kogoś bez oznaczenia")
+	check(not Cond.throw_off(int(p2.id)).is_empty() and r.passengers.size() == n0 - 1, "wyrzucenie kłamcy z notesu")
+	# dioda kasownika
+	main.set_tab("wagon")
+	var p3: Dictionary = r.passengers[4]
+	p3.ticket = true
+	p3.ticketKind = "home"
+	r.v2.auto.on = false
+	r.v2.punching = []
+	check(Cond.punch_start(int(p3.id)), "kasowanie biletu z żółtą diodą")
+	for e in r.v2.punching:
+		if int(e.pid) == int(p3.id):
+			e.t = float(e.dur) * 0.5
+	await _wait(0.05)
+	await shot("p7_dioda_kasownika")
+	r.v2.auto.on = true
+	Ext.punch(int(p3.id), null, null)
+	r.v2.punching = []
+	check(bool(p3.get("goingHome", false)) and Cond.led_state() == "yellow", "żółta dioda: wraca do domu")
+	# gapowicz przygarnięty bez mięsa: demon zabiera czas
+	var p4: Dictionary = r.passengers[6]
+	var stories: Array = Ext._lines(["stowaways"])
+	p4.stow = stories[0].id
+	r.items.mieso = 0.0
+	var res: Dictionary = Ext.judge(int(p4.id), true)
+	check(String(res.get("deal", "")) != "" and Cond.collect_blocked(), "gapowicz bez mięsa: demon zabiera czas na zbieranie")
+	main.refresh_panel(true)
+	await _wait(0.3)
+	await shot("p7_demon_zabral_czas")
+	r.v2.noCollect = 0.0
+	# 17. przystanek: mężczyzna w niedźwiedzim polarze i zegarek
+	Game.meta.v2.paxTrade = false
+	Game.meta.v2.watch = false
+	# (sam przystanek 17 sprawdza v2_selftest; tu tylko scena, w jeździe i w jasnym wagonie)
+	r.t = 0.0
+	Cond._bear_arrive()
+	var bpid := int(r.v2.get("bearPid", 0))
+	var bear := Ext._passenger(bpid)
+	check(not bear.is_empty(), "mężczyzna w polarze wsiada na 17. przystanku")
+	# mniej ludzi w wagonie, a on stoi w pierwszym rzędzie, żeby było widać błysk i „?”
+	for q in r.passengers:
+		if int(q.get("seat", 0)) >= 22 and int(q.id) != bpid:
+			q.wagon = 1
+	bear.wagon = Cond.wagon()
+	bear.seat = 25
+	var crowd2 = main.stage.train.crowd
+	crowd2.map.clear()
+	crowd2.first = true
+	await _wait(0.5)
+	await shot("p7_niedzwiedz_zegarek")
+	main.open_dialog(bpid)
+	await _wait(0.3)
+	await shot("p7_niedzwiedz_1")
+	main._dialog_pick("bear_ask")
+	await _wait(0.3)
+	await shot("p7_niedzwiedz_2")
+	main._dialog_pick("bear_what")
+	await _wait(0.3)
+	await shot("p7_niedzwiedz_3")
+	check(_has_text(main, "czasu"), "mężczyzna chce czasu")
+	main._dialog_pick("bear_ok")
+	await _wait(0.3)
+	await shot("p7_zegarek_tyka")
+	main.close_dialog()
+	check(Cond.trade_unlocked() and bool(Game.meta.v2.watch), "handel odblokowany, zegarek tyka")
+	# handel: głodny pasażer, kanapka od łowcy
+	var p5: Dictionary = r.passengers[8]
+	p5.need = {"kind": "food", "item": "mieso", "n": 20, "t": 45.0}
+	p5.needLine = "Zjadłbym coś, konduktorze. Zapłacę."
+	r.items.mieso = 60.0
+	Ext._inv_add("kanapka", 1.0)
+	main.open_dialog(int(p5.id))
+	await _wait(0.3)
+	await shot("p7_handel_jedzenie")
+	var cash0 := float(r.items.pieniadze)
+	main._dialog_pick("sell_sandwich")
+	await _wait(0.2)
+	main.close_dialog()
+	check(float(r.items.pieniadze) > cash0 and p5.need == null, "kanapka sprzedana")
+	# danina: lista z filtrami, gwiazdki przydatnych, nic nie jest wybrane za gracza
+	r.phase = "demon"
+	r.demon = {"stage": "tribute", "need": 6, "hunger": 1.0, "meat": {"accepted": true, "per": 40}, "traitors": [], "line": "", "mode": "tribute", "dice": [3, 3], "sum": 6}
+	main.show_demon()
+	main.demon.on_changed(r.demon)
+	await _wait(0.5)
+	check(main.demon.tribute_sel.is_empty(), "demon nie wybiera za gracza")
+	check(not _has_text(main.demon, "Wybierz za mnie"), "brak przycisku „Wybierz za mnie”")
+	await shot("p7_danina_filtry")
+	main.demon.tribute_filter.useful = 2
+	main.demon.render()
+	await _wait(0.3)
+	await shot("p7_danina_bez_przydatnych")
+	main.hide_demon()
+	r.demon = null
+	r.phase = "travel"

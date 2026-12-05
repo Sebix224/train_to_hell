@@ -185,6 +185,10 @@ func _tour() -> void:
 	await _wait(0.2)
 	await shot("demon_tribute")
 	await press("+")
+	# Prompt 7: demon nie wybiera za gracza, więc test wybiera ludzi sam (klik w karty osób)
+	_pick_tribute()
+	await _wait(0.2)
+	await shot("demon_tribute_wybrani")
 	await press("Oddaj")
 	await _wait(0.2)
 	for i in 10:
@@ -483,8 +487,8 @@ func _xtour() -> void:
 		await press_in(main._overlay, "Wyrzuć")
 		await shot("x_judge")
 		await press_in(main._overlay, "Dalej")
-	# rozmowa
-	await press("Rozmawiaj")
+	# rozmowa (Prompt 7: pasażerów nie ma na liście; rozmowa jak po kliknięciu „Porozmawiaj” pod wykrzyknikiem)
+	main.do_talk(int(r.passengers[3].id))
 	await _wait(0.3)
 	await shot("x_talk")
 	# kliknięcia sceny (bilet, okno) i klawisz W
@@ -928,16 +932,11 @@ func _lobby_tour() -> void:
 	if main.pause.visible:
 		errors.append("drugi Esc nie zamknął pauzy")
 	# Ctrl+S
-	for c in main._toasts.get_children():
-		c.queue_free()
+	main.clear_log()
 	await get_tree().process_frame
 	await key(KEY_S, true)
 	await _wait(0.4)
-	var saved_toast := false
-	for c in main._toasts.get_children():
-		if c.get_child_count() > 0 and c.get_child(0) is Label and c.get_child(0).text.begins_with("Zapisano"):
-			saved_toast = true
-	if not saved_toast:
+	if not _has_toast("Zapisano"):
 		errors.append("Ctrl+S nie pokazał tostu o zapisie")
 	await shot("ctrl_s")
 	await _place_keys()
@@ -994,8 +993,9 @@ func _arrive_worker_stop() -> void:
 
 
 func _has_toast(part: String) -> bool:
-	for c in main._toasts.get_children():
-		if c.get_child_count() > 0 and c.get_child(0) is Label and c.get_child(0).text.findn(part) >= 0:
+	# Prompt 7: tosty trafiają do paska wiadomości pod sceną
+	for c in main._ticker.get_children():
+		if c is Label and not c.is_queued_for_deletion() and c.text.findn(part) >= 0:
 			return true
 	return false
 
@@ -1171,3 +1171,15 @@ func _p5_test() -> void:
 		after += float(r.items[k])
 	if after > before + 0.001:
 		errors.append("klikanie pustego wagonu wciąż coś daje")
+
+
+## Wybiera brakujących ludzi przy daninie tak, jak zrobiłby to gracz (Prompt 7: nic nie dzieje się samo).
+func _pick_tribute() -> void:
+	var dt = main.demon
+	var d: Dictionary = Game.run.demon
+	var need_p := int(d.need) - int(dt.tribute_meat) - int(floor(int(dt.tribute_bound) * 0.5))
+	for p in Game.run.passengers:
+		if dt.tribute_sel.size() >= need_p:
+			break
+		dt.tribute_sel[int(p.id)] = true
+	dt.render()

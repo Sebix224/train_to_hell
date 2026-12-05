@@ -121,7 +121,8 @@ func _ready() -> void:
 	for i in 4:
 		ids.append(r.passengers[i].id)
 	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 2})
-	ok(before - r.passengers.size() == 5, "2 związanych (1) + 4 ukrytych zdrajców (2) + 1 dobrany = 4, zabrano %d osób" % (before - r.passengers.size()))
+	# Prompt 7: demon nie dobiera brakującego pasażera sam; brak (1) idzie do rozliczenia
+	ok(before - r.passengers.size() == 4 and int(r.demon.get("short", 0)) == 1, "2 związanych (1) + 4 ukrytych zdrajców (2), brakującego demon nie dobiera: zabrano %d osób, brak %d" % [before - r.passengers.size(), int(r.demon.get("short", 0))])
 	ok(Ext.bound_count() == 0, "związani zużyci")
 
 	print("Zapis i wczytanie")

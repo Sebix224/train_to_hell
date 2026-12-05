@@ -1,4 +1,15 @@
 {
+ "pax": {
+  "start": 40, "limit": 200, "wagonCap": 44, "visible": 40, "fare": 0.4, "maxTraitors": 6, "ticketRed": 0.05, "ticketHome": 0.1,
+  "useful": ["inzynier", "mechanik", "lekarz", "biochemik", "historyk", "podroznik", "lowca", "fotograf"],
+  "liars": {"base": 0.06, "jobs": {"kieszonkowiec": 0.55, "hazardzista": 0.4, "pomocnik": 0.12, "zlotnik": 0.2}, "factions": {"lawa": 0.3, "blyskawica": 0.2}},
+  "respectHigh": 60, "respectLow": 25, "traitorLowMul": 1.8, "traitorHighMul": 0.5,
+  "throwInnocent": -5.0, "throwGuilty": -1.0, "ignoreNeed": -1.0, "ignoreChat": -0.5,
+  "chatEvery": [45, 90], "chatOpen": 1,
+  "stow": {"meatPerSec": 10, "accept": 0.5, "noCollect": 60.0, "rare": 0.25, "echo": 0.08, "echoN": 10},
+  "trade": {"station": 17, "food": 0.35, "sell": 0.25, "foodN": [10, 30], "foodPrice": 0.25, "sandwichPrice": 9, "sandwichFind": 0.3,
+   "offers": [{"item": "sprezyny", "n": [3, 6], "price": 1.2}, {"item": "kable", "n": [2, 5], "price": 1.4}, {"item": "film", "n": [1, 1], "price": 14}, {"item": "ubrania", "n": [1, 3], "price": 2.5}]}
+ },
  "punch": {"base": 3.0, "step": 0.2, "min": 1.0, "stamina": 1.2},
  "stamina": {
   "max": 100.0, "click": 0.12, "drain": 0.05, "idleRegen": 2.0, "idleAfter": 1.5, "bedRegen": 14.0,
@@ -39,7 +50,7 @@
    {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "szklo": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},
    {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
    {"id": "oklad", "name": "Okłady", "in": {"ubrania": 2, "lisc": 2}, "out": {"oklad": 2}, "time": 12, "illness": "goraczka"},
-   {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 3}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"},
+   {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 30}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"},
    {"id": "krople", "name": "Krople z kwiatu (na omdlenia)", "in": {"lisc": 4, "fiolka": 1}, "out": {"krople": 2}, "time": 30}
   ]
  },
@@ -58,8 +69,8 @@
    {"item": "oklad", "n": [2, 3], "price": 6},
    {"item": "tabl_mdl", "n": [1, 2], "price": 12}
   ],
-  "hunterMeat": {"item": "mieso", "n": [6, 12], "price": 1},
-  "sell": {"kartki": 0.15, "gwozdzie": 0.15, "sprezyny": 0.6, "plyty": 1.0, "kable": 0.8, "ubrania": 0.6, "zloto": 8, "osobliwosci": 5, "mieso": 0.5, "lisc": 0.8, "szklo": 1.2, "butelka": 0.4}
+  "hunterMeat": {"item": "mieso", "n": [60, 120], "price": 0.1},
+  "sell": {"kartki": 0.15, "gwozdzie": 0.15, "sprezyny": 0.6, "plyty": 1.0, "kable": 0.8, "ubrania": 0.6, "zloto": 8, "osobliwosci": 5, "mieso": 0.05, "lisc": 0.8, "szklo": 1.2, "butelka": 0.4}
  },
  "banknotes": {"chance": 0.025, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},

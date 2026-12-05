@@ -7,7 +7,9 @@ const Art = preload("res://scenes/train/world_art.gd")
 const DOOR_X := 23.0
 const AISLE_HIP_Y := 204.0      # biodro osoby idącej przejściem (stopy na 226)
 const WALK_SPEED := 64.0
-const STAND_SLOTS := 10
+## Prompt 7: na starcie 40 osób w jednym wagonie: 16 miejsc siedzących i dwa rzędy stojących po 12.
+const STAND_SLOTS := 24
+const STAND_ROW := 12
 const BACK_MOD := Color(0.76, 0.76, 0.8)
 const COAT := Color("#e8e5f0")      # fartuch naukowca
 
@@ -64,6 +66,7 @@ class Pax:
 	var fight_dir := 1
 	var scientist := false        # naukowiec z 22. przystanku: biały fartuch
 	var exclaim := false          # „!” nad głową: prośba albo chęć rozmowy (klik otwiera rozmowę)
+	var shiny := false            # coś błyszczy przy piersi (zegarek mężczyzny w polarze): „?” obok zamiast „!”
 
 
 var S: Node
@@ -102,8 +105,11 @@ static func seat_info(seat: int, id: int) -> Dictionary:
 	var slot := seat - 16
 	if slot >= STAND_SLOTS:
 		return {}
-	var feet := 230 + (slot % 2) * 5
-	return {"pos": Vector2(60 + slot * 33, feet - 22), "orient": "S", "facing": 1 if (id + slot) % 2 == 0 else -1, "back": false, "standing": true}
+	var row := slot / STAND_ROW
+	var i := slot % STAND_ROW
+	var feet := (231 + (i % 2) * 5) if row == 0 else (221 + (i % 2) * 3)
+	var x := (52 + i * 28) if row == 0 else (66 + i * 28)
+	return {"pos": Vector2(x, feet - 22), "orient": "S", "facing": 1 if (id + slot) % 2 == 0 else -1, "back": false, "standing": true}
 
 
 static func partner_seat(seat: int) -> int:
@@ -140,7 +146,8 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		e.hint = bool(p.get("traitorHint", false))
 		e.scientist = bool(p.get("scientist", false))
 		e.exclaim = bool(p.get("exclaim", false))
-		if e.state in ["leave", "vanish", "photo", "taken", "fade"]:
+		e.shiny = bool(p.get("shiny", false))
+		if e.state in ["leave", "vanish", "photo", "taken", "fade"] and not info.is_empty():
 			# wraca (np. po wczytaniu zapisu) — stawiamy na miejscu
 			_place(e, seat, info)
 			e.state = "sit"
@@ -940,7 +947,9 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 				ci.draw_rect(Rect2(Vector2(e.pos.x, hy) + d, Vector2.ONE), Color("#c3aef0"))
 		if e.stow:
 			ci.draw_texture(icons.stow, Vector2(e.pos.x - 6, e.pos.y - 51 + bob).round())
-		if e.exclaim:
+		if e.shiny:
+			_draw_shiny(ci, e, icons, bob, reduced)
+		elif e.exclaim:
 			_draw_exclaim(ci, e, icons, bob, reduced)
 		if e.hint and (reduced or int(time * 3.0 + id) % 3 != 0):
 			ci.draw_texture(icons.hint, Vector2(e.pos.x + (7 if e.facing >= 0 else -10), e.pos.y - e.tH - 20).round())
@@ -958,7 +967,23 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 
 ## Lewy górny róg ikony „!” (obok „?” gapowicza, gdy oba naraz).
 func exclaim_pos(e: Pax) -> Vector2:
+	if e.shiny:
+		return Vector2(e.pos.x - 19, e.pos.y - 24)
 	return Vector2(e.pos.x - 4 + (9 if e.stow else 0), e.pos.y - 53)
+
+
+## Błyszczący zegarek przy piersi i „?” obok niego (klik otwiera rozmowę).
+func _draw_shiny(ci: CanvasItem, e: Pax, icons: Dictionary, bob: int, reduced: bool) -> void:
+	var wx := e.pos.x - 4.0
+	var wy := e.pos.y - 10.0
+	var k := 1.0 if reduced else 0.5 + 0.5 * sin(time * 5.0)
+	ci.draw_rect(Rect2(wx, wy, 2, 2), Color(1, 1, 1, 0.6 + 0.4 * k))
+	if k > 0.6:
+		ci.draw_rect(Rect2(wx + 0.5, wy - 2, 1, 1), Color(1, 1, 1, k))
+		ci.draw_rect(Rect2(wx + 0.5, wy + 3, 1, 1), Color(1, 1, 1, k))
+		ci.draw_rect(Rect2(wx - 2, wy + 0.5, 1, 1), Color(1, 1, 1, k))
+		ci.draw_rect(Rect2(wx + 3, wy + 0.5, 1, 1), Color(1, 1, 1, k))
+	ci.draw_texture(icons.stow, (exclaim_pos(e) + Vector2(0, bob)).round())
 
 
 func _draw_exclaim(ci: CanvasItem, e: Pax, icons: Dictionary, bob: int, reduced: bool) -> void:

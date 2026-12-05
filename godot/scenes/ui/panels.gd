@@ -131,77 +131,16 @@ func _wagon() -> Array:
 		out.append({"key": "w_trade", "sig": S2.trade_sig(), "make": func(): return S2.trade(func(): ui.refresh_panel(true))})
 	var nw := maxi(1, int(V.c("wagons", [], 1)))
 	var where := "W pociągu" if nw > 1 else "W wagonie"
-	out.append(_note("w_note", "%s %d z %d osób. Zdjęcie kosztuje kliszę i zamyka człowieka w Albumie jako małego pracownika, który nie zniknie na czarnej stacji. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
-	var list: Array = r.passengers.duplicate()
-	list.sort_custom(func(a, b): return _wagon_key(a) < _wagon_key(b))
-	for p in list:
-		var pid := int(p.id)
-		var sig := "%d|%s|%d|%s|%s" % [pid, str(can_photo), p.look.hash(), p.job, _pax_xsig(p)]
-		out.append({"key": "p%d" % pid, "sig": sig, "make": func(): return _passenger_row(p, can_photo)})
-	if list.is_empty():
+	# Prompt 7: pasażerowie nie są wypisani obok gry. Wiesz o nich tyle, ile powiedzą pod wykrzyknikiem.
+	out.append(_note("w_note", "%s %d z %d osób (pociąg mieści najwyżej %d). Nie znasz ich imion. Kliknij wykrzyknik nad czyjąś głową, żeby się czegoś dowiedzieć; od 6. przystanku zapiszesz to w dzienniku. Zdjęcie robisz w rozmowie: kosztuje kliszę i zamyka człowieka w Albumie. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, int(V.c("pax_rule", ["limit", 200], 200)), Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
+	var left := float(V.c("collect_left", [], 0.0))
+	if left > 0.0:
+		out.append(_note("w_block", "Demon zabrał ci czas: jeszcze %s możesz tylko kasować bilety." % V.sec(left)))
+	var tr_on: bool = bool(V.c("trade_unlocked", [], false))
+	out.append(_note("w_ptrade", "Handel z pasażerami: %s" % ("otwarty. Głodni zapłacą za mięso, a jeszcze więcej za kanapkę od łowcy; inni czasem coś sprzedadzą." if tr_on else "jeszcze nie. Ludzie nie ufają konduktorowi.")))
+	if r.passengers.is_empty():
 		out.append(_note("w_empty", "Wagon jest pusty. Demon tego nie doceni."))
 	return out
-
-
-func _wagon_key(p) -> float:
-	var k := 0.0
-	if int(p.get("wagon", 0)) != int(V.c("wagon", [], 0)):
-		k += 4e9
-	var urgent: bool = p.get("stow") != null or int(p.get("drunk", 0)) != 0 or int(p.get("fight", 0)) != 0
-	if urgent:
-		k -= 2e9
-	elif p.get("ticket", false):
-		k -= 1e9
-	if p.job == "pomocnik":
-		k += 1e8
-	return k + float(p.id)
-
-
-func _passenger_row(p: Dictionary, can_photo: bool) -> Control:
-	var pid := int(p.id)
-	var t := K.ticket()
-	var row := K.hbox(10)
-	t.add_child(row)
-	var por := K.portrait(p.look, 44)
-	por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(por)
-	var mid := K.vbox(2)
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.add_child(K.head(p.name))
-	var job: Dictionary = Data.jobs[p.job]
-	var line := K.hbox(6)
-	line.add_child(K.tag(job.name, "" if p.job == "pomocnik" else "job", job.desc))
-	var home_txt := ""
-	if _place_known(p.get("home", "")):
-		home_txt = " · z: " + X.place_name(p.home)
-	var wtxt := ""
-	if int(V.c("wagons", [], 1)) > 1:
-		wtxt = "w. %d · " % (int(p.get("wagon", 0)) + 1)
-	line.add_child(K.ink("%s%d l. · %s%s" % [wtxt, int(p.age), world_name(p.world), home_txt]))
-	mid.add_child(line)
-	var flags := K.hbox(6)
-	if p.get("ticket", false):
-		flags.add_child(K.tag("Bilet do skasowania", ""))
-	if p.get("stow") != null:
-		flags.add_child(K.tag("Gapowicz", "warn"))
-	if int(p.get("drunk", 0)) != 0:
-		flags.add_child(K.tag("Pije", "warn"))
-	if int(p.get("fight", 0)) != 0:
-		flags.add_child(K.tag("Kłóci się", "warn"))
-	if flags.get_child_count() > 0:
-		mid.add_child(flags)
-	mid.add_child(K.ink(p.quirk))
-	if p.get("need") != null:
-		# prośby są w osobnej zakładce „Pomoc” i w rozmowie pod wykrzyknikiem
-		mid.add_child(K.lbl("! Prosi o pomoc: zakładka Pomoc", 11, Pal.LAMPA, "maszyna_b"))
-	row.add_child(mid)
-	var btns := K.vbox(4)
-	btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var b := K.btn("Zdjęcie", "", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik.")
-	b.disabled = not can_photo or bool(p.get("scientist", false))
-	btns.add_child(b)
-	row.add_child(btns)
-	return _with_pax_actions(t, row, p)
 
 
 # ---------------------------------------------------------------- Album
@@ -212,7 +151,7 @@ func _album() -> Array:
 	var out := []
 	_album_x(out)
 	if r.workers.is_empty():
-		out.append(_note("a_empty", "Album jest pusty. Zrób komuś zdjęcie w zakładce Wagon. Najpierw szukaj inżyniera."))
+		out.append(_note("a_empty", "Album jest pusty. Zdjęcie zrobisz w rozmowie pod wykrzyknikiem albo w dzienniku. Najpierw szukaj inżyniera."))
 		_album_x_after(out)
 		return out
 	out.append(_note("a_note", "Porównaj zdjęcie z obecnym wyglądem. Po czarnej stacji pracownik może być Podmieńcem i sprzeda cię przy demonie. Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
@@ -354,13 +293,13 @@ func _pet_head(kind: String) -> Control:
 	col.add_child(bond)
 	var feeds := K.hbox(6)
 	feeds.name = "Feeds"
-	for n in [1, 5, 25]:
+	for n in [10, 50, 250]:
 		var amount: int = n
-		var b := K.btn("Nakarm 1" if n == 1 else str(n), "lamp_dark", _do(func(): Game.pet_feed(amount)), "%d mięsa = %d więzi" % [n, n * 6])
+		var b := K.btn("Nakarm 10" if n == 10 else str(n), "lamp_dark", _do(func(): Game.pet_feed(amount)), "%d kawałków mięsa = %d więzi" % [n, int(n * 0.6)])
 		b.set_meta("need", n)
 		feeds.add_child(b)
 	col.add_child(feeds)
-	col.add_child(K.lbl("1 mięso = 6 więzi. Mięso przyda się też demonowi.", 12, Pal.KARTON_2, "maszyna", true))
+	col.add_child(K.lbl("10 kawałków mięsa = 6 więzi. Mięso przyda się też demonowi.", 12, Pal.KARTON_2, "maszyna", true))
 	box.add_child(col)
 	return box
 
@@ -604,6 +543,7 @@ func _log() -> Array:
 		return out
 	out.append(_section("j_t", "Przystanki"))
 	out.append({"key": "j_list", "sig": S2.journal_sig(), "make": func(): return S2.journal()})
+	_pax_journal(out)
 	out.append(_section("n_t", "Kartki z kieszeni"))
 	out.append({"key": "j_notes", "sig": str(S2.notes_list().size()), "make": func(): return S2.notes()})
 	out.append(_section("s_t", "Co opowiedział demon"))
@@ -624,6 +564,80 @@ func _log() -> Array:
 		var sig := "%s|%d|%s|%s" % [tid, got.size(), str(is_known), str(is_open)]
 		out.append({"key": "tp_" + tid, "sig": sig, "make": func(): return _topic_row(topic, frs, got, is_known, is_open)})
 	return out
+
+
+## Prompt 7: dziennik → Pasażerowie. Wpis pojawia się po kliknięciu wykrzyknika; w notesie można
+## zaznaczyć kłamcę, zdrajcę albo przydatnego, a kłamcę i zdrajcę wyrzucić z pociągu.
+func _pax_journal(out: Array) -> void:
+	out.append(_section("jp_t", "Pasażerowie"))
+	var entries: Array = V.ca("pax_log")
+	var pat := str(V.c("liar_pattern", [], ""))
+	if pat != "":
+		out.append(_note("jp_pat", pat))
+	if entries.is_empty():
+		out.append(_note("jp_none", str(Data.story.get("pax", {}).get("logIntro", "Kliknij wykrzyknik nad czyjąś głową."))))
+		return
+	var shown := 0
+	for e in entries:
+		if shown >= 40:
+			out.append(_note("jp_more", "Starsze wpisy: %d. Notes ma swoje granice." % (entries.size() - shown)))
+			break
+		shown += 1
+		var pid := int(e.get("pid", 0))
+		var sig := "%d|%d|%s|%s|%s|%s|%s" % [pid, int(e.get("seq", 0)), str(e.get("present", false)), str(e.get("marks", {})), str(e.get("canThrow", false)), str(e.get("facts", [])), str(_cnt("film") >= 1.0)]
+		out.append({"key": "jp%d" % pid, "sig": sig, "make": func(): return _pax_entry(e)})
+
+
+func _pax_entry(e: Dictionary) -> Control:
+	var pid := int(e.get("pid", 0))
+	var present: bool = bool(e.get("present", false))
+	var t := K.ticket()
+	var col := K.vbox(4)
+	t.add_child(col)
+	var row := K.hbox(10)
+	var por := K.portrait(e.get("look", {}), 40, not present)
+	por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(por)
+	var mid := K.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := K.hbox(6)
+	head.add_child(K.head(str(e.get("name", ""))))
+	if bool(e.get("useful", false)):
+		var star := K.tex(Sprites.star_tex(), 14)
+		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star.tooltip_text = "Przydatny"
+		head.add_child(star)
+	if not present:
+		head.add_child(K.tag("już nie jedzie", ""))
+	mid.add_child(head)
+	mid.add_child(K.ink(str(e.get("text", ""))))
+	for f in e.get("facts", []):
+		mid.add_child(K.lbl(str(f), 11, Pal.LAMPA, "maszyna_b", true))
+	row.add_child(mid)
+	col.add_child(row)
+	if present:
+		var fl := K.flow(6, 6)
+		var marks: Dictionary = e.get("marks", {})
+		for spec in [["liar", "Kłamca"], ["traitor", "Zdrajca"], ["useful", "Przydatny"]]:
+			var mk: String = spec[0]
+			var on: bool = bool(marks.get(mk, false))
+			fl.add_child(K.btn(("[x] " if on else "[ ] ") + str(spec[1]), "lamp_dark" if on else "ghost", _do(func(): V.c("pax_mark", [pid, mk])), "Oznaczenie w notesie"))
+		if bool(e.get("canThrow", false)):
+			fl.add_child(K.btn("Wyrzuć z pociągu", "lamp", _do(func(): V.c("throw_off", [pid])), "Tylko kłamców i zdrajców z notesu. Szacunek spada, mocno, jeśli to ktoś niewinny."))
+		var p := _pax_by_id(pid)
+		if not p.is_empty() and bool(V.c("photo_ok", [p], false)):
+			fl.add_child(K.btn("Zdjęcie", "ghost", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik."))
+		if not p.is_empty() and not bool(p.get("bear", false)):
+			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
+		col.add_child(fl)
+	return t
+
+
+func _pax_by_id(pid: int) -> Dictionary:
+	for p in Game.run.passengers:
+		if int(p.id) == pid:
+			return p
+	return {}
 
 
 ## Omen, rachunek losu i statystyki pętli (w Zadaniach, bo Dziennik otwiera się dopiero na stacji 6).
@@ -814,15 +828,6 @@ func _rx() -> Dictionary:
 	return x if typeof(x) == TYPE_DICTIONARY else {}
 
 
-func _place_known(place_id) -> bool:
-	if place_id == null or str(place_id) == "":
-		return false
-	var mx = Game.meta.get("x")
-	if typeof(mx) != TYPE_DICTIONARY:
-		return false
-	return bool(mx.get("places", {}).get(str(place_id), false))
-
-
 func _station() -> int:
 	return int(Game.run.station) if Game.run != null else 0
 
@@ -844,66 +849,13 @@ func _respect_ticket(resp: float, ptv: int) -> Control:
 		perks.append("szepty o zdrajcach")
 	if resp >= 60.0:
 		perks.append("+1 wsiadający")
-	col.add_child(K.ink("Daje teraz: %s. Punkty trasy do następnego demona: %d." % [", ".join(perks), ptv]))
+		perks.append("podpowiedzi, kto kłamie")
+	if bool(V.c("trade_unlocked", [], false)):
+		perks.append("ceny u pasażerów ×%s" % str(snappedf(0.8 + 0.5 * resp / 100.0, 0.01)).replace(".", ","))
+	if resp < 25.0:
+		perks.append("więcej zdrajców (najwyżej 6)")
+	col.add_child(K.ink("Daje teraz: %s. Rośnie za pomoc, uspokajanie dzieci i uczciwość; spada za wyrzucanie i ignorowanie. Punkty trasy do następnego demona: %d." % [", ".join(perks), ptv]))
 	return t
-
-
-func _pax_xsig(p: Dictionary) -> String:
-	var pid := int(p.id)
-	return "%s|%s%s%d%d%s%s%s" % [_punch_sig(p), str(p.get("ticket", false)), str(p.get("stow") != null), int(p.get("drunk", 0)), int(p.get("fight", 0)), str(Ext.can_talk(pid)), str(_place_known(p.get("home", ""))), str(X.xcount("herbata") >= 1)]
-
-
-func _with_pax_actions(t: Control, row: Control, p: Dictionary) -> Control:
-	var pid := int(p.id)
-	t.remove_child(row)
-	var col := K.vbox(6)
-	t.add_child(col)
-	col.add_child(row)
-	var fl := K.flow(6, 6)
-	if p.get("ticket", false):
-		fl.add_child(_punch_btn(p))
-	if p.get("stow") != null:
-		fl.add_child(K.btn("Wysłuchaj gapowicza", "lamp", func(): ui.ov.show_stow(pid), "Opowie, dlaczego nie ma biletu. Ty decydujesz, czy jedzie dalej."))
-	var has_tea := X.xcount("herbata") >= 1
-	for spec in [["drunk", "Zabierz butelkę"], ["fight", "Rozdziel"]]:
-		var iid := int(p.get(spec[0], 0))
-		if iid != 0:
-			fl.add_child(K.btn(spec[1], "lamp", _do(func(): Ext.click_incident(iid, null, null))))
-			if has_tea:
-				fl.add_child(K.btn("Daj herbatę", "ghost", _do(func(): Ext.use_herbata_on(iid)), "Herbata z liści uspokaja od razu."))
-	var talk := K.btn("Rozmawiaj", "ghost", func(): ui.do_talk(pid), "Raz na stację. Pasażer może powiedzieć coś o sobie, o swoich stronach albo o innych.")
-	talk.disabled = not Ext.can_talk(pid)
-	fl.add_child(talk)
-	if not bool(p.get("scientist", false)):
-		fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
-	col.add_child(fl)
-	return t
-
-
-## Kasowanie trwa (Cond.punch_start). Pasażer z innego wagonu: najpierw przejdź do niego.
-func _punch_btn(p: Dictionary) -> Button:
-	var pid := int(p.id)
-	var pw := int(p.get("wagon", 0))
-	var here: bool = str(V.c("location", [], "wagon")) == "wagon" and pw == int(V.c("wagon", [], 0))
-	if not here:
-		return K.btn("Do wagonu %d" % (pw + 1), "lamp", _do(func(): V.c("set_wagon", [pw])), "Bilet skasujesz tylko na miejscu.")
-	var busy := _is_punching(pid)
-	var b := K.btn("Kasuję…" if busy else "Skasuj bilet", "lamp", _do(func(): V.c("punch_start", [pid, null, null], false)), "Kasowanie trwa %s. Pieniądze, szacunek i 5 punktów trasy." % V.sec(V.cf("punch_dur", [], 3.0)))
-	b.disabled = busy
-	return b
-
-
-func _is_punching(pid: int) -> bool:
-	for e in V.ca("punching"):
-		if int(e.get("pid", -1)) == pid:
-			return true
-	return false
-
-
-func _punch_sig(p: Dictionary) -> String:
-	if not p.get("ticket", false):
-		return ""
-	return "%d%s%d%s" % [int(p.get("wagon", 0)), str(V.c("location", [], "wagon")), int(V.c("wagon", [], 0)), str(_is_punching(int(p.id)))]
 
 
 # ---------------------------------------------------------------- Album

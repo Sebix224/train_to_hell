@@ -4,7 +4,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 
 ## Jak pracujemy
 
-- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–6, zapowiedziane do 16). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
+- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–7, zapowiedziane do 16). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
 - Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
 - Nowe wydanie (tag `v0.2.x`) tylko za zgodą autora. Na itch.io nic nie publikujemy bez jego zgody.
@@ -14,7 +14,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 - Bez `class_name`, wcięcia tabulatorami, klucze stanu w camelCase.
 - Liczby z JSON to float: `int()`/`float()` przy porównaniach; `[12.0].has(12)` to false; `max()` zwraca int (używaj `maxf`/`mini`). Nowe pola z id w zapisie dopisz do `Save.INT_KEYS`.
 - Stan: `Game.meta` (trwały), `Game.run` (pętla); rozbudowa w `run.x`/`meta.x` (`Ext`), wersja 0.2 w `run.v2`/`meta.v2` (`Cond`). Zdarzenia: `Bus.v2_event(kind, info)`.
-- Paleta: szarości, biel, czerń, fiolet (stałe `Pal`); bez żółtego, zielonego i czerwonego poza złotem w drzewku i drobnymi czerwonymi detalami.
+- Paleta: szarości, biel, czerń, fiolet (stałe `Pal`); bez żółtego, zielonego i czerwonego poza złotem w drzewku, drobnymi czerwonymi detalami i diodą kasownika (Prompt 7).
 - Teksty dla gracza po polsku, naturalnie, bez dat; nie tłumaczyć pętli ani światów; o wybuchu gracz dowiaduje się dopiero od naukowca (22. przystanek).
 
 ## Testy (z folderu `godot`, Godot 4.4 w wersji konsolowej)

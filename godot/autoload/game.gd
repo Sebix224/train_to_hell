@@ -47,7 +47,57 @@ func make_look() -> Dictionary:
 	look.hat = Rng.irange(0, 3) if Rng.chance(0.3) else -1
 	look.glasses = 1 if Rng.chance(0.2) else 0
 	look.beard = 1 if gender == "m" and Rng.chance(0.3) else 0
+	_style_look(look)
 	return look
+
+
+## Prompt 7: w wieloświecie każdy ubiera się w innej epoce. look.era: 0 zwykły, 1 gotyk, 2 barok, 3 punk,
+## 4 lata 50., 5 lata 70., 6 lata 90., 7 dziwna przyszłość (czapka z anteną), 8 coś zupełnie obcego.
+func _style_look(look: Dictionary) -> void:
+	var era: int = Rng.weighted([0, 1, 2, 3, 4, 5, 6, 7, 8], func(e): return [1.2, 2, 1.6, 2, 2, 2, 2, 2, 1.4][e])
+	look.era = era
+	var f := String(look.gender) == "f"
+	match era:
+		1:
+			look.top = Rng.pick([6, 4])
+			look.pants = 4
+			look.hair = Rng.pick([0, 4, 6])
+			look.hairStyle = Rng.pick([2, 0])
+			look.hat = -1
+		2:
+			look.top = Rng.pick([3, 7, 5])
+			look.hair = 6
+			look.hairStyle = 0
+			look.hat = -1
+			look.beard = 0
+		3:
+			look.top = Rng.pick([6, 4, 2])
+			look.hair = Rng.pick([4, 3, 0])
+			look.hairStyle = 4
+			look.hat = -1
+		4:
+			look.top = Rng.pick([1, 0, 5])
+			look.topStyle = 0
+			look.hairStyle = 3 if f else 1
+			look.hat = -1
+		5:
+			look.top = Rng.pick([7, 3, 0])
+			look.topStyle = 2
+			look.hairStyle = 5
+			look.hat = -1
+		6:
+			look.top = Rng.pick([2, 1, 0])
+			look.topStyle = 0
+			look.hat = -1
+		7:
+			look.top = Rng.pick([5, 2])
+			look.topStyle = 0
+			look.hairStyle = 5
+			look.hat = -1
+			look.glasses = 1 if Rng.chance(0.4) else 0
+		8:
+			look.top = Rng.irange(0, 7)
+			look.hat = -1
 
 
 ## Zmienia wygląd. strong = zmiana, którą gracz ma szansę wypatrzyć na zdjęciu.
@@ -74,13 +124,17 @@ func mutate_look(look: Dictionary, strong: bool) -> Dictionary:
 	return out
 
 
-func make_name(gender: String) -> String:
-	var P: Dictionary = Data.people
-	if Rng.chance(0.14) and not P.otherworld.is_empty():
-		return Rng.pick(P.otherworld)
-	var first: String = Rng.pick(P.f if gender == "f" else P.m)
-	var s = Rng.pick(P.surnames)
-	return first + " " + (s if typeof(s) == TYPE_STRING else s[gender])
+## Prompt 7: pasażerowie nie mają imion ani nazwisk, tylko numer nadany w tej pętli.
+func make_name(gender: String, no: int = 0) -> String:
+	return ("Pasażerka nr %d" if gender == "f" else "Pasażer nr %d") % no
+
+
+func next_pax_no() -> int:
+	if run == null:
+		return 0
+	var n := int(run.get("paxNo", 0)) + 1
+	run.paxNo = n
+	return n
 
 
 func next_uid() -> int:
@@ -98,9 +152,11 @@ func make_passenger(forced_job: String = "") -> Dictionary:
 		job = Rng.weighted(Data.jobs.keys(), func(j): return Data.jobs[j].weight)
 	var a := int(look.age)
 	var age_num: int = Rng.irange(17, 29) if a == 0 else (Rng.irange(30, 58) if a == 1 else Rng.irange(59, 88))
+	var no := next_pax_no()
 	var p := {
 		"id": next_uid(),
-		"name": make_name(look.gender),
+		"no": no,
+		"name": make_name(look.gender, no),
 		"job": job,
 		"age": age_num,
 		"world": Rng.pick(Data.people.worlds).id,
@@ -111,6 +167,7 @@ func make_passenger(forced_job: String = "") -> Dictionary:
 		"changedAt": 0,
 	}
 	Ext.decorate_passenger(p)
+	Cond.decorate_pax(p)
 	return p
 
 
@@ -128,7 +185,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 	items.gwozdzie = 15.0 + 25 * mu("m_items")
 	items.sprezyny = 6.0 * mu("m_items")
 	items.film = 2.0 + mu("m_film")
-	items.mieso = 8.0 + 6 * mu("m_meat")
+	items.mieso = 80.0 + 60 * mu("m_meat")  # mięso liczone w małych kawałkach (Prompt 7: 1 s życia = 10 kawałków)
 	items.pieniadze = 30.0
 	if mu("m_ticket") > 0:
 		items.drugi_bilet = 1.0
@@ -347,7 +404,7 @@ func calc() -> Dictionary:
 		"meatMul": (1.0 + 0.04 * ph) * (1.0 + 0.15 * worker_levels("rzeznik")) * float(m.meatMul) * (1.0 + buff("meat")) * (1.0 + float(cp.get("meat", 0))),
 		"vigilPts": vigil_pts,
 		"vigil": minf(0.85, 1.0 - exp(-vigil_pts / 40.0)),
-		"capacity": 24 + 3 * part_l("siedzenia") + int(m.capacity),
+		"capacity": int(Cond.pax_rule("wagonCap", 44)) + 3 * part_l("siedzenia") + int(m.capacity),
 		"albumCap": 3 + gear_lvl("album"),
 		"stopDur": (10.0 + 2 * part_l("hamulce")) * body_v("prawa_noga", 1, 0.92, 0.75) * body_v("lewa_noga", 1, 0.92, 0.75),
 		"legMul": om("leg", 1.0) * (1.0 - 0.05 * part_l("sprzegi")) * body_v("pluco", 1, 1.05, 1.12),
@@ -464,6 +521,9 @@ func click_loot(id, x, y) -> void:
 	var i := _find(run.loot, id)
 	if i < 0:
 		return
+	if Cond.collect_blocked():
+		Cond.blocked_note()
+		return
 	var l: Dictionary = run.loot[i]
 	run.loot.remove_at(i)
 	Cond.on_click()
@@ -495,6 +555,9 @@ func click_vermin(id, x, y) -> void:
 		return
 	var i := _find(run.vermin, id)
 	if i < 0:
+		return
+	if Cond.collect_blocked():
+		Cond.blocked_note()
 		return
 	if not Cond.on_click():
 		return
@@ -532,6 +595,10 @@ func give_need(id) -> bool:
 		Bus.sfx.emit("bad")
 		return false
 	spend(c)
+	if Cond.need_lie(p):
+		Cond.liar_caught(p)
+		Bus.sfx.emit("bad")
+		return true
 	p.need = null
 	run.stats.needs += 1
 	var roll := Rng.next()
@@ -545,7 +612,7 @@ func give_need(id) -> bool:
 	elif roll < 0.8:
 		rw = {"kable": 8, "kartki": 20}
 	else:
-		rw = {"mieso": 8}
+		rw = {"mieso": 80}
 	give_reward(rw, 1.0 + float(run.station) / 15.0)
 	_log("%s odwdzięcza się: %s." % [p.name, reward_text(rw)], "good")
 	Bus.sfx.emit("good")
@@ -554,7 +621,7 @@ func give_need(id) -> bool:
 
 func _new_worker(p: Dictionary) -> Dictionary:
 	return {
-		"id": p.id, "name": p.name, "job": p.job, "age": p.age, "world": p.world, "quirk": p.quirk,
+		"id": p.id, "name": Cond.worker_label(p), "job": p.job, "age": p.age, "world": p.world, "quirk": p.quirk,
 		"level": 1, "loyalty": mini(100, 55 + 6 * mu("m_loyal")),
 		"photoLook": p.look.duplicate(), "look": p.look.duplicate(),
 		"traitor": false, "hinted": false, "changedAt": 0,
@@ -809,7 +876,7 @@ func pet_feed(n: int) -> bool:
 	if amount < 1:
 		return false
 	add("mieso", -amount)
-	run.pet.bond = float(run.pet.bond) + amount * 6
+	run.pet.bond = float(run.pet.bond) + amount * 0.6
 	run.pet.moodT = 2.0
 	Bus.petted.emit()
 	return true
@@ -937,23 +1004,30 @@ func update_needs(dt: float) -> void:
 		r.timers.need = float(Rng.irange(18, 36))
 		var free := []
 		for p in r.passengers:
-			if p.need == null and int(p.seat) < 14:
+			if p.need == null and int(p.seat) < 14 and not bool(p.get("bear", false)) and not bool(p.get("lady", false)) and not bool(p.get("scientist", false)):
 				free.append(p)
 		if not free.is_empty():
 			var p: Dictionary = Rng.pick(free)
-			var roll := Rng.next()
-			if roll < 0.5:
-				p.need = {"item": "pieniadze", "n": Rng.irange(10, 24), "t": 40.0}
-			elif roll < 0.88:
-				p.need = {"item": "ubrania", "n": Rng.irange(2, 4), "t": 40.0}
-			else:
-				p.need = {"item": "zloto", "n": 1, "t": 40.0}
-			p.needLine = Rng.pick(Data.people.needLines)
+			if not Cond.trade_need(p):
+				var roll := Rng.next()
+				if roll < 0.5:
+					p.need = {"item": "pieniadze", "n": Rng.irange(10, 24), "t": 40.0}
+				elif roll < 0.88:
+					p.need = {"item": "ubrania", "n": Rng.irange(2, 4), "t": 40.0}
+				else:
+					p.need = {"item": "zloto", "n": 1, "t": 40.0}
+				p.needLine = Rng.pick(Data.people.needLines)
+				# Prompt 7: część ludzi kłamie, że czegoś potrzebuje (zależy od fachu i strony, z której są)
+				if bool(p.get("liar", false)):
+					p.need.lie = true
 			_log("%s: %s" % [p.name, p.needLine], "info")
 	for p in r.passengers:
 		if p.need != null:
 			p.need.t = float(p.need.t) - dt
 			if p.need.t <= 0.0:
+				# zignorowana prawdziwa prośba kosztuje trochę szacunku
+				if String(p.need.get("kind", "")) == "" and not bool(p.need.get("lie", false)):
+					Ext._respect(float(Cond.pax_rule("ignoreNeed", -1.0)))
 				p.need = null
 
 
@@ -1207,10 +1281,12 @@ func enter_stop() -> void:
 	var stop_dur := float(S.stopDur) * (Cond.WORKER_MULT if Cond.is_worker_station(int(r.station)) else 1.0)
 	r.stopDur = stop_dur
 	r.stopLeft = stop_dur
-	var off := remove_random_passengers(Rng.irange(0, 2))
+	# wysiadają najpierw ci z żółtą diodą (wracają do domu), a reszta odejść jest losowa
+	var home_off := Cond.leave_home()
+	var off := home_off + remove_random_passengers(maxi(0, Rng.irange(0, 2) - home_off))
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
 	var on := add_passengers(on_n)
-	var fare: float = r.passengers.size() * 0.9 * float(S.fareMul)
+	var fare: float = r.passengers.size() * float(Cond.pax_rule("fare", 0.4)) * float(S.fareMul)
 	add("pieniadze", fare)
 	Ext.on_stop(fare)
 	Cond.on_stop(fare)
@@ -1296,7 +1372,7 @@ func apply_black() -> void:
 func meat_price() -> int:
 	var r = run
 	var p := maxi(2, 4 + 2 * (int(r.journey) - 1) + int(floor(float(r.station) / 15.0)) - (1 if known("powstanie") else 0) - int(floor(worker_levels("kucharz") / 2.0)))
-	return maxi(1, p - mu("v_meat"))
+	return maxi(1, p - mu("v_meat")) * 10  # w małych kawałkach mięsa
 
 
 func meat_chance() -> float:
@@ -1451,12 +1527,9 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 		else:
 			keep.append(p)
 	r.passengers = keep
-	while need_f > 0.0 and not r.passengers.is_empty():
-		var p: Dictionary = r.passengers[Rng.irange(0, r.passengers.size() - 1)]
-		r.passengers.erase(p)
-		given.append(p)
-		need_f -= Ext.traitor_value(p)
+	# Prompt 7: demon nie dobiera ludzi sam. Brakujących nie losuje; brak rozlicza się w „shortage”.
 	Ext.to_cards(given)
+	Cond.on_tribute_given(given)
 	var need := maxi(0, int(ceil(need_f - 0.001)))
 	r.stats.tributePaid += int(d.need) - need
 	meta.stats.tribute += int(d.need) - need
@@ -1468,23 +1541,18 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 		to_story()
 
 
-func auto_pay() -> void:
+## Automat daniny płaci tylko mięsem. Ludzi zawsze wybiera gracz (Prompt 7): jeśli mięsa nie starczy,
+## stół z wyborem otwiera się normalnie. Zwraca true, gdy danina została zapłacona.
+func auto_pay() -> bool:
 	var r = run
 	var d: Dictionary = r.demon
-	var meat := 0
-	if d.meat != null and d.meat.accepted:
-		meat = mini(int(d.need), int(floor(float(r.items.mieso) / float(d.meat.per))))
-	var order := []
-	for p in r.passengers:
-		if p.job == "pomocnik":
-			order.append(p)
-	for p in r.passengers:
-		if p.job != "pomocnik":
-			order.append(p)
-	var ids := []
-	for p in order.slice(0, maxi(0, int(d.need) - meat)):
-		ids.append(p.id)
-	fill_tribute(ids, meat)
+	if d.meat == null or not d.meat.accepted:
+		return false
+	var meat := int(floor(float(r.items.mieso) / float(d.meat.per)))
+	if meat < int(d.need):
+		return false
+	fill_tribute([], int(d.need))
+	return true
 
 
 func body_left() -> Array:
@@ -1806,8 +1874,8 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 					d.short = d.need
 					d.line = say("shortPaid")
 					resolve_shortage()
-				elif auto_on("tribute"):
-					auto_pay()
+				elif auto_on("tribute") and auto_pay():
+					pass
 				else:
 					d.line = say("meatYes" if d.meat != null and d.meat.accepted else "meatNo")
 					d.stage = "tribute"
@@ -2063,7 +2131,7 @@ func start_run(opts: Dictionary = {}) -> void:
 	Ext.ensure()
 	Cond.remember_pet()
 	calc()
-	add_passengers(16 + 2 * mu("m_pass"))
+	add_passengers(int(Cond.pax_rule("start", 40)) + 2 * mu("m_pass"))
 	var pool: Array = run.passengers
 	var has_ing := false
 	var has_zlom := false
@@ -2183,7 +2251,8 @@ func view():
 	for p in r.passengers:
 		if not in_wagon or int(p.get("wagon", 0)) != here_wagon:
 			continue
-		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt, "scientist": bool(p.get("scientist", false)), "exclaim": p.need != null or bool(p.get("chat", false))}
+		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt, "scientist": bool(p.get("scientist", false)), "exclaim": p.need != null or bool(p.get("chat", false)),
+			"shiny": bool(p.get("bear", false)) and int(p.get("bearStep", 0)) < 3}
 		Ext.decorate_view_passenger(e, p)
 		ps.append(e)
 	var tension := 0.0

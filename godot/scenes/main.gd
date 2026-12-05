@@ -50,7 +50,6 @@ var _tip: Label
 var _banner: VBoxContainer
 var _banner_title: Label
 var _banner_sub: Label
-var _toasts: VBoxContainer
 var _depart: Button
 var _hover_lbl: PanelContainer
 var _shelf_vals := {}
@@ -357,19 +356,6 @@ func _build_left() -> Control:
 	_banner.add_child(_banner_title)
 	_banner.add_child(_banner_sub)
 	_stage_wrap.add_child(_banner)
-
-	# tosty
-	_toasts = K.vbox(5)
-	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_toasts.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_toasts.offset_left = -240
-	_toasts.offset_right = 240
-	_toasts.offset_bottom = -12
-	_toasts.offset_top = -12
-	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toasts.alignment = BoxContainer.ALIGNMENT_END
-	_stage_wrap.add_child(_toasts)
 
 	# odjazd
 	_depart = K.btn("Odjazd  [D]", "lamp_dark", func(): Game.depart_now(), "Odjedź wcześniej. Znaleziska z peronu przepadną.")
@@ -700,6 +686,8 @@ func clear_panels() -> void:
 # ---------------------------------------------------------------- ticker, tosty, baner
 
 func add_log(text: String, kind: String) -> void:
+	if _ticker_has(text):
+		return
 	var l := K.lbl(text, 12, Pal.SNIEDZ if kind == "good" else (Pal.ZLE if kind == "bad" else Pal.KARTON_2))
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -716,23 +704,32 @@ func clear_log() -> void:
 		c.queue_free()
 
 
+## Prompt 7: napisy nie zakrywają ekranu. Komunikat trafia do paska wiadomości pod sceną (wyróżniony),
+## zamiast wisieć nad pasażerami. Ten sam tekst nie powtarza się dwa razy z rzędu.
+## Ten sam komunikat nie stoi w pasku dwa razy (tost i wpis w logu mówią często to samo).
+func _ticker_has(text: String) -> bool:
+	var n := _ticker.get_child_count()
+	for k in range(n - 1, maxi(-1, n - 5), -1):
+		var c = _ticker.get_child(k)
+		if c is Label and not c.is_queued_for_deletion() and (c.text == text or c.text == "› " + text):
+			return true
+	return false
+
+
 func toast(text: String) -> void:
-	var p := K.panel(Pal.CZERN, 10, 6, 1, Pal.LAMPA)
-	var l := K.lbl(text, 13, Pal.KARTON_3, "maszyna", true)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p.add_child(l)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.modulate = Color(1, 1, 1, 0)
-	_toasts.add_child(p)
-	while _toasts.get_child_count() > 3:
-		var c := _toasts.get_child(0)
-		_toasts.remove_child(c)
+	if text == "" or _ticker_has(text):
+		return
+	var l := K.lbl("› " + text, 12, Pal.LAMPA, "maszyna_b")
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.tooltip_text = text
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
+	_ticker.add_child(l)
+	while _ticker.get_child_count() > 8:
+		var c := _ticker.get_child(0)
+		_ticker.remove_child(c)
 		c.queue_free()
-	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.3)
-	tw.tween_interval(4.1)
-	tw.tween_property(p, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(p.queue_free)
 
 
 func banner(title: String, sub: String) -> void:
@@ -1619,9 +1616,19 @@ func _render_dialog(d: Dictionary) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head := K.hbox(8)
 	head.add_child(K.lbl(str(d.get("name", "")), 15, Pal.KARTON_3, "maszyna_b"))
+	if bool(d.get("useful", false)):
+		var star := K.tex(Sprites.star_tex(), 14)
+		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		star.tooltip_text = "Przydatny"
+		head.add_child(star)
 	if str(d.get("kind", "")) == "need":
 		head.add_child(K.tag("Prosi o pomoc", "warn"))
+	elif str(d.get("kind", "")) == "trade":
+		head.add_child(K.tag("Handel", ""))
 	col.add_child(head)
+	# Prompt 7: to, czego dowiadujesz się po kliknięciu wykrzyknika (fach, skąd jest, notatki z notesu)
+	if str(d.get("info", "")) != "":
+		col.add_child(K.lbl(str(d.info), 11, Pal.KARTON_2, "maszyna", true))
 	var tl := K.lbl(str(d.get("text", "")), 14, Pal.KARTON, "maszyna", true)
 	tl.add_theme_constant_override("line_spacing", 3)
 	col.add_child(tl)

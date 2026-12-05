@@ -191,7 +191,8 @@ func on_black(came: int) -> void:
 		return
 	var n: int = r.passengers.size()
 	for i in range(maxi(0, n - came), n):
-		if Rng.chance(0.1 * maxf(0.2, 1.0 - 0.15 * Game.mu("v_traitors"))):
+		# Prompt 7: niski szacunek to więcej zdrajców, ale nigdy więcej niż 6 naraz
+		if Cond.traitor_room() and Rng.chance(0.1 * maxf(0.2, 1.0 - 0.15 * Game.mu("v_traitors")) * Cond.traitor_mul()):
 			r.passengers[i].traitor = true
 
 
@@ -266,7 +267,7 @@ func tick(dt: float) -> void:
 func _free_passengers() -> Array:
 	var out := []
 	for p in Game.run.passengers:
-		if not p.ticket and p.stow == null and int(p.drunk) == 0 and int(p.fight) == 0:
+		if not p.ticket and p.stow == null and int(p.drunk) == 0 and int(p.fight) == 0 and Cond.pax_visible(p) and not bool(p.get("freeRide", false)) and not bool(p.get("bear", false)):
 			out.append(p)
 	return out
 
@@ -286,7 +287,9 @@ func _tick_travel(dt: float) -> void:
 				open_n += 1
 		var free := _free_passengers()
 		if open_n < MAX_TICKETS * Cond.wagons() and not free.is_empty() and not Cond.tickets_paused():
-			Rng.pick(free).ticket = true
+			var tp: Dictionary = Rng.pick(free)
+			tp.ticket = true
+			tp.ticketKind = Cond.ticket_kind(tp)
 
 	# Gapowicze
 	t.stow = float(t.stow) - dt
@@ -443,6 +446,9 @@ func click_flyer(id, x, y) -> void:
 	var r = Game.run
 	if r == null or r.over:
 		return
+	if Cond.collect_blocked():
+		Cond.blocked_note()
+		return
 	var fl: Array = r.x.flyers
 	for i in fl.size():
 		var f: Dictionary = fl[i]
@@ -458,7 +464,7 @@ func click_flyer(id, x, y) -> void:
 			if float(r.items.mieso) >= 1.0:
 				Cond.add_pech("bird", 3)
 				_log(Cond.say_line(["birdPech"], "Miałeś mięso, a i tak zabiłeś ptaka. Pech przylgnie do kilku następnych rzutów."), "bad")
-			var n := float(Rng.irange(1, 2)) * float(Game.S.meatMul)
+			var n := float(Rng.irange(10, 20)) * float(Game.S.meatMul)
 			Game.add("mieso", n)
 			Bus.gain.emit({"item": "mieso", "n": n, "x": x, "y": y, "kind": "meat", "source": "kill", "byPlayer": true, "u": f.u, "v": 0.5})
 		else:
@@ -488,6 +494,16 @@ func punch(pid, x, y) -> void:
 	if p.is_empty() or not p.ticket:
 		return
 	p.ticket = false
+	# Prompt 7: dioda kasownika. Czerwona: nie dał sekundy życia (gapowicz), żółta: wraca do domu, zielona: zapłacił.
+	var kind := String(p.get("ticketKind", "paid"))
+	p.erase("ticketKind")
+	Cond.show_led(kind)
+	if kind == "none" and Cond.stow_from_ticket(p):
+		r.stats.tickets = int(r.stats.get("tickets", 0)) + 1
+		Bus.sfx.emit("bad")
+		return
+	if kind == "home":
+		Cond.going_home(p)
 	# Bilet to nie papierek, tylko sekunda życia pasażera (bilet tam i z powrotem)
 	var tool := 1.0 + 0.25 * Game.mu("k_tool")
 	Cond.add_energy(1)
@@ -548,11 +564,16 @@ func judge(pid, let_pass: bool) -> Dictionary:
 			_pt(10)
 			res.text = "%s siada i dziękuje skinieniem głowy. Ludzie w wagonie to widzieli." % p.name
 		else:
-			p.traitor = true
+			if Cond.traitor_room():
+				p.traitor = true
 			res.text = "%s siada. Przez chwilę uśmiecha się do kogoś za twoimi plecami." % p.name
+		# Prompt 7: brakującą sekundę życia trzeba spłacić demonowi (mięsem albo czasem na zbieranie)
+		res.deal = Cond.stow_deal(p)
+		res.text += " " + String(res.deal)
 	else:
 		r.passengers.erase(p)
 		res.truth = truth
+		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona; ludzie w wagonie mają swoje zdanie
 		if honest:
 			_respect(-6.0)
 			res.text = "Wyrzucasz %s na następnym zakręcie. Pasażerowie milkną." % p.name

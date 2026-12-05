@@ -6,7 +6,7 @@ Stan na 5 grudnia 2026, wersja 0.2.3.
 
 **Train to Hell** to polski, mroczny kliker z elementami roguelite, zrobiony w Godocie 4.4. Grasz konduktorem w pociągu, którego nikt nie prowadzi, jadącym przez tunel czasoprzestrzenny. Kasujesz bilety (sekundy życia pasażerów), pilnujesz porządku i co pięć przystanków stajesz przed demonem losu, który bierze daninę.
 
-Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfikacji autora (Prompty 1–5). Na `main` jest już Prompt 6 (bez nowego wydania). Grafika i dźwięk są generowane w kodzie, bez zewnętrznych plików poza fontami.
+Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfikacji autora (Prompty 1–5). Na `main` są już Prompty 6–7 (bez nowego wydania). Grafika i dźwięk są generowane w kodzie, bez zewnętrznych plików poza fontami.
 
 | Co | Link |
 | --- | --- |
@@ -66,7 +66,7 @@ Klawisze: LPM (to, co się pojawia, okno), Spacja (skasuj bilet), Q/E (wagony), 
 
 Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z syntezatora (`autoload/audio.gd`). Paleta: szarości, biel, czerń, fiolet; złoto tylko w drzewku, czerwień tylko w drobiazgach (pomidor, pasek). Fonty OFL: Grenze Gotisch, Courier Prime, Jersey 10. Nagranie `godot/audio/demon_wake.ogg` zastąpi syntetyczny głos.
 
-## Specyfikacja autora: Prompty 1–6
+## Specyfikacja autora: Prompty 1–7
 
 | Prompt | Temat | W grze |
 | --- | --- | --- |
@@ -76,8 +76,9 @@ Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z synte
 | 4 | Pokój gracza | Postój dla pracowników co 10, pokój 3×3, zwierzak na łóżku, kartki wszędzie. |
 | 5 | Czas, bilety, klikanie | Bilety jako energia, klik tylko w to, co się pojawia, „!” i Pomoc, pech za ptaka, autokliker po 5. demonie. |
 | 6 | Omdlenia, choroby, leki | Objaw przed omdleniem, przycisk/litera/strzałka, liść → krople z kwiatu (lekarz albo biochemik, fiolka), utrata sekund, starsza pani z maścią na 2. przystanku, kwiat na peronach, test choroby co kilka cykli. |
+| 7 | Pasażerowie | 40 na start, limit 200, numery zamiast imion, 9 stylów ubrań (gotyk, barok, punk, lata 50./70./90., dziwna przyszłość, dziwne), dziennik „Pasażerowie” zamiast listy, notes (kłamca, zdrajca, przydatny) i wyrzucanie, danina tylko z wyboru gracza z filtrami i gwiazdką, kłamcy potrzeb według fachu i pochodzenia, maks. 6 zdrajców, dioda kasownika, gapowicze i układ z demonem, mężczyzna w niedźwiedzim polarze na 17. przystanku (zegarek, handel), mięso ×10. |
 
-Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci.
+Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci. Prompt 7: wszystkie ilości mięsa ×10 (100 kawałków ≈ 1 dziecko), wagon mieści 44, a widać 40 osób, dioda kasownika w kolorach czerwonym, zielonym i żółtym (wyjątek od palety), gapowicz przyjęty bez mięsa blokuje zbieranie na 60 s, nagroda gapowicza po przegranej: +10 Ech z szansą 8%, rzadki przedmiot 25%, komunikaty w pasku pod sceną zamiast na niej.
 
 ## Budowa kodu
 
@@ -85,7 +86,7 @@ Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/
 | --- | --- |
 | `godot/autoload/game.gd` | Rdzeń: stan, podróż, przystanki, demon, śmierć, `Game.view()`. |
 | `godot/autoload/ext.gd` | Rozbudowa: szacunek, okno, bilety, gapowicze, incydenty, rozmowy, zdrajcy, ekwipunek, nauka, karty (`run.x`). |
-| `godot/autoload/cond.gd` | Konduktor 0.2: miejsca, kasowanie, energia, omdlenia, choroby, automaty, maszyny, dziennik, banknoty, kartki, naukowiec, postój, rozmowy (`run.v2`). |
+| `godot/autoload/cond.gd` | Konduktor 0.2: miejsca, kasowanie, energia, omdlenia, choroby, automaty, maszyny, dziennik, banknoty, kartki, naukowiec, postój, rozmowy, pasażerowie (notes, gapowicze, handel, niedźwiedzi polar) (`run.v2`). |
 | `godot/autoload/prog.gd` | Drzewko ulepszeń. |
 | `godot/autoload/save.gd`, `settings.gd` | Sloty i ustawienia. |
 | `godot/data/*.json` | Dane, drzewko, reguły 0.2, fabuła (`story_v2.json`). |
@@ -97,11 +98,11 @@ Zasady: `CLAUDE.md` i `godot/GODOT.md`.
 
 ## Testy, buildy i wydania
 
-Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
+Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. Po Prompcie 7: v2_selftest 243/0, ui_tour 102 zrzuty, ui_v2_tour 52 i 23 (w main.tscn) bez błędów, symulacja: część I ok. 385 min. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
 
 ## Otwarte sprawy
 
-- Prompty 7–16 od autora.
+- Prompty 8–16 od autora.
 - Prompt 16: podmienić kartki `kn01`–`kn16` na treść autora.
 - Własny banknot gracza: czeka na schemat.
 - Balans: część I dłuższa niż w 0.1; decyzja, czy skracać.

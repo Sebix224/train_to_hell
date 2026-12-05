@@ -744,7 +744,7 @@ func toggle_auto() -> void:
 func _tick_auto(dt: float) -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
-	if not auto_on() or not Game.clickable():
+	if not auto_on() or not Game.clickable() or collect_blocked():
 		v.auto.acc = 0.0
 		return
 	v.auto.acc = float(v.auto.acc) + auto_rate() * dt
@@ -1438,7 +1438,7 @@ func calc_hook(S: Dictionary) -> void:
 	var v = _v()
 	# Wagony: pojemność wagonu i suma
 	S.seatCap = int(S.capacity)
-	S.capacity = int(S.capacity) * wagons()
+	S.capacity = mini(int(pax_rule("limit", 200)), int(S.capacity) * wagons())
 	# Specjaliści: łowca
 	var hunters := Game.worker_levels("lowca")
 	var hunt_k := 1.0 + 0.2 * mu("v_hunter")
@@ -1517,6 +1517,8 @@ func on_arrive(kind: String) -> void:
 		find_note("kartka2")
 	if n == SCIENTIST_STATION:
 		_sci_board()
+	if n == BEAR_STATION:
+		_bear_arrive()
 	# Dziennik
 	if n >= 6 and not bool(Game.meta.v2.journalOpen):
 		Game.meta.v2.journalOpen = true
@@ -1588,6 +1590,9 @@ func _cycle_illness() -> void:
 
 func on_stop(fare: float) -> void:
 	var r = Game.run
+	compact_seats()
+	_stow_thanks()
+	_hunter_find()
 	if fare > 0.0:
 		var w := _here_world()
 		if not r.passengers.is_empty() and Rng.chance(0.6):
@@ -1672,6 +1677,7 @@ func tick(dt: float, real: float) -> void:
 		return
 	_tick_sci()
 	_tick_lady(dt)
+	_tick_pax(dt)
 	_tick_room()
 	_tick_pickups(dt)
 	_tick_chat(dt)
@@ -1702,7 +1708,7 @@ func view_v2() -> Dictionary:
 		return {"location": "wagon", "wagon": 0, "wagons": 1, "punching": [], "sky": {"sun": {"x": 0.3, "y": 0.2, "on": false}, "moon": {"x": 0.7, "y": 0.3, "on": false}}, "faint": 0.0, "illness": "", "ill": 0.0, "dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind(), "mech": false, "drone": 0.0}
 	var pun := []
 	for e in v.punching:
-		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0)})
+		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0), "led": ticket_led(String(Ext._passenger(e.pid).get("ticketKind", "paid")))})
 	var f: Dictionary = v.faint
 	var fv := 0.0
 	match String(f.state):
@@ -2059,6 +2065,9 @@ func collect_pickup(id) -> bool:
 	var v = _v()
 	if v == null or not can_act():
 		return false
+	if collect_blocked():
+		blocked_note()
+		return false
 	for i in v.pickups.size():
 		var p: Dictionary = v.pickups[i]
 		if int(p.id) != int(id):
@@ -2132,20 +2141,23 @@ func _tick_chat(dt: float) -> void:
 			p.chatT = float(p.get("chatT", 50.0)) - dt
 			if float(p.chatT) <= 0.0:
 				p.chat = false
+				Ext._respect(float(pax_rule("ignoreChat", -0.5)))
 	if not (r.phase == "travel" or r.phase == "stop"):
 		return
 	v.chatT = float(v.get("chatT", 20.0)) - dt
 	if float(v.chatT) > 0.0:
 		return
-	v.chatT = 25.0 + Rng.next() * 25.0
+	var every: Array = pax_rule("chatEvery", [45, 90])
+	v.chatT = float(every[0]) + Rng.next() * (float(every[1]) - float(every[0]))
 	var free := []
 	var open_n := 0
 	for p in r.passengers:
 		if bool(p.get("chat", false)):
-			open_n += 1
-		elif p.need == null and not p.get("ticket", false) and p.get("stow") == null and int(p.get("drunk", 0)) == 0 and int(p.get("fight", 0)) == 0 and not bool(p.get("scientist", false)):
+			if not bool(p.get("bear", false)) and not bool(p.get("lady", false)):
+				open_n += 1
+		elif p.need == null and not p.get("ticket", false) and p.get("stow") == null and int(p.get("drunk", 0)) == 0 and int(p.get("fight", 0)) == 0 and not bool(p.get("scientist", false)) and pax_visible(p):
 			free.append(p)
-	if open_n >= 2 or free.is_empty():
+	if open_n >= int(pax_rule("chatOpen", 1)) or free.is_empty():
 		return
 	var q: Dictionary = Rng.pick(free)
 	q.chat = true
@@ -2174,15 +2186,30 @@ func speak(pid) -> Dictionary:
 	var p := _passenger(pid)
 	if p.is_empty():
 		return {}
-	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": []}
+	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
+	if bool(p.get("bear", false)):
+		_bear_speak(p, out)
+		pax_note(p)
+		return out
 	if bool(p.get("lady", false)):
 		out.text = _say(["flower", "lady"], LADY_LINE)
 		out.options.append({"id": "lady_take", "label": "Weź maść", "ok": true})
 		return out
-	if p.need != null:
+	# Prompt 7: informacje o pasażerze pojawiają się dopiero po kliknięciu wykrzyknika (i trafiają do dziennika)
+	out.info = pax_info(p)
+	out.useful = useful(p)
+	pax_note(p)
+	if p.need != null and String(p.need.get("kind", "")) != "":
+		out.kind = "trade"
+		out.text = String(p.get("needLine", ""))
+		_trade_options(p, out)
+	elif p.need != null:
 		out.kind = "need"
 		var line := String(p.get("needLine", ""))
 		out.text = line if line != "" else _need_text(["need", "ask"], "Konduktorze, potrzebuję {item} ×{n}. Pomoże pan?", p)
+		var hint := liar_hint(p)
+		if hint != "":
+			out.text += "\n" + hint
 		var c := {String(p.need.item): float(p.need.n)}
 		out.options.append({"id": "give", "label": "Daj: %s ×%d" % [Data.item_name(String(p.need.item)), int(p.need.n)], "ok": Game.has(c)})
 		out.options.append({"id": "refuse", "label": "Nie teraz", "ok": true})
@@ -2190,7 +2217,32 @@ func speak(pid) -> Dictionary:
 		out.text = _say(["chat", "ask"], "Konduktorze, chwileczkę… Ma pan minutę?")
 		out.options.append({"id": "talk", "label": "Porozmawiaj", "ok": Ext.can_talk(p.id) or bool(p.get("chat", false))})
 		out.options.append({"id": "close", "label": "Innym razem", "ok": true})
+	if photo_ok(p):
+		out.options.insert(out.options.size() - 1, {"id": "photo", "label": "Zdjęcie", "ok": true})
 	return out
+
+
+## Krótka linijka pod imieniem w rozmowie: fach i skąd ktoś jest.
+func pax_info(p: Dictionary) -> String:
+	var parts := PackedStringArray([job_name(String(p.get("job", "pomocnik")), true)])
+	var pl := _place_info(String(p.get("home", "")))
+	if not pl.is_empty():
+		parts.append("z: " + String(pl.name))
+		var fac := faction_name(String(pl.get("faction", "")))
+		if fac != "":
+			parts.append(fac)
+	if bool(p.get("marks", {}).get("liar", false)):
+		parts.append("w notesie: kłamca")
+	if bool(p.get("marks", {}).get("traitor", false)):
+		parts.append("w notesie: zdrajca")
+	return " · ".join(parts)
+
+
+func photo_ok(p: Dictionary) -> bool:
+	var r = Game.run
+	if bool(p.get("scientist", false)) or bool(p.get("bear", false)) or r.flags.get("noPhotos", false):
+		return false
+	return float(r.items.get("film", 0)) >= 1.0 and r.workers.size() < int(Game.S.get("albumCap", 3))
 
 
 ## Wybór w rozmowie: give | refuse | talk | close. Zwraca {text, close}.
@@ -2198,7 +2250,18 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 	var p := _passenger(pid)
 	if p.is_empty():
 		return {"text": "", "close": true}
+	if bool(p.get("bear", false)) and opt.begins_with("bear_"):
+		return _bear_choose(p, opt)
 	match opt:
+		"sell_meat", "sell_sandwich", "buy":
+			if p.need == null:
+				return {"text": "", "close": true}
+			return _trade_do(p, opt)
+		"photo":
+			var nm := String(p.name)
+			if Game.photo(p.id):
+				return {"text": "Błysk. %s trafia do Albumu." % nm, "close": true}
+			return {"text": "Nie możesz teraz zrobić zdjęcia.", "close": false}
 		"lady_take":
 			if not bool(p.get("lady", false)):
 				return {"text": "", "close": true}
@@ -2212,9 +2275,14 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 				return {"text": thanks, "close": true}
 			return {"text": "Nie masz tyle. Pasażer patrzy na ciebie jeszcze chwilę i odwraca wzrok.", "close": false}
 		"refuse":
-			var refuse := _need_text(["need", "refuse"], "Rozumiem. Każdy ma swoje.", p)
+			if p.need == null:
+				return {"text": "", "close": true}
+			var trade: bool = String(p.need.get("kind", "")) != ""
+			var refuse := "Wzrusza ramionami." if trade else _need_text(["need", "refuse"], "Rozumiem. Każdy ma swoje.", p)
+			var lie := need_lie(p)
 			p.need = null
-			Ext._respect(-1.0)
+			if not trade and not lie:
+				Ext._respect(-1.0)
 			return {"text": refuse, "close": true}
 		"talk":
 			p.chat = false
@@ -2233,7 +2301,7 @@ func helps() -> Array:
 	if r == null:
 		return out
 	for p in r.passengers:
-		if p.need == null:
+		if p.need == null or String(p.need.get("kind", "")) != "":
 			continue
 		var item := String(p.need.item)
 		var have := float(r.items.get(item, 0)) if Data.items.has(item) else Ext.inv_count(item)
@@ -2397,3 +2465,663 @@ func _collect_flower(u: float = 0.5, fv: float = 0.5) -> bool:
 	_log(_say(["flower", "picked"], "Zrywasz kwiat, nie wychodząc z wagonu. Liście pachną jak maść starszej pani.") + " Liście ×%d." % int(n), "good")
 	Bus.sfx.emit("good")
 	return true
+
+
+# =====================================================================
+# Pasażerowie (Prompt 7): numery, style, dziennik, notes, kłamcy, zdrajcy,
+# gapowicze i demon, handel z pasażerami, mężczyzna w niedźwiedzim polarze
+# =====================================================================
+
+const BEAR_STATION := 17
+const MARKS := ["liar", "traitor", "useful"]
+
+
+func pax_rule(key: String, def = null):
+	return _rule(["pax", key], def)
+
+
+func _pax_say(path: Array, fallback: String) -> String:
+	return _say(["pax"] + path, fallback)
+
+
+func _fem(p: Dictionary) -> bool:
+	return String(p.get("look", {}).get("gender", "m")) == "f"
+
+
+## Pracownik z Albumu: fach i numer zamiast imienia.
+func worker_label(p: Dictionary) -> String:
+	var no := int(p.get("no", 0))
+	if no <= 0:
+		return String(p.get("name", ""))
+	return "%s nr %d" % [job_name(String(p.get("job", "pomocnik")), true), no]
+
+
+func job_name(job: String, cap := false) -> String:
+	if job == "pomocnik":
+		return "Pomocnik" if cap else "bez fachu"
+	return String(Data.jobs.get(job, {}).get("name", job))
+
+
+## Cechy pasażera, których nie widać od razu: kłamstwo w prośbach zależy od fachu i strony, z której ktoś pochodzi.
+func decorate_pax(p: Dictionary) -> void:
+	if not p.has("marks") or typeof(p.marks) != TYPE_DICTIONARY:
+		p.marks = {}
+	if not p.has("liar"):
+		p.liar = Rng.chance(liar_chance(p))
+
+
+func liar_chance(p: Dictionary) -> float:
+	var L: Dictionary = pax_rule("liars", {})
+	var c := float(L.get("base", 0.06))
+	c += float(L.get("jobs", {}).get(String(p.get("job", "")), 0.0))
+	c += float(L.get("factions", {}).get(pax_faction(p), 0.0))
+	return clampf(c, 0.0, 0.85)
+
+
+func pax_faction(p: Dictionary) -> String:
+	return Ext.faction_of(String(p.get("home", "")))
+
+
+func faction_name(fid: String) -> String:
+	if fid == "":
+		return ""
+	return String(Data.find_by_id(Data.x.get("factions", []), fid).get("name", fid))
+
+
+func _place_info(id: String) -> Dictionary:
+	var idx: Dictionary = Data.x.get("place_index", {})
+	return idx[id] if idx.has(id) else {}
+
+
+func style_text(look: Dictionary) -> String:
+	var st: Array = Data.story.get("pax", {}).get("styles", [])
+	if st.is_empty():
+		return ""
+	return String(st[clampi(int(look.get("era", 0)), 0, st.size() - 1)])
+
+
+## 0 młody, 1 w średnim wieku, 2 stary (do filtrów przy daninie)
+func age_group(p: Dictionary) -> int:
+	return clampi(int(p.get("look", {}).get("age", 1)), 0, 2)
+
+
+func useful(p: Dictionary) -> bool:
+	if bool(p.get("marks", {}).get("useful", false)):
+		return true
+	var u: Array = pax_rule("useful", [])
+	return u.has(String(p.get("job", "")))
+
+
+func pax_visible(p: Dictionary) -> bool:
+	return int(p.get("seat", -1)) < int(pax_rule("visible", 40))
+
+
+## Na przystanku ludzie z tłoku zajmują zwolnione miejsca.
+func compact_seats() -> void:
+	var r = Game.run
+	var vis := int(pax_rule("visible", 40))
+	for w in wagons():
+		var used := {}
+		var hidden := []
+		for p in r.passengers:
+			if int(p.get("wagon", 0)) != w:
+				continue
+			if int(p.seat) < vis:
+				used[int(p.seat)] = true
+			else:
+				hidden.append(p)
+		var s := 0
+		for p in hidden:
+			while used.has(s):
+				s += 1
+			if s >= vis:
+				break
+			p.seat = s
+			used[s] = true
+
+
+# ---------------------------------------------------------------- dziennik: pasażerowie
+
+func pax_describe(p: Dictionary) -> String:
+	if bool(p.get("bear", false)):
+		return _pax_say(["bear", "journalYes" if bool(Game.meta.v2.get("watch", false)) else "journal"], "Mężczyzna w niedźwiedzim polarze.")
+	var f := _fem(p)
+	var ages: Array = Data.story.get("pax", {}).get("ageF" if f else "age", [])
+	var a := age_group(p)
+	var parts := PackedStringArray()
+	# imię (numer) stoi w nagłówku wpisu, więc opis zaczyna się od wieku
+	var ag := String(ages[a]) if ages.size() > a else ""
+	parts.append(("%s, ok. %d l." % [ag.left(1).to_upper() + ag.substr(1), int(p.get("age", 30))]) if ag != "" else "Ok. %d l." % int(p.get("age", 30)))
+	var st := style_text(p.get("look", {}))
+	if st != "":
+		parts.append("Nosi " + st + ".")
+	parts.append("Fach: %s." % job_name(String(p.get("job", "pomocnik"))))
+	if String(p.get("job", "")) == "lowca":
+		parts.append(_pax_say(["trade", "hunter"], "Łowca wychodzi na perony po mięso."))
+	var pl := _place_info(String(p.get("home", "")))
+	if not pl.is_empty():
+		var fac := faction_name(String(pl.get("faction", "")))
+		parts.append("Pochodzi stąd: %s, %s%s." % [String(pl.name), String(pl.get("where", "")), (" (frakcja %s)" % fac) if fac != "" else ""])
+	return " ".join(parts)
+
+
+## Wpis do dziennika po kliknięciu wykrzyknika (dopiero gdy dziennik jest odblokowany).
+func pax_note(p: Dictionary, fact: String = "") -> void:
+	if p.is_empty() or bool(p.get("scientist", false)) or not journal_unlocked():
+		return
+	var v = _v()
+	if v == null:
+		return
+	if not v.has("paxLog") or typeof(v.paxLog) != TYPE_DICTIONARY:
+		v.paxLog = {}
+	var key := str(int(p.id))
+	var fresh: bool = not v.paxLog.has(key)
+	var e: Dictionary = v.paxLog.get(key, {"facts": []})
+	e.pid = int(p.id)
+	e.name = String(p.name)
+	e.look = (p.get("look", {}) as Dictionary).duplicate()
+	e.job = String(p.get("job", ""))
+	e.text = pax_describe(p)
+	v.paxSeq = int(v.get("paxSeq", 0)) + 1
+	e.seq = int(v.paxSeq)
+	var facts: Array = e.get("facts", [])
+	if fact != "" and not facts.has(fact):
+		facts.append(fact)
+	e.facts = facts
+	v.paxLog[key] = e
+	if fresh:
+		_ev("paxlog", {"pid": int(p.id)})
+
+
+## Wpisy do zakładki Dziennik → Pasażerowie, najnowsze na górze.
+func pax_log() -> Array:
+	var v = _v()
+	var out := []
+	if v == null or not v.has("paxLog"):
+		return out
+	for k in v.paxLog.keys():
+		var e: Dictionary = (v.paxLog[k] as Dictionary).duplicate()
+		var p := _passenger(int(e.get("pid", 0)))
+		e.present = not p.is_empty()
+		e.marks = (p.get("marks", {}) as Dictionary).duplicate() if not p.is_empty() else {}
+		e.useful = useful(p) if not p.is_empty() else false
+		e.canThrow = not p.is_empty() and can_throw(p) and String(Game.run.phase) != "demon"
+		e.hint = bool(p.get("traitorHint", false)) if not p.is_empty() else false
+		out.append(e)
+	out.sort_custom(func(a, b): return int(a.get("seq", 0)) > int(b.get("seq", 0)))
+	return out
+
+
+func pax_log_sig() -> String:
+	var v = _v()
+	if v == null or not v.has("paxLog"):
+		return "0"
+	var s := "%d|%d|%d" % [v.paxLog.size(), int(v.get("paxSeq", 0)), int(v.get("markSeq", 0))]
+	return s + "|" + str(Game.run.passengers.size())
+
+
+## Wzór kłamców zbierany przez wszystkie pętle: fach i frakcja.
+func liar_pattern() -> String:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	var counts: Array = []
+	for j in m.get("liarJobs", {}).keys():
+		counts.append([job_name(String(j), true), int(m.liarJobs[j])])
+	for fid in m.get("liarFactions", {}).keys():
+		counts.append(["frakcja " + faction_name(String(fid)), int(m.liarFactions[fid])])
+	if counts.is_empty():
+		return ""
+	counts.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
+	var parts := PackedStringArray()
+	for c in counts.slice(0, 4):
+		parts.append("%s ×%d" % [String(c[0]), int(c[1])])
+	return _pax_say(["liarPattern"], "Z notatek wynika, że najczęściej kłamią: {list}.").replace("{list}", ", ".join(parts))
+
+
+# ---------------------------------------------------------------- notes: oznaczenia i wyrzucanie
+
+func pax_mark(pid, mark: String) -> bool:
+	var p := _passenger(pid)
+	if p.is_empty() or not MARKS.has(mark):
+		return false
+	if not p.has("marks") or typeof(p.marks) != TYPE_DICTIONARY:
+		p.marks = {}
+	p.marks[mark] = not bool(p.marks.get(mark, false))
+	var v = _v()
+	v.markSeq = int(v.get("markSeq", 0)) + 1
+	_ev("mark", {"pid": int(p.id), "mark": mark, "on": bool(p.marks[mark])})
+	return bool(p.marks[mark])
+
+
+func can_throw(p: Dictionary) -> bool:
+	if p.is_empty() or bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)):
+		return false
+	var m: Dictionary = p.get("marks", {})
+	return bool(m.get("liar", false)) or bool(m.get("traitor", false))
+
+
+## Wyrzucenie z pociągu osoby zaznaczonej w notesie jako kłamca albo zdrajca. Szacunek zawsze trochę spada,
+## a mocno, gdy to był ktoś niewinny.
+func throw_off(pid) -> Dictionary:
+	var r = Game.run
+	var p := _passenger(pid)
+	if p.is_empty() or not can_throw(p) or r.over or String(r.phase) == "demon":
+		return {}
+	var guilty: bool = bool(p.get("traitor", false)) or bool(p.get("liar", false))
+	pax_note(p, _pax_say(["facts", "thrown"], "Wyrzucono z pociągu."))
+	r.passengers.erase(p)
+	Ext._respect(float(pax_rule("throwGuilty" if guilty else "throwInnocent", -1.0)))
+	var text := _pax_say(["throwGuilty" if guilty else "throwInnocent"], "{name} wysiada na zakręcie.").replace("{name}", String(p.name))
+	_log(text, "info" if guilty else "bad")
+	_ev("throw", {"pid": int(p.id), "guilty": guilty, "text": text})
+	Bus.sfx.emit("thunk")
+	return {"guilty": guilty, "text": text}
+
+
+# ---------------------------------------------------------------- kłamcy w prośbach
+
+func need_lie(p: Dictionary) -> bool:
+	return p.get("need") != null and bool(p.need.get("lie", false))
+
+
+## Wysoki szacunek: ludzie podpowiadają, kto kłamie (raz na prośbę).
+func liar_hint(p: Dictionary) -> String:
+	if not need_lie(p):
+		return ""
+	if not p.need.has("hint"):
+		var rs := Ext.respect()
+		var c := 0.8 if rs >= float(pax_rule("respectHigh", 60)) else (0.25 if rs >= 40.0 else 0.0)
+		p.need.hint = Rng.chance(c)
+	return _pax_say(["liarHintF" if _fem(p) else "liarHint"], "Ktoś z tyłu kręci głową.") if bool(p.need.hint) else ""
+
+
+## Oddane rzeczy przepadają, kłamca trafia do notesu, a wzór (fach, frakcja) do pamięci między pętlami.
+func liar_caught(p: Dictionary) -> void:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	p.liarKnown = true
+	if not p.has("marks") or typeof(p.marks) != TYPE_DICTIONARY:
+		p.marks = {}
+	p.marks.liar = true
+	if not m.has("liarJobs"):
+		m.liarJobs = {}
+	if not m.has("liarFactions"):
+		m.liarFactions = {}
+	var job := String(p.get("job", ""))
+	m.liarJobs[job] = int(m.liarJobs.get(job, 0)) + 1
+	var fac := pax_faction(p)
+	if fac != "":
+		m.liarFactions[fac] = int(m.liarFactions.get(fac, 0)) + 1
+	var item := Data.item_name(String(p.need.item))
+	item = item.left(1).to_lower() + item.substr(1)
+	p.need = null
+	pax_note(p, _pax_say(["facts", "liedF" if _fem(p) else "lied"], "Kłamał, że potrzebuje: {item}.").replace("{item}", item))
+	var v = _v()
+	v.markSeq = int(v.get("markSeq", 0)) + 1
+	_log(_pax_say(["liarCaughtF" if _fem(p) else "liarCaught"], "Nie potrzebował niczego. W notesie dopisujesz: kłamca."), "bad")
+	_ev("liar", {"pid": int(p.id)})
+
+
+# ---------------------------------------------------------------- zdrajcy (maks. 6, więcej przy niskim szacunku)
+
+func traitor_count() -> int:
+	var n := 0
+	for p in Game.run.passengers:
+		if bool(p.get("traitor", false)):
+			n += 1
+	return n
+
+
+func traitor_room() -> bool:
+	return traitor_count() < int(pax_rule("maxTraitors", 6))
+
+
+func traitor_mul() -> float:
+	var rs := Ext.respect()
+	if rs < float(pax_rule("respectLow", 25)):
+		return float(pax_rule("traitorLowMul", 1.8))
+	if rs >= float(pax_rule("respectHigh", 60)):
+		return float(pax_rule("traitorHighMul", 0.5))
+	return 1.0
+
+
+# ---------------------------------------------------------------- gapowicze i demon
+
+## Przygarnięcie gapowicza: brakującą sekundę życia trzeba spłacić demonowi mięsem (1 s = 10 kawałków).
+## Demon zgadza się w połowie przypadków; inaczej zabiera czas na zbieranie.
+func stow_deal(p: Dictionary) -> String:
+	var S: Dictionary = pax_rule("stow", {})
+	var meat := int(S.get("meatPerSec", 10))
+	var have := float(Game.run.items.get("mieso", 0))
+	var deal := _pax_say(["stow", "deal"], "Proponujesz demonowi {meat} kawałków mięsa.").replace("{meat}", str(meat))
+	var text := ""
+	if have < float(meat):
+		text = _pax_say(["stow", "noMeat"], "Nie masz mięsa. Demon zabiera ci czas.").replace("{meat}", str(meat))
+		block_collect()
+	elif Rng.chance(float(S.get("accept", 0.5))):
+		Game.add("mieso", -meat)
+		text = deal + " " + _pax_say(["stow", "dealYes"], "Demon przyjmuje układ.")
+	else:
+		text = deal + " " + _pax_say(["stow", "dealNo"], "Demon nie chce mięsa. Zabiera ci czas.")
+		block_collect()
+	p.stowTaken = true
+	return text
+
+
+func block_collect() -> void:
+	var v = _v()
+	v.noCollect = float(pax_rule("stow", {}).get("noCollect", 60.0))
+	_ev("nocollect", {"on": true, "t": float(v.noCollect)})
+
+
+func collect_blocked() -> bool:
+	var v = _v()
+	return v != null and float(v.get("noCollect", 0.0)) > 0.0
+
+
+func collect_left() -> float:
+	var v = _v()
+	return maxf(0.0, float(v.get("noCollect", 0.0))) if v != null else 0.0
+
+
+## Kliknięcie w coś do zebrania, gdy demon zabrał czas: krótka informacja, nie częściej niż co kilka sekund.
+func blocked_note() -> void:
+	var v = _v()
+	var now := Time.get_ticks_msec()
+	if now - int(v.get("blockMsg", 0)) < 4000:
+		return
+	v.blockMsg = now
+	_log(_pax_say(["stow", "blocked"], "Demon zabrał ci czas. Teraz możesz tylko kasować bilety."), "bad")
+
+
+func _tick_pax(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	if typeof(v.get("led")) == TYPE_DICTIONARY and float(v.led.get("t", 0.0)) > 0.0:
+		v.led.t = float(v.led.t) - dt
+	if float(v.get("noCollect", 0.0)) > 0.0:
+		v.noCollect = float(v.noCollect) - dt
+		if float(v.noCollect) <= 0.0:
+			v.noCollect = 0.0
+			_log(_pax_say(["stow", "freed"], "Czas znów jest twój."), "good")
+			_ev("nocollect", {"on": false})
+
+
+## Na przystanku przygarnięci (uczciwi) gapowicze czasem się odwdzięczają: rzadki przedmiot albo (8%) Echa po przegranej.
+func _stow_thanks() -> void:
+	var r = Game.run
+	var S: Dictionary = pax_rule("stow", {})
+	for p in r.passengers:
+		if not bool(p.get("stowTaken", false)) or bool(p.get("stowPaid", false)) or bool(p.get("traitor", false)):
+			continue
+		p.stowPaid = true
+		var roll := Rng.next()
+		if roll < float(S.get("echo", 0.08)):
+			var n := int(S.get("echoN", 10))
+			r.echoBonus = int(r.get("echoBonus", 0)) + n
+			_log(_pax_say(["stow", "thanksEcho"], "{name} będzie o tobie pamiętać.").replace("{name}", String(p.name)).replace("{n}", str(n)), "good")
+			_ev("stow_thanks", {"pid": int(p.id), "echo": n})
+		elif roll < float(S.get("echo", 0.08)) + float(S.get("rare", 0.25)):
+			var rare := []
+			for k in Data.items.keys():
+				if bool(Data.items[k].get("rare", false)):
+					rare.append(k)
+			if rare.is_empty():
+				continue
+			var item := String(Rng.pick(rare))
+			Game.add(item, 1.0)
+			_log(_pax_say(["stow", "thanksItem"], "{name} daje ci: {item}.").replace("{name}", String(p.name)).replace("{item}", Data.item_name(item)), "good")
+			_ev("stow_thanks", {"pid": int(p.id), "item": item})
+
+
+# ---------------------------------------------------------------- handel z pasażerami (od 17. przystanku)
+
+func trade_unlocked() -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.get("paxTrade", false))
+
+
+## Szacunek poprawia ceny: pasażerowie płacą więcej i sprzedają taniej.
+func pax_price_mul(selling: bool) -> float:
+	var k := clampf(Ext.respect() / 100.0, 0.0, 1.0)
+	return (0.8 + 0.5 * k) if selling else (1.2 - 0.4 * k)
+
+
+## Prośba handlowa zamiast zwykłej: głodny pasażer albo ktoś, kto coś sprzedaje. Zwraca true, gdy powstała.
+func trade_need(p: Dictionary) -> bool:
+	if not trade_unlocked():
+		return false
+	var T: Dictionary = pax_rule("trade", {})
+	var roll := Rng.next()
+	var lines: Dictionary = Data.story.get("pax", {}).get("trade", {})
+	if roll < float(T.get("food", 0.35)):
+		var fn: Array = T.get("foodN", [10, 30])
+		p.need = {"kind": "food", "item": "mieso", "n": Rng.irange(int(fn[0]), int(fn[1])), "t": 45.0}
+		p.needLine = String(Rng.pick(lines.get("foodF" if _fem(p) else "food", ["Zjadłbym coś."])))
+		return true
+	if roll < float(T.get("food", 0.35)) + float(T.get("sell", 0.25)):
+		var offers: Array = T.get("offers", [])
+		if offers.is_empty():
+			return false
+		var o: Dictionary = Rng.pick(offers)
+		var n := Rng.irange(int(o.n[0]), int(o.n[1]))
+		var price := maxi(1, int(round(float(o.price) * n * pax_price_mul(false))))
+		p.need = {"kind": "sell", "item": String(o.item), "n": n, "price": price, "t": 45.0}
+		p.needLine = String(Rng.pick(lines.get("sell", ["Mam coś na sprzedaż."])))
+		return true
+	return false
+
+
+func food_price(p: Dictionary, sandwich: bool) -> int:
+	var T: Dictionary = pax_rule("trade", {})
+	if sandwich:
+		return maxi(1, int(round(float(T.get("sandwichPrice", 9)) * pax_price_mul(true))))
+	return maxi(1, int(round(float(p.need.n) * float(T.get("foodPrice", 0.25)) * pax_price_mul(true))))
+
+
+func _trade_options(p: Dictionary, out: Dictionary) -> void:
+	var kind := String(p.need.get("kind", ""))
+	if kind == "food":
+		var n := int(p.need.n)
+		out.options.append({"id": "sell_meat", "label": "Mięso ×%d (+%s)" % [n, Pal.fmt(food_price(p, false))], "ok": float(Game.run.items.get("mieso", 0)) >= float(n)})
+		if Ext.inv_count("kanapka") >= 1.0:
+			out.options.append({"id": "sell_sandwich", "label": "Kanapka (+%s)" % Pal.fmt(food_price(p, true)), "ok": true})
+	elif kind == "sell":
+		out.options.append({"id": "buy", "label": "Kup: %s ×%d za %s" % [Data.item_name(String(p.need.item)), int(p.need.n), Pal.fmt(int(p.need.price))], "ok": float(Game.run.items.get("pieniadze", 0)) >= float(p.need.price)})
+	out.options.append({"id": "refuse", "label": "Nie teraz", "ok": true})
+
+
+func _trade_do(p: Dictionary, opt: String) -> Dictionary:
+	var lines := ["pax", "trade"]
+	match opt:
+		"sell_meat":
+			var n := int(p.need.n)
+			if float(Game.run.items.get("mieso", 0)) < float(n):
+				return {"text": "Nie masz tyle mięsa.", "close": false}
+			var money := food_price(p, false)
+			Game.add("mieso", -n)
+			Game.add("pieniadze", money)
+			p.need = null
+			Ext._respect(0.5)
+			Bus.sfx.emit("coin")
+			return {"text": _say(lines + ["ateMeat"], "Płaci: +{money}.").replace("{money}", Pal.fmt(money)), "close": true}
+		"sell_sandwich":
+			if Ext.inv_count("kanapka") < 1.0:
+				return {"text": "Nie masz kanapki.", "close": false}
+			var money2 := food_price(p, true)
+			Ext._inv_take("kanapka", 1.0)
+			Game.add("pieniadze", money2)
+			p.need = null
+			Ext._respect(1.5)
+			Bus.sfx.emit("coin")
+			return {"text": _say(lines + ["ateSandwich"], "Płaci więcej: +{money}.").replace("{money}", Pal.fmt(money2)), "close": true}
+		"buy":
+			var price := float(p.need.price)
+			if float(Game.run.items.get("pieniadze", 0)) < price:
+				return {"text": "Nie stać cię.", "close": false}
+			var item := String(p.need.item)
+			var n2 := int(p.need.n)
+			Game.add("pieniadze", -price)
+			_give(item, float(n2))
+			p.need = null
+			Bus.sfx.emit("coin")
+			return {"text": _say(lines + ["bought"], "Kupujesz.").replace("{item}", Data.item_name(item)).replace("{n}", str(n2)).replace("{money}", Pal.fmt(price)), "close": true}
+	return {"text": "", "close": true}
+
+
+## Łowca na postoju: czasem przynosi kanapkę z rozbitej piekarni innego świata.
+func _hunter_find() -> void:
+	if not trade_unlocked() or not (Game.has_job("lowca") or mu("v_hunter") > 0):
+		return
+	if not Rng.chance(float(pax_rule("trade", {}).get("sandwichFind", 0.3))):
+		return
+	if Ext._inv_add("kanapka", 1.0):
+		_log(_pax_say(["trade", "sandwichFound"], "Łowca przynosi kanapkę."), "good")
+
+
+# ---------------------------------------------------------------- przystanek 17: mężczyzna w niedźwiedzim polarze
+
+func bear_look() -> Dictionary:
+	return {"gender": "m", "age": 1, "skin": 2, "hair": 1, "hairStyle": 0, "top": 2, "topStyle": 0, "pants": 1, "hat": -1, "glasses": 0, "beard": 1, "era": 9}
+
+
+func _bear_arrive() -> void:
+	var r = Game.run
+	var v = _v()
+	_ensure_meta()
+	if bool(Game.meta.v2.get("watch", false)) or int(v.get("bearPid", 0)) != 0:
+		return
+	var p := Game.make_passenger("pomocnik")
+	p.name = _pax_say(["bear", "name"], "Mężczyzna w niedźwiedzim polarze")
+	p.look = bear_look()
+	p.bear = true
+	p.bearStep = 0
+	p.chat = true
+	p.chatT = 99999.0
+	p.liar = false
+	p.traitor = false
+	p.ticket = false
+	p.stow = null
+	place(p)
+	r.passengers.append(p)
+	v.bearPid = int(p.id)
+	var text := _pax_say(["bear", "board"], "Wsiada mężczyzna w niedźwiedzim polarze. Coś przy nim błyszczy.")
+	_log(text, "info")
+	_ev("bear", {"pid": int(p.id), "text": text})
+
+
+func _bear_speak(p: Dictionary, out: Dictionary) -> void:
+	var step := int(p.get("bearStep", 0))
+	out.kind = "bear"
+	match step:
+		0:
+			out.text = _pax_say(["bear", "seen"], "Przy polarze coś błyszczy. To zegarek.")
+			out.options.append({"id": "bear_ask", "label": "Zapytaj o zegarek", "ok": true})
+			out.options.append({"id": "close", "label": "Innym razem", "ok": true})
+		1:
+			out.text = "„%s”" % _pax_say(["bear", "free"], "Nic nie jest za darmo.")
+			out.options.append({"id": "bear_what", "label": _pax_say(["bear", "what"], "Czego chce pan w zamian?"), "ok": true})
+		2:
+			out.text = _pax_say(["bear", "think"], "Chce darmowych przejazdów.")
+			out.options.append({"id": "bear_ok", "label": "Okej", "ok": true})
+			out.options.append({"id": "bear_no", "label": "Nie", "ok": true})
+		_:
+			out.text = "Poprawia kaptur z niedźwiedziej sierści i patrzy w okno."
+			out.options.append({"id": "close", "label": "Zamknij", "ok": true})
+
+
+func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
+	match opt:
+		"bear_ask":
+			p.bearStep = 1
+			return {"text": "Ty: „%s”\nOn: „%s”" % [_pax_say(["bear", "ask"], "Mogę się przyjrzeć?"), _pax_say(["bear", "free"], "Nic nie jest za darmo.")], "close": false}
+		"bear_what":
+			p.bearStep = 2
+			return {"text": "", "close": false}
+		"bear_ok", "bear_no":
+			var yes := opt == "bear_ok"
+			p.bearStep = 3
+			p.chat = false
+			_ensure_meta()
+			var m: Dictionary = Game.meta.v2
+			var first: bool = not bool(m.get("paxTrade", false))
+			m.paxTrade = true
+			if yes:
+				m.watch = true
+				p.freeRide = true
+			var text := _pax_say(["bear", "yes" if yes else "no"], "")
+			if first:
+				text += "\n" + _pax_say(["bear", "trade"], "Od tej rozmowy pasażerowie chętniej z tobą handlują.")
+			pax_note(p, _pax_say(["facts", "watch"], "Zegarek tyka.") if yes else "")
+			_ev("bear_done", {"pid": int(p.id), "yes": yes, "trade": true})
+			return {"text": text, "close": false}
+	return {"text": "", "close": true}
+
+
+# ---------------------------------------------------------------- dioda kasownika
+
+func ticket_kind(_p: Dictionary) -> String:
+	var roll := Rng.next()
+	var red := float(pax_rule("ticketRed", 0.1))
+	var home := float(pax_rule("ticketHome", 0.18))
+	if roll < red:
+		return "none"
+	return "home" if roll < red + home else "paid"
+
+
+## red: nie dał sekundy życia · green: dał · yellow: wraca do domu
+func ticket_led(kind: String) -> String:
+	return {"none": "red", "home": "yellow"}.get(kind, "green")
+
+
+func show_led(kind: String) -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.led = {"led": ticket_led(kind), "t": 2.5}
+	_ev("led", {"led": ticket_led(kind)})
+
+
+func led_state() -> String:
+	var v = _v()
+	if v == null or typeof(v.get("led")) != TYPE_DICTIONARY:
+		return ""
+	return String(v.led.led) if float(v.led.get("t", 0.0)) > 0.0 else ""
+
+
+## Czerwona dioda: pasażer nie dał sekundy życia i staje się gapowiczem (decyzja jak przy gapowiczu).
+func stow_from_ticket(p: Dictionary) -> bool:
+	var stories: Array = Ext._lines(["stowaways"])
+	if stories.is_empty() or p.get("stow") != null:
+		return false
+	p.stow = Rng.pick(stories).id
+	_log(_pax_say(["ledRed"], "Dioda kasownika świeci na czerwono: {name} nie oddaje sekundy życia.").replace("{name}", String(p.name)), "bad")
+	_ev("stow", {"pid": int(p.id)})
+	return true
+
+
+## Żółta dioda: wraca do domu i wysiądzie na najbliższym przystanku.
+func going_home(p: Dictionary) -> void:
+	p.goingHome = true
+	_log(_pax_say(["ledYellow"], "Dioda świeci na żółto: {name} wraca do domu.").replace("{name}", String(p.name)), "info")
+
+
+func leave_home() -> int:
+	var r = Game.run
+	var n := 0
+	for i in range(r.passengers.size() - 1, -1, -1):
+		if bool(r.passengers[i].get("goingHome", false)):
+			r.passengers.remove_at(i)
+			n += 1
+	if n > 0:
+		Ext._respect(0.5 * n)
+	return n
+
+
+## Oddani demonowi: wpis w dzienniku zostaje, z dopiskiem.
+func on_tribute_given(given: Array) -> void:
+	var v = _v()
+	if v == null or not v.has("paxLog"):
+		return
+	for p in given:
+		if v.paxLog.has(str(int(p.id))):
+			pax_note(p, _pax_say(["facts", "tributeF" if _fem(p) else "tribute"], "Oddany demonowi."))

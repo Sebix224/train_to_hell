@@ -14,6 +14,8 @@ var story_page := 0
 var _tribute_key := ""
 var _last_stage := ""
 var tribute_bound := 0
+## Prompt 7: filtry listy daniny (wiek, frakcja, fach, oznaczenia z notesu, przydatni)
+var tribute_filter := {"age": -1, "faction": "", "job": "", "liar": false, "traitor": false, "useful": 0}
 var _card_res: Dictionary = {}
 var _card_fresh := false
 var _card_say := ""
@@ -112,7 +114,6 @@ func on_changed(d: Dictionary) -> void:
 			tribute_sel = {}
 			tribute_meat = 0
 			tribute_bound = 0
-			auto_select()
 	if d.get("stage") == "story" and _last_stage != "story":
 		story_page = 0
 	if d.get("stage") == "cards" and _last_stage != "cards":
@@ -122,21 +123,90 @@ func on_changed(d: Dictionary) -> void:
 		render()
 
 
-func auto_select() -> void:
-	var r = Game.run
-	var d: Dictionary = r.demon
-	var need_p := int(d.need) - tribute_meat - int(floor(tribute_bound * 0.5))
-	tribute_sel = {}
-	for p in _sorted_passengers():
-		if tribute_sel.size() >= need_p:
-			break
-		tribute_sel[int(p.id)] = true
-
-
+## Prompt 7: demon nigdy nie wybiera za gracza. Lista: najpierw zaznaczeni w notesie, przydatni (z gwiazdką) na końcu.
 func _sorted_passengers() -> Array:
 	var list: Array = Game.run.passengers.duplicate()
-	list.sort_custom(func(a, b): return (0 if a.job == "pomocnik" else 1) < (0 if b.job == "pomocnik" else 1))
+	list.sort_custom(func(a, b): return _pax_order(a) < _pax_order(b))
 	return list
+
+
+func _pax_order(p: Dictionary) -> int:
+	var m: Dictionary = p.get("marks", {})
+	var k := int(p.get("no", 0))
+	if bool(m.get("traitor", false)) or bool(m.get("liar", false)):
+		k -= 100000
+	if Cond.useful(p):
+		k += 100000
+	return k
+
+
+func _filtered(list: Array) -> Array:
+	var f := tribute_filter
+	var out := []
+	for p in list:
+		var m: Dictionary = p.get("marks", {})
+		if int(f.age) >= 0 and Cond.age_group(p) != int(f.age):
+			continue
+		if String(f.faction) != "" and Cond.pax_faction(p) != String(f.faction):
+			continue
+		if String(f.job) != "" and String(p.job) != String(f.job):
+			continue
+		if bool(f.liar) and not bool(m.get("liar", false)):
+			continue
+		if bool(f.traitor) and not bool(m.get("traitor", false)):
+			continue
+		if int(f.useful) == 1 and not Cond.useful(p):
+			continue
+		if int(f.useful) == 2 and Cond.useful(p):
+			continue
+		out.append(p)
+	return out
+
+
+## Przycisk filtra, który po kliknięciu przechodzi do następnej wartości.
+func _cycle_btn(label: String, values: Array, names: Array, key: String) -> Button:
+	var cur = tribute_filter[key]
+	var i := maxi(0, values.find(cur))
+	var b := K.btn("%s: %s" % [label, String(names[i])], "lamp_dark" if i > 0 else "ghost_light", func():
+		tribute_filter[key] = values[(i + 1) % values.size()]
+		render())
+	b.tooltip_text = "Kliknij, żeby zmienić"
+	return b
+
+
+func _toggle_btn(label: String, key: String, tip: String) -> Button:
+	var on: bool = bool(tribute_filter[key])
+	var b := K.btn(label, "lamp_dark" if on else "ghost_light", func():
+		tribute_filter[key] = not bool(tribute_filter[key])
+		render(), tip)
+	return b
+
+
+func _filters(list: Array) -> Control:
+	var fl := K.flow(6, 6)
+	fl.add_child(_cycle_btn("Wiek", [-1, 0, 1, 2], ["wszyscy", "młodzi", "w średnim wieku", "starzy"], "age"))
+	var facs := [""]
+	var fnames := ["wszystkie"]
+	var jobs := [""]
+	var jnames := ["wszystkie"]
+	for p in list:
+		var fid := Cond.pax_faction(p)
+		if fid != "" and not facs.has(fid):
+			facs.append(fid)
+			fnames.append(Cond.faction_name(fid))
+		if not jobs.has(String(p.job)):
+			jobs.append(String(p.job))
+			jnames.append(Cond.job_name(String(p.job), true))
+	if not facs.has(tribute_filter.faction):
+		tribute_filter.faction = ""
+	if not jobs.has(tribute_filter.job):
+		tribute_filter.job = ""
+	fl.add_child(_cycle_btn("Frakcja", facs, fnames, "faction"))
+	fl.add_child(_cycle_btn("Fach", jobs, jnames, "job"))
+	fl.add_child(_toggle_btn("Kłamcy", "liar", "Tylko zaznaczeni w notesie jako kłamcy"))
+	fl.add_child(_toggle_btn("Zdrajcy", "traitor", "Tylko zaznaczeni w notesie jako zdrajcy"))
+	fl.add_child(_cycle_btn("Przydatni", [0, 1, 2], ["wszyscy", "tylko oni", "bez nich"], "useful"))
+	return fl
 
 
 func _box(children: Array) -> PanelContainer:
@@ -175,7 +245,18 @@ func _da(action: String, p: Dictionary = {}) -> Callable:
 	return func(): Game.demon_act(action, p)
 
 
-func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable) -> Button:
+## Druga linijka karty osoby przy daninie: fach, wiek, frakcja.
+func _pax_sub(p: Dictionary) -> String:
+	var fac := Cond.faction_name(Cond.pax_faction(p))
+	return "%d l.%s" % [int(p.age), (" · " + fac) if fac != "" else ""]
+
+
+## Na karcie mieści się tylko numer; pełne „Pasażerka nr 12” jest w podpowiedzi.
+func _pax_short(p: Dictionary) -> String:
+	return "nr %d" % int(p.no) if int(p.get("no", 0)) > 0 else String(p.name)
+
+
+func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable, p: Dictionary = {}) -> Button:
 	var b := K.btn("", "person_on" if on else "person", cb)
 	b.custom_minimum_size = Vector2(96, 104)
 	var v := K.vbox(1)
@@ -198,6 +279,37 @@ func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable) 
 	v.add_child(j)
 	b.add_child(v)
 	b.tooltip_text = "%s · %s" % [nm, job]
+	if not p.is_empty():
+		b.custom_minimum_size = Vector2(96, 120)
+		var sub := K.lbl(_pax_sub(p), 9, Pal.TUSZ_2)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.clip_text = true
+		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(sub)
+		b.tooltip_text = "%s · %s · %s" % [String(p.name), job, _pax_sub(p)]
+		# gwiazdka: przydatny (np. inżynier), żeby gracz wiedział, kogo oddaje; oznaczenia z notesu
+		if Cond.useful(p):
+			var star := K.tex(Sprites.star_tex(), 14)
+			star.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+			star.offset_left = 3
+			star.offset_top = 3
+			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(star)
+			b.tooltip_text += " · przydatny"
+		var m: Dictionary = p.get("marks", {})
+		var mk := PackedStringArray()
+		if bool(m.get("liar", false)):
+			mk.append("kłamca")
+		if bool(m.get("traitor", false)):
+			mk.append("zdrajca")
+		if not mk.is_empty():
+			var ml := K.lbl(", ".join(mk), 9, Pal.KREW, "maszyna_b")
+			ml.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			ml.offset_top = -13
+			ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ml)
+			b.tooltip_text += " · w notesie: " + ", ".join(mk)
 	if on:
 		var x := K.lbl("✕", 16, Pal.KREW, "maszyna_b")
 		x.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -429,7 +541,7 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 	if accepted:
 		var row := K.hbox(10)
 		var cheap := Prog.level("v_meat") if Prog.has_method("level") else 0
-		row.add_child(_text("Dziś przyjmie mięso. Cena: %d za pasażera%s. Masz %s." % [per, (" (drzewko: −%d)" % cheap) if cheap > 0 else "", Pal.fmt(floorf(float(r.items.get("mieso", 0))))]))
+		row.add_child(_text("Dziś przyjmie mięso. Cena: %d kawałków za pasażera%s. Masz %s." % [per, (" (drzewko: −%d)" % (cheap * 10)) if cheap > 0 else "", Pal.fmt(floorf(float(r.items.get("mieso", 0))))]))
 		var step := K.hbox(8)
 		var minus := K.btn("−", "lamp_dark", func():
 			tribute_meat = maxi(0, tribute_meat - 1)
@@ -461,16 +573,19 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 		_body.add_child(_box([hr]))
 	_tribute_x(r, d)
 	var sel_row := K.hbox(10)
-	sel_row.add_child(_text("Wybrani: %d z %d. Brakujących wylosuje demon." % [tribute_sel.size(), need_p], 14))
-	sel_row.add_child(K.btn("Wybierz za mnie", "ghost_light", func():
-		auto_select()
-		render()))
+	var short := maxi(0, need_p - tribute_sel.size())
+	sel_row.add_child(_text("Wybrani: %d z %d. Demon nie wybiera za ciebie.%s" % [tribute_sel.size(), need_p, (" Brakujących %d odbierze ci w inny sposób." % short) if short > 0 else ""], 14))
 	_body.add_child(sel_row)
+	var all := _sorted_passengers()
+	_body.add_child(_filters(all))
+	var shown := _filtered(all)
+	if shown.size() < all.size():
+		_body.add_child(_text("Pokazano %d z %d osób." % [shown.size(), all.size()], 12))
 	var grid := K.flow(6, 6)
-	for p in _sorted_passengers():
+	for p in shown:
 		var pid := int(p.id)
 		var on: bool = tribute_sel.has(pid)
-		grid.add_child(_person(p.look, p.name, Data.jobs[p.job].name, on, func(): _toggle(pid)))
+		grid.add_child(_person(p.look, _pax_short(p), Cond.job_name(String(p.job), true), on, func(): _toggle(pid), p))
 	_body.add_child(grid)
 	_act("Oddaj", "lamp_big", func():
 		var ids := []

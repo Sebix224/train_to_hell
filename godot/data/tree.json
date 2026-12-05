@@ -500,7 +500,7 @@
    "id": "v_meat",
    "branch": "los",
    "name": "Tańsze mięso",
-   "desc": "−1 mięsa potrzebne, żeby zastąpić jedną osobę w daninie.",
+   "desc": "−10 kawałków mięsa potrzebnych, żeby zastąpić jedną osobę w daninie.",
    "base": 15,
    "growth": 2.2,
    "max": 3

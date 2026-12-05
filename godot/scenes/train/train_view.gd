@@ -2,6 +2,8 @@ extends Node2D
 ## Scena 480×270 rysowana w SubViewport (port scene.js). Warstwy z własnym trybem mieszania
 ## zastępują globalCompositeOperation: MIX, ADD (lighter) i MUL (multiply).
 
+## Dioda kasownika: czerwona nie dał sekundy życia, zielona dał, żółta wraca do domu (KEEP_COLOR: drobny detal).
+const LED := {"red": Color("#d8454f"), "green": Color("#5ccf7c"), "yellow": Color("#e7cf55")}
 const Art = preload("res://scenes/train/world_art.gd")
 const Crowd = preload("res://scenes/train/crowd.gd")
 const LifeFx = preload("res://scenes/train/life_fx.gd")
@@ -1440,6 +1442,10 @@ func _draw_punch(ci: CanvasItem) -> void:
 		# kasownik przy pasku
 		ci.draw_rect(Rect2(x - 6, y - 1, 4, 5), Color("#0a090d"))
 		ci.draw_rect(Rect2(x - 5, y, 2, 3), Color("#c9c6d6"))
+		# Prompt 7: dioda kasownika (drobny detal, wyjątek od palety). Zapala się, gdy kasownik odczyta bilet.
+		if frac > 0.35:
+			var led: Color = LED.get(String(pr.get("led", "green")), LED["green"])
+			ci.draw_rect(Rect2(x - 5, y - 3, 2, 2), led)
 
 
 func _update_mech(dt: float) -> void:

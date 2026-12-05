@@ -56,7 +56,7 @@
    "id": "powstanie",
    "name": "Jak powstał",
    "perkName": "Materia",
-   "perkDesc": "Wiesz, czemu chce mięsa. Za każdego pasażera płacisz o 1 mięso mniej."
+   "perkDesc": "Wiesz, czemu chce mięsa. Za każdego pasażera płacisz o 10 kawałków mięsa mniej."
   },
   {
    "id": "demon",
@@ -2476,5 +2476,103 @@
   "auto": "Starsza pani, wysiadając, wciska ci do ręki maść. Na wieczku żółto-fioletowy kwiat.",
   "seen": "Przy drzwiach, w szparze peronu, rośnie żółto-fioletowy kwiat. Taki jak na maści.",
   "picked": "Sięgasz przez drzwi i zrywasz kwiat, nie stawiając stopy na peronie. Liście pachną jak maść starszej pani."
+ },
+ "pax": {
+  "styles": [
+   "zwykły płaszcz podróżny, jakich wiele",
+   "gotycki strój: czerń, sznurowany gorset i fioletowa koronka",
+   "barokowy kaftan z kryzą i pudrowaną peruką w loki",
+   "punkową kurtkę z ćwiekami, włosy postawione na sztorc",
+   "strój jak z lat 50.: grochy, kołnierzyk i staranna fryzura",
+   "strój jak z lat 70.: szeroki kołnierz, paski i bujne włosy z opaską",
+   "flanelę jak z lat 90. i czapkę daszkiem do tyłu",
+   "strój z dziwnej przyszłości: srebrne poduszki na ramionach i czapkę z anteną",
+   "coś, czego nie umiesz nazwać: nad głową wisi cienka obręcz światła"
+  ],
+  "age": [
+   "młody",
+   "w średnim wieku",
+   "stary"
+  ],
+  "ageF": [
+   "młoda",
+   "w średnim wieku",
+   "stara"
+  ],
+  "logIntro": "Kliknij wykrzyknik nad czyjąś głową, a to, czego się dowiesz, trafi tutaj.",
+  "liarHint": [
+   "Ktoś z tyłu kręci głową. „On tak mówi na każdej stacji”.",
+   "Starsza kobieta obok przewraca oczami. Słyszała już tę prośbę.",
+   "Sąsiad szepcze: „Wczoraj sprzedał to, co mu daliście”."
+  ],
+  "liarHintF": [
+   "Ktoś z tyłu kręci głową. „Ona tak mówi na każdej stacji”.",
+   "Starsza kobieta obok przewraca oczami. Słyszała już tę prośbę.",
+   "Sąsiad szepcze: „Wczoraj sprzedała to, co jej daliście”."
+  ],
+  "liarCaught": "Na następnej stacji widzisz, jak sprzedaje to, co mu dałeś. Nie potrzebował niczego. W notesie dopisujesz: kłamca.",
+  "liarCaughtF": "Na następnej stacji widzisz, jak sprzedaje to, co jej dałeś. Nie potrzebowała niczego. W notesie dopisujesz: kłamca.",
+  "liarPattern": "Z notatek wynika, że najczęściej kłamią: {list}.",
+  "throwGuilty": "Otwierasz drzwi na zakręcie. {name} wychodzi bez słowa. Wagon oddycha z ulgą, ale nikt nie patrzy ci w oczy.",
+  "throwInnocent": "Otwierasz drzwi na zakręcie. {name} wychodzi. Ludzie milkną. Chyba nikt nie wierzy, że to był kłamca albo zdrajca.",
+  "chatIgnored": "Ktoś czekał na rozmowę. Odwraca się do okna.",
+  "needIgnored": "{name} przestaje prosić. Wagon to widział.",
+  "traitorsLow": "Ludzie przestają ci ufać. Zaczynają szeptać po kątach.",
+  "stow": {
+   "deal": "Wpuszczasz pasażera bez biletu. Demon czuje brakującą sekundę. Dajesz mu w zamian {meat} kawałków mięsa.",
+   "dealYes": "Demon przyjmuje układ. Mięso znika z worka, a gapowicz może jechać.",
+   "dealNo": "Demon nie chce mięsa. Zabiera ci czas: przez chwilę możesz tylko kasować bilety.",
+   "noMeat": "Nie masz {meat} kawałków mięsa. Demon zabiera ci czas: przez chwilę możesz tylko kasować bilety.",
+   "blocked": "Demon zabrał ci czas. Teraz możesz tylko kasować bilety.",
+   "freed": "Czas znów jest twój. Możesz zbierać.",
+   "thanksItem": "{name} wsuwa ci coś do kieszeni: {item}. „Za tamtą stację, konduktorze”.",
+   "thanksEcho": "{name} mówi cicho: „Kiedy wszystko się skończy, będę o tobie pamiętać”. Po przegranej dostaniesz +{n} Ech na ulepszenia."
+  },
+  "bear": {
+   "name": "Mężczyzna w niedźwiedzim polarze",
+   "board": "Na 17. przystanku wsiada mężczyzna w ciężkim, długim polarze z niedźwiedzia. Kaptur z niedźwiedziej sierści opada mu na oczy. Przy jego piersi coś błyszczy.",
+   "seen": "Przy polarze mężczyzny coś błyszczy. To zegarek na łańcuszku.",
+   "ask": "Skąd pan ma tak cenną rzecz? Mogę się jej przyjrzeć?",
+   "free": "Nic nie jest za darmo.",
+   "what": "Czego chce pan w zamian?",
+   "think": "Zastanawia się przez chwilę, potem uśmiecha się pod kapturem. „Już wiem. Chcę czegoś, czego jeszcze nikt nie ma… czasu. Chcę darmowych przejazdów”.",
+   "yes": "Otwierasz kopertę zegarka. W środku, na zębatkach, ktoś wydrapał rzędy drobnych numerów. Składasz go z powrotem i oddajesz. Nie wiesz, jak to zrobiłeś, ale zegarek zaczyna tykać. Wskazówka rusza i zawsze wraca na to samo miejsce.",
+   "no": "Kiwa głową i chowa zegarek pod polar. Rozmowa się kończy.",
+   "trade": "Od tej rozmowy pasażerowie chętniej z tobą handlują. Czasem ktoś zapyta o jedzenie, czasem coś zaproponuje.",
+   "journal": "Mężczyzna w niedźwiedzim polarze. Nosi zepsuty zegarek jako ozdobę. Chce darmowych przejazdów.",
+   "journalYes": "Mężczyzna w niedźwiedzim polarze. Jego zegarek tyka, odkąd w nim grzebałeś, ale wskazówka zawsze wraca."
+  },
+  "trade": {
+   "food": [
+    "Zjadłbym coś, konduktorze. Zapłacę.",
+    "Od dwóch stacji nic nie jadłem. Ma pan coś do jedzenia?",
+    "Głodny jestem. Zapłacę uczciwie, jeśli to coś dobrego."
+   ],
+   "foodF": [
+    "Zjadłabym coś, konduktorze. Zapłacę.",
+    "Od dwóch stacji nic nie jadłam. Ma pan coś do jedzenia?",
+    "Głodna jestem. Zapłacę uczciwie, jeśli to coś dobrego."
+   ],
+   "sell": [
+    "Mam coś, co panu się przyda. Za drobne.",
+    "Wiozę to od trzech światów. Odsprzedam.",
+    "Nie potrzebuję tego. Pan pewnie tak."
+   ],
+   "ateMeat": "Je powoli, krzywi się, ale płaci: +{money}.",
+   "ateSandwich": "Kanapka z piekarni innego świata. Je z zamkniętymi oczami i płaci więcej: +{money}.",
+   "bought": "Kupujesz: {item} ×{n} za {money}.",
+   "sandwichFound": "Łowca wraca z peronu. Oprócz mięsa przynosi kanapkę z rozbitej piekarni innego świata.",
+   "hunter": "Łowca wychodzi na perony po mięso. Czasem wraca z czymś z rozbitych sklepów, nawet z kanapką."
+  },
+  "ledRed": "Dioda kasownika świeci na czerwono: {name} nie oddaje sekundy życia. Kliknij „?” i wysłuchaj.",
+  "ledYellow": "Dioda świeci na żółto: {name} wraca do domu. Wysiądzie na najbliższym przystanku.",
+  "facts": {
+   "thrown": "Wyrzucono z pociągu.",
+   "lied": "Kłamał, że potrzebuje: {item}.",
+   "liedF": "Kłamała, że potrzebuje: {item}.",
+   "tribute": "Oddany demonowi.",
+   "tributeF": "Oddana demonowi.",
+   "watch": "Zegarek tyka."
+  }
  }
 }

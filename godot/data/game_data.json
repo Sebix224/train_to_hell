@@ -274,8 +274,8 @@
    {
     "id": "mieso",
     "w": 8,
-    "min": 1,
-    "max": 2
+    "min": 10,
+    "max": 20
    },
    {
     "id": "zloto",
@@ -332,7 +332,7 @@
    "weight": 7,
    "desc": "+15% mięsa na poziom i własna, skromna dostawa.",
    "prod": {
-    "mieso": 0.05
+    "mieso": 0.5
    }
   },
   "krawiec": {
@@ -400,8 +400,8 @@
    "name": "Szczur",
    "hp": 3,
    "meat": [
-    1,
-    2
+    10,
+    20
    ],
    "speed": 0.09,
    "weight": 50
@@ -410,8 +410,8 @@
    "name": "Gacek",
    "hp": 2,
    "meat": [
-    1,
-    1
+    10,
+    10
    ],
    "speed": 0.14,
    "weight": 30
@@ -420,8 +420,8 @@
    "name": "Wij",
    "hp": 5,
    "meat": [
-    2,
-    3
+    20,
+    30
    ],
    "speed": 0.05,
    "weight": 16
@@ -430,8 +430,8 @@
    "name": "Kruk z Odwrotnej",
    "hp": 8,
    "meat": [
-    3,
-    5
+    30,
+    50
    ],
    "speed": 0.11,
    "weight": 9
@@ -440,8 +440,8 @@
    "name": "Dzik z tunelu",
    "hp": 30,
    "meat": [
-    10,
-    16
+    100,
+    160
    ],
    "speed": 0.05,
    "weight": 2.5
@@ -759,7 +759,7 @@
    "id": "organ",
    "name": "Organ w słoju",
    "cost": {
-    "mieso": 18,
+    "mieso": 180,
     "kartki": 15,
     "zloto": 1
    },
@@ -837,7 +837,7 @@
   {
    "id": "m_meat",
    "name": "Zapasy",
-   "desc": "+6 mięsa na start.",
+   "desc": "+60 kawałków mięsa na start.",
    "base": 6,
    "growth": 1.55,
    "max": 8
@@ -937,7 +937,7 @@
   {
    "id": "a_tribute",
    "name": "Automat: danina",
-   "desc": "Danina płaci się sama, najpierw mięsem, potem pasażerami bez fachu.",
+   "desc": "Danina płaci się sama mięsem, jeśli go starczy. Ludzi zawsze wybierasz sam.",
    "base": 20,
    "growth": 1,
    "max": 1,
@@ -959,7 +959,7 @@
    "n": 3,
    "text": "Zabij 3 zwierzęta biegające po podłodze",
    "reward": {
-    "mieso": 8
+    "mieso": 80
    }
   },
   {
@@ -985,7 +985,7 @@
    "n": 2,
    "text": "Rozwiń zwierzę o 2 poziomy",
    "reward": {
-    "mieso": 12,
+    "mieso": 120,
     "kartki": 30
    }
   },
@@ -1127,7 +1127,7 @@
    "ubrania": 6
   },
   {
-   "mieso": 16
+   "mieso": 160
   },
   {
    "film": 1,
@@ -1365,7 +1365,7 @@
    "pieniadze": 40
   },
   {
-   "mieso": 14,
+   "mieso": 140,
    "sprezyny": 12
   },
   {
@@ -1441,7 +1441,7 @@
     "id": "powstanie",
     "name": "Jak powstał",
     "perkName": "Materia",
-    "perkDesc": "Wiesz, czemu chce mięsa. Za każdego pasażera płacisz o 1 mięso mniej."
+    "perkDesc": "Wiesz, czemu chce mięsa. Za każdego pasażera płacisz o 10 kawałków mięsa mniej."
    },
    {
     "id": "demon",
@@ -3011,7 +3011,7 @@
     {
      "label": "Zastaw przynętę",
      "cost": {
-      "mieso": 3
+      "mieso": 30
      },
      "outcomes": [
       {
@@ -3021,7 +3021,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 12
+         "n": 120
         }
        ]
       },
@@ -3299,7 +3299,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 3
+         "n": 30
         }
        ]
       }
@@ -3989,7 +3989,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 10
+         "n": 100
         }
        ]
       }
@@ -4124,7 +4124,7 @@
     {
      "label": "Daj mięso",
      "cost": {
-      "mieso": 5
+      "mieso": 50
      },
      "outcomes": [
       {
@@ -4424,7 +4424,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 15
+         "n": 150
         }
        ]
       }
@@ -4441,7 +4441,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 15
+         "n": 150
         }
        ]
       }
@@ -5220,7 +5220,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 3
+         "n": 30
         }
        ]
       }
@@ -5318,7 +5318,7 @@
     {
      "label": "Dorzuć mięsa",
      "cost": {
-      "mieso": 5
+      "mieso": 50
      },
      "outcomes": [
       {
@@ -5348,7 +5348,7 @@
         {
          "t": "item",
          "id": "mieso",
-         "n": 3
+         "n": 30
         }
        ]
       }

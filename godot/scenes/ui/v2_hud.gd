@@ -48,6 +48,7 @@ var _pech_lbl: Label
 var _right: VBoxContainer
 var _punch_chip: PanelContainer
 var _punch_lbl: Label
+var _punch_led: ColorRect
 var _punch_slots: HBoxContainer
 var _auto_btn: Button
 var _turbo_btn: Button
@@ -203,7 +204,17 @@ func _build_right() -> void:
 	_punch_chip.tooltip_text = "Kasownik. Kliknij pasażera z biletem: kasowanie trwa, a pasek nad głową pokazuje postęp."
 	var pv := K.vbox(2)
 	_punch_lbl = K.lbl("Kasownik 3,0 s", 11, Pal.KARTON_2)
-	pv.add_child(_punch_lbl)
+	var prow := K.hbox(5)
+	prow.add_child(_punch_lbl)
+	# Prompt 7: dioda kasownika po skasowaniu biletu (czerwona / zielona / żółta)
+	_punch_led = ColorRect.new()
+	_punch_led.custom_minimum_size = Vector2(7, 7)
+	_punch_led.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_punch_led.color = Pal.SCIANA_3
+	_punch_led.tooltip_text = "Dioda: zielona, gdy pasażer oddał sekundę życia; czerwona, gdy nie; żółta, gdy wraca do domu."
+	_punch_led.mouse_filter = Control.MOUSE_FILTER_PASS
+	prow.add_child(_punch_led)
+	pv.add_child(prow)
 	_punch_slots = K.hbox(3)
 	pv.add_child(_punch_slots)
 	_punch_chip.add_child(pv)
@@ -357,6 +368,10 @@ func _update(_force: bool) -> void:
 			m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_punch_slots.add_child(m)
 	_punch_chip.visible = in_wagon
+	var led := String(V.c("led_state", [], ""))
+	var lc: Color = {"red": Color("#d8454f"), "green": Color("#5ccf7c"), "yellow": Color("#e7cf55")}.get(led, Pal.SCIANA_3)  # KEEP_COLOR: dioda
+	if _punch_led.color != lc:
+		_punch_led.color = lc
 	# autokliker i turbo
 	var au = vv.get("auto")
 	var auto_unlocked := V.cb("auto_unlocked", [], V.cf("auto_rate") > 0.0 or (typeof(au) == TYPE_DICTIONARY and bool(au.get("unlocked", false))))
