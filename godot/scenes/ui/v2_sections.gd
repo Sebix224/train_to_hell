@@ -277,7 +277,7 @@ static func cabinet(refresh: Callable) -> Control:
 		var cures := str(md.get("cures", ""))
 		var faint_med := bool(md.get("faint", false))
 		if faint_med:
-			sub += " · na omdlenia, sięgasz po nie sam, gdy zaczyna ci ciemnieć przed oczami"
+			sub += " · na omdlenia, sięgasz po nie sam"
 		elif known and cures != "":
 			var cs := _illness_story(cures)
 			var cn := str(V.rules().get("illnesses", {}).get(cures, {}).get("name", cs.get("name", "")))

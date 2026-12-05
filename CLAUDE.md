@@ -28,4 +28,6 @@ Godot_v4.4-stable_win64_console.exe --path . res://tests/ui_v2_tour.tscn -- --sh
 Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/sim.tscn -- --loops=8 --seed=7 --cps=4   # balans
 ```
 
+W sesji Claude Code w chmurze (Linux) to samo robi `bash dev/godot.sh test` (logika i kompilacja), `bash dev/godot.sh tour <folder>` (zrzuty w wirtualnym ekranie) i `bash dev/godot.sh sim`; skrypt sam pobiera Godota 4.4, a `.claude/settings.json` pozwala go uruchamiać bez pytania.
+
 Zrzuty z testów oglądaj, zanim uznasz zmianę za gotową. CI (`.github/workflows/build.yml`) uruchamia testy logiki, eksportuje Windows i web i odświeża GitHub Pages przy pushu na `main`.

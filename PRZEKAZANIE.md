@@ -97,7 +97,7 @@ Zasady: `CLAUDE.md` i `godot/GODOT.md`.
 
 ## Testy, buildy i wydania
 
-Polecenia w `CLAUDE.md`. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
+Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
 
 ## Otwarte sprawy
 
