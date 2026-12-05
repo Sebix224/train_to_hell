@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash dev/godot.sh:*)",
+      "Bash(bash ./dev/godot.sh:*)"
+    ]
+  }
+}

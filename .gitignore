@@ -12,4 +12,5 @@ dist/
 Thumbs.db
 desktop.ini
 __pycache__/
-.claude/
+.claude/*
+!.claude/settings.json
