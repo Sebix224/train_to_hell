@@ -22,6 +22,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 ```
 Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/v2_selftest.tscn      # WYNIK: OK
 Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/ext_selftest.tscn     # WYNIK: OK
+Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/compile_check.tscn    # WYNIK: OK (kompilacja wszystkich skryptów, też interfejsu)
 Godot_v4.4-stable_win64_console.exe --path . res://tests/ui_tour.tscn -- --shot=<folder> --tour   # 0 linii TOUR_ERR
 Godot_v4.4-stable_win64_console.exe --path . res://tests/ui_v2_tour.tscn -- --shot=<folder>       # V2TOUR_DONE errors=0
 Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/sim.tscn -- --loops=8 --seed=7 --cps=4   # balans

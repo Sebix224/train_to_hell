@@ -66,6 +66,8 @@ jobs:
           grep -q "WYNIK: OK" selftest.log
           timeout 240 ~/godot/godot --headless --path godot res://tests/v2_selftest.tscn 2>&1 | tee v2_selftest.log
           grep -q "WYNIK: OK" v2_selftest.log
+          timeout 240 ~/godot/godot --headless --path godot res://tests/compile_check.tscn 2>&1 | tee compile.log
+          grep -q "WYNIK: OK" compile.log
 
       - name: Export Windows
         run: |

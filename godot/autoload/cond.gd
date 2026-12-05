@@ -680,7 +680,7 @@ func meds() -> Array:
 	var defs: Dictionary = _rule(["meds"], {})
 	for id in defs.keys():
 		var d: Dictionary = defs[id]
-		var known := known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or id == "masc_kwiat"
+		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or String(id) == "masc_kwiat"
 		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known, "cures": String(d.get("illness", "")), "faint": bool(d.get("faint", false))})
 	return out
 
