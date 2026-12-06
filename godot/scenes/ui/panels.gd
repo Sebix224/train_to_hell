@@ -788,7 +788,7 @@ func _echo_ticket() -> Control:
 	var col := K.vbox(3)
 	t.add_child(col)
 	col.add_child(K.spread(K.head("Echa"), K.data_lbl(Pal.fmt(m.echoes), 28)))
-	col.add_child(K.ink("To, co zostaje po każdej pętli. Do tego +5 za pierwszą przeżytą wizytę u demona w pętli i +2 za każdą następną. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
+	col.add_child(K.ink("To, co zostaje po każdej pętli. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
 	return t
 
 

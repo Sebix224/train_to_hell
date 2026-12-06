@@ -110,7 +110,7 @@ static func _fill(root: VBoxContainer, notch: Color, after: Callable) -> void:
 	el.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hr.add_child(el)
 	hv.add_child(hr)
-	hv.add_child(K.lbl("Echa zostają po śmierci. +5 za pierwszą przeżytą wizytę u demona w pętli, +2 za każdą następną.", 11, Pal.KARTON_2, "maszyna", true))
+	hv.add_child(K.lbl("Echa zostają po śmierci.", 11, Pal.KARTON_2, "maszyna", true))
 	root.add_child(head)
 
 	# gałęzie
