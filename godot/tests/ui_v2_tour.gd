@@ -1182,6 +1182,8 @@ func _p10_tour(main) -> void:
 	await _wait(2.6)
 	await shot("p10_peron_ludzie")
 	check(String(r.phase) == "stop" and not Game.view().get("flow", {}).is_empty(), "P10: na przystanku widać ruch na peronie")
+	if main._tip_panel.visible and main.hud != null:
+		check(not main._tip_panel.get_global_rect().intersects(main.hud._loc.get_global_rect()), "P23: podpowiedź zadania nie chowa się pod tabliczką wagonów")
 	await _wait(3.2)
 	await shot("p10_peron_ludzie_2")
 	# --- dziennik: potargane fragmenty o przystankach z dziurami

@@ -611,6 +611,14 @@ func _update_hud() -> void:
 	if _tip.text != tip:
 		_tip.text = tip
 		_tip_panel.visible = tip != ""
+	# Prompt 23 (nic nie zakrywa ekranu): podpowiedź mieści się między tabliczką miejsc a prawą krawędzią sceny
+	if _tip_panel.visible and hud != null and is_instance_valid(hud) and hud.get("_loc") != null:
+		var loc: Control = hud._loc
+		var room := _stage_wrap.get_global_rect().end.x - 8.0 - (loc.get_global_rect().end.x + 8.0) - 21.0
+		var tw := clampf(room, 150.0, 260.0)
+		if absf(_tip.custom_minimum_size.x - tw) > 1.0:
+			_tip.custom_minimum_size = Vector2(tw, 0)
+			_tip_panel.reset_size()
 
 
 func _update_hover() -> void:
