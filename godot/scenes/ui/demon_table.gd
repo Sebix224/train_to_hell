@@ -130,8 +130,11 @@ func _show_bar(who: String, text: String, save: String = "") -> void:
 	_sc.offset_bottom = -(absf(_bar.offset_top) + 8.0) if text != "" else 0.0
 	_bar_who.text = who
 	_bar_who.visible = who != ""
+	# odpowiedź autorki: słowa gracza mają kolor używany tylko dla gracza
+	var player := who != "" and who == Demon.player_name()
+	_bar_who.add_theme_color_override("font_color", Pal.GRACZ if player else Pal.LAMPA)
 	_bar_text.text = text if who == "" else "„%s”" % text
-	_bar_text.add_theme_color_override("font_color", Pal.KARTON_3 if who != "" else Pal.KARTON_2)
+	_bar_text.add_theme_color_override("font_color", Pal.GRACZ if player else (Pal.KARTON_3 if who != "" else Pal.KARTON_2))
 	var key := "%s|%s" % [save, text]
 	_bar_save.visible = save != "" and Cond.journal_unlocked() and _saved_key != key
 	for c in _bar_save.pressed.get_connections():

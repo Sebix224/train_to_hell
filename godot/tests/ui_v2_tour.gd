@@ -274,7 +274,7 @@ func _tour() -> void:
 	await shot("hud_toaleta")
 	Cond.set_wagon(1)
 	await _wait(0.3)
-	check(String(hud._wagon_btn.text).begins_with("Wagon 2/3"), "wagon 2/3, jest: " + hud._wagon_btn.text)
+	check(String(hud._wagon_btn.text).begins_with("Wagon 2/%d" % Cond.wagons()), "wagon 2/%d, jest: %s" % [Cond.wagons(), hud._wagon_btn.text])
 
 	# QTE omdlenia
 	Game.run.v2.faint = {"state": "warning", "t": 1.6, "need": 12, "done": 4, "time": 4.0, "cd": 0.0}

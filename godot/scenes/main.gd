@@ -64,15 +64,15 @@ var _lists := {}
 var _scroll: ScrollContainer
 var _overlay: Control
 var _arc: AspectRatioContainer
-var _left_col: VBoxContainer
+var _stage_top: Control
 var _overlay_slot: CenterContainer
 ## Prompt 27: zawartość dawnych zakładek otwiera się w okienku na środku (I, U, przyciski w pokoju i lustrze).
 var _sheet: Control
 var _sheet_title: Label
 var _sheet_links: HBoxContainer
 var _hud_bar: Control
+var _bottom: VBoxContainer
 ## Prompt 27: pod grą jest tylko miejsce na rozmowę (prostokąt z mówiącym i zdaniem).
-const BOTTOM_H := 132.0
 # rozbudowa
 var _xbar: VBoxContainer
 var _win_btn: Button
@@ -198,23 +198,27 @@ func _set_cursor() -> void:
 
 func _build() -> void:
 	var bg := ColorRect.new()
-	bg.color = Pal.SCIANA_2
+	bg.color = Pal.CZERN
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
-	var main_v := VBoxContainer.new()
-	main_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	main_v.add_theme_constant_override("separation", 0)
-	add_child(main_v)
+	# Odpowiedź autorki: grafika pociągu na cały ekran. Górny pasek i rozmowa leżą na scenie.
+	add_child(_build_left())
 	_hud_bar = _build_hud()
-	main_v.add_child(_hud_bar)
-
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 0)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_v.add_child(body)
-	body.add_child(_build_left())
+	_hud_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	add_child(_hud_bar)
+	_hud_bar.resized.connect(_fit_stage)
+	_bottom = K.vbox(8)
+	_bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bottom.offset_bottom = -12
+	_bottom.alignment = BoxContainer.ALIGNMENT_END
+	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bottom)
+	if _speech != null:
+		_bottom.add_child(_speech)
+	_bottom.add_child(_dialog)
 	# Prompt 27: bez paska zakładek z prawej
 	_sheet = _build_sheet(_build_right())
 	add_child(_sheet)
@@ -248,10 +252,10 @@ func _build() -> void:
 
 
 func _build_hud() -> Control:
-	var hud := K.panel(Pal.CZERN, 14, 6)
+	var hud := K.panel(Color(Pal.CZERN, 0.78), 14, 6)
 	var sb: StyleBoxFlat = hud.get_theme_stylebox("panel")
-	sb.border_width_bottom = 2
-	sb.border_color = Pal.SCIANA_3
+	sb.border_width_bottom = 1
+	sb.border_color = Color(Pal.SCIANA_3, 0.8)
 	var row := K.hbox(18)
 	hud.add_child(row)
 	var brand := K.lbl("Train to Hell", 26, Pal.LAMPA, "gotyk")
@@ -282,31 +286,19 @@ func _build_hud() -> Control:
 
 
 func _build_left() -> Control:
-	var m := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, 10)
-	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var col := K.vbox(8)
-	m.add_child(col)
-	_left_col = col
-	col.resized.connect(_fit_stage)
-
 	var arc := AspectRatioContainer.new()
 	_arc = arc
+	arc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	arc.ratio = 16.0 / 9.0
 	arc.stretch_mode = AspectRatioContainer.STRETCH_FIT
-	arc.alignment_vertical = AspectRatioContainer.ALIGNMENT_BEGIN
-	arc.size_flags_vertical = Control.SIZE_FILL
-	arc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(arc)
+	arc.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER
+	arc.mouse_filter = Control.MOUSE_FILTER_PASS
+	arc.resized.connect(_fit_stage)
 
-	var frame := K.panel(Pal.CZERN, 2, 2, 2, Pal.SCIANA_3)
-	arc.add_child(frame)
 	_stage_wrap = Control.new()
 	_stage_wrap.clip_contents = true
 	_stage_wrap.mouse_filter = Control.MOUSE_FILTER_PASS
-	frame.add_child(_stage_wrap)
+	arc.add_child(_stage_wrap)
 
 	if ResourceLoader.exists(STAGE_PATH):
 		stage = load(STAGE_PATH).instantiate()
@@ -335,6 +327,7 @@ func _build_left() -> Control:
 	top.offset_top = 8
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_wrap.add_child(top)
+	_stage_top = top
 	_leg = LegScript.new()
 	top.add_child(_leg)
 	top.add_child(K.grow())
@@ -403,43 +396,37 @@ func _build_left() -> Control:
 	_hover_lbl.visible = false
 	_stage_wrap.add_child(_hover_lbl)
 
-	if _speech != null:
-		col.add_child(_speech)
-
 	_dialog = _build_dialog()
-	col.add_child(_dialog)
 
 	# Prompt 27: bez dziennika zdarzeń pod grą. Wpisy zostają tylko w pamięci (testy), nic ich nie pokazuje.
 	_ticker = K.vbox(1)
 	_ticker.visible = false
-	col.add_child(_ticker)
-	var pad := Control.new()
-	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(pad)
-	return m
+	_stage_wrap.add_child(_ticker)
+	return arc
 
 
 ## Scena 16:9 zajmuje tyle, ile się da; pod nią stałe miejsce na rozmowę (Prompt 27).
 func _fit_stage() -> void:
-	var w := _left_col.size.x
-	var talk := 0.0
-	if _dialog != null and _dialog.visible:
-		talk = _dialog.get_combined_minimum_size().y
-	if _speech != null and _speech.visible:
-		talk += _speech.get_combined_minimum_size().y + (8.0 if talk > 0.0 else 0.0)
-	var below := maxf(BOTTOM_H, talk)
-	# wysokość z ekranu (nie z kolumny, która rośnie razem z treścią): bez sprzężenia scena ↔ rozmowa
-	var col_h := size.y - (_hud_bar.size.y if _hud_bar != null else 56.0) - 20.0
-	var avail := col_h - below - 16.0
-	var h := clampf(w * 9.0 / 16.0, 120.0, maxf(120.0, avail))
-	if absf(_arc.custom_minimum_size.y - h) > 0.5:
-		_arc.custom_minimum_size.y = h
-	# prostokąt rozmowy ma szerokość sceny
-	var sw := minf(w, h * 16.0 / 9.0)
+	if _stage_wrap == null or _hud_bar == null:
+		return
+	# Scena zajmuje cały ekran (16:9, przy innych proporcjach czarne pasy). Górny pasek leży na niej,
+	# więc tabliczki sceny (HUD, karta odcinka) zaczynają się pod paskiem.
+	var inset := maxf(0.0, _hud_bar.get_global_rect().end.y - _stage_wrap.get_global_rect().position.y)
+	if hud != null and absf(hud.offset_top - inset) > 0.5:
+		hud.offset_top = inset
+	if _stage_top != null and absf(_stage_top.offset_top - (inset + 8.0)) > 0.5:
+		_stage_top.offset_top = inset + 8.0
+	if _xbar != null and absf(_xbar.offset_top - (inset + 100.0)) > 0.5:
+		_xbar.offset_top = inset + 100.0
+	# prostokąt rozmowy na dole sceny, wyśrodkowany
+	var sw := clampf(_stage_wrap.size.x - 48.0, 320.0, 1100.0)
 	for n in [_dialog, _speech]:
 		if n != null and absf(n.custom_minimum_size.x - sw) > 0.5:
 			n.custom_minimum_size.x = sw
+	if _bottom != null:
+		var gap := maxf(0.0, size.y - _stage_wrap.get_global_rect().end.y)
+		if absf(_bottom.offset_bottom - (-12.0 - gap)) > 0.5:
+			_bottom.offset_bottom = -12.0 - gap
 
 
 func _build_right() -> Control:
@@ -594,7 +581,8 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 			if pid >= 0:
 				open_stow.call_deferred(pid)
 		"pax_talk":
-			if dialog_open() or (_speech != null and _speech.visible) or str(info.get("text", "")) == "":
+			# odpowiedź drugiego pasażera zastępuje pierwszą wypowiedź w pasku
+			if dialog_open() or (_speech != null and _speech.visible and not bool(info.get("reply", false))) or str(info.get("text", "")) == "":
 				return
 			show_speech({"who": str(info.get("who", "")), "text": str(info.text), "kind": "pax", "pid": int(info.get("pid", -1)), "save": Cond.journal_pax_open()})
 
@@ -616,6 +604,7 @@ func _process(delta: float) -> void:
 	if mode == "game" and not pause.visible and api_ready and r != null and not r.over:
 		Game.tick(dt)
 		_update_hud()
+		_tick_pstate(dt)
 		_panel_t -= dt
 		if _panel_t <= 0.0:
 			_panel_t = 0.25
@@ -655,6 +644,11 @@ func _update_hud() -> void:
 	for i in vals.size():
 		if _stat_labels[i].text != vals[i]:
 			_stat_labels[i].text = vals[i]
+	# Prompt 31: punkty trasy liczą się dopiero w kartach (faza 3), więc licznik nie pojawia się wcześniej
+	var pt_box: Control = _stat_labels[4].get_parent()
+	var pt_on: bool = Demon.game_phase() >= 3 and not Ext.deck().is_empty()
+	if pt_box.visible != pt_on:
+		pt_box.visible = pt_on
 
 	var travel: bool = r.phase == "travel"
 	var next_n: int = Game.next_station_n() if Game.has_method("next_station_n") else int(r.station) + 1
@@ -825,11 +819,15 @@ func show_speech(info: Dictionary) -> void:
 	if text == "":
 		return
 	var who := str(info.get("who", ""))
-	_speech_who.text = who
-	_speech_who.visible = who != ""
-	_speech_text.text = TextFmt.lines("„%s”" % text if who != "" else text)
 	var can := bool(info.get("save", false))
 	var kind := str(info.get("kind", "comment"))
+	_speech_who.text = who
+	_speech_who.visible = who != ""
+	# odpowiedź autorki: pasażer w tle ma swój kolor, słowa gracza tylko swój, informacje inny
+	var player := kind == "player"
+	_speech_who.add_theme_color_override("font_color", Pal.GRACZ if player else (Pal.MOWI_TLO if kind == "pax" else Pal.LAMPA))
+	_speech_text.add_theme_color_override("font_color", Pal.GRACZ if player else (Pal.KARTON_3 if who != "" else Pal.INFO_ROZMOWA))
+	_speech_text.text = TextFmt.lines("„%s”" % text if who != "" and not player else text)
 	_speech_save.visible = can
 	_speech_save.disabled = false
 	_speech_save.text = str(Data.story.get("demon", {}).get("save", "Zapisz w notatniku"))
@@ -857,6 +855,31 @@ func show_speech(info: Dictionary) -> void:
 	_speech.visible = true
 	_speech_t = 12.0 if can else 7.0
 	add_log("%s: „%s”" % [who, text] if who != "" else text, "info")
+
+
+## Odpowiedź autorki: presja = drżenie obrazu, strach = czarne plamy, krwawienie = czerwone brzegi.
+var _pfx: Control = null
+var _shook := false
+
+
+func _tick_pstate(_dt: float) -> void:
+	if not Cond.has_method("pstate"):
+		return
+	var st: Dictionary = Cond.pstate()
+	if _pfx == null and _stage_wrap != null:
+		_pfx = load("res://scenes/ui/pstate_fx.gd").new()
+		_stage_wrap.add_child(_pfx)
+	if _pfx != null:
+		_pfx.set_state(st)
+	var p := float(st.get("press", 0.0))
+	if stage != null and stage is Control:
+		if p > 0.0:
+			var a := 2.0 + 4.0 * p
+			stage.position = Vector2(randf_range(-a, a), randf_range(-a, a))
+			_shook = true
+		elif _shook:
+			stage.position = Vector2.ZERO
+			_shook = false
 
 
 func _tick_speech(delta: float) -> void:
@@ -1641,7 +1664,8 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 			if absf(dl) >= 2.0:
 				add_log("Szacunek pasażerów %s%d." % ["+" if dl > 0 else "−", int(absf(dl))], "good" if dl > 0 else "bad")
 		"judge":
-			add_log(str(info.get("text", "")), "good" if info.get("honest", true) else "info")
+			if str(info.get("text", "")) != "":
+				add_log(str(info.get("text", "")), "good" if info.get("honest", true) else "info")
 		"lore":
 			var tp: Dictionary = Data.find_by_id(Data.story.topics, str(info.get("topic", "")))
 			toast("Nowy fragment: %s." % str(tp.get("name", "")))
@@ -1816,13 +1840,13 @@ func _render_dialog(d: Dictionary) -> void:
 		_dlg_box.remove_child(c)
 		c.queue_free()
 	if typeof(d.get("look")) == TYPE_DICTIONARY and not d.look.is_empty():
-		var por := K.portrait(d.look, 64)
+		var por := K.portrait(d.look, 64, false, str(d.get("bg", "")))
 		por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_dlg_box.add_child(por)
 	var col := K.vbox(4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var head := K.hbox(8)
-	head.add_child(K.lbl(str(d.get("name", "")), 15, Pal.KARTON_3, "maszyna_b"))
+	head.add_child(K.lbl(str(d.get("name", "")), 15, Pal.MOWI_ROZMOWA, "maszyna_b"))
 	if bool(d.get("useful", false)):
 		var star := K.tex(Sprites.star_tex(), 14)
 		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1842,7 +1866,7 @@ func _render_dialog(d: Dictionary) -> void:
 	col.add_child(tl)
 	var small := ("%s\n%s" % [str(parts[1]), str(d.get("small", ""))]).strip_edges()
 	if small != "":
-		col.add_child(K.lbl(TextFmt.lines(small), 11, Pal.KARTON_2, "maszyna", true))
+		col.add_child(K.lbl(TextFmt.lines(small), 11, Pal.INFO_ROZMOWA, "maszyna", true))
 	var btns := K.hbox(8)
 	for o in d.get("options", []):
 		var oid := str(o.get("id", "close"))

@@ -552,7 +552,7 @@ func _xtour() -> void:
 	r.phase = "travel"
 	var tp = null
 	for p in r.passengers:
-		if p.get("ticket", false):
+		if p.get("ticket", false) and int(p.get("wagon", 0)) == Cond.wagon():
 			tp = p
 	if tp != null:
 		main._on_stage_clicked({"type": "ticket", "id": int(tp.id)}, Vector2(200, 150))

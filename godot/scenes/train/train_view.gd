@@ -63,6 +63,8 @@ var rnd := RandomNumberGenerator.new()
 var layers := {}
 var vortex: ColorRect
 var vortex_mat: ShaderMaterial
+var _ramp_mat: ShaderMaterial
+var _ramp_world := ""
 
 var time := 0.0
 var cur_dt := 0.0
@@ -177,6 +179,11 @@ func _ready() -> void:
 		arr.resize(PN)
 	p_c.resize(PN)
 	_make_layer("out", CanvasItemMaterial.BLEND_MODE_MIX, _draw_out)
+	_ramp_mat = ShaderMaterial.new()
+	var rsh := Shader.new()
+	rsh.code = art.RAMP_SHADER
+	_ramp_mat.shader = rsh
+	layers.out.material = _ramp_mat
 	_make_layer("tint", CanvasItemMaterial.BLEND_MODE_MUL, _draw_tint)
 	vortex = ColorRect.new()
 	vortex.position = Vector2(0, SY)
@@ -190,6 +197,7 @@ func _ready() -> void:
 	vortex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vortex)
 	_make_layer("out2", CanvasItemMaterial.BLEND_MODE_MIX, _draw_out2)
+	layers.out2.material = _ramp_mat
 	_make_layer("in", CanvasItemMaterial.BLEND_MODE_MIX, _draw_in)
 	_make_layer("add1", CanvasItemMaterial.BLEND_MODE_ADD, _draw_add1)
 	_make_layer("in2", CanvasItemMaterial.BLEND_MODE_MIX, _draw_in2)
@@ -500,6 +508,9 @@ func _update(dt: float) -> void:
 
 	var w: Dictionary = art.world(cur_world)
 	var def: Dictionary = w.def
+	if _ramp_mat != null and _ramp_world != cur_world:
+		_ramp_world = cur_world
+		_ramp_mat.set_shader_parameter("ramp", art.ramp_tex(cur_world))
 	var b := _sky_update(dt, def)
 	bright = float(def.minB) + (float(def.maxB) - float(def.minB)) * b
 	if phase == "tunnel":

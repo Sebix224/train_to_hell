@@ -67,6 +67,7 @@ var hands: Control
 var _hands_look := {}
 static var _book_tex: Texture2D
 var jcat := "fabula"
+var _info_open := {}
 # QTE i nakładki
 var _qte_layer: CanvasLayer
 var qte
@@ -136,7 +137,7 @@ func _tutorial_update(playing: bool) -> void:
 	if tut_lbl == null:
 		return
 	var on := playing and Cond.tutorial_on()
-	tut_lbl.visible = on
+	tut_lbl.visible = on and not (ui != null and ui.get("_speech") != null and ui._speech.visible)
 	if on and tut_lbl.text == "":
 		tut_lbl.text = Cond.tutorial_text()
 
@@ -945,6 +946,11 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				_toast("+%d pkt" % int(info.get("n", 0)))
 		"faint":
 			var st := str(info.get("state", ""))
+			# odpowiedź autorki: słowa gracza („Boli mnie głowa.”, zdania po przebudzeniu) jego kolorem
+			if str(info.get("say", "")) != "" and ui != null and ui.has_method("show_speech"):
+				ui.show_speech({"text": str(info.say), "kind": "player"})
+				if st == "woke":
+					return
 			if st == "saved":
 				_toast(txt if txt != "" else "Ocucony. Zapach liści jeszcze długo zostaje na palcach.")
 			elif st == "fainted":
@@ -953,6 +959,9 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				_toast(txt)
 		"illness":
 			_toast(txt if txt != "" else "Coś cię bierze.")
+		"pstate":
+			if txt != "":
+				_toast(txt)
 		"med":
 			_toast(txt if txt != "" else ("Lek zadziałał." if bool(info.get("ok", true)) else "Ten lek nic nie dał."))
 		"theory":
@@ -1351,6 +1360,10 @@ func _journal_view(rf: Callable) -> Control:
 				if int(f.get("traitors", 0)) > 0:
 					lines.append("Zdrajcy: %d." % int(f.traitors))
 				items.append(_jpage(str(f.get("name", "")), " ".join(lines)))
+		"informacje":
+			# odpowiedź autorki: gracz klika znak zapytania i czyta jedno krótkie zdanie, swój komentarz (kolor gracza)
+			for e in V.ca("info_list"):
+				items.append(_info_row(e, rf))
 		"maszyny":
 			for m in V.ca("journal_machines"):
 				items.append(_jpage("%s · %s" % [str(m.get("name", "")), str(m.get("where", ""))], str(m.get("need", ""))))
@@ -1376,6 +1389,28 @@ func _journal_view(rf: Callable) -> Control:
 		row.add_child(K.costs(cost, true))
 	col.add_child(row)
 	return col
+
+
+func _info_row(e: Dictionary, rf: Callable) -> Control:
+	var id := str(e.get("id", ""))
+	var t := K.ticket()
+	var c := K.vbox(4)
+	t.add_child(c)
+	var row := K.hbox(10)
+	var q := K.btn("?", "lamp_dark" if bool(_info_open.get(id, false)) else "ghost_light", func():
+		_info_open[id] = not bool(_info_open.get(id, false))
+		rf.call())
+	q.name = "Info_" + id
+	q.custom_minimum_size = Vector2(34, 0)
+	row.add_child(q)
+	var topic := K.lbl(str(e.get("topic", "")), 15, Pal.KARTON_3, "maszyna_b")
+	topic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(topic)
+	c.add_child(row)
+	if bool(_info_open.get(id, false)):
+		var l := K.lbl(str(e.get("text", "")), 15, Pal.GRACZ, "maszyna", true)
+		c.add_child(l)
+	return t
 
 
 func _jpage(title: String, text: String) -> Control:

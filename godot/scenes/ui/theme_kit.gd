@@ -307,9 +307,9 @@ static func icon(id: String, px: float = 18) -> TextureRect:
 	return tex(Sprites.item_icon(id, 32), px)
 
 
-static func portrait(look: Dictionary, px: float = 44, faded: bool = false) -> PanelContainer:
+static func portrait(look: Dictionary, px: float = 44, faded: bool = false, bg: String = "") -> PanelContainer:
 	var p := panel(Pal.PAPIER_3, 0, 0)
-	p.add_child(tex(Sprites.portrait(look, 64, faded), px))
+	p.add_child(tex(Sprites.portrait(look, 64, faded, bg), px))
 	return p
 
 

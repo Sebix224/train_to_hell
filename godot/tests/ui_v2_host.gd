@@ -1,5 +1,6 @@
 extends Control
-## Zastępczy „main” do testu UI-GRA: scena wagonu z V2Hud, prawa kolumna z panelami, nakładki i tosty.
+## Zastępczy „main” do testu UI-GRA: scena wagonu na cały ekran z V2Hud, panele w arkuszu na środku
+## (jak w main.gd: bez zakładek po prawej, Prompt 27 i odpowiedź autorki), nakładki i tosty.
 ## Ma te same metody, których używają panels.gd, v2_hud.gd i demon_table.gd.
 
 const K = preload("res://scenes/ui/theme_kit.gd")
@@ -20,6 +21,7 @@ var _overlay: Control
 var _slot: CenterContainer
 var _toasts: VBoxContainer
 var _tabs: HFlowContainer
+var _sheet: Control
 var use_stage := true
 
 
@@ -33,8 +35,7 @@ func _ready() -> void:
 	panels = PanelsScript.new(self)
 
 	var wrap := Control.new()
-	wrap.position = Vector2(10, 40)
-	wrap.size = Vector2(840, 472)
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wrap.clip_contents = true
 	add_child(wrap)
 	if use_stage and ResourceLoader.exists(STAGE_PATH):
@@ -56,16 +57,29 @@ func _ready() -> void:
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(_toasts)
 
+	# arkusz na środku (jak main._build_sheet), widoczny tylko poza „wagon”
+	_sheet = Control.new()
+	_sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sheet.visible = false
+	add_child(_sheet)
+	var sdim := ColorRect.new()
+	sdim.color = Color(Pal.CZERN, 0.72)
+	sdim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sheet.add_child(sdim)
 	var right := K.panel(Pal.SCIANA, 0, 0)
-	right.position = Vector2(860, 0)
-	right.size = Vector2(420, 720)
-	add_child(right)
+	right.set_anchors_preset(Control.PRESET_CENTER)
+	right.offset_left = -340
+	right.offset_right = 340
+	right.offset_top = -330
+	right.offset_bottom = 330
+	_sheet.add_child(right)
 	var col := K.vbox(0)
 	right.add_child(col)
 	_tabs = K.flow(0, 0)
+	_tabs.visible = false
 	col.add_child(_tabs)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(420, 660)
+	sc.custom_minimum_size = Vector2(680, 640)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(sc)
 	var mm := MarginContainer.new()
@@ -112,6 +126,7 @@ func build_tabs() -> void:
 
 func set_tab(id: String) -> void:
 	tab = id
+	_sheet.visible = id != "wagon"
 	_list.clear_all()
 	build_tabs()
 	refresh_panel(true)
@@ -143,7 +158,7 @@ func overlay_visible() -> bool:
 
 
 func playing() -> bool:
-	return Game.run != null and not Game.run.over and not _overlay.visible and not demon.visible
+	return Game.run != null and not Game.run.over and not _overlay.visible and not demon.visible and not _sheet.visible
 
 
 func toast(text: String) -> void:

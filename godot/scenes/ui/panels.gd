@@ -763,7 +763,7 @@ func _pax_entry(e: Dictionary) -> Control:
 	var col := K.vbox(4)
 	t.add_child(col)
 	var row := K.hbox(10)
-	var por := K.portrait(e.get("look", {}), 40, not present)
+	var por := K.portrait(e.get("look", {}), 40, not present, str(e.get("bg", "")))
 	por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(por)
 	var mid := K.vbox(2)

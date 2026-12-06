@@ -7,10 +7,12 @@ const Art = preload("res://scenes/train/world_art.gd")
 const DOOR_X := 23.0
 const AISLE_HIP_Y := 204.0      # biodro osoby idącej przejściem (stopy na 226)
 const WALK_SPEED := 64.0
-## Prompt 7: na starcie 40 osób w jednym wagonie: 16 miejsc siedzących i dwa rzędy stojących po 12.
-const STAND_SLOTS := 24
-const STAND_ROW := 12
+## Odpowiedź autorki: pasażerowie siedzą, nie stoją. W wagonie 24 miejsca: w przedziale dwie ławki
+## po trzy osoby (przy oknie, w środku, od przejścia), pod oknem bez przedziału ławka na sześć osób.
+const SEATS := 24
+const PER_BAY := 6
 const BACK_MOD := Color(0.76, 0.76, 0.8)
+const MID_MOD := Color(0.88, 0.88, 0.9)
 const COAT := Color("#e8e5f0")      # fartuch naukowca
 
 
@@ -25,6 +27,7 @@ class Pax:
 	var orient := "S"            # S profil | F en face
 	var facing := 1
 	var back_row := false
+	var depth := 2               # 0 przy oknie, 1 w środku, 2 od przejścia
 	var standing := false
 	var walk_dir := 1
 	var walk_t := 0.0
@@ -86,42 +89,29 @@ func _init() -> void:
 # ---------- układ miejsc ----------
 
 
-static func seat_info(seat: int, id: int) -> Dictionary:
-	if seat < 0:
+static func seat_info(seat: int, _id: int) -> Dictionary:
+	if seat < 0 or seat >= SEATS:
 		return {}
-	if seat < 16:
-		var bay := seat >> 2
-		var k := seat & 3
-		var xc: int = Art.CENTERS[bay]
-		if Art.BAYS[bay] == "front":
-			return {"pos": Vector2(xc - 33 + k * 22, 198), "orient": "F", "facing": 0, "back": false, "standing": false}
-		match k:
-			0:
-				return {"pos": Vector2(xc - 25, 193), "orient": "S", "facing": 1, "back": true, "standing": false}
-			1:
-				return {"pos": Vector2(xc - 34, 198), "orient": "S", "facing": 1, "back": false, "standing": false}
-			2:
-				return {"pos": Vector2(xc + 25, 193), "orient": "S", "facing": -1, "back": true, "standing": false}
-			_:
-				return {"pos": Vector2(xc + 34, 198), "orient": "S", "facing": -1, "back": false, "standing": false}
-	var slot := seat - 16
-	if slot >= STAND_SLOTS:
-		return {}
-	var row := slot / STAND_ROW
-	var i := slot % STAND_ROW
-	var feet := (231 + (i % 2) * 5) if row == 0 else (221 + (i % 2) * 3)
-	var x := (52 + i * 28) if row == 0 else (66 + i * 28)
-	return {"pos": Vector2(x, feet - 22), "orient": "S", "facing": 1 if (id + slot) % 2 == 0 else -1, "back": false, "standing": true}
+	var bay := seat / PER_BAY
+	var k := seat % PER_BAY
+	var xc: int = Art.CENTERS[bay]
+	if Art.BAYS[bay] == "front":
+		return {"pos": Vector2(xc - 40 + k * 16, 198), "orient": "F", "facing": 0, "back": false, "depth": 2, "standing": false}
+	var side := -1 if k < 3 else 1
+	var d := k % 3
+	var dx: int = [23, 29, 35][d]
+	var y: int = [192, 195, 199][d]
+	return {"pos": Vector2(xc + side * dx, y), "orient": "S", "facing": -side, "back": d == 0, "depth": d, "standing": false}
 
 
 static func partner_seat(seat: int) -> int:
-	if seat < 0 or seat >= 16:
+	if seat < 0 or seat >= SEATS:
 		return -1
-	var bay := seat >> 2
-	var k := seat & 3
+	var bay := seat / PER_BAY
+	var k := seat % PER_BAY
 	if Art.BAYS[bay] == "front":
 		return seat + 1 if k % 2 == 0 else seat - 1
-	return bay * 4 + [2, 3, 0, 1][k]
+	return bay * PER_BAY + (k + 3) % PER_BAY
 
 
 # ---------- synchronizacja z widokiem ----------
@@ -218,6 +208,7 @@ func _place(e: Pax, seat: int, info: Dictionary) -> void:
 	e.orient = info.orient
 	e.facing = info.facing
 	e.back_row = info.back
+	e.depth = int(info.get("depth", 2))
 	e.standing = info.standing
 	if e.orient == "F":
 		e.home_head = ["left", "right", "fwd", "fwd"][e.id % 4]
@@ -508,7 +499,8 @@ func _pick_action(e: Pax, phase: String) -> void:
 		"doze":
 			e.act_dur = e.rng.randf_range(6.0, 14.0)
 		"read":
-			e.prop = "paper" if (e.id % 2 == 0 or int(e.look.get("age", 1)) == 2) else "book"
+			# odpowiedź autorki: pasażerowie dla zabicia czasu czytają gazety i książki albo oglądają filmy
+			e.prop = ["paper", "book", "screen"][e.id % 3] if int(e.look.get("age", 1)) != 2 else ["paper", "book"][e.id % 2]
 			e.head = "down"
 			e.act_dur = e.rng.randf_range(6.0, 12.0)
 		"talk":
@@ -572,7 +564,7 @@ func flinch_near(p: Vector2) -> void:
 ## Zwraca {orient, flip, legs, arms, head, hflip, prop, dx, hdy, mod, upper_dx}
 func pose(e: Pax, ctx: Dictionary) -> Dictionary:
 	var o := {"orient": e.orient, "flip": e.facing < 0, "legs": "still", "arms": "rest", "head": "", "hflip": false,
-		"prop": "", "dy": 0, "dx": 0, "hdy": 0, "upper_dx": 0, "mod": BACK_MOD if e.back_row else Color.WHITE}
+		"prop": "", "dy": 0, "dx": 0, "hdy": 0, "upper_dx": 0, "mod": [BACK_MOD, MID_MOD, Color.WHITE][clampi(e.depth, 0, 2)]}
 	var walking := e.state in ["enter", "leave"]
 	if walking or e.state in ["standup", "sitdown"] or (e.state == "fade" and e.seat < 0):
 		o.orient = "S"
@@ -791,6 +783,11 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 	_part(ci, e.look, legs_key, anchor, flip, mod, mask)
 	if not mask and int(e.look.get("gear", 0)) == 1:
 		_draw_pack(ci, e, o, up, mod)
+	var bag := bag_kind(e.look)
+	# Prompt 30: duży plecak w drodze na plecach, na siedzeniu stoi przy nogach
+	var walking := e.state in ["enter", "leave"] or standing_legs
+	if not mask and bag == 2 and walking and int(e.look.get("gear", 0)) != 1:
+		_draw_bigpack_back(ci, e, o, up, mod)
 	_part(ci, e.look, torso_key, up, flip, mod, mask)
 	var coat := e.scientist and not mask
 	if coat:
@@ -805,8 +802,8 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		_part(ci, e.look, arm_key, up, flip, mod, mask)
 		if coat:
 			_part(ci, e.look, arm_key, up, flip, Color(COAT, 0.72 * mod.a), true)
-	if not mask and int(e.look.get("suitcase", 0)) == 1 and e.state in ["sit", "enter", "leave"]:
-		_draw_suitcase(ci, e, o, anchor, mod, standing_legs)
+	if not mask and bag > 0 and e.state in ["sit", "enter", "leave"] and not (bag == 2 and walking):
+		_draw_bag(ci, e, o, anchor, mod, standing_legs, bag)
 	if o.prop != "" and not mask:
 		_draw_prop(ci, e, o, up, mod)
 	if e.state == "taken" and not mask:
@@ -837,23 +834,171 @@ func _draw_pack(ci: CanvasItem, e: Pax, o: Dictionary, up: Vector2, mod: Color) 
 	ci.draw_rect(Rect2(x + (-3 if o.flip else 16), y + 4, 3, 5), Color("#9f97a8") * mod)
 
 
-## Okuta walizka przy nogach (pierwsza gra: lekarz miał taką).
-func _draw_suitcase(ci: CanvasItem, e: Pax, o: Dictionary, anchor: Vector2, mod: Color, standing: bool) -> void:
+## Prompt 30: bagaż pasażera. 1 walizka, 2 duży plecak, 3 czarna walizka na sprzęt z kolorową opaską.
+## Stare zapisy: look.suitcase = 1 to okuta walizka.
+static func bag_kind(look: Dictionary) -> int:
+	return int(look.get("bag", 1 if int(look.get("suitcase", 0)) == 1 else 0))
+
+
+## Odcienie walizek i plecaków (paleta gry) i kolory opasek zawodu (wyjątek od palety, Prompt 30).
+const SUIT_C := [Color("#3d3446"), Color("#4b4a53"), Color("#5a4a6e"), Color("#2c2a31"), Color("#6c6677")]
+const PACK_C := [Color("#5d566a"), Color("#454950"), Color("#6a5a7c"), Color("#3a3640"), Color("#77707f")]
+const BAND_C := [Color("#3f9a58"), Color("#3e70d6"), Color("#dcb53a"), Color("#c83d3d"), Color("#8e5a2c")]
+
+
+func _draw_bag(ci: CanvasItem, e: Pax, o: Dictionary, anchor: Vector2, mod: Color, standing: bool, bag: int) -> void:
 	var f := -1 if o.flip else 1
 	var bottom := anchor.y + (22.0 if standing or e.standing else 15.0)
-	var x := anchor.x + (7 if f > 0 else -16)
-	var y := bottom - 8
-	var dark := Color("#211f23") * mod
-	var body := Color("#3d3446") * mod
+	var v := int(e.look.get("bagV", 0))
+	var tone := int(e.look.get("bagC", 0))
+	var dark := Color("#141317") * mod
 	var metal := Color("#c9c6d6") * mod
-	ci.draw_rect(Rect2(x - 1, y - 1, 11, 9), dark)
-	ci.draw_rect(Rect2(x, y, 9, 7), body)
-	ci.draw_rect(Rect2(x + 3, y - 3, 3, 2), dark)
-	ci.draw_rect(Rect2(x, y, 2, 2), metal)
-	ci.draw_rect(Rect2(x + 7, y, 2, 2), metal)
-	ci.draw_rect(Rect2(x, y + 5, 2, 2), metal)
-	ci.draw_rect(Rect2(x + 7, y + 5, 2, 2), metal)
-	ci.draw_rect(Rect2(x + 2, y + 3, 5, 1), Color("#5c5168") * mod)
+	if bag == 3:
+		_draw_work_case(ci, anchor, bottom, f, v, int(e.look.get("band", 0)), mod)
+		return
+	if bag == 2:
+		_draw_floor_pack(ci, anchor, bottom, f, v, Color(PACK_C[tone % PACK_C.size()]) * mod, mod)
+		return
+	var body := Color(SUIT_C[tone % SUIT_C.size()]) * mod
+	var hi := body.lightened(0.18)
+	match v:
+		1:  # wysoka i wąska, dwa pasy
+			var x := anchor.x + (7 if f > 0 else -14)
+			var y := bottom - 11
+			ci.draw_rect(Rect2(x - 1, y - 1, 9, 12), dark)
+			ci.draw_rect(Rect2(x, y, 7, 10), body)
+			ci.draw_rect(Rect2(x + 2, y - 3, 3, 2), dark)
+			ci.draw_rect(Rect2(x + 1, y, 1, 10), hi)
+			ci.draw_rect(Rect2(x + 5, y, 1, 10), hi)
+			ci.draw_rect(Rect2(x, y + 4, 7, 1), dark)
+		2:  # miękka torba z zamkiem i dwoma uszami
+			var x := anchor.x + (6 if f > 0 else -18)
+			var y := bottom - 6
+			ci.draw_rect(Rect2(x, y - 1, 12, 7), dark)
+			ci.draw_rect(Rect2(x - 1, y, 14, 5), dark)
+			ci.draw_rect(Rect2(x, y, 12, 5), body)
+			ci.draw_rect(Rect2(x + 1, y, 10, 1), hi)
+			ci.draw_rect(Rect2(x + 3, y - 3, 1, 2), dark)
+			ci.draw_rect(Rect2(x + 8, y - 3, 1, 2), dark)
+			ci.draw_rect(Rect2(x + 3, y - 4, 6, 1), dark)
+			ci.draw_rect(Rect2(x + 11, y + 1, 1, 1), metal)
+		3:  # mały kuferek z zapięciem
+			var x := anchor.x + (7 if f > 0 else -14)
+			var y := bottom - 6
+			ci.draw_rect(Rect2(x - 1, y - 1, 9, 7), dark)
+			ci.draw_rect(Rect2(x, y, 7, 5), body)
+			ci.draw_rect(Rect2(x, y + 1, 7, 1), dark)
+			ci.draw_rect(Rect2(x + 3, y + 1, 1, 2), metal)
+			ci.draw_rect(Rect2(x + 2, y - 3, 3, 2), dark)
+		4:  # stara, szeroka, z dwoma pasami i klamrami
+			var x := anchor.x + (6 if f > 0 else -17)
+			var y := bottom - 9
+			ci.draw_rect(Rect2(x - 1, y - 1, 13, 10), dark)
+			ci.draw_rect(Rect2(x, y, 11, 8), body)
+			ci.draw_rect(Rect2(x + 2, y, 1, 8), Color("#211d26") * mod)
+			ci.draw_rect(Rect2(x + 8, y, 1, 8), Color("#211d26") * mod)
+			ci.draw_rect(Rect2(x + 2, y + 3, 1, 1), metal)
+			ci.draw_rect(Rect2(x + 8, y + 3, 1, 1), metal)
+			ci.draw_rect(Rect2(x + 4, y - 3, 3, 2), dark)
+		5:  # z naklejkami z podróży
+			var x := anchor.x + (7 if f > 0 else -16)
+			var y := bottom - 8
+			ci.draw_rect(Rect2(x - 1, y - 1, 11, 9), dark)
+			ci.draw_rect(Rect2(x, y, 9, 7), body)
+			ci.draw_rect(Rect2(x + 1, y + 1, 3, 2), Color("#d6d0de") * mod)
+			ci.draw_rect(Rect2(x + 5, y + 3, 3, 3), Color("#9b86b8") * mod)
+			ci.draw_rect(Rect2(x + 2, y + 4, 2, 2), Color("#8d8a94") * mod)
+			ci.draw_rect(Rect2(x + 3, y - 3, 3, 2), dark)
+		_:  # okuta (pierwsza gra: walizka lekarza)
+			var x := anchor.x + (7 if f > 0 else -16)
+			var y := bottom - 8
+			ci.draw_rect(Rect2(x - 1, y - 1, 11, 9), dark)
+			ci.draw_rect(Rect2(x, y, 9, 7), body)
+			ci.draw_rect(Rect2(x + 3, y - 3, 3, 2), dark)
+			for c in [Vector2(0, 0), Vector2(7, 0), Vector2(0, 5), Vector2(7, 5)]:
+				ci.draw_rect(Rect2(x + c.x, y + c.y, 2, 2), metal)
+			ci.draw_rect(Rect2(x + 2, y + 3, 5, 1), hi)
+
+
+## Czarna walizka na sprzęt: dziwny, prostokątny kształt, okute rogi i opaska w kolorze zawodu.
+func _draw_work_case(ci: CanvasItem, anchor: Vector2, bottom: float, f: int, v: int, band: int, mod: Color) -> void:
+	var black := Color("#18171c") * mod
+	var edge := Color("#050506") * mod
+	var sheen := Color("#2e2c35") * mod
+	var metal := Color("#b9b6c4") * mod
+	var bc := Color(BAND_C[clampi(band, 0, BAND_C.size() - 1)]) * mod
+	match v:
+		1:  # długa i niska, z mniejszą skrzynką na wierzchu
+			var x := anchor.x + (6 if f > 0 else -19)
+			var y := bottom - 6
+			ci.draw_rect(Rect2(x - 1, y - 1, 15, 7), edge)
+			ci.draw_rect(Rect2(x + 3, y - 5, 7, 5), edge)
+			ci.draw_rect(Rect2(x, y, 13, 5), black)
+			ci.draw_rect(Rect2(x + 4, y - 4, 5, 4), black)
+			ci.draw_rect(Rect2(x, y + 2, 13, 1), bc)
+			ci.draw_rect(Rect2(x + 4, y - 4, 5, 1), sheen)
+			ci.draw_rect(Rect2(x, y, 1, 1), metal)
+			ci.draw_rect(Rect2(x + 12, y, 1, 1), metal)
+			ci.draw_rect(Rect2(x, y + 4, 1, 1), metal)
+			ci.draw_rect(Rect2(x + 12, y + 4, 1, 1), metal)
+		2:  # wysoka, z wystającym bokiem
+			var x := anchor.x + (7 if f > 0 else -15)
+			var y := bottom - 12
+			ci.draw_rect(Rect2(x - 1, y - 1, 8, 13), edge)
+			ci.draw_rect(Rect2(x + (6 if f > 0 else -3), y + 3, 4, 7), edge)
+			ci.draw_rect(Rect2(x, y, 6, 11), black)
+			ci.draw_rect(Rect2(x + (6 if f > 0 else -2), y + 4, 2, 5), black)
+			ci.draw_rect(Rect2(x, y + 5, 6, 2), bc)
+			ci.draw_rect(Rect2(x + 1, y, 1, 11), sheen)
+			ci.draw_rect(Rect2(x + 2, y - 3, 2, 2), edge)
+			ci.draw_rect(Rect2(x, y, 1, 1), metal)
+			ci.draw_rect(Rect2(x + 5, y + 10, 1, 1), metal)
+		_:  # schodkowa: jeden bok wyższy
+			var x := anchor.x + (7 if f > 0 else -17)
+			var y := bottom - 10
+			var hi_x := x + (0 if f > 0 else 5)
+			ci.draw_rect(Rect2(x - 1, y + 2, 12, 9), edge)
+			ci.draw_rect(Rect2(hi_x - 1, y - 2, 6, 5), edge)
+			ci.draw_rect(Rect2(x, y + 3, 10, 7), black)
+			ci.draw_rect(Rect2(hi_x, y - 1, 4, 4), black)
+			ci.draw_rect(Rect2(x, y + 5, 10, 2), bc)
+			ci.draw_rect(Rect2(hi_x, y - 1, 4, 1), sheen)
+			ci.draw_rect(Rect2(x + (6 if f > 0 else 1), y + 1, 3, 2), edge)
+			for c in [Vector2(0, 3), Vector2(9, 3), Vector2(0, 9), Vector2(9, 9)]:
+				ci.draw_rect(Rect2(x + c.x, y + c.y, 1, 1), metal)
+
+
+## Duży plecak oparty o siedzenie.
+func _draw_floor_pack(ci: CanvasItem, anchor: Vector2, bottom: float, f: int, v: int, body: Color, mod: Color) -> void:
+	var dark := Color("#141317") * mod
+	var x := anchor.x + (7 if f > 0 else -15)
+	var y := bottom - 12
+	ci.draw_rect(Rect2(x - 1, y, 10, 12), dark)
+	ci.draw_rect(Rect2(x, y + 1, 8, 10), body)
+	ci.draw_rect(Rect2(x, y + 1, 8, 4), body.darkened(0.2))
+	ci.draw_rect(Rect2(x, y + 5, 8, 1), dark)
+	ci.draw_rect(Rect2(x + 2, y + 7, 4, 3), body.lightened(0.12))
+	match v:
+		1:  # zwinięty koc na górze
+			ci.draw_rect(Rect2(x - 1, y - 3, 10, 4), dark)
+			ci.draw_rect(Rect2(x, y - 2, 8, 2), Color("#b7afc2") * mod)
+		2:  # stelaż wystający nad plecak
+			ci.draw_rect(Rect2(x - 1, y - 3, 1, 15), Color("#8f8a98") * mod)
+			ci.draw_rect(Rect2(x + 8, y - 3, 1, 15), Color("#8f8a98") * mod)
+			ci.draw_rect(Rect2(x - 1, y - 3, 10, 1), Color("#8f8a98") * mod)
+
+
+## Duży plecak na plecach w drodze (bez karimaty: ta należy do podróżnika).
+func _draw_bigpack_back(ci: CanvasItem, e: Pax, o: Dictionary, up: Vector2, mod: Color) -> void:
+	var tH := e.tH
+	var back := 0 if o.orient == "F" else (5 if o.flip else -5)
+	var x := up.x - 7 + back
+	var y := up.y - tH
+	var body := Color(PACK_C[int(e.look.get("bagC", 0)) % PACK_C.size()]) * mod
+	var dark := Color("#141317") * mod
+	ci.draw_rect(Rect2(x - 1, y - 2, 16, tH + 3), dark)
+	ci.draw_rect(Rect2(x, y - 1, 14, tH + 1), body)
+	ci.draw_rect(Rect2(x, y - 1, 14, 3), body.darkened(0.2))
 
 
 func _part_tf(ci: CanvasItem, look: Dictionary, key: String, tf: Transform2D, flip: bool, mod: Color) -> void:
@@ -872,7 +1017,7 @@ func _draw_prop(ci: CanvasItem, e: Pax, o: Dictionary, up: Vector2, mod: Color) 
 		match id:
 			"paper":
 				at = Vector2(-7, -13)
-			"book":
+			"book", "screen":
 				at = Vector2(-3, -9)
 			"bottleLap":
 				at = Vector2(1, -5)
@@ -885,6 +1030,9 @@ func _draw_prop(ci: CanvasItem, e: Pax, o: Dictionary, up: Vector2, mod: Color) 
 				at = Vector2(7, -tH - 3)
 			"book":
 				id = "bookS"
+				at = Vector2(7, -tH + 2)
+			"screen":
+				id = "screenS"
 				at = Vector2(7, -tH + 2)
 			"bottleLap":
 				at = Vector2(4, -5)

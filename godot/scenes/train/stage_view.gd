@@ -72,8 +72,9 @@ func _layout() -> void:
 	if win != null and vr.x > 0.0:
 		k = float(win.size.x) / vr.x
 	var phys := size * k
-	var s := maxi(1, int(floor(minf(phys.x / LOGICAL.x, phys.y / LOGICAL.y))))
-	scale_k = float(s) / k
+	# Odpowiedź autorki: pociąg na cały ekran (skala dopasowana, nie tylko całkowita)
+	var s := maxf(1.0, minf(phys.x / LOGICAL.x, phys.y / LOGICAL.y))
+	scale_k = s / k
 	var disp := Vector2(LOGICAL) * scale_k
 	origin = ((size - disp) / 2.0).floor()
 	screen.position = origin

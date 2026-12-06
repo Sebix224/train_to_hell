@@ -359,13 +359,13 @@ class Eyelids extends Control:
 			var x := s.x * float(i) / float(n)
 			var dx := (x - cx) / rx
 			var off := h * sqrt(maxf(0.0, 1.0 - dx * dx))
-			top.append(Vector2(x, cy - off))
+			top.append(Vector2(x, maxf(cy - off, -4.0)))
 			curve_t.append(Vector2(x, cy - off))
 		for i in range(n, -1, -1):
 			var x2 := s.x * float(i) / float(n)
 			var dx2 := (x2 - cx) / rx
 			var off2 := h * sqrt(maxf(0.0, 1.0 - dx2 * dx2))
-			bot.append(Vector2(x2, cy + off2))
+			bot.append(Vector2(x2, minf(cy + off2, s.y + 4.0)))
 			curve_b.append(Vector2(x2, cy + off2))
 		var lid := Color(0.02, 0.015, 0.03, 1.0)
 		draw_colored_polygon(top, lid)

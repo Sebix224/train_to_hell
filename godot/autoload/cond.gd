@@ -40,6 +40,38 @@ func _ensure_meta() -> void:
 			m.v2[k] = defs[k]
 
 
+## Odpowiedź autorki: dziennik „Informacje”. Wpis pojawia się po pierwszym omdleniu, stresie, chorobie itp.;
+## gracz klika znak zapytania i czyta jedno krótkie zdanie, swój komentarz. Wiedza zostaje po śmierci.
+func info_unlock(id: String) -> void:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("info")) != TYPE_DICTIONARY:
+		m.info = {}
+	if m.info.has(id) or not Data.story.get("info", {}).has(id):
+		return
+	m.info[id] = m.info.size() + 1
+	m.infoNew = true
+	_ev("info", {"id": id})
+
+
+func info_known(id: String) -> bool:
+	return Game.meta != null and typeof(Game.meta.get("v2")) == TYPE_DICTIONARY and typeof(Game.meta.v2.get("info")) == TYPE_DICTIONARY and Game.meta.v2.info.has(id)
+
+
+## Odkryte wpisy w kolejności odkrycia: [{id, topic, text}].
+func info_list() -> Array:
+	if Game.meta == null or typeof(Game.meta.get("v2")) != TYPE_DICTIONARY:
+		return []
+	var got: Dictionary = Game.meta.v2.get("info", {})
+	var ids := got.keys()
+	ids.sort_custom(func(a, b): return int(got[a]) < int(got[b]))
+	var out := []
+	for id in ids:
+		var e: Dictionary = Data.story.get("info", {}).get(id, {})
+		out.append({"id": String(id), "topic": String(e.get("topic", "")), "text": String(e.get("text", ""))})
+	return out
+
+
 func ensure() -> void:
 	_ensure_meta()
 	var r = Game.run
@@ -145,8 +177,23 @@ func wagon() -> int:
 	return int(v.wagon) if v != null else 0
 
 
-func wagons() -> int:
+## Wagony z drzewka (pojemność pociągu): 1 + v_wagons.
+func train_wagons() -> int:
 	return 1 + mu("v_wagons")
+
+
+## Odpowiedź autorki: w wagonie tyle miejsc siedzących, ile się zmieści (pax.seats), i wszyscy siedzą.
+## Wagonów, między którymi chodzi się strzałkami, jest tyle, ile trzeba na pojemność pociągu.
+func seats_per_wagon() -> int:
+	return maxi(1, int(pax_rule("seats", 24)))
+
+
+func wagons() -> int:
+	var seats := seats_per_wagon()
+	var cap := seats
+	if typeof(Game.S) == TYPE_DICTIONARY:
+		cap = int(Game.S.get("capacity", seats))
+	return maxi(1, ceili(float(cap) / float(seats)))
 
 
 func set_wagon(i: int) -> void:
@@ -459,7 +506,7 @@ func _start_warning() -> void:
 	v.punching.clear()
 	if Game.run.has("x"):
 		Game.run.x.window.open = false
-	_ev("faint", {"state": "warning", "symptom": sym, "mode": String(inp.mode), "key": String(inp.key), "med": med,
+	_ev("faint", {"state": "warning", "symptom": sym, "mode": String(inp.mode), "key": String(inp.key), "med": med, "say": _say(["faint", "say"], "Boli mnie głowa."),
 		"text": _say(["faint", "warn"], "Ciemnieje ci przed oczami. Rozetrzyj liście na skroniach, szybko!")})
 	Bus.sfx.emit("heartbeat")
 
@@ -538,17 +585,158 @@ func _faint_fail() -> void:
 		var n := ceilf(float(r.x.inv[k]) * 0.5)
 		Ext._inv_take(k, n)
 		text += " Zniknęło: %s ×%s." % [Data.item_name(k), Pal.fmt(n)]
-	elif roll < 0.8 and r.phase == "travel":
-		r.t = maxf(float(r.t), float(r.legDur) * 0.85)
-		Ext._respect(-3.0)
-		text += " Przejazd minął bez ciebie. Nikt nie skasował biletów."
 	else:
 		Ext._respect(-6.0)
 		text += " Pasażerowie widzieli, jak padasz. Szacunek spada."
 	add_pech("faint")
+	# odpowiedź autorki: po przebudzeniu „Wygląda to, jakbym ominął przystanek”: przystanek mija bez gracza
+	v.faintSkip = _faint_skip_stop()
+	_ps().fear = -1.0
 	_ev("faint", {"state": "fainted", "text": text})
 	_log(text, "bad")
 	Bus.sfx.emit("faint")
+
+
+## Omdlenie mija przystanek: w drodze pociąg mija najbliższy przystanek bez postoju (poza przystankiem demona),
+## na postoju pociąg odjeżdża bez gracza. Zwraca true, gdy gracz rzeczywiście ominął przystanek.
+func _faint_skip_stop() -> bool:
+	var r = Game.run
+	match String(r.phase):
+		"travel":
+			if Game.kind_of(Data.station_at(Game.next_station_n())) == "demon":
+				return false
+			r.t = float(r.legDur)
+			Game.arrive()
+			if String(r.phase) == "stop" or String(r.phase) == "black":
+				Game.depart()
+				return true
+			return false
+		"stop", "black":
+			Game.depart()
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- stany gracza (odpowiedź autorki o strzykawkach)
+# Krwotok (nóż zdrajcy) zabiera siły; maść spowalnia go na chwilę, zielony zastrzyk zatrzymuje.
+# Stres i strach: czarne plamy, bez białego zastrzyku na czas gracz traci przytomność.
+# Presja: ekran drży; zastrzyk na presję pomaga zebrać myśli. Igła strzykawki się zużywa.
+
+func ps_rule(key: String, def = null):
+	return _rule(["playerState", key], def)
+
+
+func _ps() -> Dictionary:
+	var v = _v()
+	if v == null:
+		return {"bleed": false, "masc": 0.0, "fear": -1.0, "press": -1.0}
+	if typeof(v.get("ps")) != TYPE_DICTIONARY:
+		v.ps = {"bleed": false, "masc": 0.0, "fear": -1.0, "press": -1.0, "pressLeg": -1}
+	return v.ps
+
+
+## Dla interfejsu: krwawienie, czarne plamy (0..1) i drżenie (0..1).
+func pstate() -> Dictionary:
+	var ps := _ps()
+	var ft := float(ps_rule("fearTime", 25.0))
+	var pt := float(ps_rule("pressTime", 30.0))
+	return {"bleed": bool(ps.bleed), "masc": float(ps.masc) > 0.0,
+		"fear": (1.0 - clampf(float(ps.fear) / ft, 0.0, 1.0)) if float(ps.fear) >= 0.0 else 0.0,
+		"press": clampf(float(ps.press) / pt, 0.0, 1.0) if float(ps.press) >= 0.0 else 0.0}
+
+
+func bleed_start(text: String = "") -> void:
+	var ps := _ps()
+	ps.bleed = true
+	ps.masc = 0.0
+	info_unlock("bleed")
+	_ev("pstate", {"kind": "bleed", "on": true, "text": text})
+	Bus.sfx.emit("bad")
+
+
+func fear_start() -> void:
+	var ps := _ps()
+	if float(ps.fear) >= 0.0:
+		return
+	ps.fear = float(ps_rule("fearTime", 25.0))
+	info_unlock("fear")
+	_ev("pstate", {"kind": "fear", "on": true})
+	Bus.sfx.emit("heartbeat")
+
+
+func press_start() -> void:
+	var ps := _ps()
+	if float(ps.press) >= 0.0:
+		return
+	ps.press = float(ps_rule("pressTime", 30.0))
+	info_unlock("press")
+	_ev("pstate", {"kind": "press", "on": true, "text": _say(["pstate", "press"], "")})
+
+
+func _inject(id: String, what: String) -> bool:
+	var v = _v()
+	var ps := _ps()
+	var key := ""
+	match what:
+		"fear":
+			if float(ps.fear) >= 0.0:
+				ps.fear = -1.0
+				key = "fearOk"
+		"bleed":
+			var bk := Ext.bleeding_key()
+			if bk != "":
+				Ext.close_bleeding(bk)
+				key = "bleedOk"
+			elif bool(ps.bleed):
+				ps.bleed = false
+				ps.masc = 0.0
+				key = "bleedOk"
+		"press":
+			if float(ps.press) >= 0.0:
+				ps.press = -1.0
+				key = "pressOk"
+	if key == "":
+		_ev("med", {"id": id, "ok": false, "text": _say(["pstate", "noNeed"], "Teraz nie potrzebujesz tego zastrzyku.")})
+		return false
+	v.meds[id] = int(v.meds[id]) - 1
+	_ev("med", {"id": id, "ok": true, "text": _say(["pstate", key], "Zastrzyk działa.")})
+	_ev("pstate", {"kind": what, "on": false})
+	Bus.sfx.emit("good")
+	return true
+
+
+func _tick_pstate(dt: float, real: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	var ps := _ps()
+	if String(v.faint.state) == "fainted":
+		return
+	if bool(ps.bleed):
+		var k := float(ps_rule("mascPart", 0.5)) if float(ps.masc) > 0.0 else 1.0
+		v.stamina = maxf(0.0, float(v.stamina) - float(ps_rule("bleedDrain", 1.2)) * k * dt)
+		ps.masc = maxf(0.0, float(ps.masc) - dt)
+	if float(ps.fear) >= 0.0 and String(v.faint.state) == "none":
+		ps.fear = float(ps.fear) - real
+		if float(ps.fear) <= 0.0:
+			ps.fear = -1.0
+			_faint_fail()
+			return
+	if float(ps.press) >= 0.0:
+		ps.press = float(ps.press) - real
+		if float(ps.press) < 0.0:
+			ps.press = -1.0
+			_ev("pstate", {"kind": "press", "on": false})
+	# presja: pod koniec przejazdu, gdy większość biletów jest jeszcze nieskasowana (czasem)
+	if r.phase == "travel" and float(r.legDur) > 0.0 and float(r.t) / float(r.legDur) >= float(ps_rule("pressAt", 0.8)) and int(ps.get("pressLeg", -1)) != int(r.stats.stations):
+		ps.pressLeg = int(r.stats.stations)
+		var total := 0
+		var open := 0
+		for p in r.passengers:
+			total += 1
+			if bool(p.get("ticket", false)):
+				open += 1
+		if total > 0 and float(open) / float(total) >= float(ps_rule("pressUnpunched", 0.5)) and Rng.chance(float(ps_rule("pressChance", 0.12))):
+			press_start()
 
 
 func _sec_word(n: int) -> String:
@@ -566,6 +754,10 @@ func _faint_wake() -> void:
 	v.location = "wagon"
 	_ev("location", {"location": "wagon", "wagon": int(v.wagon)})
 	var woke := _say(["faint", "woke"], "Budzisz się na podłodze wagonu. %s trąca cię nosem, ktoś odsuwa się z przejścia." % pet_name())
+	# odpowiedź autorki: po przebudzeniu komentarz gracza (jego kolorem), a w „Informacjach” wpis o omdleniu
+	var said := _say(["faint", "wake" if bool(v.get("faintSkip", false)) else "wakeNoSkip"], "")
+	v.faintSkip = false
+	info_unlock("faint")
 	# bez zwierzaka (jeszcze nie znaleziony albo zginął) żaden zwierzak nie siedzi obok
 	if Game.run.pet == null and (woke.contains("zwierzak") or woke.contains("{pet}") or woke.contains("trąca cię nosem")):
 		woke = "Budzisz się na podłodze wagonu. Ktoś podłożył ci pod głowę zwiniętą kurtkę."
@@ -574,7 +766,7 @@ func _faint_wake() -> void:
 			if not String(l).contains("zwierzak") and not String(l).contains("{pet}"):
 				woke = String(l)
 				break
-	_ev("faint", {"state": "woke", "text": woke.replace("{pet}", pet_name())})
+	_ev("faint", {"state": "woke", "text": woke.replace("{pet}", pet_name()), "say": said})
 
 
 func _tick_stamina(dt: float, real: float) -> void:
@@ -671,6 +863,7 @@ func _start_illness() -> void:
 	var cyc: Array = _rule(["illnessCycles"], [2, 3])
 	var left := maxi(1, Rng.irange(int(cyc[0]), int(cyc[1])) - int(mu("v_immunity") / 2))
 	v.illness = {"id": id, "severity": 0.35, "left": left}
+	info_unlock("illness")
 	var st: Dictionary = Data.story.get("illness", {}).get(id, {})
 	var sym: Array = st.get("symptom", [])
 	var text := String(Rng.pick(sym)) if not sym.is_empty() else "Coś jest nie tak z twoim ciałem. Skoki między światami zostawiają ślad."
@@ -693,6 +886,8 @@ func use_med(id: String) -> bool:
 	var def: Dictionary = _rule(["meds", id], {})
 	if def.is_empty() or int(v.meds.get(id, 0)) < 1:
 		return false
+	if String(def.get("inject", "")) != "":
+		return _inject(id, String(def.inject))
 	if bool(def.get("faint", false)):
 		_ev("med", {"id": id, "ok": false, "text": "%s czekają na chwilę, gdy zacznie ci ciemnieć przed oczami. Sięgniesz po nie sam." % String(def.name)})
 		return false
@@ -700,6 +895,13 @@ func use_med(id: String) -> bool:
 	# maść z wyciągu z kwiatu goi rany (zadrapania) i przyspiesza gojenie po krwotoku.
 	if bool(def.get("bleed", false)):
 		var bk := Ext.bleeding_key()
+		var ps := _ps()
+		if bk == "" and bool(ps.bleed) and float(ps.masc) <= 0.0:
+			# odpowiedź autorki: maść zatrzymuje krwawienie tylko częściowo i na chwilę
+			v.meds[id] = int(v.meds[id]) - 1
+			ps.masc = float(ps_rule("mascTime", 90.0))
+			_ev("med", {"id": id, "ok": true, "text": _say(["pstate", "masc"], "Maść spowalnia krwawienie.")})
+			return true
 		if bk == "":
 			_ev("med", {"id": id, "ok": false, "text": "Nic nie krwawi. Maść zostaje w apteczce."})
 			return false
@@ -751,7 +953,10 @@ func meds() -> Array:
 	var defs: Dictionary = _rule(["meds"], {})
 	for id in defs.keys():
 		var d: Dictionary = defs[id]
-		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or bool(d.get("any", false)) or bool(d.get("wound", false)) or bool(d.get("bleed", false)) or String(id) == "masc_kwiat"
+		# Prompt 31: strzykawek nie widać w apteczce, zanim gracz jakąś znajdzie
+		if d.has("inject") and (v == null or int(v.meds.get(id, 0)) < 1):
+			continue
+		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or d.has("inject") or bool(d.get("any", false)) or bool(d.get("wound", false)) or bool(d.get("bleed", false)) or String(id) == "masc_kwiat"
 		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known, "cures": String(d.get("illness", "")), "faint": bool(d.get("faint", false))})
 	return out
 
@@ -1514,7 +1719,7 @@ func journal_pages() -> int:
 
 # ---------------------------------------------------------------- Prompt 16: dziennik
 
-const J_CATS := ["fabula", "pasazerowie", "demon", "frakcje", "maszyny", "przystanki"]
+const J_CATS := ["fabula", "informacje", "pasazerowie", "demon", "frakcje", "maszyny", "przystanki"]
 var _jsync := 0.0
 
 
@@ -1719,6 +1924,7 @@ func journal_counts() -> Dictionary:
 	for e in journal():
 		frags += int(e.frags)
 	out.fabula = journal_story().size()
+	out.informacje = info_list().size()
 	out.pasazerowie = pax_log().size() if journal_pax_open() else -1
 	out.demon = Demon.observations().size() + Demon.saved().size()
 	out.frakcje = journal_factions().size()
@@ -2493,7 +2699,7 @@ func calc_hook(S: Dictionary) -> void:
 	var v = _v()
 	# Wagony: pojemność wagonu i suma
 	S.seatCap = int(S.capacity)
-	S.capacity = mini(int(pax_rule("limit", 200)), int(S.capacity) * wagons())
+	S.capacity = mini(int(pax_rule("limit", 200)), int(S.capacity) * train_wagons())
 	# Specjaliści: łowca
 	var hunters := Game.worker_levels("lowca")
 	var hunt_k := 1.0 + 0.2 * mu("v_hunter")
@@ -2781,8 +2987,10 @@ func tick(dt: float, real: float) -> void:
 		journal_counts_sync()
 	_tick_chat(dt)
 	_tick_talk(dt)
+	_tick_talk_reply(dt)
 	_tick_auto_window(real)
 	_tick_stamina(dt, real)
+	_tick_pstate(dt, real)
 	if String(v.faint.state) == "none":
 		_tick_punch(dt)
 		_tick_auto(dt)
@@ -3320,11 +3528,65 @@ func _tick_talk(dt: float) -> void:
 			pool.append(p)
 	if pool.is_empty():
 		return
+	# odpowiedź autorki: rozmowy w tle częściej, ale krótkie. 15%: dwoje pasażerów, po jednym zdaniu;
+	# inaczej jeden coś mówi, a odpowiedzi konduktor nie słyszy.
 	var q: Dictionary = Rng.pick(pool)
-	_ev("pax_talk", {"pid": int(q.id), "who": speaker(q), "text": _say(["chat", "lines"], "")})
+	heard(q)
+	_ev("pax_talk", {"pid": int(q.id), "who": speaker(q), "text": first_sentence(chat_line(q))})
+	pool.erase(q)
+	if not pool.is_empty() and Rng.chance(float(pax_rule("talkPair", 0.15))):
+		var q2: Dictionary = Rng.pick(pool)
+		v.talkReply = {"pid": int(q2.id), "t": float(pax_rule("talkReply", 3.5)), "text": first_sentence(chat_line(q2))}
+
+
+func _tick_talk_reply(dt: float) -> void:
+	var v = _v()
+	if v == null or typeof(v.get("talkReply")) != TYPE_DICTIONARY:
+		return
+	v.talkReply.t = float(v.talkReply.t) - dt
+	if float(v.talkReply.t) > 0.0:
+		return
+	var rp: Dictionary = v.talkReply
+	v.erase("talkReply")
+	var q := _passenger(int(rp.pid))
+	if q.is_empty() or location() != "wagon":
+		return
+	heard(q)
+	_ev("pax_talk", {"pid": int(q.id), "who": speaker(q), "text": String(rp.text), "reply": true})
+
+
+## Pierwsze zdanie wypowiedzi (rozmowy w tle są krótkie).
+static func first_sentence(text: String) -> String:
+	for i in text.length():
+		var ch := text[i]
+		if (ch == "." or ch == "!" or ch == "?" or ch == "…") and (i == text.length() - 1 or text[i + 1] == " "):
+			return text.substr(0, i + 1)
+	return text
+
+
+## Odpowiedź autorki: ile razy gracz słyszał, co mówi ta osoba (portret: czarne tło najwyżej raz, potem rozmazane).
+func heard(p: Dictionary) -> void:
+	p.heard = int(p.get("heard", 0)) + 1
+
+
+func portrait_bg(p: Dictionary) -> String:
+	return "blur" if int(p.get("heard", 0)) >= 2 else "black"
 
 
 ## Prompt 28: w rozmowie widać opis mówiącego (np. „pani z dziwną czapką”), nie jego numer.
+## Zdanie z rozmów pasażerów pasujące do płci mówiącego („wstałam” mówi kobieta, „zostawiłem” mężczyzna).
+func chat_line(p: Dictionary) -> String:
+	var lines: Array = Data.story.get("chat", {}).get("lines", [])
+	var f := String(p.get("look", {}).get("gender", "m")) == "f"
+	var re := RegEx.new()
+	re.compile("łem\\b|łbym\\b" if f else "łam\\b|łabym\\b")
+	var ok := []
+	for l in lines:
+		if re.search(String(l)) == null:
+			ok.append(String(l))
+	return String(Rng.pick(ok)) if not ok.is_empty() else ""
+
+
 func speaker(p: Dictionary) -> String:
 	if p.is_empty():
 		return ""
@@ -3349,7 +3611,9 @@ func speaker(p: Dictionary) -> String:
 		var eras: Array = w.get("era", [])
 		if era >= 0 and era < eras.size():
 			what = String(eras[era])
-	return (who + " " + what).strip_edges()
+	# odpowiedź autorki: opis mówiącego wielką literą („Pani z dziwną czapką”)
+	var out := (who + " " + what).strip_edges()
+	return out.left(1).to_upper() + out.substr(1)
 
 
 func _passenger(pid) -> Dictionary:
@@ -3374,7 +3638,11 @@ func speak(pid) -> Dictionary:
 	var p := _passenger(pid)
 	if p.is_empty():
 		return {}
-	var out := {"pid": p.id, "name": speaker(p), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
+	# rozmowa liczy się raz na przejazd jako „słyszał, co mówi”
+	if int(p.get("heardLeg", -1)) != int(Game.run.stats.stations):
+		p.heardLeg = int(Game.run.stats.stations)
+		heard(p)
+	var out := {"pid": p.id, "name": speaker(p), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false, "bg": portrait_bg(p)}
 	# Skąd ktoś jest (frakcja), gracz wie dopiero z rozmowy; z dziennikiem trafia to do „Frakcji”
 	p.spoke = true
 	if bool(p.get("ftWoman", false)):
@@ -3502,7 +3770,9 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 			var res: Dictionary = Ext.talk(p.id) if Ext.can_talk(p.id) else {}
 			var text := String(res.get("text", ""))
 			if text == "":
-				text = _say(["chat", "lines"], "Mówi o pogodzie, której nie widać za oknem.")
+				text = chat_line(p)
+				if text == "":
+					text = "Mówi o pogodzie, której nie widać za oknem."
 			return {"text": text, "close": false}
 	return {"text": "", "close": true}
 
@@ -3706,8 +3976,14 @@ func first_test_setup() -> void:
 	if bool(Game.meta.v2.get("firstTestDone", false)) or int(Game.meta.loops) != 0:
 		return
 	var pool: Array = Rng.shuffle(Game.run.passengers.duplicate())
-	for i in mini(6, pool.size()):
-		pool[i].look.suitcase = 1
+	# Prompt 30: walizka lekarza to czarna walizka na sprzęt z zieloną opaską; kto ją wiezie, ma fach z tej grupy
+	var green: Array = lug_rule("bands", {}).get("green", ["lekarz"])
+	for i in mini(int(lug_rule("firstTestCases", 6)), pool.size()):
+		var q: Dictionary = pool[i]
+		if job_band(String(q.get("job", ""))) != 0:
+			q.job = String(Rng.pick(green))
+		q.look.suitcase = 1
+		give_luggage(q)
 
 
 func _ft_say(key: String, fallback: String) -> String:
@@ -3727,6 +4003,7 @@ func first_test_given(given: Array) -> void:
 			break
 	doc.job = "lekarz"
 	doc.look.suitcase = 1
+	give_luggage(doc)
 	var f := _fem(doc)
 	v.ft = {"stage": "given", "arr": 0, "doc": {"name": String(doc.name), "look": (doc.look as Dictionary).duplicate(), "f": f}, "woman": 0, "dying": 0}
 	_ev("first_test", {"stage": "given"})
@@ -3826,6 +4103,8 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 				pax_note(dy, _ft_say("factF" if _fem(dy) else "fact", "Zmarł w wagonie."))
 				r.passengers.erase(dy)
 			ft.stage = "done"
+			# Prompt 30: po historii z umierającym pasażerem gracz wie, co znaczą kolory opasek
+			info_unlock("bands")
 			_log(_ft_say("dieLog", "{name} umiera w wagonie.").replace("{name}", nm), "bad")
 			_ev("first_test", {"stage": "done"})
 			Bus.sfx.emit("heartbeat")
@@ -4394,6 +4673,8 @@ func decorate_pax(p: Dictionary) -> void:
 	# Podróżnik wygląda jak podróżnik: plecak, karimata, lina
 	if is_traveler(p) and typeof(p.get("look")) == TYPE_DICTIONARY:
 		p.look.gear = 1
+	if typeof(p.get("look")) == TYPE_DICTIONARY and not p.look.has("bag"):
+		give_luggage(p)
 
 
 func liar_chance(p: Dictionary) -> float:
@@ -4444,14 +4725,22 @@ func useful(p: Dictionary) -> bool:
 
 
 func pax_visible(p: Dictionary) -> bool:
-	return int(p.get("seat", -1)) < int(pax_rule("visible", 40))
+	return int(p.get("seat", -1)) < seats_per_wagon() and int(p.get("wagon", 0)) < wagons()
 
 
 ## Na przystanku ludzie z tłoku zajmują zwolnione miejsca.
 func compact_seats() -> void:
 	var r = Game.run
-	var vis := int(pax_rule("visible", 40))
-	for w in wagons():
+	var vis := seats_per_wagon()
+	var n := wagons()
+	# wagon, którego już nie ma (mniejsza pojemność), oddaje ludzi do pozostałych
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) >= n:
+			p.wagon = -1
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) < 0:
+			place(p)
+	for w in n:
 		var used := {}
 		var hidden := []
 		for p in r.passengers:
@@ -4540,6 +4829,7 @@ func pax_note(p: Dictionary, fact: String = "", create: bool = false) -> void:
 	e.look = (p.get("look", {}) as Dictionary).duplicate()
 	e.job = String(p.get("job", ""))
 	e.text = pax_describe(p)
+	e.heard = int(p.get("heard", 0))
 	v.paxSeq = int(v.get("paxSeq", 0)) + 1
 	e.seq = int(v.paxSeq)
 	var facts: Array = e.get("facts", [])
@@ -4566,6 +4856,7 @@ func pax_log() -> Array:
 		e.useful = useful(p) if not p.is_empty() else false
 		e.canThrow = not p.is_empty() and can_throw(p) and String(Game.run.phase) != "demon"
 		e.hint = bool(p.get("traitorHint", false)) if not p.is_empty() else false
+		e.bg = portrait_bg(p) if not p.is_empty() else ("blur" if int(e.get("heard", 0)) >= 2 else "black")
 		out.append(e)
 	out.sort_custom(func(a, b): return int(a.get("seq", 0)) > int(b.get("seq", 0)))
 	return out
@@ -4631,8 +4922,8 @@ func throw_off(pid) -> Dictionary:
 	pax_note(p, _pax_say(["facts", "thrown"], "Wyrzucono z pociągu."))
 	r.passengers.erase(p)
 	Ext._respect(float(pax_rule("throwGuilty" if guilty else "throwInnocent", -1.0)))
-	var text := _pax_say(["throwGuilty" if guilty else "throwInnocent"], "{name} wysiada na zakręcie.").replace("{name}", String(p.name))
-	_log(text, "info" if guilty else "bad")
+	# odpowiedź autorki: gracz wie, że kogoś wyrzucił, więc nie ma o tym tekstu
+	var text := ""
 	_ev("throw", {"pid": int(p.id), "guilty": guilty, "text": text})
 	Bus.sfx.emit("thunk")
 	return {"guilty": guilty, "text": text}
@@ -4797,6 +5088,10 @@ func traitor_attack(t: Dictionary) -> String:
 	if r.pet != null and int(v.get("trAttacks", 0)) >= int(tr_rule("petAfter", 2)):
 		kinds.append("pet")
 		weights.append(float(A.get("pet", 0.15)))
+	# odpowiedź autorki: zdrajca może zaatakować nożem (krwawienie i strach)
+	if int(v.get("trAttacks", 0)) >= int(tr_rule("knifeAfter", 1)) and not bool(_ps().bleed):
+		kinds.append("knife")
+		weights.append(float(A.get("knife", 0.12)))
 	var kind := String(kinds[int(Rng.weighted(range(kinds.size()), func(i): return float(weights[i])))])
 	# pierwszy zdrajca przeszkadza dyskretnie, zawsze w swój jeden sposób i bez śladów w pasku
 	var quiet := String(t.get("trWhy", "")) == "first" and t.has("trKind")
@@ -4809,6 +5104,12 @@ func traitor_attack(t: Dictionary) -> String:
 		kind = "sabotage"
 	var out := ""
 	match kind:
+		"knife":
+			var kt := _say(["pstate", "knife"], "Ktoś rani cię nożem.")
+			bleed_start(kt)
+			fear_start()
+			_log(kt, "bad")
+			out = "knife"
 		"steal":
 			add_energy(-n)
 			if not quiet:
@@ -4997,10 +5298,12 @@ func trade_need(p: Dictionary) -> bool:
 		p.need = {"kind": "food", "item": "mieso", "n": Rng.irange(int(fn[0]), int(fn[1])), "t": 45.0}
 		p.needLine = String(Rng.pick(lines.get("foodF" if _fem(p) else "food", ["Zjadłbym coś."])))
 		return true
-	# Prompt 18: rzadko ktoś chce przełożenia z elektronicznej książki na papierową
+	# Prompt 18 i odpowiedź autorki: kto wysiada w połowie książki, może już nie znaleźć dalszego ciągu,
+	# więc prosi konduktora o wydruk za uczciwą cenę
 	if Rng.chance(float(T.get("ebook", 0.03))) and not _ebook_open():
-		p.need = {"kind": "ebook", "item": "druk", "n": 1, "t": float(T.get("ebookT", 900))}
-		p.needLine = String(_pax_say(["trade", "ebook"], "Chcę przełożenia z elektronicznej książki na papierową."))
+		var pay := maxi(1, int(round(float(T.get("ebookPrice", 60)) * pax_price_mul(true))))
+		p.need = {"kind": "ebook", "item": "druk", "n": 1, "price": pay, "t": float(T.get("ebookT", 900))}
+		p.needLine = String(_pax_say(["trade", "ebook"], "Wydrukuje mi pan resztę książki? Zapłacę uczciwie."))
 		_ensure_meta()
 		Game.meta.v2.ebookSeen = true
 		machine_discover()
@@ -5050,40 +5353,6 @@ func _food_have() -> String:
 		if float(Game.run.items.get(f, 0)) >= 1.0 and (best == "" or float(Game.run.items.get(f, 0)) > float(Game.run.items.get(best, 0))):
 			best = f
 	return best
-
-
-## Wymiana za przełożoną książkę: duża i rzadka. Zwraca tekst.
-func _ebook_reward(p: Dictionary) -> String:
-	var T: Dictionary = pax_rule("trade", {})
-	var kinds: Array = T.get("ebookRewards", ["part"])
-	var kind := String(Rng.pick(kinds))
-	if kind == "recipe":
-		var rn := learn_recipe()
-		if rn != "":
-			return "Przepis: %s." % rn
-		kind = "part"
-	match kind:
-		"rare":
-			var rare := ["zloto", "film", "osobliwosci"]
-			var it := String(Rng.pick(rare))
-			var n := 2 if it == "osobliwosci" else 1
-			Game.add(it, n)
-			return "Daje ci: %s ×%d." % [Data.item_name(it), n]
-		"specialist":
-			var jobs: Array = T.get("ebookJobs", ["inzynier"])
-			var job := String(Rng.pick(jobs))
-			var q := Game.make_passenger(job)
-			Game.run.passengers.append(q)
-			Game.photo_free(q.id)
-			Game.calc()
-			return "%s dołącza na stałe." % job_name(job, true)
-		"info":
-			var n2 := int(Game.run.station) + Rng.irange(1, 5)
-			_journal_add(String(Data.station_at(n2).world))
-			return "Opowiada o przystanku."
-	var part := String(Rng.pick(BLAST_PARTS))
-	Game.add(part, 1)
-	return "Daje ci: %s." % Data.item_name(part)
 
 
 func _food_item_price(item: String = "") -> int:
@@ -5170,10 +5439,11 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 			if float(Game.run.items.get("druk", 0)) < 1.0:
 				return {"text": "Nie masz przełożonej książki.", "close": false}
 			Game.add("druk", -1)
+			var pay := float(p.need.get("price", 60))
+			Game.add("pieniadze", pay)
 			p.need = null
-			Ext._respect(2.0)
-			Bus.sfx.emit("good")
-			return {"text": _ebook_reward(p), "close": true}
+			Bus.sfx.emit("coin")
+			return {"text": "+%s." % Pal.fmt(pay), "close": true}
 		"buy":
 			var price := float(p.need.price)
 			if float(Game.run.items.get("pieniadze", 0)) < price:
@@ -5377,6 +5647,52 @@ func on_tribute_given(given: Array) -> void:
 
 func suit_rule(key: String, def = null):
 	return _rule(["suitcase", key], def)
+
+
+# ---------------------------------------------------------------- bagaż pasażerów (Prompt 30)
+
+## Kolory opasek na czarnych walizkach ze sprzętem, w kolejności z `luggage.bands`.
+const BANDS := ["green", "blue", "yellow", "red", "brown"]
+
+
+func lug_rule(key: String, def = null):
+	return _rule(["luggage", key], def)
+
+
+## Numer koloru opaski dla fachu (-1: fach bez czarnej walizki).
+func job_band(job: String) -> int:
+	var b: Dictionary = lug_rule("bands", {})
+	for i in BANDS.size():
+		if (b.get(BANDS[i], []) as Array).has(job):
+			return i
+	return -1
+
+
+## Bagaż w wyglądzie: look.bag 1 walizka, 2 duży plecak, 3 czarna walizka na sprzęt z opaską look.band;
+## look.bagV to odmiana kształtu, look.bagC odcień, żeby walizki różniły się wyglądem.
+func give_luggage(p: Dictionary) -> void:
+	var L = p.get("look")
+	if typeof(L) != TYPE_DICTIONARY:
+		return
+	var band := job_band(String(p.get("job", "")))
+	L.bagC = Rng.irange(0, 4)
+	if band >= 0:
+		L.bag = 3
+		L.band = band
+		L.bagV = Rng.irange(0, 2)
+		return
+	L.erase("band")
+	if Rng.chance(float(lug_rule("pack", 0.2))):
+		L.bag = 2
+		L.bagV = Rng.irange(0, 2)
+	else:
+		L.bag = 1
+		L.bagV = Rng.irange(0, 5)
+
+
+## Czy gracz zna znaczenie kolorów opasek (po historii z umierającym pasażerem).
+func bands_known() -> bool:
+	return info_known("bands")
 
 
 ## Poziom walizek: 0 na start, +1 za każdy próg najdalszego przystanku albo za każde podejście po śmierci.

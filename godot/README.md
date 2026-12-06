@@ -45,7 +45,7 @@ Buildy na Windows i do przeglądarki robi GitHub Actions (`.github/workflows/bui
 
 ## Fonty
 
-W `fonts/` są Grenze Gotisch (nagłówki, grubość 800), Courier Prime (tekst) i Jersey 10 (liczby), wszystkie na licencji SIL Open Font License (pliki `OFL-*.txt`). Bez nich gra użyłaby fontów systemowych.
+W `fonts/` są Grenze Gotisch (nagłówki, grubość 800), Courier Prime (tekst), Jersey 10 (liczby) oraz odręczne pisma na kartkach: Marck Script, Kalam, Caveat, Reenie Beanie i Patrick Hand, wszystkie na licencji SIL Open Font License (pliki `OFL-*.txt`). Bez nich gra użyłaby fontów systemowych.
 
 ## Struktura
 

@@ -37,7 +37,30 @@ const WORLD_DEF := {
 	"kosci": {"day": ["#341f4a", "#8a5cb0"], "night": ["#0f0816", "#2a1838"], "tint": "#180c22", "sun": "#d8c4ff", "moon": "#d3ced9", "minB": 0.0, "maxB": 0.92, "fx": "embers", "accent": "#cfc8da", "broken": true},
 }
 
+## Odpowiedź autorki: światy mają różne, abstrakcyjne kolory i style (wyjątek od palety gry).
+## Krajobraz, peron i niebo malowane są w palecie gry; jasność każdego piksela przechodzi na rampę kolorów
+## świata (shader warstw za oknem), od najciemniejszego do najjaśniejszego.
+const RAMPS := {
+	"mosiadz": ["#120a03", "#4d2c0a", "#a8691c", "#e8b54a", "#fff2c9"],
+	"czern1": ["#000000", "#140203", "#3d0a0d", "#8a1f22", "#e6b4a4"],
+	"szklo": ["#020f1c", "#073f63", "#1a8fb8", "#7fe3f0", "#f2feff"],
+	"czern2": ["#12021a", "#4f0d55", "#b02f86", "#d6e64a", "#fbffe0"],
+	"kosci": ["#050811", "#1b2a4a", "#4f6f9e", "#d9cfb8", "#fffaf0"],
+}
+const RAMP_SHADER := """
+shader_type canvas_item;
+uniform sampler2D ramp : filter_linear, repeat_disable;
+uniform float amount = 1.0;
+void fragment() {
+	vec4 c = COLOR;
+	float l = clamp(dot(c.rgb, vec3(0.3, 0.59, 0.11)), 0.0, 1.0);
+	vec3 m = texture(ramp, vec2(l, 0.5)).rgb;
+	COLOR = vec4(mix(c.rgb, m, amount), c.a);
+}
+"""
+
 var S: Node
+var _ramps := {}
 var interior: Texture2D
 var door_panel: Image
 var door_tex: Texture2D
@@ -143,10 +166,50 @@ func world(id: String) -> Dictionary:
 		"stars": S.tex(stars), "platform": S.tex(plat),
 		"skyD": S.tex(_sky(C(def.day[0]), C(def.day[1]))), "skyN": S.tex(_sky(C(def.night[0]), C(def.night[1]))),
 		"sun": _disc(def.sun, 11), "moon": _disc(def.moon, 7),
-		"tint": C(def.tint), "accent": C(def.accent),
+		"tint": ramp_color(key, C(def.tint)), "accent": ramp_color(key, C(def.accent)),
 	}
 	worlds[key] = w
 	return w
+
+
+static func ramp_color(key: String, c: Color) -> Color:
+	var r: Array = RAMPS.get(key, [])
+	if r.size() < 2:
+		return c
+	var t := clampf(c.r * 0.3 + c.g * 0.59 + c.b * 0.11, 0.0, 1.0) * float(r.size() - 1)
+	var i := mini(int(t), r.size() - 2)
+	var out := Color(r[i]).lerp(Color(r[i + 1]), t - float(i))
+	out.a = c.a
+	return out
+
+
+## Rampa świata jako tekstura dla shadera.
+func ramp_tex(key: String) -> Texture2D:
+	if _ramps.has(key):
+		return _ramps[key]
+	var g := Gradient.new()
+	var r: Array = RAMPS.get(key, ["#000000", "#ffffff"])
+	var offs := PackedFloat32Array()
+	var cols := PackedColorArray()
+	for i in r.size():
+		offs.append(float(i) / float(r.size() - 1))
+		cols.append(Color(r[i]))
+	g.offsets = offs
+	g.colors = cols
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	t.width = 256
+	_ramps[key] = t
+	return t
+
+
+## Przemapowanie gotowego obrazu na rampę świata (obrazy rysowane raz, np. tło 5. przystanku).
+static func remap_image(img: Image, key: String) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				img.set_pixel(x, y, ramp_color(key, c))
 
 
 func _sky(a: Color, b: Color) -> Image:
@@ -771,25 +834,26 @@ func _gangway_door(g: Image) -> void:
 
 ## Ławka wzdłuż ściany, osoby patrzą en face (jak w wersji webowej).
 func _bench_front(g: Image, xc: int) -> void:
-	var x0 := xc - 45
-	var w0 := 90
+	# ławka na sześć osób (odpowiedź autorki: w wagonie tyle miejsc siedzących, ile się zmieści)
+	var x0 := xc - 48
+	var w0 := 96
 	S.R(g, K("wood_d"), x0 - 1, 165, w0 + 2, 34)
 	S.R(g, K("velvet_d"), x0, 166, w0, 32)
 	S.R(g, K("velvet"), x0 + 1, 167, w0 - 2, 29)
 	S.R(g, K("wood_l"), x0, 165, w0, 2)
-	for i in 5:
-		S.R(g, K("velvet_d"), xc - 44 + i * 22, 168, 1, 28)
-		S.R(g, K("velvet_l"), xc - 43 + i * 22, 168, 1, 28)
-	for i in 4:
-		S.R(g, K("silver"), xc - 33 + i * 22, 175, 1, 1)
-		S.R(g, K("silver"), xc - 33 + i * 22, 186, 1, 1)
+	for i in 7:
+		S.R(g, K("velvet_d"), xc - 48 + i * 16, 168, 1, 28)
+		S.R(g, K("velvet_l"), xc - 47 + i * 16, 168, 1, 28)
+	for i in 6:
+		S.R(g, K("silver"), xc - 40 + i * 16, 175, 1, 1)
+		S.R(g, K("silver"), xc - 40 + i * 16, 186, 1, 1)
 	S.R(g, K("velvet"), x0, 197, w0, 6)
 	S.R(g, K("velvet_l"), x0, 197, w0, 1)
 	S.R(g, K("wood"), x0, 203, w0, 2)
 	S.R(g, K("wood_l"), x0, 203, w0, 1)
 	S.R(g, Color("#0b090d"), x0 + 2, 205, w0 - 4, 7)
-	S.R(g, K("trim"), xc - 41, 204, 2, 10)
-	S.R(g, K("trim"), xc + 39, 204, 2, 10)
+	S.R(g, K("trim"), xc - 44, 204, 2, 10)
+	S.R(g, K("trim"), xc + 42, 204, 2, 10)
 
 
 ## Przedział: dwie ławki z wysokim oparciem twarzami do siebie i stolik pod oknem.
@@ -808,8 +872,9 @@ func _compartment(g: Image, xc: int, bi: int) -> void:
 		S.R(g, K("silver"), back_x + 6, 153, 2, 1)
 		# siedzisko obite aksamitem
 		var sx: int = xc - 40 if side < 0 else xc + 20
-		S.P(g, K("velvet"), [sx, 196, sx + 20, 196, sx + 24, 192, sx + 4, 192])
-		S.R(g, K("velvet_l"), sx + 3, 193, 18, 1)
+		S.P(g, K("velvet"), [sx, 196, sx + 20, 196, sx + 26, 189, sx + 6, 189])
+		S.R(g, K("velvet_l"), sx + 5, 190, 18, 1)
+		S.R(g, K("velvet_d"), sx + 3, 193, 19, 1)
 		S.R(g, K("velvet"), sx, 196, 20, 6)
 		S.R(g, K("velvet_l"), sx, 196, 20, 1)
 		S.R(g, K("silver"), sx + 6, 198, 1, 1)

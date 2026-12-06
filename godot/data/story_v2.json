@@ -461,6 +461,7 @@
   "lying": "Na podłodze leży dziennik.",
   "cats": {
    "fabula": "Fabuła",
+   "informacje": "Informacje",
    "pasazerowie": "Pasażerowie",
    "demon": "Opisy demona",
    "frakcje": "Frakcje",
@@ -610,6 +611,9 @@
   ]
  },
  "faint": {
+  "say": "Boli mnie głowa.",
+  "wake": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam. Wygląda to, jakbym ominął przystanek.",
+  "wakeNoSkip": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam.",
   "symptom": [
    "Ból głowy rozsadza ci skronie.",
    "W uszach dzwoni.",
@@ -1063,8 +1067,6 @@
   "liarCaught": "Na następnej stacji sprzedaje to, co mu dałeś. Kłamca.",
   "liarCaughtF": "Na następnej stacji sprzedaje to, co jej dałeś. Kłamczyni.",
   "liarPattern": "Z notatek wynika, że najczęściej kłamią: {list}.",
-  "throwGuilty": "{name} wychodzi na zakręcie. Wagon oddycha z ulgą.",
-  "throwInnocent": "{name} wychodzi na zakręcie. Ludzie milkną.",
   "chatIgnored": "Ktoś czekał na rozmowę. Odwraca się do okna.",
   "needIgnored": "{name} przestaje prosić. Wagon to widział.",
   "traitorsLow": "Ludzie przestają ci ufać. Zaczynają szeptać po kątach.",
@@ -1108,7 +1110,7 @@
     "Wiozę to od trzech światów. Odsprzedam.",
     "Nie potrzebuję tego. Pan pewnie tak."
    ],
-   "ateMeat": "Je powoli, krzywi się, ale płaci: +{money}.",
+   "ebook": "Wysiadam, zanim skończę tę książkę, a dalszego ciągu mogę już nie znaleźć. Wydrukuje mi pan resztę? Zapłacę uczciwie.", "ateMeat": "Je powoli, krzywi się, ale płaci: +{money}.",
    "ateSandwich": "Kanapka z piekarni innego świata. Je z zamkniętymi oczami i płaci więcej: +{money}.",
    "bought": "Kupujesz: {item} ×{n} za {money}.",
    "sandwichFound": "Łowca wraca z peronu. Oprócz mięsa przynosi kanapkę z rozbitej piekarni innego świata.",
@@ -1124,6 +1126,25 @@
    "tributeF": "Oddana demonowi.",
    "watch": "Zegarek tyka."
   }
+ },
+ "pstate": {
+  "_": "Krótkie zdania przy stanach gracza (odpowiedź autorki o strzykawkach).",
+  "knife": "Ktoś rani cię nożem. Krwawisz.",
+  "press": "Wszystko zaczyna drżeć.",
+  "fearOk": "Zastrzyk działa. Czarne plamy znikają.",
+  "bleedOk": "Zastrzyk działa. Krwawienie ustaje.",
+  "pressOk": "Zastrzyk działa. Myśli wracają na swoje miejsce.",
+  "masc": "Maść spowalnia krwawienie, ale go nie zatrzymuje.",
+  "noNeed": "Teraz nie potrzebujesz tego zastrzyku."
+ },
+ "info": {
+  "_": "Odpowiedź autorki: dziennik „Informacje”, jedno krótkie zdanie jako komentarz gracza pod znakiem zapytania.",
+  "faint": {"topic": "Omdlenie", "text": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam. Wygląda to, jakbym ominął przystanek."},
+  "fear": {"topic": "Strach", "text": "Kiedy widzę czarne plamy, muszę wstrzyknąć biały lek, inaczej stracę przytomność."},
+  "bleed": {"topic": "Krwawienie", "text": "Maść tylko na chwilę spowalnia krwawienie, zielony zastrzyk je zatrzymuje."},
+  "press": {"topic": "Presja", "text": "Kiedy wszystko drży, zastrzyk na presję pomaga mi zebrać myśli."},
+  "illness": {"topic": "Choroba", "text": "Na każdą chorobę działa inny lek."},
+  "bands": {"topic": "Czarne walizki", "text": "Kolor opaski na czarnej walizce to zawód: zielony – lekarz albo mundurowy, niebieski – inżynier albo naukowiec, żółty – kucharz, czerwony – spawacz albo kowal, brązowy – ktoś taki jak podróżnik."}
  },
  "firstTest": {
   "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",

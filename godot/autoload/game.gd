@@ -2236,10 +2236,14 @@ func start_run(opts: Dictionary = {}) -> void:
 			has_ing = true
 		if p.job == "zlomiarz":
 			has_zlom = true
-	if not has_ing and pool.size() > 0:
-		pool[0].job = "inzynier"
-	if not has_zlom and pool.size() > 1:
-		pool[1].job = "zlomiarz"
+	# bez osób z walizką do pierwszego testu; bagaż (Prompt 30) idzie za nowym zawodem
+	var free := pool.filter(func(q): return int(q.get("look", {}).get("suitcase", 0)) != 1)
+	if not has_ing and free.size() > 0:
+		free[0].job = "inzynier"
+		Cond.give_luggage(free[0])
+	if not has_zlom and free.size() > 1:
+		free[1].job = "zlomiarz"
+		Cond.give_luggage(free[1])
 	refill_quests()
 	calc()
 	_log("Omen tej podróży: %s." % omen().name, "info")

@@ -180,7 +180,9 @@ func look_hash(L: Dictionary) -> int:
 		+ _li(L, "topStyle") * 1680 + _li(L, "pants") * 6720 + (_li(L, "hat", -1) + 1) * 40320
 		+ _li(L, "glasses") * 201600 + _li(L, "beard") * 403200 + _li(L, "age", 1) * 806400
 		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200 + _li(L, "era") * 4838400
-		+ _li(L, "suitcase") * 48384000 + _li(L, "gear") * 96768000)
+		+ _li(L, "suitcase") * 48384000 + _li(L, "gear") * 96768000
+		+ _li(L, "bag") * 193536000 + _li(L, "bagV") * 774144000 + _li(L, "bagC") * 4644864000
+		+ _li(L, "band") * 23224320000)
 
 
 func _hair_color(L: Dictionary) -> Color:
@@ -928,6 +930,15 @@ func prop(id: String) -> Texture2D:
 				R(img, Color("#693c87"), 0, 0, 7, 5)
 				R(img, Color("#eae6ef"), 1, 1, 5, 3)
 				R(img, Color("#422656"), 3, 0, 1, 5)
+			"screen":  # odpowiedź autorki: pasażerowie oglądają filmy różnych frakcji
+				img = new_img(7, 5)
+				R(img, Color("#1a181d"), 0, 0, 7, 5)
+				R(img, Color("#9fb4dc"), 1, 1, 5, 3)
+				R(img, Color("#dfe7f7"), 2, 1, 2, 1)
+			"screenS":
+				img = new_img(2, 6)
+				R(img, Color("#1a181d"), 0, 0, 2, 6)
+				R(img, Color("#9fb4dc"), 1, 1, 1, 4)
 			"bookS":
 				img = new_img(3, 6)
 				R(img, Color("#693c87"), 0, 0, 3, 6)
@@ -1175,13 +1186,38 @@ func _bust_props(g0: Image, L: Dictionary) -> void:
 			for dx in 2:
 				g0.set_pixel(11 + dx, y, strap)
 				g0.set_pixel(27 + dx, y, strap)
-	if _li(L, "suitcase") == 1:
-		var dark := Color("#211f23")
-		var body := Color("#3d3446")
-		var metal := Color("#c9c6d6")
-		for x in range(1, 13):
-			for y in range(30, 40):
-				g0.set_pixel(x, y, dark if x == 1 or x == 12 or y == 30 or y == 39 else body)
+	# Prompt 30: bagaż w rogu portretu (walizka, plecak albo czarna walizka z opaską zawodu)
+	var bag := _li(L, "bag", 1 if _li(L, "suitcase") == 1 else 0)
+	if bag == 0:
+		return
+	var dark := Color("#211f23")
+	var metal := Color("#c9c6d6")
+	var body: Color = [Color("#3d3446"), Color("#4b4a53"), Color("#5a4a6e"), Color("#2c2a31"), Color("#6c6677")][_li(L, "bagC") % 5]
+	var band := Color(0, 0, 0, 0)
+	if bag == 3:
+		body = Color("#18171c")
+		dark = Color("#050506")
+		band = [Color("#3f9a58"), Color("#3e70d6"), Color("#dcb53a"), Color("#c83d3d"), Color("#8e5a2c")][clampi(_li(L, "band"), 0, 4)]
+	var y0 := 30 if bag != 2 else 27
+	var x1 := 12 if bag != 2 else 10
+	for x in range(1, x1 + 1):
+		for y in range(y0, 40):
+			g0.set_pixel(x, y, dark if x == 1 or x == x1 or y == y0 or y == 39 else body)
+	if bag == 3:
+		for x in range(2, x1):
+			g0.set_pixel(x, 34, band)
+			g0.set_pixel(x, 35, band)
+		# dziwny kształt: wyższy jeden bok
+		for x in range(1, 6):
+			for y in range(26, 30):
+				g0.set_pixel(x, y, dark if x == 1 or x == 5 or y == 26 else body)
+	elif bag == 2:
+		for x in range(2, x1):
+			g0.set_pixel(x, 31, dark)
+		for x in range(4, 8):
+			for y in range(33, 37):
+				g0.set_pixel(x, y, body.lightened(0.15))
+	else:
 		for x in range(5, 9):
 			g0.set_pixel(x, 28, dark)
 			g0.set_pixel(x, 29, dark if x == 5 or x == 8 else Color(0, 0, 0, 0))
@@ -1191,14 +1227,44 @@ func _bust_props(g0: Image, L: Dictionary) -> void:
 					g0.set_pixel(c.x + dx, c.y + dy, metal)
 
 
-func portrait(look: Dictionary, size: int = 64, faded: bool = false) -> Texture2D:
-	return _cached("por%d|%d|%s" % [look_hash(look), size, faded], func():
+## bg (odpowiedź autorki): "" zwykłe tło, "black" czarne (gracz słyszał tę osobę najwyżej raz),
+## "blur" rozmazane (widział ją i słyszał więcej niż raz).
+func portrait(look: Dictionary, size: int = 64, faded: bool = false, bg: String = "") -> Texture2D:
+	return _cached("por%d|%d|%s|%s" % [look_hash(look), size, faded, bg], func():
 		var base := new_img(40, 40)
 		_paint_bust(base, look)
 		_bust_props(base, look)
+		if bg != "":
+			_portrait_bg(base, bg, look_hash(look))
 		if faded:
 			_fade(base)
 		return blit(base, size))
+
+
+func _portrait_bg(img: Image, bg: String, seed_n: int) -> void:
+	var a := Color("#303135")
+	var b := Color("#45474c")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	# rozmazane tło: miękkie plamy wnętrza wagonu (światło lamp, zasłony, okno)
+	var blobs := []
+	for i in 5:
+		blobs.append([Vector2(rng.randf() * 40.0, rng.randf() * 40.0), rng.randf_range(8.0, 16.0),
+			[Color("#5a4a74"), Color("#3b3550"), Color("#7a6a94"), Color("#2a2838"), Color("#8c86a0")][i]])
+	for y in 40:
+		for x in 40:
+			var c := img.get_pixel(x, y)
+			if not (c.is_equal_approx(a) or c.is_equal_approx(b)):
+				continue
+			if bg == "black":
+				img.set_pixel(x, y, Color("#050506"))
+				continue
+			var col := Color("#26232f")
+			for bl in blobs:
+				var d: float = Vector2(x, y).distance_to(bl[0]) / float(bl[1])
+				if d < 1.0:
+					col = col.lerp(bl[2], (1.0 - d) * (1.0 - d) * 0.85)
+			img.set_pixel(x, y, col)
 
 
 # ---------- przedmioty (16×16) ----------
@@ -1209,6 +1275,7 @@ var ICON_PAL := {
 	"F": Color("#a77ec2"), "s": Color("#b1b6c7"), "S": Color("#6f7485"), "b": Color("#4a64a0"), "B": Color("#2c406e"), "v": Color("#9a78c0"), "V": Color("#5a4080"),
 	"n": Color("#4a4d5a"), "N": Color("#8d92a0"), "W": Color("#ffffff"), "E": Color("#dee6ff"), "e": Color("#98a3c8"),
 	"Z": Color("#d9b45a"),   # złoty środek kwiatu (Prompt 6: kwiat żółto-fioletowy)
+	"L": Color("#5fae6a"),   # zielony lek w strzykawce (odpowiedź autorki: biały i zielony lek)
 }
 
 const ICONS := {
@@ -1275,7 +1342,7 @@ const ICON_ALIAS := {
 	"stal": "plyty", "smar": "fiolka", "sadza": "osobliwosci", "olej": "butelka", "woda": "butelka", "sloik": "fiolka",
 	"okladka": "ksiazka", "prasa": "plyty", "sol": "kanapka", "pieprz": "kanapka", "ryz": "kanapka", "makaron": "kanapka",
 	"warzywa": "lisc", "owoce": "lisc", "bandaz": "oklad", "igla": "gwozdzie", "odkazacz": "fiolka", "druk": "ksiazka",
-	"wyciag": "krople", "tabl_glowa": "tabl_usp", "tabl_cykl": "tabl_gor",
+	"wyciag": "krople", "tabl_glowa": "tabl_usp", "tabl_cykl": "tabl_gor", "masc_czarna": "masc_kwiat",
 	"czytnik": "czesci", "modul": "kable", "glowica": "czesci", "podajnik": "sprezyny", "noz": "plyty", "zasilacz": "kable", "obudowa": "plyty",
 	"rdzen": "osobliwosci", "kondensator": "czesci", "rezonator": "osobliwosci", "soczewki": "szklo", "cewki": "kable", "stabilizator": "czesci",
 	"przewody_wn": "kable", "oslona": "plyty", "detonator": "czesci",
@@ -1939,6 +2006,9 @@ const ArtScript = preload("res://scenes/train/world_art.gd")
 
 const ICONS_X := {
 	"kanapka": ["................", "................", "................", "....kkkkkkkk....", "...kffffffffk...", "..kfppppppppfk..", "..kkkkkkkkkkkk..", "..kyFyFyFyFyFk..", "..kGGGGGGGGGGk..", "..kRRRRRRRRRRk..", "..kkkkkkkkkkkk..", "..kfppppppppfk..", "...kffffffffk...", "....kkkkkkkk....", "................", "................"],
+	"strz_bialy": ["................", "................", "................", "................", "....kkkkkkkk..k.", "....kWWWWWsk..k.", "....kWWWWWsk..k.", "GGGkkWWWWWskkkkk", "....kWWWWWsk..k.", "....kWWWWWsk..k.", "....kkkkkkkk..k.", "................", "................", "................", "................", "................"],
+	"strz_zielony": ["................", "................", "................", "................", "....kkkkkkkk..k.", "....kLLLLLsk..k.", "....kLLLLLsk..k.", "GGGkkLLLLLskkkkk", "....kLLLLLsk..k.", "....kLLLLLsk..k.", "....kkkkkkkk..k.", "................", "................", "................", "................", "................"],
+	"strz_presja": ["................", "................", "................", "................", "....kkkkkkkk..k.", "....kqqqqqsk..k.", "....kqqqqqsk..k.", "GGGkkqqqqqskkkkk", "....kqqqqqsk..k.", "....kqqqqqsk..k.", "....kkkkkkkk..k.", "................", "................", "................", "................", "................"],
 	"masc": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwVVVVVVwk...", "...kwVyyyyVwk...", "...kwVVVVVVwk...", "...kwwwwwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
 	"masc_kwiat": ["................", "................", "....kkkkkkkk....", "...kGGGGGGGGk...", "...kggggggggk...", "...kkkkkkkkkk...", "...kwwwwwwwwk...", "...kwwryrwwwk...", "...kwryZyrwwk...", "...kwwryrwwwk...", "...kwwwNwwwwk...", "...kwwwwwwwwk...", "....kkkkkkkk....", "................", "................", "................"],
 	"krople": ["................", "......kkkk......", "......kHHk......", ".......kk.......", "......kkkk......", ".....kssssk.....", "....kssssssk....", "....kwwwwwwk....", "....kwryrwwk....", "....kryZyrwk....", "....kwryrwwk....", "....kssssssk....", "....kssssssk....", ".....kkkkkk.....", "................", "................"],

@@ -43,6 +43,80 @@ func _tick(sec: float, step: float = 0.1) -> void:
 
 
 ## Prompty 26, 28 i 29: krótkie zdania, opis mówiącego, rozmowy w tle, aparat z walizki.
+## Odpowiedzi autorki przy Promptach 30–31: strzykawki, krwotok, strach, presja, omdlenie mija przystanek.
+func _p30_states() -> void:
+	_fresh()
+	var r = Game.run
+	var v: Dictionary = r.v2
+	# rozmowy pasażerów: zdania pasują do płci mówiącego
+	var man := {"look": {"gender": "m"}}
+	var woman := {"look": {"gender": "f"}}
+	var bad_m := 0
+	var bad_f := 0
+	for i in 60:
+		if Cond.chat_line(man).contains("wstałam"):
+			bad_m += 1
+		if Cond.chat_line(woman).contains("zostawiłem"):
+			bad_f += 1
+	ok(bad_m == 0 and bad_f == 0, "rozmowy: mężczyzna nie mówi „wstałam”, kobieta nie mówi „zostawiłem” (%d/%d)" % [bad_m, bad_f])
+	v.trAttacks = 5
+	var t := Game.make_passenger("")
+	t.traitor = true
+	var A: Dictionary = Data.v2.traitors.attack
+	var keep := A.duplicate()
+	A.steal = 0.0
+	A.sabotage = 0.0
+	A.pet = 0.0
+	A.knife = 1.0
+	ok(Cond.traitor_attack(t) == "knife", "Odp.: zdrajca atakuje nożem")
+	for k in keep.keys():
+		A[k] = keep[k]
+	var st: Dictionary = Cond.pstate()
+	ok(bool(st.bleed) and float(st.fear) >= 0.0 and Cond.info_known("bleed") and Cond.info_known("fear"), "Odp.: po nożu krwawienie i strach, wpisy w Informacjach")
+	v.stamina = 50.0
+	Cond._tick_pstate(10.0, 0.0)
+	ok(float(v.stamina) < 50.0, "Odp.: krwawienie zabiera siły")
+	v.meds["masc_czarna"] = 1
+	ok(Cond.use_med("masc_czarna") and bool(Cond.pstate().masc) and bool(Cond.pstate().bleed), "Odp.: maść spowalnia krwawienie tylko na chwilę")
+	v.meds["strz_zielony"] = 1
+	ok(Cond.use_med("strz_zielony") and not bool(Cond.pstate().bleed) and int(v.meds.strz_zielony) == 0, "Odp.: zielony zastrzyk zatrzymuje krwawienie, strzykawka zużyta")
+	v.meds["strz_bialy"] = 1
+	ok(Cond.use_med("strz_bialy") and float(Cond.pstate().fear) == 0.0, "Odp.: biały zastrzyk zabiera strach i czarne plamy")
+	v.meds["strz_bialy"] = 1
+	ok(not Cond.use_med("strz_bialy") and int(v.meds.strz_bialy) == 1, "Odp.: bez potrzeby zastrzyk zostaje")
+	Cond.press_start()
+	ok(float(Cond.pstate().press) > 0.0 and Cond.info_known("press"), "Odp.: presja (drżenie ekranu)")
+	v.meds["strz_presja"] = 1
+	ok(Cond.use_med("strz_presja") and float(Cond.pstate().press) == 0.0, "Odp.: zastrzyk na presję")
+	# strach bez zastrzyku: utrata przytomności i ominięty przystanek
+	var s0 := int(r.station)
+	r.phase = "travel"
+	r.t = 1.0
+	Cond.fear_start()
+	var fear_t := float(Data.v2.playerState.fearTime)
+	Cond._tick_pstate(0.1, fear_t + 1.0)
+	var skipped := Game.kind_of(Data.station_at(s0 + 1)) != "demon"
+	ok(String(v.faint.state) == "fainted" and (not skipped or (int(r.station) == s0 + 1 and String(r.phase) == "travel")), "Odp.: bez białego zastrzyku gracz traci przytomność, przystanek mija bez niego")
+	var said := []
+	var cb := func(kind, info):
+		if kind == "faint" and str(info.get("state", "")) == "woke":
+			said.append(str(info.get("say", "")))
+	Bus.v2_event.connect(cb)
+	Cond._faint_wake()
+	Bus.v2_event.disconnect(cb)
+	ok(not said.is_empty() and said[0].begins_with("Bolała mnie wtedy głowa.") and Cond.info_known("faint"), "Odp.: po przebudzeniu komentarz gracza, wpis „Omdlenie” w Informacjach")
+	if skipped:
+		ok(said[0].ends_with("jakbym ominął przystanek."), "Odp.: „Wygląda to, jakbym ominął przystanek.”")
+	var warn := []
+	var cb2 := func(kind, info):
+		if kind == "faint" and str(info.get("state", "")) == "warning":
+			warn.append(str(info.get("say", "")))
+	Bus.v2_event.connect(cb2)
+	Cond._start_warning()
+	Bus.v2_event.disconnect(cb2)
+	ok(not warn.is_empty() and warn[0] == "Boli mnie głowa.", "Odp.: przed omdleniem gracz mówi „Boli mnie głowa.”")
+
+
 func _p26_29() -> void:
 	var TF = load("res://scenes/ui/text_fmt.gd")
 	ok(TF.lines("Jadę do pracy. Albo z pracy.") == "Jadę do pracy.\nAlbo z pracy.", "Prompt 26: każde zdanie w osobnej linii")
@@ -56,12 +130,12 @@ func _p26_29() -> void:
 	p.look.gender = "f"
 	p.look.age = 1
 	p.look.era = 7
-	ok(Cond.speaker(p) == "pani z dziwną czapką", "Prompt 28: opis mówiącego (pani z dziwną czapką)")
+	ok(Cond.speaker(p) == "Pani z dziwną czapką", "Prompt 28: opis mówiącego wielką literą (Pani z dziwną czapką)")
 	p.look.gender = "m"
 	p.look.age = 2
 	p.look.era = 0
 	p.look.glasses = 1
-	ok(Cond.speaker(p) == "starszy pan w okularach", "opis z wyglądu: starszy pan w okularach")
+	ok(Cond.speaker(p) == "Starszy pan w okularach", "opis z wyglądu: Starszy pan w okularach")
 	var q: Dictionary = {}
 	for c in r.passengers:
 		if not Cond.pax_special(c) and not bool(c.get("scientist", false)) and not bool(c.get("bear", false)):
@@ -97,10 +171,11 @@ func _p26_29() -> void:
 	Cond._tick_talk(0.1)
 	Bus.v2_event.disconnect(cb)
 	ok(not talks.is_empty() and str(talks[0].get("who", "")) != "" and str(talks[0].get("text", "")) != "", "Prompt 28: pasażer sam zaczyna rozmowę w tle")
-	ok(float(r.v2.talkT) >= 60.0, "następna rozmowa w tle za 60–120 s")
+	ok(float(r.v2.talkT) >= 25.0 and float(r.v2.talkT) <= 50.0, "odpowiedź autorki: rozmowy w tle częściej (co 25–50 s)")
 
 func _run_all() -> void:
 	_p26_29()
+	_p30_states()
 	_prompt7()
 	_answers_p21()
 	# --- Start i stan
@@ -109,12 +184,13 @@ func _run_all() -> void:
 	ok(r.has("v2"), "run.v2 istnieje")
 	ok(Game.meta.has("v2"), "meta.v2 istnieje")
 	ok(r.pet != null and r.pet.kind == "dog", "zwierzak to pies")
-	ok(Cond.location() == "wagon" and Cond.wagons() == 1, "start w wagonie 1 z 1")
-	var all_w0 := true
+	# odpowiedź autorki: wszyscy siedzą, 24 miejsca w wagonie, więc 40 osób jedzie w dwóch wagonach
+	ok(Cond.location() == "wagon" and Cond.wagon() == 0 and Cond.wagons() == ceili(float(Game.S.capacity) / 24.0), "start w wagonie 1, wagonów tyle, ile trzeba na miejsca (%d)" % Cond.wagons())
+	var all_seated := true
 	for p in r.passengers:
-		if int(p.wagon) != 0:
-			all_w0 = false
-	ok(all_w0, "jeden wagon: wszyscy w wagonie 0")
+		if not Cond.pax_visible(p):
+			all_seated = false
+	ok(all_seated, "wszyscy pasażerowie siedzą (nikt nie stoi ani nie jest schowany w tłoku)")
 	ok(Game.view().has("v2") and String(Game.view().v2.petName) != "" and Game.view().v2.petName != "Coco", "view.v2: zwierzak gracza to nie Coco")
 
 	# --- Start: 3. przystanek, zawrót na 2., kartki poprzedniego konduktora
@@ -152,13 +228,17 @@ func _run_all() -> void:
 	_fresh({"v_wagons": 1})
 	r = Game.run
 	Game.calc()
-	ok(int(Game.S.capacity) == int(Game.S.seatCap) * 2, "pojemność ×2 przy 2 wagonach")
-	var per := [0, 0]
+	ok(int(Game.S.capacity) == mini(200, int(Game.S.seatCap) * 2), "pojemność ×2 przy ulepszeniu „Dodatkowy wagon”")
+	var nw := Cond.wagons()
+	ok(nw == ceili(float(Game.S.capacity) / 24.0), "wagonów tyle, ile trzeba na pojemność (%d)" % nw)
+	var per := []
+	per.resize(nw)
+	per.fill(0)
 	for p in r.passengers:
 		per[int(p.wagon)] += 1
-	ok(per[0] > 0 and per[1] > 0, "pasażerowie w obu wagonach %s" % str(per))
+	ok(per[0] > 0 and per[1] > 0, "pasażerowie w wagonach %s" % str(per))
 	var seats_ok := true
-	for w in 2:
+	for w in nw:
 		var used := {}
 		for p in r.passengers:
 			if int(p.wagon) == w:
@@ -170,11 +250,12 @@ func _run_all() -> void:
 	ok(vis == per[0], "widok pokazuje tylko wagon 0 (%d/%d)" % [vis, per[0]])
 	Cond.set_wagon(1)
 	ok(Game.view().passengers.size() == per[1], "widok wagonu 1")
+	Cond.set_wagon(nw - 1)
 	Cond.door(1)
 	ok(Cond.location() == "toaleta", "drzwi prawe z ostatniego wagonu → toaleta")
 	ok(Game.view().passengers.is_empty(), "w toalecie nie widać pasażerów")
 	Cond.door(-1)
-	ok(Cond.location() == "wagon" and Cond.wagon() == 1, "z toalety do ostatniego wagonu")
+	ok(Cond.location() == "wagon" and Cond.wagon() == nw - 1, "z toalety do ostatniego wagonu")
 	Cond.set_wagon(0)
 	Cond.door(-1)
 	ok(Cond.location() == "wagon", "pokój zamknięty poza dłuższym postojem")
@@ -369,18 +450,12 @@ func _run_all() -> void:
 	ok(Cond.journal_unlocked() == false or q18_jm.size() >= 2, "dziennik: maszyny")
 	# Prompt 18: przełożona książka za dużą i rzadką wymianę
 	var q18_eb: Dictionary = r.passengers[2]
-	q18_eb.need = {"kind": "ebook", "item": "druk", "n": 1, "t": 900.0}
+	q18_eb.need = {"kind": "ebook", "item": "druk", "n": 1, "price": 60, "t": 900.0}
 	r.items.druk = 1.0
-	var q18_w0: int = r.workers.size()
-	var q18_parts0 := 0
-	for k in Cond.BLAST_PARTS:
-		q18_parts0 += int(r.items.get(k, 0))
+	var q18_cash := float(r.items.get("pieniadze", 0))
 	var q18_res := Cond.dialog_choose(q18_eb.id, "ebook_give")
-	var q18_parts1 := 0
-	for k in Cond.BLAST_PARTS:
-		q18_parts1 += int(r.items.get(k, 0))
-	ok(q18_eb.need == null and String(q18_res.text) != "" and float(r.items.druk) == 0.0, "wymiana za przełożoną książkę")
-	ok(q18_parts1 > q18_parts0 or r.workers.size() > q18_w0 or String(q18_res.text).begins_with("Przepis") or String(q18_res.text).begins_with("Daje") or String(q18_res.text).begins_with("Opowiada"), "w zamian coś rzadkiego")
+	ok(q18_eb.need == null and String(q18_res.text) != "" and float(r.items.druk) == 0.0, "wymiana za wydrukowaną książkę")
+	ok(float(r.items.pieniadze) == q18_cash + 60.0, "odpowiedź autorki: wydruk reszty książki za uczciwą cenę")
 
 	# --- Prompt 6: lek na omdlenie, objawy choroby, test co kilka cykli
 	_fresh()
@@ -780,7 +855,7 @@ func _run_all() -> void:
 	ok(Cond.pech_rolls() == rolls0 - 1, "pech obniża wynik następnego rzutu")
 	r.demon = null
 	# rozmowa z wykrzyknikiem i pomoc
-	var hp: Dictionary = r.passengers[1]
+	var hp: Dictionary = _pw(1)
 	hp.ticket = false
 	hp.need = {"item": "pieniadze", "n": 5, "t": 40.0}
 	ok(Game.view().passengers.any(func(e): return e.id == hp.id and e.exclaim), "wykrzyknik nad głową przy prośbie")
@@ -873,7 +948,7 @@ func _run_all() -> void:
 	Game.run = data.run
 	Game.resume()
 	_tick(1.0)
-	ok(Cond.wagon() == 2 and Game.view().v2.wagons == 3, "gra działa po wczytaniu")
+	ok(Cond.wagon() == 2 and int(Game.view().v2.wagons) == Cond.wagons() and Cond.wagons() >= 3, "gra działa po wczytaniu")
 
 	# --- Ustawienia i klawisze
 	ok(Settings.actions().size() >= 13, "akcje klawiszy")
@@ -1123,6 +1198,29 @@ func _prompt8() -> void:
 		if int(p.look.get("suitcase", 0)) == 1:
 			cases += 1
 	ok(cases == 6, "P8: w pierwszej grze 6 osób wozi walizki")
+	var bag_ok := true
+	var band_ok := true
+	var doc_ok := true
+	var kinds := {}
+	var bad_who := ""
+	for p in r.passengers:
+		var b := int(p.look.get("bag", 0))
+		kinds[b] = true
+		bag_ok = bag_ok and b >= 1 and b <= 3
+		var one_ok: bool = ((b == 3) == (Cond.job_band(String(p.job)) >= 0)) and (b != 3 or int(p.look.band) == Cond.job_band(String(p.job)))
+		if not one_ok and band_ok:
+			bad_who = "%s bag=%d band=%s keys=%s" % [String(p.job), b, str(p.look.get("band")), str(p.keys())]
+		band_ok = band_ok and one_ok
+		if int(p.look.get("suitcase", 0)) == 1:
+			doc_ok = doc_ok and b == 3 and int(p.look.band) == 0
+	ok(bag_ok and kinds.has(1), "P30: każdy pasażer ma walizkę albo duży plecak")
+	ok(band_ok, "P30: czarna walizka z opaską tylko u fachów ze sprzętem, kolor według zawodu " + bad_who)
+	ok(doc_ok, "P30: walizka lekarza z pierwszej gry jest czarna z zieloną opaską")
+	ok(not Cond.bands_known() and Cond.info_list().is_empty(), "P30: na początku gracz nie zna znaczenia kolorów")
+	var cook := Game.make_passenger("kucharz")
+	var smith := Game.make_passenger("kowal")
+	var tailor := Game.make_passenger("krawiec")
+	ok(int(cook.look.bag) == 3 and int(cook.look.band) == 2 and int(smith.look.band) == 3 and int(tailor.look.bag) != 3, "P30: kucharz żółta, kowal czerwona, krawiec bez czarnej walizki")
 	ok(not Cond.journal_unlocked(), "P8: w pierwszej grze nie ma dziennika")
 	Game.enter_demon()
 	Game.demon_act("continue")
@@ -1135,7 +1233,7 @@ func _prompt8() -> void:
 		ids.append(r.passengers[i].id)
 	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
 	ok(String(d.stage) == "laugh" and bool(Game.meta.v2.get("firstTestDone", false)), "P8: demon wybucha śmiechem i nic nie mówi")
-	ok(String(r.v2.ft.stage) == "given" and int(r.v2.ft.doc.look.get("suitcase", 0)) == 1, "P8: jeden z oddanych był lekarzem z walizką")
+	ok(String(r.v2.ft.stage) == "given" and int(r.v2.ft.doc.look.get("suitcase", 0)) == 1 and int(r.v2.ft.doc.look.get("bag", 0)) == 3 and int(r.v2.ft.doc.look.get("band", -1)) == 0, "P8: jeden z oddanych był lekarzem z walizką")
 	Game.demon_act("continue")
 	ok(String(d.stage) == "scene" and String(d.scene) == "s1", "P15: po śmiechu przy pierwszej transakcji scena 1")
 	ok(String(Demon.pages("s1")[0].text) == "Wiesz, że śmiejesz się nieszczerze?" and String(Demon.pages("s1")[0].who) == "player", "P15: scena 1 zaczyna gracz")
@@ -1157,6 +1255,7 @@ func _prompt8() -> void:
 	ok(not dying.is_empty(), "P8: kobieta prowadzi do umierającego")
 	var res := Cond.dialog_choose(woman.id, "ft_kneel")
 	ok(not r.passengers.has(dying) and String(r.v2.ft.stage) == "done" and String(res.text) != "", "P8: pasażer umiera w wagonie")
+	ok(Cond.bands_known() and String(Cond.info_list()[0].id) == "bands" and String(Cond.info_list()[0].text).contains("zielony"), "P30: po historii z umierającym gracz zna kolory opasek")
 
 	# --- Podróżnik
 	_fresh()
@@ -1726,15 +1825,15 @@ func _prompt12() -> void:
 	ok(Cond.pet_skill("watch") == 4 and not Cond.pet_skill_buy("watch"), "P12: 4 poziomy czujności")
 	ok(Cond.pet_skill_buy("hunt") and Cond.pet_skill_buy("hunt") and not Cond.pet_skill_buy("hunt"), "P12: cudza gałąź tylko do 2. poziomu")
 	r.pet.sk.watch = 1
-	var liar: Dictionary = r.passengers[3]
+	var liar: Dictionary = _pw(3)
 	liar.liar = true
 	liar.traitor = false
-	var calm: Dictionary = r.passengers[4]
+	var calm: Dictionary = _pw(4)
 	calm.liar = false
 	calm.traitor = false
 	calm.stressN = false
 	calm.need = null
-	var tr: Dictionary = r.passengers[5]
+	var tr: Dictionary = _pw(5)
 	tr.traitor = true
 	tr.liar = false
 	var vp := func(pid):
@@ -2144,3 +2243,8 @@ func _answers_p21() -> void:
 	ok(all_ok, "karty: koło żywiołów jak u autorki")
 	ok(Ext.elem_combo("ogien", "powietrze") != "" and Ext.elem_combo("woda", "ogien") == "", "karty: łączenia z sensem fizycznym")
 
+
+## i-ty pasażer w bieżącym wagonie (od odpowiedzi autorki ludzie jadą w kilku wagonach).
+func _pw(i: int) -> Dictionary:
+	var here: Array = Game.run.passengers.filter(func(q): return int(q.wagon) == Cond.wagon())
+	return here[mini(i, here.size() - 1)]

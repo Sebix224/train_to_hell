@@ -62,7 +62,7 @@ Mysz: klikaj to, co się pojawia (bilety, znaleziska, „!”, okno) · Spacja: 
 
 *In English:* a clicker roguelite about a train nobody drives, a demon of fate who rolls dice for your passengers, and the cards you make from the ones you gave away. Currently in Polish only.
 
-Zrobione w Godocie 4.4. Fonty: Grenze Gotisch, Courier Prime i Jersey 10 (SIL Open Font License). Kod i zgłoszenia błędów: https://github.com/Sebix224/train_to_hell
+Zrobione w Godocie 4.4. Fonty: Grenze Gotisch, Courier Prime, Jersey 10, Marck Script, Kalam, Caveat, Reenie Beanie i Patrick Hand (SIL Open Font License). Kod i zgłoszenia błędów: https://github.com/Sebix224/train_to_hell
 
 ## Motyw strony (Edit theme)
 

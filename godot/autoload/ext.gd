@@ -567,26 +567,27 @@ func judge(pid, let_pass: bool) -> Dictionary:
 		if honest:
 			_respect(3.0)
 			_pt(10)
-			res.text = "%s siada i dziękuje skinieniem głowy. Ludzie w wagonie to widzieli." % p.name
+			# odpowiedź autorki: bez opisu tego, co gracz sam zrobił (przepuścił, wyrzucił)
+			res.text = ""
 		else:
 			Cond.make_traitor(p, "stow")
-			res.text = "%s siada. Przez chwilę uśmiecha się do kogoś za twoimi plecami." % p.name
+			res.text = "%s przez chwilę uśmiecha się do kogoś za twoimi plecami." % p.name
 		# Prompt 7: brakującą sekundę życia trzeba spłacić demonowi (mięsem albo czasem na zbieranie)
 		res.deal = Cond.stow_deal(p)
-		res.text += " " + String(res.deal)
+		res.text = (String(res.text) + " " + String(res.deal)).strip_edges()
 	else:
 		r.passengers.erase(p)
 		res.truth = truth
 		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona; ludzie w wagonie mają swoje zdanie
 		if honest:
 			_respect(-6.0)
-			res.text = "Wyrzucasz %s na następnym zakręcie. Pasażerowie milkną." % p.name
+			res.text = ""
 		else:
 			_respect(4.0)
 			_pt(10)
 			var cash := float(Rng.irange(8, 20))
 			Game.add("pieniadze", cash)
-			res.text = "Wyrzucasz %s. Z kieszeni wypadają cudze pieniądze: +%s." % [p.name, Pal.fmt(cash)]
+			res.text = "Z kieszeni wypadają cudze pieniądze: +%s." % Pal.fmt(cash)
 	_ev("judge", res)
 	return res
 
@@ -1288,6 +1289,19 @@ func stop_bleeding(key: String) -> bool:
 	d.state = "stasis"
 	d.until = int(Game.run.station) + STASIS_STATIONS
 	_ev("deficit", {"key": key, "event": "stasis", "text": "%s: krwotok zatrzymany." % d.label})
+	Bus.sfx.emit("good")
+	return true
+
+
+## Odpowiedź autorki: zastrzyk z zielonym lekiem zatrzymuje krwotok całkowicie (maść tylko na chwilę).
+func close_bleeding(key: String) -> bool:
+	var x = _x()
+	if x == null or not x.deficits.has(key):
+		return false
+	var d: Dictionary = x.deficits[key]
+	d.state = "closed"
+	d.until = 1 << 30
+	_ev("deficit", {"key": key, "event": "closed", "text": "%s: krwotok zatrzymany." % d.label})
 	Bus.sfx.emit("good")
 	return true
 

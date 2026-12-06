@@ -40,6 +40,12 @@ const ZLOTO := Color("#d9b45a")
 const ZLOTO_2 := Color("#a8862f")
 ## Drobne czerwone detale (pasek, but, pomidor) — nigdy tła
 const CZERWIEN_DETAL := Color("#b3262e")
+## Odpowiedź autorki: kolory mówiących. Pasażer w tle, pasażer w rozmowie (liliowy jak na jej obrazku),
+## informacje o rozmowach (inny kolor, pasujący do otoczenia, ale widoczny) i słowa gracza (tylko jego).
+const MOWI_TLO := Color("#bdb8c8")
+const MOWI_ROZMOWA := Color("#c8a8ff")
+const INFO_ROZMOWA := Color("#9cc8f0")
+const GRACZ := Color("#ffb36b")
 ## Prompt 22: jasny morski kolor mini samouczka (kółko wokół pierwszej kartki i napis na dole ekranu).
 const MORSKI := Color("#8fe3d8")
 
@@ -49,14 +55,25 @@ const FONT_FILES := {
 	"maszyna": "res://fonts/CourierPrime-Regular.ttf",
 	"maszyna_b": "res://fonts/CourierPrime-Bold.ttf",
 	"dane": "res://fonts/Jersey10-Regular.ttf",
+	# odręczne pisma na kartkach (odpowiedź autorki: atrament, ołówek, długopis)
+	"pioro": "res://fonts/MarckScript-Regular.ttf",
+	"dlugopis": "res://fonts/Kalam-Regular.ttf",
+	"dlugopis_2": "res://fonts/Caveat.ttf",
+	"olowek": "res://fonts/ReenieBeanie.ttf",
+	"olowek_2": "res://fonts/PatrickHand-Regular.ttf",
 }
 const FONT_SYSTEM := {
 	"gotyk": ["Grenze Gotisch", "Old English Text MT", "Georgia"],
 	"maszyna": ["Courier Prime", "Courier New"],
 	"maszyna_b": ["Courier Prime", "Courier New"],
 	"dane": ["Jersey 10", "Consolas", "Courier New"],
+	"pioro": ["Marck Script", "Segoe Script", "Courier New"],
+	"dlugopis": ["Kalam", "Segoe Print", "Courier New"],
+	"dlugopis_2": ["Caveat", "Segoe Print", "Courier New"],
+	"olowek": ["Reenie Beanie", "Segoe Print", "Courier New"],
+	"olowek_2": ["Patrick Hand", "Segoe Print", "Courier New"],
 }
-const FONT_WEIGHT := {"gotyk": 800, "maszyna": 400, "maszyna_b": 700, "dane": 400}
+const FONT_WEIGHT := {"gotyk": 800, "maszyna": 400, "maszyna_b": 700, "dane": 400, "dlugopis_2": 500}
 
 var _fonts := {}
 
@@ -70,8 +87,8 @@ func font(role: String) -> Font:
 	if path != "" and ResourceLoader.exists(path):
 		# Zaimportowany font trafia też do buildów (sam plik .ttf nie)
 		var base: Font = load(path)
-		if role == "gotyk":
-			# Grenze Gotisch to font zmienny: grubość 800 jak w wersji webowej
+		if role == "gotyk" or role == "dlugopis_2":
+			# Grenze Gotisch i Caveat to fonty zmienne: grubość z FONT_WEIGHT
 			var fv := FontVariation.new()
 			fv.base_font = base
 			fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): FONT_WEIGHT[role]}

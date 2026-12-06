@@ -202,6 +202,8 @@ func _build_bg() -> Image:
 	_art.text(img, name, sx + 4, 21, Color("#2d1c38"))
 	# cień portalu na peronie
 	S.E(img, Color(0, 0, 0, 0.4), PORTAL_X + PORTAL_W / 2, HORIZON + 8, 30, 4)
+	# odpowiedź autorki: świat w swoich, abstrakcyjnych kolorach (jak za oknem pociągu)
+	ArtScript.remap_image(img, "kosci")
 	return img
 
 
