@@ -129,43 +129,9 @@ func show_loop_sheet() -> void:
 	var flags: Dictionary = {}
 	if pick_challenge != "":
 		flags = Data.find_by_id(Data.challenges, pick_challenge).get("flags", {})
-	# Zwierzak: gatunek i imię wybiera gracz (domyślnie poprzedni zwierzak)
-	var last = Cond.call("last_pet") if Cond.has_method("last_pet") else {}
-	if typeof(last) != TYPE_DICTIONARY:
-		last = {}
-	if pick_pet == "":
-		pick_pet = str(last.get("kind", "dog")) if str(last.get("kind", "")) in ["dog", "cat", "rabbit"] else "dog"
-	if pick_name == "":
-		pick_name = str(last.get("name", ""))
+	# Prompt 11: zwierzę gracz znajduje na 2. przystanku, więc w arkuszu pętli się go nie wybiera
 	if flags.get("noPet", false):
 		v.add_child(K.ink("To wyzwanie każe zwierzakowi zostać w pokoju. W tej pętli radzisz sobie sam.", 13))
-	else:
-		v.add_child(K.title("Zwierzak", 21, Pal.TUSZ))
-		var pets := K.hbox(8)
-		for kind in ["dog", "cat", "rabbit"]:
-			var kk: String = kind
-			var sp: Dictionary = Data.pet_species.get(kk, {})
-			var b := _choice(str(sp.get("name", kk)), str(sp.get("desc", "")), false, func():
-				pick_pet = kk
-				show_loop_sheet())
-			b.icon = Sprites.pet(kk, 48, 0)
-			b.add_theme_font_size_override("font_size", 12)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			if pick_pet == kk:
-				b.theme_type_variation = "ChoiceOn"
-			pets.add_child(b)
-		v.add_child(pets)
-		var nr := K.hbox(10)
-		var nl := K.lbl("Imię:", 14, Pal.TUSZ, "maszyna_b")
-		nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		nr.add_child(nl)
-		_name_edit = WakeScript.make_line_edit()
-		_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_name_edit.placeholder_text = "imię zwierzaka"
-		_name_edit.text = pick_name
-		_name_edit.text_changed.connect(func(t): pick_name = t)
-		nr.add_child(_name_edit)
-		v.add_child(nr)
 	if loops >= 1:
 		v.add_child(K.title("Wyzwanie (opcjonalne)", 21, Pal.TUSZ))
 		var col := GridContainer.new()
@@ -187,11 +153,9 @@ func show_loop_sheet() -> void:
 	_btns(v).add_child(K.btn("Rusz", "lamp_big", func():
 		var ch := pick_challenge
 		pick_challenge = ""
-		var pk := pick_pet if pick_pet != "" else "dog"
-		var nm := pick_name.strip_edges()
 		pick_pet = ""
 		pick_name = ""
-		ui.start_run(pk, ch, nm)))
+		ui.start_run("", ch, "")))
 	ui.show_overlay(_scroll_wrap(s[0]))
 
 

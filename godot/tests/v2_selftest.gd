@@ -575,6 +575,10 @@ func _run_all() -> void:
 	var res := Cond.dialog_choose(hp.id, "give")
 	ok(hp.need == null and bool(res.close), "pomoc pasażerowi z rozmowy")
 	var cp: Dictionary = r.passengers[2]
+	for q in r.passengers:
+		if q.id != hp.id and q.need == null and not Cond.is_traveler(q) and not bool(q.get("bear", false)) and not bool(q.get("lady", false)) and not bool(q.get("ftWoman", false)):
+			cp = q
+			break
 	cp.chat = true
 	ok(Cond.speak(cp.id).kind == "chat", "pasażer chce porozmawiać")
 	ok(String(Cond.dialog_choose(cp.id, "talk").text) != "" and not bool(cp.chat), "rozmowa na dole ekranu")
@@ -659,6 +663,8 @@ func _run_all() -> void:
 	_prompt8()
 	_prompt9()
 	_prompt10()
+	_prompt11()
+	_prompt12()
 	_prompt24()
 
 
@@ -1381,6 +1387,217 @@ func _prompt10() -> void:
 	ok(int(fl.get("st", -1)) == 3 and fl.has("off") and fl.has("on"), "P10: widok zna wysiadających i wsiadających na peronie")
 	# --- czarne przystanki: drugi i przedostatni w cyklu
 	ok(String(Data.station_at(2).kind) == "black" and String(Data.station_at(4).kind) == "black" and String(Data.station_at(5).kind) == "demon", "P10: czarne przystanki to drugi i przedostatni, demon na piątym")
+
+
+# ---------------------------------------------------------------- Prompt 11: zwierzę i imię
+
+func _prompt11() -> void:
+	Game.meta = Game.new_meta()
+	Game.start_run({})
+	var r = Game.run
+	var evs := []
+	var on_ev := func(k, _i): evs.append(String(k))
+	Bus.v2_event.connect(on_ev)
+	ok(r.pet == null and Cond.pet_find_state() == "wait" and Cond.pet_name() == "", "P11: na starcie pętli nie ma zwierzęcia")
+	ok(String(Game.view().v2.petKind) == "none", "P11: widok bez zwierzęcia")
+	# dojazd na 2. przystanek (czarny): gracz woła i wybiera
+	Game.arrive()
+	ok(int(r.station) == 2 and String(r.phase) == "black", "P11: pierwszy przystanek pętli to 2. (czarny)")
+	_tick(8.0)
+	ok(Cond.pet_find_state() == "choose" and evs.has("pet_find"), "P11: na 2. przystanku pojawiają się zwierzęta do wyboru")
+	_tick(20.0)
+	ok(int(r.station) == 2 and String(r.phase) == "black" and Cond.pet_holds(), "P11: pociąg czeka, aż gracz wybierze zwierzę")
+	ok(not Cond.pet_choose("smok"), "P11: tylko pies, kot albo królik")
+	ok(Cond.pet_choose("rabbit") and r.pet != null and String(r.pet.kind) == "rabbit", "P11: wybrany królik siada przy graczu")
+	ok(String(r.pet.name) == "" and Cond.pet_name() == "Królik", "P11: zwierzę nie ma domyślnego imienia")
+	_tick(3.0)
+	ok(String(r.phase) == "travel", "P11: po wyborze jedziecie dalej")
+	ok(not Cond.pet_needs_name(), "P11: imię nie od razu po wyborze")
+	# imię dopiero po skasowaniu biletów
+	for p in r.passengers:
+		p.ticket = false
+	r.passengers[0].wagon = Cond.wagon()
+	r.passengers[0].ticket = true
+	r.passengers[1].wagon = Cond.wagon() + 1
+	r.passengers[1].ticket = true
+	r.x.timers.ticket = 999.0
+	_tick(1.0)
+	ok(not Cond.pet_needs_name() and not evs.has("pet_name"), "P11: imię dopiero, gdy bilety skasowane")
+	Ext.punch(r.passengers[0].id, null, null)
+	_tick(1.0)
+	ok(Cond.pet_needs_name() and evs.has("pet_name"), "P11: po skasowaniu biletów gracz nadaje imię (bilet w innym wagonie nie blokuje)")
+	var names: Array = Cond.pet_name_suggestions()
+	ok(names.size() == 18 and names.has("Pimpek") and names.has("Fiołek") and names.has("Hachiko") and not names.has("Coco"), "P11: 18 propozycji imion autorki, bez Coco")
+	var rn := Cond.pet_random_name()
+	ok(names.has(rn), "P11: losuj daje imię z propozycji")
+	ok(not Cond.pet_set_name("   "), "P11: puste imię nie przechodzi")
+	ok(Cond.pet_set_name("  Kostek  ") and String(r.pet.name) == "Kostek" and not Cond.pet_needs_name() and evs.has("pet_named"), "P11: własne imię nadane")
+	ok(String(Game.make_pet("dog").name) == "", "P11: nowy zwierzak zawsze bez imienia")
+	# umiejętności ukryte do ulepszenia czegoś innego
+	ok(not Cond.pet_skills_open() and not Cond.pet_skill_buy("collect"), "P11: gracz wcześniej nie wie, co potrafi zwierzę")
+	Game.meta.upgrades["m_pet"] = 1
+	_tick(1.2)
+	ok(Cond.pet_skills_open() and evs.has("pet_skills") and bool(Game.meta.v2.petSkills), "P11: umiejętności pojawiają się po ulepszeniu czegoś innego")
+	var sk: Dictionary = Data.story.petSkills
+	ok(String(sk.collect.levels[0]).find("podłogi") >= 0 and (sk.watch.levels as Array).size() == 4, "P11: umiejętności z opisem")
+	Bus.v2_event.disconnect(on_ev)
+	# wyzwanie bez zwierzęcia: nic się nie pojawia
+	Game.meta = Game.new_meta()
+	Game.start_run({"challengeId": "c_nopet", "pet": "dog"})
+	ok(Cond.pet_find_state() == "none", "P11: w wyzwaniu bez zwierzęcia nie ma wyboru")
+
+
+# ---------------------------------------------------------------- Prompt 12: drzewko umiejętności zwierzaka
+
+func _prompt12() -> void:
+	var own: Dictionary = Data.v2.pet.own
+	ok(own.dog == "watch" and own.cat == "hunt" and own.rabbit == "collect", "P12: pies czujność, kot polowanie, królik zbieranie")
+	ok(String(Data.pet_branches.collect.name) == "Zbieranie przedmiotów" and String(Data.pet_branches.hunt.name) == "Zabijanie zwierząt" and String(Data.pet_branches.watch.name) == "Czujność", "P12: wspólne podstawy")
+	# --- pies: czujność
+	_fresh({"m_pet": 1})
+	var r = Game.run
+	r.pet.bond = 100000.0
+	ok(Cond.pet_skill_cost("watch") == 30 and Cond.pet_skill_cost("hunt") == 60, "P12: gałąź innego zwierzęcia kosztuje podwójnie")
+	ok(Cond.pet_skill_max("watch") == 4 and Cond.pet_skill_max("hunt") == 2, "P12: własna gałąź 4 poziomy, cudza do 2.")
+	for i in 4:
+		Cond.pet_skill_buy("watch")
+	ok(Cond.pet_skill("watch") == 4 and not Cond.pet_skill_buy("watch"), "P12: 4 poziomy czujności")
+	ok(Cond.pet_skill_buy("hunt") and Cond.pet_skill_buy("hunt") and not Cond.pet_skill_buy("hunt"), "P12: cudza gałąź tylko do 2. poziomu")
+	r.pet.sk.watch = 1
+	var liar: Dictionary = r.passengers[3]
+	liar.liar = true
+	liar.traitor = false
+	var calm: Dictionary = r.passengers[4]
+	calm.liar = false
+	calm.traitor = false
+	calm.stressN = false
+	calm.need = null
+	var tr: Dictionary = r.passengers[5]
+	tr.traitor = true
+	tr.liar = false
+	var vp := func(pid):
+		for e in Game.view().passengers:
+			if e.id == pid:
+				return e
+		return {}
+	ok(int(vp.call(liar.id).get("stress", 0)) == 1 and int(vp.call(calm.id).get("stress", 0)) == 0, "P12: poz. 1 pies wyczuwa stres")
+	r.pet.sk.watch = 2
+	ok(int(vp.call(liar.id).get("stress", 0)) == 2, "P12: poz. 2 odróżnia silny strach przed kłamstwem")
+	r.pet.sk.watch = 3
+	ok(String(vp.call(liar.id).get("petMark", "")) == "liar" and String(vp.call(tr.id).get("petMark", "")) != "traitor", "P12: poz. 3 wskazuje kłamcę")
+	r.pet.sk.watch = 4
+	ok(String(vp.call(tr.id).get("petMark", "")) == "traitor", "P12: poz. 4 wskazuje zdrajcę")
+	for p in r.passengers:
+		if p.id != tr.id:
+			p.traitor = false
+	r.x.timers.traitor = 5.0
+	r.x.erase("trNext")
+	Cond._tick_pet_warn()
+	ok(int(r.x.get("trNext", -1)) == int(tr.id), "P12: poz. 4 ostrzega przed atakiem zdrajcy")
+	# --- kot: polowanie
+	_fresh({"m_pet": 1})
+	r = Game.run
+	r.pet = Game.make_pet("cat")
+	r.pet.bond = 100000.0
+	ok(Cond.pet_skill_cost("hunt") == 30 and Cond.pet_skill_max("hunt") == 4 and Cond.pet_skill_max("watch") == 2, "P12: kot ma własną gałąź polowania")
+	Cond.pet_skill_buy("hunt")
+	ok(is_equal_approx(Cond.pet_meat_mul({"kind": "szczur"}, false), float(Data.v2.pet.rats)) and Cond.pet_meat_mul({"kind": "szczur"}, true) == 1.0, "P12: poz. 1 kot poluje na szczury (mięso)")
+	r.x.window.open = true
+	r.x.flyers = []
+	Ext._spawn_flyer("bird")
+	var m0 := float(r.items.get("mieso", 0.0))
+	_tick(2.0)
+	var birds := 0
+	for f in r.x.flyers:
+		if String(f.kind) == "bird":
+			birds += 1
+	ok(birds == 0 and float(r.items.get("mieso", 0.0)) > m0, "P12: poz. 1 kot łapie ptaki (mięso)")
+	ok(Cond.pet_dps_mul({"kind": "dzik"}) == 1.0, "P12: większa zwierzyna dopiero od 2. poziomu")
+	Cond.pet_skill_buy("hunt")
+	ok(Cond.pet_dps_mul({"kind": "dzik"}) > 1.0 and Cond.pet_meat_mul({"kind": "kruk"}, false) > 1.0, "P12: poz. 2 większa zwierzyna")
+	var fpx := {"need": {"n": 200}}
+	var fp0 := Cond.food_price(fpx, false)
+	Cond.pet_skill_buy("hunt")
+	ok(Cond.food_price(fpx, false) > fp0, "P12: poz. 3 lepsze mięso (cena w handlu)")
+	Cond.pet_skill_buy("hunt")
+	r.station = 3
+	r.phase = "stop"
+	var rare0 := 0.0
+	for k in ["zloto", "film", "drugi_bilet"]:
+		rare0 += float(r.items.get(k, 0.0))
+	var rd := 0.0
+	for i in 20:
+		Cond.on_pet_stop("safe")
+	for k in ["zloto", "film", "drugi_bilet"]:
+		rd += float(r.items.get(k, 0.0))
+	ok(rd > rare0, "P12: poz. 4 kot poluje na przystanku i przynosi rzadką zdobycz")
+	# --- królik: zbieranie
+	_fresh({"m_pet": 1})
+	r = Game.run
+	r.pet = Game.make_pet("rabbit")
+	r.pet.bond = 100000.0
+	r.pet.collect = 4
+	ok(is_equal_approx(Cond.pet_fetch_mul(), 3.0), "P12: ulepszona podstawa zbierania: zamiast 1 kartki 3")
+	r.pet.collect = 0
+	Cond.pet_skill_buy("collect")
+	r.phase = "travel"
+	r.loot = [{"id": Game.next_uid(), "item": "kartki", "qty": 1.0, "u": 0.5, "v": 0.5, "ttl": 99.0, "maxTtl": 99.0}]
+	r.lootGap = 999.0
+	var k0 := float(r.items.get("kartki", 0.0))
+	r.v2.petFloorT = 0.0
+	_tick(6.5)
+	ok(float(r.items.get("kartki", 0.0)) > k0, "P12: poz. 1 królik zbiera z podłogi")
+	Cond.pet_skill_buy("collect")
+	r.phase = "stop"
+	r.loot = []
+	var bag_rule := float(Data.v2.pet.bag)
+	Data.v2.pet.bag = 1.0
+	Cond.on_pet_stop("safe")
+	Data.v2.pet.bag = bag_rule
+	var bag := {}
+	for l in r.loot:
+		if bool(l.get("bag", false)):
+			bag = l
+	ok(not bag.is_empty(), "P12: poz. 2 królik wskazuje walizkę na przystanku")
+	var taken0 := int(r.stats.lootTaken)
+	Game.collect_loot(bag, 0, 0)
+	ok(int(r.stats.lootTaken) == taken0 + 1, "P12: walizkę się otwiera (rzadkie rzeczy)")
+	Cond.pet_skill_buy("collect")
+	Game.meta.v2.flower = true
+	var lv0 := Ext.inv_count("lisc")
+	var lr := float(Data.v2.pet.leaves)
+	Data.v2.pet.leaves = 1.0
+	Cond.on_pet_stop("safe")
+	Data.v2.pet.leaves = lr
+	ok(Ext.inv_count("lisc") > lv0, "P12: poz. 3 królik znajduje ukryte liście kwiatu")
+	Cond.pet_skill_buy("collect")
+	var c0 := float(r.items.get("czesci", 0.0))
+	var pr := float(Data.v2.pet.parts)
+	Data.v2.pet.parts = 1.0
+	Cond.on_pet_stop("safe")
+	Data.v2.pet.parts = pr
+	ok(float(r.items.get("czesci", 0.0)) > c0, "P12: poz. 4 królik rozpoznaje przydatne części")
+	# --- maszyna zamiast zwierzęcia: słabsza wersja jednej umiejętności, wymaga części
+	_fresh({"m_pet": 1})
+	r = Game.run
+	ok(not Cond.mech_available(), "P12: maszyna dopiero po ulepszeniu")
+	Game.meta.upgrades["v_mechdog"] = 1
+	r.items.czesci = 1.0
+	ok(not Cond.mech_build(), "P12: maszyna wymaga części")
+	r.items.czesci = 5.0
+	ok(Cond.mech_build() and Cond.mech_built() and not Cond.mech_active(), "P12: maszyna zbudowana, działa, gdy brakuje zwierzęcia")
+	r.petLost = String(r.pet.kind)
+	r.pet = null
+	ok(Cond.mech_active() and Cond.mech_branch() == "watch" and Cond.pet_power("watch") == 1 and Cond.pet_power("hunt") == 0, "P12: maszyna za psa: słabsza czujność")
+	var hits := 0
+	var all := 0
+	for p in r.passengers:
+		p.liar = true
+		all += 1
+	for e in Game.view().passengers:
+		if int(e.get("stress", 0)) > 0:
+			hits += 1
+	ok(hits > 0 and hits < all, "P12: maszyna wyczuwa tylko część ludzi (%d/%d)" % [hits, all])
 
 
 # ---------------------------------------------------------------- Prompt 24: punkty bez wiedzy gracza

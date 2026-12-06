@@ -131,6 +131,11 @@ func _tour() -> void:
 		errors.append("po starcie nowej gry nie ma pętli")
 		return
 	Cond.go("wagon")
+	# Prompt 11: zwierzę gracz znajduje na 2. przystanku; tu od razu, żeby zakładki miały co pokazać
+	if r.pet == null and Cond.has_method("pet_choose"):
+		r.petFind = "choose"
+		Cond.pet_choose("cat")
+		Cond.pet_set_name("Sadza")
 	for i in 12:
 		Game.click_car(150 + i * 15, 120 + i * 3)
 	for k in ["gwozdzie", "kartki", "sprezyny", "kable", "plyty", "pieniadze", "ubrania"]:
@@ -814,32 +819,21 @@ func _lobby_tour() -> void:
 		errors.append("po opisie gry nie widać pokoju (%s)" % (main._wake.step if main._wake != null else "brak"))
 	await shot("wake_room")
 	await press_in(main._wake, "Rozejrzyj się")
-	await _wait(0.4)
-	if main._wake == null or main._wake.step != "pet":
-		errors.append("po pokoju nie ma wyboru zwierzaka")
-		return
-	await shot("wake_pet_pick")
-	if main._wake._pet_cards.size() != 3:
-		errors.append("wybór zwierzaka: oczekiwano 3 gatunków, jest %d" % main._wake._pet_cards.size())
-	main._wake._pick_kind("cat")
-	main._wake._name_edit.text = "Sadza"
-	await _wait(0.2)
-	await shot("wake_pet_cat")
-	await press_in(main._wake, "Zabierz")
 	await _wait(0.8)
+	# Prompt 11: zwierzęcia nie wybiera się na starcie, gracz znajduje je na 2. przystanku
 	if main.mode != "game" or Game.run == null:
-		errors.append("po wyborze zwierzaka nie zaczęła się pętla")
+		errors.append("po pokoju nie zaczęła się pętla")
 		return
 	if _cond_ready() and Cond.location() != "pokoj":
 		errors.append("gra nie zaczyna się w pokoju (%s)" % Cond.location())
-	if Game.run.pet == null or str(Game.run.pet.kind) != "cat":
-		errors.append("wybrany kot nie trafił do pętli (%s)" % (str(Game.run.pet.kind) if Game.run.pet != null else "brak"))
-	if Cond.has_method("pet_name") and Cond.pet_name() != "Sadza":
-		errors.append("imię zwierzaka nie zapisało się (%s)" % Cond.pet_name())
+	if Game.run.pet != null:
+		errors.append("na starcie pętli jest już zwierzę (%s)" % str(Game.run.pet.kind))
+	if Cond.has_method("pet_find_state") and Cond.pet_find_state() != "wait":
+		errors.append("zwierzę nie czeka na 2. przystanek (%s)" % Cond.pet_find_state())
 	if main.panels.has_method("pet_tab_name") and main._tab_btns.has("pet"):
 		main.refresh_panel(true)
-		if Cond.has_method("pet_name") and main._tab_btns["pet"].text != "Sadza":
-			errors.append("zakładka zwierzaka nie nosi jego imienia (%s)" % main._tab_btns["pet"].text)
+		if main._tab_btns["pet"].text != "Zwierzak":
+			errors.append("zakładka bez zwierzęcia ma imię (%s)" % main._tab_btns["pet"].text)
 	# Pierwsza kartka poprzedniego konduktora leży w pokoju
 	if Cond.has_method("find_note"):
 		await _wait(0.3)

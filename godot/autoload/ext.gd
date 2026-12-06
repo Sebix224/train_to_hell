@@ -1033,6 +1033,12 @@ func _traitor_act() -> void:
 	if tr.is_empty():
 		return
 	var t: Dictionary = Rng.pick(tr)
+	# Prompt 12: pies ostrzegł przed tym zdrajcą (Cond._tick_pet_warn)
+	if r.x.has("trNext"):
+		for q in tr:
+			if int(q.id) == int(r.x.trNext):
+				t = q
+		r.x.erase("trNext")
 	if ((r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5)) or Rng.chance(0.1 * Game.mu("v_traitors"))) and not t.traitorHint:
 		t.traitorHint = true
 		_log("%s jeży się na pasażera: %s." % [Cond.pet_name(), t.name], "bad")

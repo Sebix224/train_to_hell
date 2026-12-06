@@ -10,6 +10,7 @@ const S = preload("res://scenes/ui/v2_sections.gd")
 const T = preload("res://scenes/ui/v2_tree.gd")
 const QteScript = preload("res://scenes/ui/v2_qte.gd")
 const SceneScript = preload("res://scenes/ui/v2_scene.gd")
+const WakeLine = preload("res://scenes/ui/lobby_wake.gd")
 
 const TITLES := {
 	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
@@ -268,6 +269,7 @@ func _process(delta: float) -> void:
 		return
 	_t = 0.2
 	_update(false)
+	_pet_watch()
 	_refresh_modal(false)
 	if not _modal.is_empty() and _modal.what in ["furnace", "lab"]:
 		S.machine_update(_modal.content, "piec" if _modal.what == "furnace" else "lab")
@@ -857,6 +859,10 @@ func _toast(text: String) -> void:
 func _on_v2(kind: String, info: Dictionary) -> void:
 	var txt := str(info.get("text", ""))
 	match kind:
+		"pet_find":
+			open_pet_find()
+		"pet_name":
+			open_pet_name()
 		"echoes":
 			# Prompt 24: w trakcie gry żadnych komunikatów o punktach; zwrot za ulepszenie widać tylko w drzewku
 			if str(info.get("why", "")) == "refund":
@@ -962,3 +968,161 @@ func _banknote_name(id: String) -> String:
 	if nm == "":
 		nm = id
 	return nm + (" " + nominal if nominal != "" else "")
+
+# ================================================================ Prompt 11: zwierzę z 2. przystanku i jego imię
+
+var _pet_sheet: Control
+var _pet_name_edit: LineEdit
+var _pet_ok: Button
+
+
+## Okno wyboru wraca, jeśli ktoś je zamknął, zanim wybrał (pociąg czeka na peronie).
+func _pet_watch() -> void:
+	if not V.run_ok() or not Cond.pet_holds():
+		return
+	if _pet_sheet != null and is_instance_valid(_pet_sheet) and _pet_sheet.is_inside_tree():
+		return
+	if ui != null and ui.has_method("overlay_visible") and ui.overlay_visible():
+		return
+	open_pet_find()
+
+
+func _pet_txt(key: String, def: String) -> String:
+	var d = Data.story.get("petFind", {})
+	return str(d.get(key, def)) if typeof(d) == TYPE_DICTIONARY else def
+
+
+## Wołasz, na peronie pojawiają się zwierzęta (pies, kot, królik). Bez opisów: gracz nie wie, co które umie.
+func open_pet_find() -> void:
+	if not Cond.pet_holds():
+		return
+	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var sh := V.sheet(_pet_txt("title", "Zwierzę"), 640.0, vw)
+	var body: VBoxContainer = sh.body
+	body.add_child(K.lbl(_pet_txt("call", "Wołasz. Na peronie pojawiają się zwierzęta."), 15, Pal.KARTON, "maszyna", true))
+	var row := K.hbox(10)
+	for kind in ["dog", "cat", "rabbit"]:
+		var k: String = kind
+		var card := K.btn("", "choice", func(): _pet_pick(k))
+		card.name = "Pet_" + k
+		card.custom_minimum_size = Vector2(170, 170)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cv := K.vbox(6)
+		cv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cv.offset_top = 14
+		cv.offset_bottom = -10
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pic := K.tex(Sprites.pet(k, 96, 0), 96)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(pic)
+		var nl := K.lbl(Cond.species_name(k), 16, Pal.TUSZ, "maszyna_b")
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.add_child(nl)
+		card.add_child(cv)
+		row.add_child(card)
+	body.add_child(row)
+	_modal = {}
+	_pet_sheet = sh.root
+	_show(sh.root)
+
+
+func _pet_pick(kind: String) -> void:
+	if Cond.pet_choose(kind):
+		_pet_sheet = null
+		close()
+
+
+## Imię po skasowaniu biletów: własne, z listy sugestii albo graficzny przycisk „losuj”. Bez domyślnego imienia.
+func open_pet_name() -> void:
+	if not Cond.pet_needs_name():
+		return
+	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
+	var sh := V.sheet(_pet_txt("nameTitle", "Imię"), 660.0, vw)
+	var body: VBoxContainer = sh.body
+	var top := K.hbox(14)
+	var pic := K.tex(Sprites.pet(Cond.pet_kind(), 72, 0), 72)
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(pic)
+	var col := K.vbox(4)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(K.lbl(_pet_txt("nameAsk", "Jak nazwiesz zwierzę?"), 15, Pal.KARTON, "maszyna", true))
+	col.add_child(K.lbl(_pet_txt("nameHint", ""), 12, Pal.KARTON_2, "maszyna", true))
+	top.add_child(col)
+	body.add_child(top)
+	var nr := K.hbox(8)
+	_pet_name_edit = WakeLine.make_line_edit()
+	_pet_name_edit.name = "PetName"
+	_pet_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pet_name_edit.text = ""
+	_pet_name_edit.text_changed.connect(func(_t): _pet_ok_state())
+	_pet_name_edit.text_submitted.connect(func(_t): _pet_name_done())
+	nr.add_child(_pet_name_edit)
+	var dice := Button.new()
+	dice.name = "Losuj"
+	dice.icon = _dice_icon(26)
+	dice.text = " losuj"
+	dice.theme_type_variation = "ChoiceDark"
+	dice.tooltip_text = "Wylosuj imię z listy"
+	dice.custom_minimum_size = Vector2(0, 36)
+	dice.focus_mode = Control.FOCUS_NONE
+	dice.pressed.connect(func():
+		_pet_name_edit.text = Cond.pet_random_name()
+		_pet_ok_state())
+	nr.add_child(dice)
+	body.add_child(nr)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	for n in Cond.pet_name_suggestions():
+		var nm := str(n)
+		var b := K.btn(nm, "ghost_light", func():
+			_pet_name_edit.text = nm
+			_pet_ok_state())
+		flow.add_child(b)
+	body.add_child(flow)
+	_pet_ok = K.btn("Nadaj imię", "lamp", func(): _pet_name_done())
+	sh.buttons.add_child(_pet_ok)
+	_modal = {}
+	_pet_sheet = sh.root
+	_show(sh.root)
+	_pet_ok_state()
+	_pet_name_edit.call_deferred("grab_focus")
+
+
+func _pet_ok_state() -> void:
+	if _pet_ok != null and is_instance_valid(_pet_ok) and _pet_name_edit != null and is_instance_valid(_pet_name_edit):
+		_pet_ok.disabled = _pet_name_edit.text.strip_edges() == ""
+
+
+func _pet_name_done() -> void:
+	if _pet_name_edit == null or not is_instance_valid(_pet_name_edit):
+		return
+	if Cond.pet_set_name(_pet_name_edit.text):
+		_pet_sheet = null
+		close()
+
+
+## Fioletowa kostka do gry (graficzny przycisk „losuj”).
+static func _dice_icon(px: int) -> ImageTexture:
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var face := Color("#7d55c7")
+	var edge := Color("#2a1b45")
+	var pip := Color("#f4efff")
+	for y in px:
+		for x in px:
+			var e := x == 0 or y == 0 or x == px - 1 or y == px - 1
+			var corner := (x < 2 or x > px - 3) and (y < 2 or y > px - 3)
+			if corner:
+				continue
+			img.set_pixel(x, y, edge if e else face)
+	var c := px / 2
+	var o := px / 4
+	for d in [Vector2i(-o, -o), Vector2i(o, -o), Vector2i(0, 0), Vector2i(-o, o), Vector2i(o, o)]:
+		for yy in range(-1, 2):
+			for xx in range(-1, 2):
+				img.set_pixel(c + d.x + xx, c + d.y + yy, pip)
+	return ImageTexture.create_from_image(img)

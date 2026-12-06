@@ -67,6 +67,8 @@ class Pax:
 	var scientist := false        # naukowiec z 22. przystanku: biały fartuch
 	var exclaim := false          # „!” nad głową: prośba albo chęć rozmowy (klik otwiera rozmowę)
 	var shiny := false            # coś błyszczy przy piersi (zegarek mężczyzny w polarze): „?” obok zamiast „!”
+	var stress := 0               # Prompt 12: pies wyczuwa stres (1 zwykły, 2 silny strach), 0 = nic
+	var pet_mark := ""            # Prompt 12: pies wskazuje kłamcę ("liar") albo zdrajcę ("traitor")
 
 
 var S: Node
@@ -147,6 +149,8 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		e.scientist = bool(p.get("scientist", false))
 		e.exclaim = bool(p.get("exclaim", false))
 		e.shiny = bool(p.get("shiny", false))
+		e.stress = int(p.get("stress", 0))
+		e.pet_mark = String(p.get("petMark", ""))
 		if e.state in ["leave", "vanish", "photo", "taken", "fade"] and not info.is_empty():
 			# wraca (np. po wczytaniu zapisu) — stawiamy na miejscu
 			_place(e, seat, info)
@@ -995,6 +999,8 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 			_draw_shiny(ci, e, icons, bob, reduced)
 		elif e.exclaim:
 			_draw_exclaim(ci, e, icons, bob, reduced)
+		if e.stress > 0 or e.pet_mark != "":
+			_draw_stress(ci, e, bob, reduced)
 		if e.hint and (reduced or int(time * 3.0 + id) % 3 != 0):
 			ci.draw_texture(icons.hint, Vector2(e.pos.x + (7 if e.facing >= 0 else -10), e.pos.y - e.tH - 20).round())
 		if e.fight:
@@ -1007,6 +1013,25 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 				var by := e.pos.y - e.tH - 18 - roundi(k * 12.0)
 				var s := 2 if i == 1 else 1
 				ci.draw_rect(Rect2(bx, by, s, s), Color(0.94, 0.9, 0.8, 1.0 - k))
+
+
+## Prompt 12: co wyczuwa pies. Fala nad głową: szara (zwykły stres) albo fioletowa (silny strach);
+## kłamca dostaje mały znak „~” z kreską, zdrajca fioletowy trójkąt.
+func _draw_stress(ci: CanvasItem, e: Pax, bob: int, reduced: bool) -> void:
+	var x := e.pos.x + (-15.0 if e.facing >= 0 else 9.0)
+	var y := e.pos.y - e.tH - 15.0 + bob
+	var col := Color("#b9b3c4") if e.stress <= 1 else Color("#a77df0")
+	if e.pet_mark != "":
+		col = Color("#e9e0ff") if e.pet_mark == "liar" else Color("#8f5bea")
+	var ph := 0.0 if reduced else time * 6.0
+	for i in 7:
+		var dy := roundi(sin(ph + i * 1.1) * 1.2)
+		ci.draw_rect(Rect2(x + i, y + dy, 1, 2), col)
+	if e.pet_mark == "liar":
+		ci.draw_rect(Rect2(x, y + 4, 7, 1), col)
+	elif e.pet_mark == "traitor":
+		for k in 4:
+			ci.draw_rect(Rect2(x + 3 - k, y - 6 + k, 1 + 2 * k, 1), col)
 
 
 ## Lewy górny róg ikony „!” (obok „?” gapowicza, gdy oba naraz).

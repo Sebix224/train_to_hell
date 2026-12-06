@@ -30,7 +30,7 @@ static func tab_visible(id: String) -> bool:
 	return true
 
 
-## Nazwa zakładki zwierzaka: jego imię (gracz wybiera je na starcie pętli) albo „Zwierzak”.
+## Nazwa zakładki zwierzaka: jego imię (Prompt 11: nadane po skasowaniu biletów, do tego czasu gatunek) albo „Zwierzak”.
 static func pet_tab_name() -> String:
 	var n := S2.pet_name()
 	return n if n != "" else "Zwierzak"
@@ -223,13 +223,28 @@ func _pet() -> Array:
 	var r = Game.run
 	var out := []
 	if r.pet == null:
-		out.append(_note("pet_none", "W tym wyzwaniu jesteś sam."))
+		match Cond.pet_find_state():
+			"none":
+				out.append(_note("pet_none", "W tym wyzwaniu jesteś sam."))
+			"wait", "choose":
+				out.append(_note("pet_wait", "Nie masz jeszcze zwierzęcia."))
+			_:
+				out.append(_note("pet_lost", "Nie masz już zwierzęcia."))
+		_pet_mech_rows(out)
 		return out
 	var p: Dictionary = r.pet
-	out.append({"key": "pet_head", "sig": p.kind, "make": func(): return _pet_head(p.kind), "update": _pet_head_update})
-	var mech: bool = bool(V.v2view().get("mech", false))
-	if mech:
-		out.append({"key": "pet_mech", "sig": str(Prog.level("v_mechdog")), "make": func(): return _text_ticket("Mechaniczny pies", "Maszyna z drzewka (Automaty). Poluje, gdy %s śpi albo zostaje z tobą w pokoju. Poziom: %d." % [S2.pet_name_or("twój zwierzak"), Prog.level("v_mechdog")], true)})
+	out.append({"key": "pet_head", "sig": p.kind + "|" + str(p.get("name", "")), "make": func(): return _pet_head(p.kind), "update": _pet_head_update})
+	# Prompt 11: imię nadaje gracz po skasowaniu biletów (okno można zamknąć i wrócić tutaj)
+	if Cond.pet_needs_name():
+		out.append({"key": "pet_name_btn", "sig": "n", "make": func():
+			var b := K.btn("Nadaj imię", "lamp", func():
+				if ui != null and ui.get("hud") != null:
+					ui.hud.open_pet_name())
+			return b})
+	# Prompt 11: umiejętności pojawiają się później; wcześniej gracz nie wie, co zwierzę umie
+	if not Cond.pet_skills_open():
+		return out
+	out.append(_section("pet_base_t", "Podstawy"))
 	for b in Data.pet_branches.keys():
 		var d: Dictionary = Data.pet_branches[b]
 		var c := int(Game.pet_cost(b))
@@ -237,7 +252,82 @@ func _pet() -> Array:
 		var branch: String = b
 		var sig := "%s|%d|%d|%s" % [b, int(p[b]), c, str(ok)]
 		out.append({"key": "pb_" + b, "sig": sig, "make": func(): return _pet_branch_row(d, branch, int(p[branch]), c, ok)})
+	out.append(_section("pet_sk_t", "Umiejętności"))
+	var own := Cond.pet_own_branch()
+	var order := [own]
+	for b2 in ["watch", "hunt", "collect"]:
+		if b2 != own:
+			order.append(b2)
+	for b3 in order:
+		var br: String = b3
+		var lvl := Cond.pet_skill(br)
+		var mx := Cond.pet_skill_max(br)
+		var cost := Cond.pet_skill_cost(br)
+		var can: bool = lvl < mx and float(p.bond) >= cost
+		var sig2 := "%s|%d|%d|%d|%s" % [br, lvl, mx, cost, str(can)]
+		out.append({"key": "psk_" + br, "sig": sig2, "make": func(): return _pet_skill_row(br, lvl, mx, cost, can, br == own)})
+	_pet_mech_rows(out)
 	return out
+
+
+## Gałąź umiejętności (Prompt 12): poziomy z opisu autorki; cudza gałąź tylko do 2. poziomu, za podwójny koszt.
+func _pet_skill_row(branch: String, lvl: int, mx: int, cost: int, can: bool, own: bool) -> Control:
+	var info: Dictionary = Data.story.get("petSkills", {}).get(branch, {})
+	var levels: Array = info.get("levels", [])
+	var t := K.ticket(own)
+	var row := K.hbox(10)
+	t.add_child(row)
+	var mid := K.vbox(3)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var owner := Cond.species_name(String(info.get("owner", "")))
+	mid.add_child(K.spread(K.head("%s (%s)" % [str(info.get("name", branch)), owner.to_lower()]), K.data_lbl("%d/%d" % [lvl, mx])))
+	for i in mini(mx, levels.size()):
+		var mark := "■ " if i < lvl else "□ "
+		mid.add_child(K.ink(mark + "%d) %s" % [i + 1, str(levels[i])], 12, i < lvl))
+	if not own:
+		mid.add_child(K.ink(str(Data.story.get("petSkills", {}).get("other", "")), 11))
+	row.add_child(mid)
+	var bt: Button
+	if lvl >= mx:
+		bt = K.btn("pełna", "", Callable())
+		bt.disabled = true
+	else:
+		bt = K.btn("%s więzi" % Pal.fmt(cost), "", _do(func(): Cond.pet_skill_buy(branch)))
+		bt.disabled = not can
+	bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bt)
+	return t
+
+
+## Maszyna zamiast zwierzęcia (Prompt 12): słabsza wersja jednej umiejętności, wymaga części.
+func _pet_mech_rows(out: Array) -> void:
+	if not Cond.mech_available():
+		return
+	var need := int(Cond._pet_rule("mechParts", 3))
+	var have := int(floor(float(Game.run.items.get("czesci", 0.0))))
+	var kind := String(Game.run.pet.kind) if Game.run.pet != null else String(Game.run.get("petLost", ""))
+	var br := Cond.pet_own_branch(kind)
+	var bname := str(Data.story.get("petSkills", {}).get(br, {}).get("name", br))
+	var lv1 := str(Data.story.get("petSkills", {}).get(br, {}).get("levels", [""])[0])
+	var built := Cond.mech_built()
+	var active := Cond.mech_active()
+	var sig := "%s|%s|%s|%d" % [br, str(built), str(active), have]
+	out.append({"key": "pet_mech", "sig": sig, "make": func():
+		var t := K.ticket(true)
+		var row := K.hbox(10)
+		t.add_child(row)
+		var mid := K.vbox(3)
+		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mid.add_child(K.spread(K.head("Maszyna zamiast zwierzęcia"), K.data_lbl("działa" if active else ("gotowa" if built else "—"))))
+		mid.add_child(K.ink("%s (słabsza wersja): %s Działa, gdy zwierzęcia nie ma przy tobie w wagonie." % [bname, lv1]))
+		row.add_child(mid)
+		if not built:
+			var b := K.btn("%d części" % need, "", _do(func(): Cond.mech_build()))
+			b.disabled = have < need
+			b.tooltip_text = "Części zapasowe: masz %d" % have
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(b)
+		return t})
 
 
 func _pet_branch_row(d: Dictionary, branch: String, lvl: int, c: int, ok: bool) -> Control:

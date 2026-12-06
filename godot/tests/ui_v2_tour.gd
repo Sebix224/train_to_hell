@@ -651,6 +651,7 @@ func _main_tour() -> void:
 	await _p8_tour(main)
 	await _p9_tour(main)
 	await _p10_tour(main)
+	await _p11_tour(main)
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -1193,3 +1194,146 @@ func _p10_tour(main) -> void:
 	await shot("p10_dziennik_fragmenty")
 	check(_has_text(main, "[…]"), "P10: brakujące kawałki fragmentów widać jako dziury")
 	main.hud.close()
+
+
+# ---------------------------------------------------------------- Prompt 11 i 12: zwierzę, imię, umiejętności
+
+func _p11_tour(main) -> void:
+	var r = Game.run
+	main.close_dialog()
+	if main.hud.is_modal_open():
+		main.hud.close()
+	r.eventId = null
+	r.timers.event = 999.0
+	r.demon = null
+	# losowe omdlenie (gorączka z wcześniejszej części) nie może przerwać wyboru i imienia
+	r.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 999.0}
+	r.v2.illness = {}
+	Cond.set_wagon(0)
+	main.set_tab("wagon")
+	# --- 2. przystanek: gracz woła, pojawiają się zwierzęta, wybiera jedno
+	r.pet = null
+	r.petFind = "wait"
+	r.phase = "travel"
+	r.station = 3
+	r.turn = true
+	Game.arrive()
+	await _wait(2.4)
+	check(int(r.station) == 2 and Cond.pet_holds(), "P11: na 2. przystanku pojawiają się zwierzęta")
+	var cards := 0
+	for k in ["dog", "cat", "rabbit"]:
+		if main.find_child("Pet_" + k, true, false) != null:
+			cards += 1
+	check(cards == 3, "P11: okno wyboru: pies, kot, królik (%d)" % cards)
+	await shot("p11_wybor_zwierzecia")
+	main.hud.close()
+	await _wait(0.6)
+	check(main.find_child("Pet_dog", true, false) != null, "P11: okno wyboru wraca, dopóki gracz nie wybierze")
+	var rb = main.find_child("Pet_rabbit", true, false)
+	if rb != null:
+		rb.emit_signal("pressed")
+	await _wait(0.4)
+	check(r.pet != null and String(r.pet.kind) == "rabbit" and String(r.pet.name) == "", "P11: królik wybrany, bez imienia")
+	await _wait(2.0)
+	check(String(r.phase) == "travel", "P11: po wyborze pociąg jedzie dalej")
+	await shot("p11_krolik_w_wagonie")
+	# --- imię po skasowaniu biletów
+	r.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 999.0}
+	r.v2.punching.clear()
+	for p in r.passengers:
+		p.ticket = false
+	r.passengers[0].ticket = true
+	Ext.punch(r.passengers[0].id, null, null)
+	await _wait(0.6)
+	var ed = main.find_child("PetName", true, false)
+	check(ed != null and String(ed.text) == "", "P11: po skasowaniu biletów okno imienia, pole puste")
+	check(_btn(main, "Pimpek") != null and _btn(main, "Fiołek") != null, "P11: propozycje imion")
+	await shot("p11_imie_propozycje")
+	var dice = main.find_child("Losuj", true, false)
+	if dice != null:
+		dice.emit_signal("pressed")
+	await _wait(0.2)
+	check(ed != null and Cond.pet_name_suggestions().has(String(ed.text)), "P11: kostka losuje imię z propozycji")
+	if ed != null:
+		ed.text = "Kostek"
+		ed.text_changed.emit("Kostek")
+	await _wait(0.2)
+	await shot("p11_imie_wpisane")
+	var okb := _btn(main, "Nadaj imię")
+	if okb != null:
+		okb.emit_signal("pressed")
+	await _wait(0.4)
+	check(String(r.pet.name) == "Kostek" and not main.hud.is_modal_open(), "P11: imię nadane")
+	# --- zakładka zwierzaka: umiejętności (już po ulepszeniu czegoś innego)
+	r.pet.bond = 400.0
+	Cond.pet_skill_buy("collect")
+	Cond.pet_skill_buy("collect")
+	Cond.pet_skill_buy("hunt")
+	main.set_tab("pet")
+	await _wait(0.5)
+	check(_has_text(main, "Umiejętności") and _has_text(main, "Zbieranie"), "P12: zakładka zwierzaka z drzewkiem umiejętności")
+	await shot("p12_zakladka_krolik")
+	# --- królik na przystanku wskazuje walizkę
+	main.set_tab("wagon")
+	r.phase = "stop"
+	r.station = 3
+	r.stopLeft = 60.0
+	r.loot.clear()
+	var bag_rule := float(Data.v2.pet.bag)
+	Data.v2.pet.bag = 1.0
+	Cond.on_pet_stop("safe")
+	Data.v2.pet.bag = bag_rule
+	await _wait(0.5)
+	var has_bag := false
+	for l in r.loot:
+		if bool(l.get("bag", false)):
+			has_bag = true
+			l.ttl = 60.0
+	check(has_bag, "P12: walizka na przystanku")
+	await shot("p12_walizka")
+	r.loot.clear()
+	# --- pies: stres, kłamca, zdrajca nad głową
+	r.phase = "travel"
+	r.pet = Game.make_pet("dog", "Burek")
+	r.pet.sk = {"watch": 4, "hunt": 0, "collect": 0}
+	var front: Array = []
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) == Cond.wagon() and int(p.get("seat", 0)) < 22 and not bool(p.get("scientist", false)):
+			front.append(p)
+	for p in front:
+		p.liar = false
+		p.traitor = false
+		p.stressN = false
+	if front.size() >= 4:
+		front[0].stressN = true
+		front[1].liar = true
+		front[2].traitor = true
+	main.stage.train.crowd.map.clear()
+	main.stage.train.crowd.first = true
+	await _wait(0.6)
+	var marks := 0
+	for e in Game.view().passengers:
+		if String(e.get("petMark", "")) != "":
+			marks += 1
+	check(marks >= 2, "P12: pies wskazuje kłamcę i zdrajcę (%d)" % marks)
+	await shot("p12_pies_znaki")
+	main.set_tab("pet")
+	await _wait(0.4)
+	await shot("p12_zakladka_pies")
+	# --- maszyna zamiast zwierzęcia
+	r.petLost = "dog"
+	r.pet = null
+	Game.meta.upgrades["v_mechdog"] = 1
+	r.items.czesci = 5.0
+	Game.calc()
+	main.refresh_panel(true)
+	await _wait(0.3)
+	var mb := _btn(main, "3 części")
+	if mb != null:
+		mb.emit_signal("pressed")
+	await _wait(0.4)
+	check(Cond.mech_active() and Cond.mech_branch() == "watch", "P12: maszyna zamiast psa (słabsza czujność)")
+	main.refresh_panel(true)
+	await _wait(0.3)
+	await shot("p12_maszyna")
+	main.set_tab("wagon")

@@ -805,49 +805,6 @@
   "„{title}” leży dokładnie tam, gdzie ostatnio. Ktoś ją tu położył jeszcze raz albo nikt jej nigdy nie zabrał.",
   "Rozkładasz kartkę „{title}” i znasz każde słowo, zanim je przeczytasz. Pismo dalej jest cudze."
  ],
- "petPick": {
-  "prompt": "Na łóżku stoi wiklinowy kosz przykryty kocem. Coś w nim oddycha. Do ucha kosza ktoś przypiął kartonik bez nazwiska: „Dla konduktora. Wybierz jedno. Nadaj imię. Ono ci pomoże”.",
-  "kinds": {
-   "cat": {
-    "name": "Kot",
-    "desc": "Widzi to, czego ty nie widzisz: zaczyna z wyższą czujnością i szybciej wypatruje zdrajców."
-   },
-   "dog": {
-    "name": "Pies",
-    "desc": "Nie odpuszcza: zaczyna z wyższym poziomem polowania i sam rzuca się na to, co biega pod ławkami."
-   },
-   "rabbit": {
-    "name": "Królik",
-    "desc": "Wchodzi wszędzie: zaczyna z wyższym poziomem zbierania i wynosi spod siedzeń więcej znalezisk."
-   }
-  },
-  "names": {
-   "cat": [
-    "Sadza",
-    "Popiel",
-    "Mrok",
-    "Kruczek",
-    "Zmierzch",
-    "Węgielek"
-   ],
-   "dog": [
-    "Cień",
-    "Kieł",
-    "Smolik",
-    "Burza",
-    "Wilczek",
-    "Czort"
-   ],
-   "rabbit": [
-    "Szron",
-    "Wrzos",
-    "Puch",
-    "Mgiełka",
-    "Bielik",
-    "Ćma"
-   ]
-  }
- },
  "workerStop": {
   "start": [
    "Dłuższy postój dla pracowników. Połowa wagonu wysiada na zmianę, druga połowa wsiada z kanapkami w papierze. Masz chwilę dla siebie: pokój jest otwarty.",
@@ -1757,5 +1714,57 @@
    "none": "Jeszcze nic o nim nie wiesz."
   },
   "autoUnlock": "W drzewku ulepszeń można już kupić Autokliker."
+ },
+ "petFind": {
+  "title": "Zwierzę",
+  "call": "Wołasz. Na peronie pojawiają się zwierzęta: pies, kot i królik. Które zabierasz?",
+  "sit": "{kind} siada przy tobie. Jedziecie dalej.",
+  "nameTitle": "Imię",
+  "nameAsk": "Bilety skasowane. Jak nazwiesz zwierzę?",
+  "nameHint": "Wpisz własne, wybierz z listy albo losuj.",
+  "named": "{kind} ma teraz imię: {name}.",
+  "skills": "Widać już, co potrafi {name}. Opis jest w zakładce zwierzaka."
+ },
+ "petSkills": {
+  "watch": {
+   "name": "Czujność",
+   "owner": "dog",
+   "levels": [
+    "Wyczuwa stres pasażera.",
+    "Odróżnia zwykły stres (np. z podróży) od silnego strachu, że kłamstwo wyjdzie na jaw.",
+    "Wskazuje kłamcę.",
+    "Wskazuje zdrajcę i ostrzega przed atakiem."
+   ]
+  },
+  "hunt": {
+   "name": "Polowanie",
+   "owner": "cat",
+   "levels": [
+    "Łapie szczury i ptaki (mięso).",
+    "Poluje na większą zwierzynę.",
+    "Mięso lepszej jakości (lepszy przelicznik i lepsza cena w handlu).",
+    "Poluje na przystankach, gdzie nie możesz wyjść, i przynosi rzadką zdobycz."
+   ]
+  },
+  "collect": {
+   "name": "Zbieranie",
+   "owner": "rabbit",
+   "levels": [
+    "Zbiera rzeczy z podłogi.",
+    "Zbiera rzeczy na przystankach i wskazuje walizkę lub torbę pozostawioną na przystanku (większa szansa na rzadkie rzeczy).",
+    "Znajduje ukryte przedmioty (np. kwiaty lecznicze).",
+    "Rozpoznaje przydatne części."
+   ]
+  },
+  "other": "Gałąź innego zwierzęcia: słabsza wersja, tylko do poziomu 2 i za podwójny koszt.",
+  "warn": "{pet} warczy i patrzy na pasażera nr {no}. Zdrajca szykuje atak.",
+  "bird": "{pet} łapie ptaka. Mięso ×{n}.",
+  "stopHunt": "{pet} wraca z peronu z rzadką zdobyczą: {item} ×{n}.",
+  "bag": "{pet} wskazuje walizkę zostawioną na przystanku.",
+  "bagOpen": "W walizce: {items}.",
+  "leaves": "{pet} wygrzebuje ukryte liście kwiatu ×{n}.",
+  "parts": "{pet} wyciąga z rzeczy przydatne części ×{n}.",
+  "floor": "{pet} zbiera z podłogi: {item} ×{n}.",
+  "mech": "Maszyna zamiast zwierzęcia: słabsza wersja jednej umiejętności. Wymaga części."
  }
 }

@@ -988,15 +988,12 @@ func start_wake() -> void:
 
 func _on_wake_done() -> void:
 	Game.meta["seenIntro"] = true
-	var pet := "dog"
-	var pet_name := ""
+	# Prompt 11: zwierzę gracz znajdzie na 2. przystanku
 	if _wake != null:
-		pet = str(_wake.pick_pet)
-		pet_name = str(_wake.pick_name)
 		_wake.queue_free()
 		_wake = null
 	mode = "game"
-	start_run(pet, "", pet_name)
+	start_run("", "", "")
 
 
 func open_pause() -> void:
@@ -1070,7 +1067,11 @@ func start_run(pet: String, challenge: String, pet_name: String = "") -> void:
 	hide_overlay()
 	clear_log()
 	clear_panels()
-	Game.start_run({"pet": pet, "petName": pet_name, "challengeId": challenge if challenge != "" else null})
+	var opts := {"challengeId": challenge if challenge != "" else null}
+	if pet != "":
+		opts.pet = pet
+		opts.petName = pet_name
+	Game.start_run(opts)
 	# Konduktor budzi się w swoim pokoju
 	if Cond.has_method("ensure"):
 		Cond.ensure()

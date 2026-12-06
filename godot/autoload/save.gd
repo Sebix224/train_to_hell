@@ -11,7 +11,7 @@ const INT_KEYS := {
 	"station": true, "journey": true, "cycles": true, "journeyCycles": true, "demonVisits": true,
 	"target": true, "base": true, "tutorial": true, "loops": true, "echoes": true, "totalEchoes": true,
 	"bestStation": true, "bestJourney": true, "loyalty": true, "favor": true, "lootPlan": true,
-	"collect": true, "hunt": true, "watch": true, "bought": true, "need": true, "short": true,
+	"collect": true, "hunt": true, "watch": true, "bought": true, "trNext": true, "need": true, "short": true,
 	"cid": true, "pt": true, "due": true, "until": true, "left": true, "asked": true, "cardsPlayed": true, "drunk": true, "fight": true, "talked": true,
 	"wagon": true, "wagons": true, "cycle": true, "pid": true, "faints": true, "illNext": true, "done": true,
 	"oid": true, "tvOid": true, "no": true, "back": true, "waitS": true, "trip": true, "tvPick": true, "boardS": true,

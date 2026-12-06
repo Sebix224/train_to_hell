@@ -244,7 +244,7 @@
    "id": "v_machines",
    "branch": "automaty",
    "name": "Sprawne maszyny",
-   "desc": "Maszyny (piec, laboratorium, dron, mechaniczny pies) działają o 15% szybciej i wydajniej.",
+   "desc": "Maszyny (piec, laboratorium, dron, maszyna zamiast zwierzęcia) działają o 15% szybciej i wydajniej.",
    "base": 12,
    "growth": 1.6,
    "max": 8
@@ -252,8 +252,8 @@
   {
    "id": "v_mechdog",
    "branch": "automaty",
-   "name": "Mechaniczny pies",
-   "desc": "Maszyna, która poluje w wagonie, gdy zwierzak śpi w pokoju albo choruje. Każdy poziom +25% siły.",
+   "name": "Maszyna zamiast zwierzęcia",
+   "desc": "Brakujące zwierzę zastępuje maszyna: słabsza wersja jednej jego umiejętności (pies: czujność, kot: polowanie, królik: zbieranie). Zbudowanie wymaga części. Każdy poziom +25% siły.",
    "base": 20,
    "growth": 1.7,
    "max": 6

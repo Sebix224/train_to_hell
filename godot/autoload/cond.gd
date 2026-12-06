@@ -528,6 +528,14 @@ func _faint_wake() -> void:
 	v.location = "wagon"
 	_ev("location", {"location": "wagon", "wagon": int(v.wagon)})
 	var woke := _say(["faint", "woke"], "Budzisz się na podłodze wagonu. %s trąca cię nosem, ktoś odsuwa się z przejścia." % pet_name())
+	# bez zwierzaka (jeszcze nie znaleziony albo zginął) żaden zwierzak nie siedzi obok
+	if Game.run.pet == null and (woke.contains("zwierzak") or woke.contains("{pet}") or woke.contains("trąca cię nosem")):
+		woke = "Budzisz się na podłodze wagonu. Ktoś podłożył ci pod głowę zwiniętą kurtkę."
+		var wl = Data.story.get("faint", {}).get("woke", [])
+		for l in (wl if typeof(wl) == TYPE_ARRAY else []):
+			if not String(l).contains("zwierzak") and not String(l).contains("{pet}"):
+				woke = String(l)
+				break
 	_ev("faint", {"state": "woke", "text": woke.replace("{pet}", pet_name())})
 
 
@@ -1415,7 +1423,7 @@ func find_note(id: String) -> void:
 	_log(again_line if again else d.found, "info")
 
 
-## Zwierzak gracza (gatunek wybiera gracz; pies Coco należał do poprzedniego konduktora).
+## Zwierzak gracza (Prompt 11: gracz znajduje go na 2. przystanku; pies Coco należał do poprzedniego konduktora).
 func pet_kind() -> String:
 	var r = Game.run
 	if r != null and r.pet != null:
@@ -1423,22 +1431,24 @@ func pet_kind() -> String:
 	return String(last_pet().kind)
 
 
+func species_name(kind: String) -> String:
+	return String(Data.pet_species.get(kind, {}).get("name", "Zwierzak"))
+
+
+## Imię zwierzaka. Prompt 11: zwierzę nie ma domyślnego imienia, do nadania imienia nazywa się jak gatunek.
+## Pusty napis, gdy w tej pętli nie ma zwierzaka (jeszcze nie znaleziony albo zginął).
 func pet_name() -> String:
 	var r = Game.run
-	if r != null and r.pet != null and String(r.pet.get("name", "")) != "":
-		return String(r.pet.name)
+	if r != null and r.pet != null:
+		var n := String(r.pet.get("name", ""))
+		return n if n != "" else species_name(String(r.pet.kind))
 	if r == null:
 		var lp := last_pet()
-		if String(lp.name) != "":
-			return String(lp.name)
-	var k := pet_kind()
-	var names: Array = Data.story.get("petPick", {}).get("names", {}).get(k, [])
-	if not names.is_empty():
-		return String(names[0])
-	return String(Data.pet_species.get(k, {}).get("name", "Zwierzak"))
+		return String(lp.name) if String(lp.name) != "" else species_name(String(lp.kind))
+	return ""
 
 
-## Ostatni zwierzak gracza (tło lobby, domyślny wybór w kolejnej pętli).
+## Ostatni zwierzak gracza (tło lobby).
 func last_pet() -> Dictionary:
 	_ensure_meta()
 	return {"kind": String(Game.meta.v2.get("petKind", "dog")), "name": String(Game.meta.v2.get("petName", ""))}
@@ -1449,10 +1459,411 @@ func remember_pet() -> void:
 	var r = Game.run
 	if r == null or r.pet == null:
 		return
-	if String(r.pet.get("name", "")) == "":
-		r.pet.name = pet_name()
 	Game.meta.v2.petKind = String(r.pet.kind)
-	Game.meta.v2.petName = String(r.pet.name)
+	Game.meta.v2.petName = String(r.pet.get("name", ""))
+
+
+func _pet_rule(key: String, def = null):
+	return _rule(["pet", key], def)
+
+
+func _pet_say(path: Array, def: String) -> String:
+	var v = Data.story
+	for k in path:
+		if typeof(v) != TYPE_DICTIONARY or not v.has(k):
+			return def
+		v = v[k]
+	return String(v) if typeof(v) == TYPE_STRING else def
+
+
+# ---------------------------------------------------------------- Prompt 11: znalezienie i imię
+
+## Stan: wait (przed 2. przystankiem), choose (zwierzęta na peronie), done, none (wyzwanie bez zwierzaka).
+func pet_find_state() -> String:
+	var r = Game.run
+	return String(r.get("petFind", "done")) if r != null else "none"
+
+
+## Na 2. przystanku pociąg czeka, aż gracz wybierze zwierzę.
+func pet_holds() -> bool:
+	return pet_find_state() == "choose"
+
+
+func _tick_pet_find() -> void:
+	var r = Game.run
+	if pet_find_state() != "wait" or int(r.station) != int(_pet_rule("station", 2)):
+		return
+	if not ((String(r.phase) == "black" and bool(r.get("blackDone", false))) or String(r.phase) == "stop"):
+		return
+	r.petFind = "choose"
+	_log(_pet_say(["petFind", "call"], "Wołasz. Na peronie pojawiają się zwierzęta."), "info")
+	_ev("pet_find", {})
+
+
+func pet_choose(kind: String) -> bool:
+	var r = Game.run
+	if pet_find_state() != "choose" or not Data.pet_species.has(kind):
+		return false
+	r.pet = Game.make_pet(kind)
+	r.petFind = "done"
+	r.erase("petLost")
+	_v().petNameAsk = true
+	_v().petNameTk = int(r.stats.get("tickets", 0))
+	remember_pet()
+	Game.calc()
+	_log(_pet_say(["petFind", "sit"], "{kind} siada przy tobie. Jedziecie dalej.").replace("{kind}", species_name(kind)), "good")
+	Bus.sfx.emit("pet")
+	_ev("pet_found", {"kind": kind})
+	return true
+
+
+## Prompt 11: imię nadaje gracz po skasowaniu biletów (po znalezieniu zwierzęcia skasowano bilety, w wagonie konduktora żaden nie czeka, nic się nie kasuje).
+func _tick_pet_name() -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if not bool(v.get("petNameAsk", false)) or r.pet == null:
+		return
+	if String(r.pet.get("name", "")) != "":
+		v.petNameAsk = false
+		return
+	if not can_act() or not punching().is_empty() or pet_holds():
+		return
+	if int(r.stats.get("tickets", 0)) <= int(v.get("petNameTk", -1)):
+		return
+	var w := wagon()
+	for p in r.passengers:
+		if p.get("ticket", false) and int(p.get("wagon", 0)) == w:
+			return
+	v.petNameAsk = false
+	v.petNameOpen = true
+	_ev("pet_name", {})
+
+
+func pet_needs_name() -> bool:
+	var r = Game.run
+	return r != null and r.pet != null and String(r.pet.get("name", "")) == "" and bool(r.v2.get("petNameOpen", false))
+
+
+func pet_name_suggestions() -> Array:
+	return _pet_rule("names", [])
+
+
+func pet_random_name() -> String:
+	var l: Array = pet_name_suggestions()
+	return String(Rng.pick(l)) if not l.is_empty() else ""
+
+
+func pet_set_name(n: String) -> bool:
+	var r = Game.run
+	var nm := n.strip_edges().substr(0, 18)
+	if r == null or r.pet == null or nm == "":
+		return false
+	r.pet.name = nm
+	r.v2.petNameAsk = false
+	r.v2.petNameOpen = false
+	remember_pet()
+	_log(_pet_say(["petFind", "named"], "{kind} ma teraz imię: {name}.").replace("{kind}", species_name(String(r.pet.kind))).replace("{name}", nm), "good")
+	_ev("pet_named", {"name": nm})
+	return true
+
+
+# ---------------------------------------------------------------- Prompt 11 i 12: umiejętności
+
+## Prompt 11: umiejętności pojawiają się po ulepszeniu czegoś innego (tu: pierwsze ulepszenie w drzewku).
+func pet_skills_open() -> bool:
+	_ensure_meta()
+	if bool(Game.meta.v2.get("petSkills", false)):
+		return true
+	if String(_pet_rule("skillsUnlock", "anyUpgrade")) == "always":
+		return true
+	var ups = Game.meta.get("upgrades", {})
+	if typeof(ups) == TYPE_DICTIONARY:
+		for k in ups.keys():
+			if int(ups[k]) > 0:
+				return true
+	return false
+
+
+func _tick_pet_skills(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	v.petSkT = float(v.get("petSkT", 0.0)) - dt
+	if float(v.petSkT) > 0.0:
+		return
+	v.petSkT = 1.0
+	if Game.run.pet == null or bool(Game.meta.v2.get("petSkills", false)) or not pet_skills_open():
+		return
+	Game.meta.v2.petSkills = true
+	_log(_pet_say(["petFind", "skills"], "Widać już, co potrafi {name}.").replace("{name}", pet_name()), "info")
+	_ev("pet_skills", {})
+
+
+## Gałąź główna gatunku (Prompt 12): pies czujność, kot polowanie, królik zbieranie.
+func pet_own_branch(kind := "") -> String:
+	var k := kind if kind != "" else pet_kind()
+	return String(_pet_rule("own", {}).get(k, "watch"))
+
+
+func pet_skill(branch: String) -> int:
+	var r = Game.run
+	if r == null or r.pet == null:
+		return 0
+	var sk = r.pet.get("sk", {})
+	return int(sk.get(branch, 0)) if typeof(sk) == TYPE_DICTIONARY else 0
+
+
+func pet_skill_max(branch: String) -> int:
+	return int(_pet_rule("ownMax", 4)) if branch == pet_own_branch() else int(_pet_rule("otherMax", 2))
+
+
+func pet_skill_cost(branch: String) -> int:
+	var costs: Array = _pet_rule("skillCost", [30, 60, 120, 240])
+	var i := clampi(pet_skill(branch), 0, costs.size() - 1)
+	var c := int(costs[i])
+	if branch != pet_own_branch():
+		c *= int(_pet_rule("otherMul", 2))
+	return c
+
+
+func pet_skill_buy(branch: String) -> bool:
+	var r = Game.run
+	if r == null or r.pet == null or not pet_skills_open() or not ["watch", "hunt", "collect"].has(branch):
+		return false
+	if pet_skill(branch) >= pet_skill_max(branch):
+		return false
+	var c := pet_skill_cost(branch)
+	if float(r.pet.bond) < c:
+		return false
+	if typeof(r.pet.get("sk")) != TYPE_DICTIONARY:
+		r.pet.sk = {"watch": 0, "hunt": 0, "collect": 0}
+	r.pet.bond = float(r.pet.bond) - c
+	r.pet.sk[branch] = pet_skill(branch) + 1
+	r.pet.bought = int(r.pet.bought) + 1
+	r.stats.petLevels += 1
+	Game.calc()
+	Bus.sfx.emit("levelup")
+	_ev("pet_skill", {"branch": branch, "lvl": pet_skill(branch)})
+	return true
+
+
+## Zwierzak jest przy konduktorze w wagonie (idzie z nim do pokoju i toalety).
+func pet_here() -> bool:
+	var r = Game.run
+	return r != null and r.pet != null and location() == "wagon"
+
+
+## Poziom umiejętności, który działa teraz (zwierzak przy tobie albo maszyna za niego: słabsza wersja poziomu 1).
+func pet_power(branch: String) -> int:
+	if pet_here():
+		return pet_skill(branch)
+	return 1 if mech_branch() == branch and location() == "wagon" else 0
+
+
+# ---------------------------------------------------------------- Prompt 12: maszyna zamiast zwierzęcia
+
+## Gatunek, który zastępuje maszyna (zwierzak w pętli albo ten, który zginął).
+func _mech_kind() -> String:
+	var r = Game.run
+	if r == null:
+		return ""
+	if r.pet != null:
+		return String(r.pet.kind)
+	return String(r.get("petLost", ""))
+
+
+func mech_available() -> bool:
+	return mu("v_mechdog") > 0 and _mech_kind() != ""
+
+
+func mech_built() -> bool:
+	var r = Game.run
+	return r != null and bool(r.v2.get("mechBuilt", false))
+
+
+## Maszyna działa, gdy zwierzęcia nie ma przy tobie w wagonie (zginęło albo zostało z tobą w pokoju lub toalecie).
+func mech_active() -> bool:
+	var r = Game.run
+	return mech_built() and mech_available() and (r.pet == null or location() != "wagon")
+
+
+## Która umiejętność (słabsza wersja): główna gałąź zastępowanego zwierzęcia; "" gdy maszyna nie działa.
+func mech_branch() -> String:
+	if not mech_active():
+		return ""
+	return pet_own_branch(_mech_kind())
+
+
+func mech_build() -> bool:
+	var r = Game.run
+	var need := float(_pet_rule("mechParts", 3))
+	if r == null or mech_built() or not mech_available() or float(r.items.get("czesci", 0.0)) < need:
+		return false
+	Game.add("czesci", -need)
+	r.v2.mechBuilt = true
+	Game.calc()
+	Bus.sfx.emit("build")
+	_ev("machine", {"kind": "mech"})
+	return true
+
+
+# ---------------------------------------------------------------- Prompt 12: działanie umiejętności
+
+## Stres pasażera: 2 = silny strach, że kłamstwo wyjdzie na jaw (kłamca albo zdrajca), 1 = zwykły stres, 0 = spokój.
+func pax_stress(p: Dictionary) -> int:
+	if bool(p.get("traitor", false)) or bool(p.get("liar", false)) or (p.get("need") != null and bool(p.need.get("lie", false))):
+		return 2
+	return 1 if bool(p.get("stressN", false)) else 0
+
+
+## Znaki nad głową w widoku wagonu (Game.view): stres, kłamca, zdrajca.
+func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
+	var w := pet_power("watch")
+	if w <= 0:
+		return
+	var s := pax_stress(p)
+	if s <= 0:
+		return
+	if not pet_here() and posmod(int(p.id) * 7919, 100) >= int(float(_pet_rule("mechSense", 0.5)) * 100.0):
+		return  # maszyna: słabsza wersja, wyczuwa tylko część ludzi
+	e.stress = 1 if w < 2 else s
+	if w >= 3 and (bool(p.get("liar", false)) or (p.get("need") != null and bool(p.need.get("lie", false)))):
+		e.petMark = "liar"
+	if w >= 4 and bool(p.get("traitor", false)):
+		e.petMark = "traitor"
+
+
+## Pies na 4. poziomie czujności ostrzega przed atakiem zdrajcy (kilka sekund wcześniej).
+func _tick_pet_warn() -> void:
+	var r = Game.run
+	if pet_skill("watch") < 4 or not pet_here() or not r.has("x"):
+		return
+	var t: Dictionary = r.x.get("timers", {})
+	if not t.has("traitor"):
+		return
+	if float(t.traitor) > float(_pet_rule("warn", 6.0)):
+		r.x.erase("trNext")
+		return
+	if r.x.has("trNext"):
+		return
+	var pool := []
+	for p in r.passengers:
+		if bool(p.get("traitor", false)):
+			pool.append(p)
+	if pool.is_empty():
+		return
+	var tp: Dictionary = Rng.pick(pool)
+	r.x.trNext = int(tp.id)
+	_log(_pet_say(["petSkills", "warn"], "{pet} warczy. Zdrajca szykuje atak.").replace("{pet}", pet_name()).replace("{no}", str(int(tp.get("no", tp.id)))), "bad")
+	_ev("pet_warn", {"pid": int(tp.id)})
+
+
+## Mnożnik ilości tego, co przynosi zwierzak (podstawa zbierania: zamiast 1 kartki 3).
+func pet_fetch_mul() -> float:
+	var r = Game.run
+	if r == null or r.pet == null:
+		return 1.0
+	return 1.0 + float(_pet_rule("collectQty", 0.5)) * float(r.pet.collect)
+
+
+## Kot (polowanie): siła zwierzaka przeciw większej zwierzynie i mięso z upolowanych.
+func pet_dps_mul(vm: Dictionary) -> float:
+	if pet_power("hunt") >= 2 and float(Data.vermin.get(String(vm.get("kind", "")), {}).get("hp", 0)) >= float(_pet_rule("bigHp", 5)):
+		return float(_pet_rule("bigDps", 2.0))
+	return 1.0
+
+
+func pet_meat_mul(vm: Dictionary, by_player: bool) -> float:
+	if by_player:
+		return 1.0
+	var hp := float(Data.vermin.get(String(vm.get("kind", "")), {}).get("hp", 0))
+	var h := pet_power("hunt")
+	if h >= 2 and hp >= float(_pet_rule("bigHp", 5)):
+		return float(_pet_rule("bigMeat", 1.5))
+	if h >= 1 and pet_here() and hp < float(_pet_rule("bigHp", 5)):
+		return float(_pet_rule("rats", 1.5))
+	return 1.0
+
+
+## Lepsza cena mięsa w handlu (kot, 3. poziom polowania).
+func pet_trade_mul() -> float:
+	return float(_pet_rule("tradeQ", 1.3)) if pet_skill("hunt") >= 3 else 1.0
+
+
+func _tick_pet_skills_live(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if r.phase != "travel" and r.phase != "stop" and r.phase != "black":
+		return
+	# Kot łapie ptaki, które wlatują przez okno (poziom 1); maszyna tego nie robi.
+	if pet_here() and pet_skill("hunt") >= 1 and r.has("x"):
+		var fl: Array = r.x.get("flyers", [])
+		for i in range(fl.size() - 1, -1, -1):
+			var f: Dictionary = fl[i]
+			if String(f.get("kind", "")) != "bird":
+				continue
+			f.petT = float(f.get("petT", 0.0)) + dt
+			if float(f.petT) < float(_pet_rule("birdT", 1.5)):
+				continue
+			fl.remove_at(i)
+			var n := float(Rng.irange(10, 20)) * float(Game.S.meatMul)
+			Game.add("mieso", n)
+			Bus.gain.emit({"item": "mieso", "n": n, "x": null, "y": null, "kind": "meat", "source": "pet", "u": float(f.get("u", 0.5)), "v": 0.5})
+			_log(_pet_say(["petSkills", "bird"], "{pet} łapie ptaka.").replace("{pet}", pet_name()).replace("{n}", Pal.fmt(n)), "good")
+	# Królik zbiera rzeczy z podłogi (poziom 1), na przystankach od poziomu 2; maszyna wolniej i tylko w drodze.
+	var c := pet_power("collect")
+	if c <= 0 or r.loot.is_empty():
+		return
+	if r.phase != "travel" and not (pet_here() and c >= 2):
+		return
+	v.petFloorT = float(v.get("petFloorT", 0.0)) + dt
+	var every := float(_pet_rule("floorT", 6.0)) if pet_here() else float(_pet_rule("mechFloorT", 12.0))
+	if float(v.petFloorT) < every:
+		return
+	v.petFloorT = 0.0
+	var l: Dictionary = r.loot[0]
+	r.loot.remove_at(0)
+	if pet_here() and not bool(l.get("bag", false)):
+		l.qty = float(l.qty) * pet_fetch_mul()
+	Game.collect_loot(l, null, null)
+
+
+## Na przystankach, na których konduktor nie wysiada (bezpieczne i czarne): kot poluje, królik szuka.
+func on_pet_stop(kind: String) -> void:
+	var r = Game.run
+	if not pet_here():
+		return
+	var pn := pet_name()
+	if pet_skill("hunt") >= 4 and Rng.chance(float(_pet_rule("stopHunt", 0.5))):
+		var rare := []
+		for e in Data.loot_tables.get(Game.current_table(), []):
+			if bool(Data.items.get(String(e.id), {}).get("rare", false)):
+				rare.append(e)
+		if not rare.is_empty():
+			var e: Dictionary = Rng.pick(rare)
+			var n := float(Rng.irange(e.min, e.max)) * (1.0 if bool(Data.items[e.id].get("flat", false)) else pet_fetch_mul())
+			Game.add(String(e.id), n)
+			_log(_pet_say(["petSkills", "stopHunt"], "{pet} wraca z rzadką zdobyczą.").replace("{pet}", pn).replace("{item}", Data.item_name(String(e.id))).replace("{n}", Pal.fmt(n)), "good")
+	if kind == "safe" and pet_skill("collect") >= 2 and Rng.chance(float(_pet_rule("bag", 0.35))):
+		r.loot.append({"id": Game.next_uid(), "item": "osobliwosci", "qty": 1.0, "bag": true, "u": 0.15 + Rng.next() * 0.7, "v": 0.6 + Rng.next() * 0.3, "ttl": 20.0, "maxTtl": 20.0})
+		_log(_pet_say(["petSkills", "bag"], "{pet} wskazuje walizkę.").replace("{pet}", pn), "good")
+	if kind == "safe" and pet_skill("collect") >= 3 and flower_known() and Rng.chance(float(_pet_rule("leaves", 0.4))):
+		var nl := Rng.irange(1, 2)
+		if Ext._inv_add("lisc", nl):
+			_log(_pet_say(["petSkills", "leaves"], "{pet} wygrzebuje ukryte liście.").replace("{pet}", pn).replace("{n}", str(nl)), "good")
+	if pet_skill("collect") >= 4 and Rng.chance(float(_pet_rule("parts", 0.3))):
+		Game.add("czesci", 1.0)
+		_log(_pet_say(["petSkills", "parts"], "{pet} wyciąga przydatne części.").replace("{pet}", pn).replace("{n}", "1"), "good")
+
+
+## Walizka z przystanku: kilka rzeczy z większą szansą na rzadkie.
+func open_bag(x, y) -> void:
+	var items := []
+	var old_rare := float(Game.S.rare)
+	Game.S.rare = old_rare * float(_pet_rule("bagRare", 4.0))
+	for i in int(_pet_rule("bagRolls", 2)):
+		var res := Game.roll_loot(Game.current_table() if Game.current_table() != "czern" else "car", maxf(1.0, float(Game.S.click)) * 2.0)
+		items.append("%s ×%s" % [Data.item_name(String(res.id)), Pal.fmt(res.n)])
+	Game.S.rare = old_rare
+	_log(_pet_say(["petSkills", "bagOpen"], "W walizce: {items}.").replace("{items}", ", ".join(items)), "good")
 
 
 func cycle() -> int:
@@ -1549,8 +1960,12 @@ func calc_hook(S: Dictionary) -> void:
 	if v != null and String(v.location) != "wagon":
 		coco = 0.0
 	var mech := 0.0
-	if mu("v_mechdog") > 0 and r != null and r.pet != null:
+	# Prompt 12: maszyna zamiast zwierzęcia = słabsza wersja jednej umiejętności (tu: polowanie kota)
+	if r != null and mech_branch() == "hunt":
 		mech = 0.8 * (1.0 + 0.25 * (mu("v_mechdog") - 1)) * (1.0 + 0.15 * mu("v_machines"))
+	# Kot, 3. poziom polowania: mięso lepszej jakości (lepszy przelicznik)
+	if r != null and r.pet != null and pet_skill("hunt") >= 3:
+		S.meatMul = float(S.meatMul) * float(_rule(["pet", "meatQ"], 1.3))
 	S.petDps = coco + mech + 0.5 * hunters * hunt_k
 	if v == null:
 		return
@@ -1771,7 +2186,7 @@ func _tick_pet(dt: float) -> void:
 	if float(v.petT) > 0.0:
 		return
 	v.petT = maxf(15.0, float(_rule(["petFind", "base"], 60)) - float(_rule(["petFind", "step"], 8)) * lvl)
-	var res := Game.roll_loot(Game.current_table(), maxf(1.0, float(Game.S.click)) * 2.0)
+	var res := Game.roll_loot(Game.current_table(), maxf(1.0, float(Game.S.click)) * 2.0 * pet_fetch_mul())
 	_gain_here(res, 0.5, 0.85, "pet")
 	_log("%s przynosi znalezisko: %s ×%s." % [pet_name(), Data.item_name(res.id), Pal.fmt(res.n)], "good")
 
@@ -1799,6 +2214,12 @@ func tick(dt: float, real: float) -> void:
 	_tick_drone(dt)
 	_tick_sky(dt)
 	_tick_pet(dt)
+	# Prompt 11 i 12: zwierzę z 2. przystanku, imię po biletach, umiejętności
+	_tick_pet_find()
+	_tick_pet_name()
+	_tick_pet_skills(dt)
+	_tick_pet_warn()
+	_tick_pet_skills_live(dt)
 	if float(v.pech.t) > 0.0:
 		v.pech.t = float(v.pech.t) - dt
 		if float(v.pech.t) <= 0.0:
@@ -1834,7 +2255,8 @@ func view_v2() -> Dictionary:
 		"sky": {"sun": {"x": float(sky.sun.x), "y": float(sky.sun.y), "on": bool(sky.sun.on)}, "moon": {"x": float(sky.moon.x), "y": float(sky.moon.y), "on": bool(sky.moon.on)}},
 		"faint": fv, "faintState": String(f.state),
 		"illness": String(v.illness.get("id", "")), "ill": clampf(float(v.illness.get("severity", 0.0)), 0.0, 1.0),
-		"dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind(), "mech": mu("v_mechdog") > 0, "drone": dr,
+		"dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind() if Game.run.pet != null else "none", "mech": mech_active(), "drone": dr,
+		"petFind": pet_find_state(), "petNameOpen": pet_needs_name(), "petSkills": pet_skills_open(),
 		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
 		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
@@ -3309,6 +3731,9 @@ func decorate_pax(p: Dictionary) -> void:
 		p.marks = {}
 	if not p.has("liar"):
 		p.liar = Rng.chance(liar_chance(p))
+	# Prompt 12: zwykły stres (np. z podróży), który pies odróżnia od strachu kłamcy
+	if not p.has("stressN"):
+		p.stressN = Rng.chance(float(_rule(["pet", "stressNormal"], 0.2)))
 	# Dojazd: wsiada tu i tu wysiądzie po jednym cyklu tam i z powrotem. Gapowicz wiadomy od wejścia.
 	if not p.has("boardS"):
 		p.boardS = int(Game.run.stats.get("stations", 0)) if Game.run != null else 0
@@ -3701,6 +4126,7 @@ func traitor_attack(t: Dictionary) -> String:
 		"pet":
 			var pn := pet_name()
 			remember_pet()
+			r.petLost = String(r.pet.kind)
 			r.pet = null
 			v.petKilled = pn
 			_log(_tr_say("pet", "{pet} nie przybiega, kiedy wołasz.").replace("{pet}", pn), "bad")
@@ -3873,7 +4299,7 @@ func food_price(p: Dictionary, sandwich: bool) -> int:
 	var T: Dictionary = pax_rule("trade", {})
 	if sandwich:
 		return maxi(1, int(round(float(T.get("sandwichPrice", 9)) * pax_price_mul(true))))
-	return maxi(1, int(round(float(p.need.n) * float(T.get("foodPrice", 0.25)) * pax_price_mul(true))))
+	return maxi(1, int(round(float(p.need.n) * float(T.get("foodPrice", 0.25)) * pax_price_mul(true) * pet_trade_mul())))
 
 
 func _trade_options(p: Dictionary, out: Dictionary) -> void:

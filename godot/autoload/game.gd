@@ -193,15 +193,13 @@ func new_run(opts: Dictionary) -> Dictionary:
 		items[k] = float(items.get(k, 0)) + float(meta.pending[k])
 	meta.pending = {}
 
+	# Prompt 11: zwierzę gracz znajduje na 2. przystanku (petFind: wait → done). Tylko testy i symulacja
+	# mogą podać gatunek od razu.
 	var pet = null
-	if not flags.get("noPet", false):
-		var start := mu("m_pet")
-		var pk: String = String(opts.get("pet", "dog"))
-		if not Data.pet_species.has(pk):
-			pk = "dog"
-		pet = {"kind": pk, "name": String(opts.get("petName", "")), "bond": 0.0, "collect": start, "hunt": start, "watch": start, "moodT": 0.0, "bought": 0}
-		var bonus: String = Data.pet_species[pet.kind].bonus
-		pet[bonus] = int(pet[bonus]) + 1
+	var pet_find := "none" if flags.get("noPet", false) else "wait"
+	if pet_find == "wait" and Data.pet_species.has(String(opts.get("pet", ""))):
+		pet = make_pet(String(opts.pet), String(opts.get("petName", "")))
+		pet_find = "done"
 
 	var body := {}
 	for k in Data.body_parts.keys():
@@ -216,7 +214,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
 		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
-		"items": items, "passengers": [], "workers": [], "pet": pet, "body": body,
+		"items": items, "passengers": [], "workers": [], "pet": pet, "petFind": pet_find, "body": body,
 		"gear": {}, "train": {},
 		"mods": {"clickMul": 1.0, "meatMul": 1.0, "capacity": 0, "crit": 0.0, "diceMod": 0, "auto": 0.0},
 		"boons": [], "vermin": [], "loot": [], "buffs": [], "quests": [],
@@ -502,6 +500,11 @@ func spawn_loot(table: String, forced: String = "") -> void:
 
 
 func collect_loot(l: Dictionary, x, y) -> void:
+	# Prompt 12: walizka zostawiona na przystanku (wskazał ją królik) kryje kilka rzeczy
+	if bool(l.get("bag", false)):
+		run.stats.lootTaken += 1
+		Cond.open_bag(x, y)
+		return
 	add(l.item, float(l.qty))
 	run.stats.lootTaken += 1
 	Bus.gain.emit({"item": l.item, "n": l.qty, "x": x, "y": y, "kind": "item", "u": l.u, "v": l.v, "source": "loot"})
@@ -549,7 +552,7 @@ func kill_vermin(v: Dictionary, x, y, by_player: bool) -> void:
 	if i >= 0:
 		run.vermin.remove_at(i)
 	var def: Dictionary = Data.vermin[v.kind]
-	var n := float(Rng.irange(def.meat[0], def.meat[1])) * float(S.meatMul)
+	var n := float(Rng.irange(def.meat[0], def.meat[1])) * float(S.meatMul) * Cond.pet_meat_mul(v, by_player)
 	add("mieso", n)
 	run.stats.kills += 1
 	meta.stats.kills += 1
@@ -856,6 +859,16 @@ func heal_body(part: String) -> bool:
 # Zwierzę
 # =====================================================================
 
+## Nowy zwierzak (Prompt 11 i 12): wspólne podstawy (zbieranie, polowanie, czujność), gałęzie umiejętności w `sk`.
+func make_pet(kind: String, pet_name: String = "") -> Dictionary:
+	var start := mu("m_pet")
+	var pet := {"kind": kind, "name": pet_name, "bond": 0.0, "collect": start, "hunt": start, "watch": start, "moodT": 0.0, "bought": 0,
+		"sk": {"watch": 0, "hunt": 0, "collect": 0}}
+	var bonus: String = Data.pet_species[kind].bonus
+	pet[bonus] = int(pet[bonus]) + 1
+	return pet
+
+
 func pet_cost(branch: String) -> int:
 	return int(floor(12.0 * pow(1.38, int(run.pet[branch]))))
 
@@ -966,8 +979,9 @@ func spawn_vermin() -> void:
 
 func update_vermin(dt: float) -> void:
 	var r = run
-	if r.pet != null and float(S.petDps) > 0.0 and not r.vermin.is_empty():
-		hurt_vermin(r.vermin[0], float(S.petDps) * dt, null, null, false)
+	# zwierzak, maszyna za niego i łowcy; kot od 2. poziomu polowania mocniej na większą zwierzynę
+	if float(S.petDps) > 0.0 and not r.vermin.is_empty():
+		hurt_vermin(r.vermin[0], float(S.petDps) * dt * Cond.pet_dps_mul(r.vermin[0]), null, null, false)
 	for i in range(r.vermin.size() - 1, -1, -1):
 		var v: Dictionary = r.vermin[i]
 		v.u = float(v.u) + float(v.vx) * dt
@@ -1246,7 +1260,7 @@ func depart() -> void:
 
 
 func depart_now() -> void:
-	if run != null and run.phase == "stop" and run.eventId == null:
+	if run != null and run.phase == "stop" and run.eventId == null and not Cond.pet_holds():
 		depart()
 
 
@@ -1297,6 +1311,7 @@ func enter_stop() -> void:
 	add("pieniadze", fare)
 	Ext.on_stop(fare)
 	Cond.on_stop(fare)
+	Cond.on_pet_stop("safe")
 
 	var unpaid := 0
 	for w in r.workers:
@@ -1344,6 +1359,7 @@ func apply_black() -> void:
 	var gone := home_off + remove_random_passengers(vanish_n)
 	var came := add_passengers(appear_n + home_off)
 	Ext.on_black(came)
+	Cond.on_pet_stop("black")
 
 	var changed := 0
 	for p in r.passengers:
@@ -2212,13 +2228,16 @@ func tick(dt: float) -> void:
 			r.stopLeft = float(r.stopLeft) - dt
 			update_needs(dt)
 			maybe_event(dt * 0.4)
-			if r.eventId == null and r.stopLeft <= 0.0:
+			# Prompt 11: na 2. przystanku pociąg czeka, aż gracz wybierze zwierzę
+			if r.eventId == null and r.stopLeft <= 0.0 and not Cond.pet_holds():
 				depart()
 		"black":
 			r.blackT = float(r.blackT) + dt
 			if not r.blackDone and r.blackT >= 1.4:
 				r.blackDone = true
 				apply_black()
+			if Cond.pet_holds():
+				r.blackT = minf(float(r.blackT), float(r.blackDur) - 0.8)
 			if r.blackT >= float(r.blackDur):
 				depart()
 
@@ -2254,6 +2273,7 @@ func view():
 		var e := {"id": p.id, "look": p.look, "seat": p.seat, "need": p.need != null, "changedAt": p.changedAt, "scientist": bool(p.get("scientist", false)), "exclaim": p.need != null or bool(p.get("chat", false)),
 			"shiny": bool(p.get("bear", false)) and int(p.get("bearStep", 0)) < 3}
 		Ext.decorate_view_passenger(e, p)
+		Cond.decorate_view_pax(e, p)
 		ps.append(e)
 	var tension := 0.0
 	if r.phase == "travel" and kind == "demon":

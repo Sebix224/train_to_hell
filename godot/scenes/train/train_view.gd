@@ -1086,6 +1086,9 @@ func _draw_loot(ci: CanvasItem, l: Dictionary) -> void:
 	var bob := 0 if reduced else roundi(sin(time * 3.5 + lid) * 1.5)
 	var y := roundi(map_v(float(l.v)) - 16.0 + bob)
 	ci.draw_texture(art.shadow_s, Vector2(x - 1, roundi(map_v(float(l.v)) - 2)))
+	if bool(l.get("bag", false)):
+		_draw_bag(ci, x, y)
+		return
 	ci.draw_texture(S.icon_tex16(String(l.item)), Vector2(x, y))
 	if not reduced:
 		var t := fmod(time * 5.0 + lid * 2.3, 6.0)
@@ -1094,6 +1097,22 @@ func _draw_loot(ci: CanvasItem, l: Dictionary) -> void:
 			var sy := y + int(fmod(lid * 3.0, 9.0))
 			ci.draw_rect(Rect2(sx, sy - 1, 1, 3), Color("#faf5ff"))
 			ci.draw_rect(Rect2(sx - 1, sy, 3, 1), Color("#faf5ff"))
+
+
+## Prompt 12: walizka zostawiona na przystanku (wskazał ją królik): brązowoszara skrzynka z rączką i liliowym znakiem.
+func _draw_bag(ci: CanvasItem, x: int, y: int) -> void:
+	var body := Color("#5b5168")
+	var edge := Color("#2a2433")
+	ci.draw_rect(Rect2(x, y + 5, 16, 11), edge)
+	ci.draw_rect(Rect2(x + 1, y + 6, 14, 9), body)
+	ci.draw_rect(Rect2(x + 1, y + 10, 14, 1), edge)
+	ci.draw_rect(Rect2(x + 5, y + 2, 6, 1), edge)
+	ci.draw_rect(Rect2(x + 5, y + 2, 1, 4), edge)
+	ci.draw_rect(Rect2(x + 10, y + 2, 1, 4), edge)
+	ci.draw_rect(Rect2(x + 7, y + 9, 2, 3), Color("#c9b98a"))
+	if not reduced and int(time * 2.5) % 2 == 0:
+		ci.draw_rect(Rect2(x + 7, y - 4, 2, 4), Color("#c3aef0"))
+		ci.draw_rect(Rect2(x + 7, y - 6, 2, 1), Color("#c3aef0"))
 
 
 ## Gatunek zwierzaka gracza: view.pet.kind, potem view.v2.petKind, domyślnie pies.

@@ -114,5 +114,17 @@
   "scenes": {"s3": 25, "s4": 35, "s5": 45, "s6a": 60, "s7": 80}, "gap": 3, "gap57": 6, "s6Stops": 4,
   "bgLaugh": 0.18, "s6Clothes": 0.6, "saveLaugh": 0.5, "laughTopic": 3,
   "outfits": {"golf": 0.12, "hawaii": 0.12}
+ },
+ "pet": {
+  "station": 2,
+  "names": ["Pimpek", "Figaro", "Burek", "Azor", "Reksio", "Szarik", "Lassie", "Hachiko", "Puszek", "Mruczek", "Kropka", "Bąbel", "Sznurek", "Wąsik", "Ruda", "Bruno", "Kostek", "Fiołek"],
+  "skillsUnlock": "anyUpgrade",
+  "own": {"dog": "watch", "cat": "hunt", "rabbit": "collect"},
+  "skillCost": [30, 60, 120, 240], "ownMax": 4, "otherMax": 2, "otherMul": 2,
+  "collectQty": 0.5,
+  "stressNormal": 0.2, "warn": 6.0,
+  "rats": 1.5, "birdT": 1.5, "bigDps": 2.0, "bigMeat": 1.5, "bigHp": 5, "meatQ": 1.3, "tradeQ": 1.3,
+  "stopHunt": 0.5, "floorT": 6.0, "bag": 0.35, "bagRolls": 2, "bagRare": 4.0, "leaves": 0.4, "parts": 0.3,
+  "mechParts": 3, "mechFloorT": 12.0, "mechSense": 0.5
  }
 }

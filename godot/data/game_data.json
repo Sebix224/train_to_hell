@@ -487,27 +487,27 @@
  "petSpecies": {
   "cat": {
    "name": "Kot",
-   "bonus": "watch",
-   "desc": "Widzi to, czego nie widzisz. Zaczyna z poziomem Czujności."
+   "bonus": "hunt",
+   "desc": "Główna gałąź: polowanie."
   },
   "dog": {
    "name": "Pies",
-   "bonus": "hunt",
-   "desc": "Nie odpuszcza. Zaczyna z poziomem Polowania."
+   "bonus": "watch",
+   "desc": "Główna gałąź: czujność."
   },
   "rabbit": {
    "name": "Królik",
    "bonus": "collect",
-   "desc": "Włazi wszędzie. Zaczyna z poziomem Zbierania."
+   "desc": "Główna gałąź: zbieranie."
   }
  },
  "petBranches": {
   "collect": {
-   "name": "Zbieranie",
-   "desc": "+3% łupu i 0,2 samoczynnego szperania na sekundę za poziom."
+   "name": "Zbieranie przedmiotów",
+   "desc": "+3% łupu i 0,2 samoczynnego szperania na sekundę za poziom. To, co przynosi zwierzak, jest większe: +50% za poziom (zamiast 1 kartki 3)."
   },
   "hunt": {
-   "name": "Polowanie",
+   "name": "Zabijanie zwierząt",
    "desc": "+0,6 obrażeń na sekundę i +4% mięsa za poziom."
   },
   "watch": {
