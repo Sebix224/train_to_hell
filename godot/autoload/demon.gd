@@ -84,7 +84,7 @@ func on_energy(n: int) -> void:
 	_heal(heal_per_second() * n, false)
 
 
-## Faza 1: dwie fioletowe kości i jedna losowa postać z talii zjedzona na wyleczenie albo dodanie życia.
+## Losowa karta z talii zjedzona (gdy demon składa się z powrotem po zerze życia).
 func eat_card() -> Dictionary:
 	if not hp_visible():
 		return {}
@@ -95,6 +95,16 @@ func eat_card() -> Dictionary:
 	deck.erase(c)
 	var got := _heal(float(_rule("eatHeal", 120.0)), true)
 	return {"name": String(c.get("name", "")), "heal": int(round(got))}
+
+
+## Prompt 13: demon zjada jedną losową postać z tych, które właśnie dostał: leczy się albo dodaje sobie życia
+## (życie widać dopiero w fazie 3). Zwraca {name, heal}; pusty, gdy nikogo nie dostał.
+func eat_given(given: Array) -> Dictionary:
+	if given.is_empty():
+		return {}
+	var p: Dictionary = Rng.pick(given)
+	var got := _heal(float(_rule("eatHeal", 120.0)), true) if hp_visible() else 0.0
+	return {"name": String(p.get("name", "")), "heal": int(round(got))}
 
 
 ## Oddani ludzie też go leczą (mocno).
@@ -170,10 +180,37 @@ func phase() -> int:
 	return 1 if seen("s1") else 0
 
 
+## Tylko dla testów: wymuszona faza (0 = liczona z poziomów).
+var test_phase := 0
+
+
+## Prompt 13: faza gry liczona w kupionych poziomach ulepszeń.
+## 1: na starcie (fioletowe kości i ludzie), 2: od ok. 8 poziomów (gra kośćmi o pasażerów i kończyny),
+## 3: od ok. 15 poziomów (gra w karty, życie demona, obrażenia i leczenie).
+func game_phase() -> int:
+	if test_phase > 0:
+		return test_phase
+	var ph = _rule("phases", {})
+	var lv := tree_levels()
+	if typeof(ph) != TYPE_DICTIONARY:
+		ph = {}
+	if lv >= int(ph.get("cards", 15)):
+		return 3
+	if lv >= int(ph.get("dice", 8)):
+		return 2
+	return 1
+
+
 ## Spotkanie z demonem (Game.enter_demon).
 func on_meet(d: Dictionary) -> void:
 	var dm := st()
 	dm.meet = int(dm.meet) + 1
+	# Prompt 13: za portalem po lewej za każdym razem inny krajobraz, losowo według frakcji
+	var facs: Array = Data.x.get("factions", [])
+	d.portal = String(Rng.pick(facs).id) if not facs.is_empty() else "ziemia"
+	# Prompt 13: życie, obrażenia i leczenie demona pojawiają się razem z grą w karty (faza 3)
+	if game_phase() >= 3:
+		on_cards_seen()
 	var w: Dictionary = _rule("outfits", {"golf": 0.12, "hawaii": 0.12})
 	var o := "suit"
 	var roll := Rng.next()

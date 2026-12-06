@@ -99,6 +99,10 @@ func _ready() -> void:
 	r.demonVisits = 3
 	r.demon = {"stage": "tribute", "need": 8, "hunger": 1.0, "meat": {"accepted": false, "per": 4}, "traitors": [], "line": ""}
 	r.x.pt = 400
+	# Prompt 13: gra w karty pojawia się w fazie 3 (ok. 15 kupionych poziomów)
+	Demon.test_phase = 2
+	ok(not Ext.cards_available(), "w fazie 2 nie ma jeszcze gry w karty")
+	Demon.test_phase = 3
 	ok(Ext.cards_available(), "gra kartami dostępna")
 	Game.demon_act("cards")
 	ok(r.demon.stage == "cards" and Ext.hand().size() == 5, "ręka 5 kart")
@@ -107,6 +111,7 @@ func _ready() -> void:
 	ok(res.small.size() == 2 and res.first in ["red", "blue"], "dwie kości wieku i kolejność")
 	Game.demon_act("done")
 	ok(r.demon == null or r.demon.stage in ["tribute", "story", "reward"], "powrót z gry kartami")
+	Demon.test_phase = 0
 
 	print("Zdrajcy za pół")
 	fresh()

@@ -210,6 +210,8 @@ func _tour() -> void:
 	r.items.proteza = 1.0
 	r.items.organ = 1.0
 	r.items.czesci = 1.0
+	# Prompt 13: gra kośćmi z demonem pojawia się w fazie 2 (ok. 8 kupionych poziomów)
+	Demon.test_phase = 2
 	_arrive_at(9)
 	await _wait(2.6)
 	await press("Usiądź")
@@ -217,6 +219,9 @@ func _tour() -> void:
 		await press("Dalej")
 	await press("Niech rzuca")
 	await _wait(0.9)
+	# stawka kończyną, żeby pokazać ratunek protezą (o pasażerów gra się tak samo)
+	if r.demon.get("stake") != null and String(r.demon.stake.kind) == "pax":
+		r.demon.stake = {"kind": "limb", "id": "lewa_reka", "label": Data.body_parts["lewa_reka"].name}
 	await press("Dalej")
 	await shot("demon_game_offer")
 	await press("Zagraj")
@@ -231,6 +236,7 @@ func _tour() -> void:
 	await shot("demon_farewell")
 	r.cycles = r.journeyCycles
 	await press("Wracaj do wagonu")
+	Demon.test_phase = 0
 	await _wait(1.3)
 	await shot("tunnel")
 	var boon := _find_choice()
@@ -575,6 +581,8 @@ func _xtour() -> void:
 	r.x.deficits.clear()
 	r.x.heart = "ok"
 	r.body.lewa_reka = "ok"
+	# Prompt 13/14: karty w fazie 3 (ok. 15 kupionych poziomów)
+	Demon.test_phase = 3
 	_arrive_at(4)
 	await _wait(2.6)
 	await press("Usiądź")
@@ -613,11 +621,22 @@ func _xtour() -> void:
 		await shot("x_tribute_after_cards")
 		await press("Oddaj")
 		await _wait(0.3)
+		# Prompt 14: gracz wybiera, kto z oddanych stanie się kartą
+		if Game.run.demon != null and Game.run.demon.stage == "card_pick":
+			await shot("x_card_pick")
+			var pk: Array = Game.run.demon.cardPick
+			var pb = main.demon.find_child("Pick%d" % int(pk[0].id), true, false) if not pk.is_empty() else null
+			if pb != null:
+				pb.emit_signal("pressed")
+			else:
+				errors.append("brak przycisku wyboru karty")
+			await _wait(0.3)
 		if Game.run.demon != null and Game.run.demon.stage == "shortage":
 			await shot("x_shortage")
 			await press("Oddaj część pociągu")
 			await _wait(0.3)
 	await shot("x_after_tribute")
+	Demon.test_phase = 0
 	print("XTOUR stage=", Game.run.demon.stage if Game.run != null and Game.run.demon != null else "none")
 	# rozdzielczość 1280×720
 	DisplayServer.window_set_size(Vector2i(1280, 720))

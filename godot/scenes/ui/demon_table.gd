@@ -6,6 +6,9 @@ const DieScript = preload("res://scenes/ui/die.gd")
 const XD = preload("res://scenes/ui/x_dice.gd")
 const X = preload("res://scenes/ui/x_widgets.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
+const StopScript = preload("res://scenes/ui/demon_stop.gd")
+## Etapy z dużą planszą (wybór ludzi, karty, gry): plansza na środku, przystanek przyciemniony za nią.
+const WIDE := ["tribute", "card_pick", "cards", "shortage", "game", "final_game"]
 
 var ui
 var tribute_sel := {}
@@ -23,8 +26,10 @@ var _busy_until := 0
 var _blind := false
 
 var _margin: MarginContainer
+var _stop: Control
+var _card: PanelContainer
+var _wide := true
 var _sc: ScrollContainer
-var _img: TextureRect
 var _meta: Label
 var _hp_box: VBoxContainer
 var _body: VBoxContainer
@@ -40,25 +45,9 @@ var _saved_key := ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var grad := Gradient.new()
-	grad.set_color(0, Pal.SUKNO)
-	grad.set_color(1, Pal.CZERN)
-	grad.add_point(0.72, Pal.SUKNO_2)
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.18)
-	gt.fill_to = Vector2(1.15, 1.0)
-	gt.width = 256
-	gt.height = 256
-	var bg := TextureRect.new()
-	bg.texture = gt
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	# Prompt 13: rozmowy i sceny dzieją się na tle piątego przystanku (bez fioletowego pola)
+	_stop = StopScript.new()
+	add_child(_stop)
 
 	var sc := ScrollContainer.new()
 	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -71,12 +60,14 @@ func _ready() -> void:
 	_margin.add_theme_constant_override("margin_top", 16)
 	_margin.add_theme_constant_override("margin_bottom", 20)
 	sc.add_child(_margin)
+	# plansza z treścią: półprzezroczysta, żeby przystanek było widać
+	_card = K.panel(Color(0.02, 0.01, 0.04, 0.78), 18, 14, 1, Pal.FIOLET_2)
+	_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_margin.add_child(_card)
 	var wrap := K.vbox(14)
-	_margin.add_child(wrap)
+	_card.add_child(wrap)
 
 	var head := K.hbox(16)
-	_img = K.tex(Sprites.demon(264, "calm"), 132)
-	head.add_child(_img)
 	var hv := K.vbox(4)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -120,8 +111,13 @@ func _build_bar() -> void:
 
 func _fit() -> void:
 	var side := maxf(16.0, (size.x - 840.0) * 0.5)
-	_margin.add_theme_constant_override("margin_left", int(side))
-	_margin.add_theme_constant_override("margin_right", int(side))
+	if _wide:
+		_margin.add_theme_constant_override("margin_left", int(side))
+		_margin.add_theme_constant_override("margin_right", int(side))
+	else:
+		# rozmowa i rzut: plansza z prawej, demon przy stole i portal zostają odsłonięte
+		_margin.add_theme_constant_override("margin_left", int(size.x * 0.63))
+		_margin.add_theme_constant_override("margin_right", int(maxf(16.0, size.x * 0.025)))
 	if _bar != null:
 		_bar.offset_left = side
 		_bar.offset_right = -side
@@ -448,17 +444,15 @@ func render() -> void:
 			_body.add_child(_total(str(int(d.need))))
 			if float(d.get("hunger", 1.0)) > 1.0:
 				_body.add_child(_text("Oczka: %d. Głód demona: ×%s" % [int(d.sum), str(snappedf(float(d.hunger), 0.1)).replace(".", ",")], 14, Pal.KARTON_2, true))
-			_body.add_child(_text("Dziś daniną nie będą ludzie. Dziś zagrasz." if d.mode == "game" else "Tylu pasażerów chce demon.", 15, Pal.KARTON_3, true))
-			# Faza 1: demon zjada jedną losową postać z talii
-			var ea: Dictionary = d.get("eaten", {})
-			if not ea.is_empty():
-				_body.add_child(_text(Demon.hp_text("eat", "Demon zjada jedną z kart: {name}. Życie +{n}.").replace("{name}", str(ea.get("name", ""))).replace("{n}", str(int(ea.get("heal", 0)))), 14, Pal.LAMPA, true))
+			_body.add_child(_text("Dziś zagrasz." if d.mode == "game" else "Tylu pasażerów chce demon.", 15, Pal.KARTON_3, true))
 			_luck_notes(d)
 			if int(d.need) >= 9:
 				mood = "grin"
 			_act("Dalej", "lamp_big", _da("continue"))
 		"tribute":
 			_render_tribute(r, d)
+		"card_pick":
+			_render_card_pick(d)
 		"cards":
 			mood = "grin"
 			say = _render_cards(r, d)
@@ -466,6 +460,7 @@ func render() -> void:
 				mood = "angry"
 		"shortage":
 			mood = "grin"
+			_fed_notes(d)
 			_body.add_child(_total("−%d" % int(d.short)))
 			_body.add_child(_text("Brakuje ludzi. Demon przyjmie to, co masz.", 15, Pal.KARTON_3, true))
 			if not r.workers.is_empty():
@@ -543,6 +538,8 @@ func render() -> void:
 			say = str(page.get("text", ""))
 			who = Demon.speaker() if w == "demon" else (Demon.player_name() if w == "player" else "")
 			mood = "grin" if w == "demon" else "calm"
+			if i == 0 and str(d.get("sceneAfter", "")) == "leave":
+				_fed_notes(d)
 			var dots := K.lbl("%d / %d" % [i + 1, maxi(1, pg.size())], 12, Pal.KARTON_2, "dane")
 			dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_body.add_child(dots)
@@ -552,6 +549,7 @@ func render() -> void:
 				_act("Dalej" if str(d.get("sceneAfter", "")) == "roll" else "Wracaj do wagonu", "lamp_big", _da("continue"))
 		"farewell":
 			mood = "grin"
+			_fed_notes(d)
 			# Śmiech demona można czasem zapisać w notatniku (trzy zapisy to temat „Śmiech”)
 			if str(d.get("laughText", "")) != "":
 				_body.add_child(_text(say, 15, Pal.KARTON_2, true))
@@ -578,11 +576,70 @@ func render() -> void:
 		_:
 			pass
 
-	_img.texture = Sprites.demon(264, mood, str(d.get("outfit", "suit")))
+	_stop.set_state(str(d.get("portal", "ziemia")), mood, str(d.get("outfit", "suit")))
+	var wide := WIDE.has(stage)
+	if wide != _wide:
+		_wide = wide
+		_fit()
 	_meta.text = "Stacja %d · %s" % [int(r.station), Demon.speaker()]
 	_render_hp()
 	_show_bar(who, say, save)
 	_last_stage = stage
+
+
+## Prompt 14: gracz wybiera, który z oddanych pasażerów stanie się kartą, widząc, skąd jest i kim był.
+func _render_card_pick(d: Dictionary) -> void:
+	var tx: Dictionary = Data.story.get("demon", {}).get("cardPick", {})
+	_body.add_child(_text(str(tx.get("title", "Kto stanie się kartą?")), 17, Pal.KARTON_3, true))
+	_body.add_child(_text(str(tx.get("hint", "")), 13, Pal.KARTON_2, true))
+	var list := K.vbox(6)
+	for p in d.get("cardPick", []):
+		list.add_child(_pick_row(p))
+	_body.add_child(list)
+
+
+func _pick_row(p: Dictionary) -> Button:
+	var pid := int(p.get("id", -1))
+	var b := K.btn("", "person", _da("pick", {"pid": pid}))
+	b.custom_minimum_size = Vector2(0, 84)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.name = "Pick%d" % pid
+	var h := K.hbox(12)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 8
+	h.offset_right = -8
+	h.offset_top = 6
+	h.offset_bottom = -6
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var img := K.tex(Sprites.portrait(p.get("look", {}), 64), 64)
+	img.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(img)
+	var v := K.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(K.lbl("%s · %s · %d l." % [String(p.get("name", "")), Cond.job_name(String(p.get("job", "")), true), int(p.get("age", 0))], 14, Pal.TUSZ, "maszyna_b"))
+	var pl: Dictionary = Cond._place_info(String(p.get("home", "")))
+	if not pl.is_empty():
+		var where := K.lbl("%s, %s" % [String(pl.get("name", "")), String(pl.get("where", ""))], 12, Pal.TUSZ_2, "maszyna", true)
+		where.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(where)
+	h.add_child(v)
+	b.add_child(h)
+	b.tooltip_text = String(p.get("name", ""))
+	return b
+
+
+## Po daninie: kto został kartą i kogo demon zjadł (życie widać dopiero w fazie 3).
+func _fed_notes(d: Dictionary) -> void:
+	var tx: Dictionary = Data.story.get("demon", {}).get("cardPick", {})
+	if str(d.get("carded", "")) != "":
+		_body.add_child(_text(str(tx.get("carded", "{name} staje się kartą.")).replace("{name}", str(d.carded)), 14, Pal.KARTON_2, true))
+	var ea: Dictionary = d.get("eaten", {})
+	if ea.is_empty():
+		return
+	var key := "eatHp" if int(ea.get("heal", 0)) > 0 else "eat"
+	var t := Demon.hp_text(key, "Demon zjada: {name}.")
+	_body.add_child(_text(t.replace("{name}", str(ea.get("name", ""))).replace("{n}", str(int(ea.get("heal", 0)))), 14, Pal.LAMPA, true))
 
 
 func _game_def(id) -> Dictionary:
@@ -801,7 +858,7 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 		dice.add_child(d9)
 		var track = XD.make_track(res.get("small", []), str(res.get("first", "red")))
 		var tv := K.vbox(2)
-		var tl := K.lbl("Kości wieku: fioletowa odejmuje, srebrna dodaje. Dalsza działa pierwsza.", 11, Pal.KARTON_2)
+		var tl := K.lbl("Kości wieku: czerwona odejmuje, niebieska dodaje. Ta, która poleciała dalej, działa pierwsza.", 11, Pal.KARTON_2)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tv.add_child(track)
 		tv.add_child(tl)

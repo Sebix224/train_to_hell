@@ -1401,6 +1401,9 @@ func cards_available() -> bool:
 	var r = Game.run
 	if r == null or r.demon == null or deck().is_empty():
 		return false
+	# Prompt 13: gra w karty pojawia się w fazie 3 (ok. 15 kupionych poziomów)
+	if Demon.game_phase() < 3:
+		return false
 	if not (r.demon.stage in ["tribute", "cards"]) or int(r.demon.need) <= 0:
 		return false
 	return cards_left() > 0 and (r.x.hand.is_empty() or not hand().is_empty())
@@ -1498,7 +1501,7 @@ func play_card(cid) -> Dictionary:
 		d6 += 4 if zyw else 2
 		lines.append("Żar: +%d do k6." % (4 if zyw else 2))
 
-	# Małe kości wieku: fioletowa odejmuje, srebrna dodaje, dalsza działa pierwsza
+	# Prompt 14: małe kości wieku: czerwona odejmuje, niebieska dodaje, ta, która poleciała dalej, działa pierwsza
 	var red := 11 * Rng.irange(1, 9)
 	var blue := 11 * Rng.irange(1, 9)
 	var dist_r := 0.3 + Rng.next() * 0.7
@@ -1604,7 +1607,7 @@ func play_card(cid) -> Dictionary:
 		deck().erase(card)
 	lines.push_front("%s (%s): k6 = %d × %d PT × %s = %d obrażeń." % [card.name, Data.find_by_id(Data.x.factions, fac).get("name", fac), d6, pt, str(snappedf(mult, 0.01)).replace(".", ","), dmg])
 	lines.append("Los: %s. %s" % [fate.name, fate.desc])
-	lines.append("Wiek: %d → %d (najpierw %s)." % [age_before, int(card.age), "fioletowa" if first == "red" else "srebrna"])
+	lines.append("Wiek: %d → %d (najpierw %s)." % [age_before, int(card.age), "czerwona" if first == "red" else "niebieska"])
 	if died:
 		lines.append(why)
 	lines.append("Danina: %d → %d." % [need_before, need_after])

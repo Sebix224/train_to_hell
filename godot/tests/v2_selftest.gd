@@ -293,6 +293,7 @@ func _run_all() -> void:
 		if bool(p.get("lady", false)):
 			lady = p
 	ok(not lady.is_empty() and bool(lady.chat), "starsza pani z wykrzyknikiem")
+	ok(not Cond.is_traveler(lady), "starsza pani nie jest podróżnikiem (jego oferta przykryłaby maść)")
 	var sp := Cond.speak(lady.id)
 	ok(String(sp.text).find("żółto-fioletowy") >= 0 and String(sp.options[0].id) == "lady_take", "starsza pani mówi tekst autora")
 	var lady_res := Cond.dialog_choose(lady.id, "lady_take")
@@ -665,6 +666,7 @@ func _run_all() -> void:
 	_prompt10()
 	_prompt11()
 	_prompt12()
+	_prompt13()
 	_prompt24()
 
 
@@ -1178,14 +1180,6 @@ func _prompt9() -> void:
 	Demon.st().hp = 5.0
 	var hit: Dictionary = Demon.card_hit(100000.0, 1500.0)
 	ok(bool(hit.reform) and Demon.hp() > 0.0, "P9: przy zerze rozpada się w dym i wraca (nie umiera)")
-	Ext.to_cards(two)
-	Game.meta.v2.firstTestDone = true
-	Game.enter_demon()
-	Game.demon_act("continue")
-	if String(r.demon.stage) == "betrayal":
-		Game.demon_act("continue")
-	Game.demon_act("roll")
-	ok(not r.demon.eaten.is_empty() or Ext.deck().is_empty(), "P9: przy rzucie demon zjada kartę z talii")
 
 	# --- sceny: kolejność, odstępy, poziomy drzewka
 	_fresh()
@@ -1413,7 +1407,17 @@ func _prompt11() -> void:
 	_tick(3.0)
 	ok(String(r.phase) == "travel", "P11: po wyborze jedziecie dalej")
 	ok(not Cond.pet_needs_name(), "P11: imię nie od razu po wyborze")
-	# imię dopiero po skasowaniu biletów
+	# imię nie na 2. przystanku: przychodzi na 3., po skasowaniu tam biletów
+	r.x.timers.ticket = 999.0
+	for p in r.passengers:
+		p.ticket = false
+	r.passengers[0].wagon = Cond.wagon()
+	r.passengers[0].ticket = true
+	Ext.punch(r.passengers[0].id, null, null)
+	_tick(1.0)
+	ok(not Cond.pet_needs_name() and not evs.has("pet_name"), "P11: imię nie zaraz po 2. przystanku")
+	Game.arrive()
+	ok(int(r.station) == 3 and String(r.phase) == "stop", "P11: dojazd na 3. przystanek")
 	for p in r.passengers:
 		p.ticket = false
 	r.passengers[0].wagon = Cond.wagon()
@@ -1425,7 +1429,7 @@ func _prompt11() -> void:
 	ok(not Cond.pet_needs_name() and not evs.has("pet_name"), "P11: imię dopiero, gdy bilety skasowane")
 	Ext.punch(r.passengers[0].id, null, null)
 	_tick(1.0)
-	ok(Cond.pet_needs_name() and evs.has("pet_name"), "P11: po skasowaniu biletów gracz nadaje imię (bilet w innym wagonie nie blokuje)")
+	ok(Cond.pet_needs_name() and evs.has("pet_name"), "P11: na 3. przystanku po skasowaniu biletów gracz nadaje imię (bilet w innym wagonie nie blokuje)")
 	var names: Array = Cond.pet_name_suggestions()
 	ok(names.size() == 18 and names.has("Pimpek") and names.has("Fiołek") and names.has("Hachiko") and not names.has("Coco"), "P11: 18 propozycji imion autorki, bez Coco")
 	var rn := Cond.pet_random_name()
@@ -1625,3 +1629,108 @@ func _prompt24() -> void:
 		if String(l).find("Echa") >= 0:
 			help_ok = false
 	ok(help_ok, "P24: pomoc nie mówi o punktach")
+
+
+## Spotkanie z demonem aż do rzutu (bez testu z lekarzem i bez scen).
+func _demon_to_roll() -> Dictionary:
+	var r = Game.run
+	Game.meta.v2.firstTestDone = true
+	r.station = 5
+	Game.enter_demon()
+	var guard := 0
+	while String(r.demon.stage) != "rolled" and guard < 12:
+		guard += 1
+		Game.demon_act("roll" if String(r.demon.stage) == "roll" else "continue")
+	return r.demon
+
+
+func _prompt13() -> void:
+	# --- fazy liczone w kupionych poziomach ulepszeń
+	_fresh()
+	var r = Game.run
+	ok(Demon.game_phase() == 1, "P13: na starcie faza 1")
+	var lv := 0
+	var ups := {}
+	for u in Data.meta_upgrades:
+		if bool(u.get("hidden", false)) or lv >= 8:
+			continue
+		var n := mini(int(u.get("max", 1)), 8 - lv)
+		if n <= 0:
+			continue
+		ups[u.id] = n
+		lv += n
+	Game.meta.upgrades = ups.duplicate()
+	ok(Demon.tree_levels() == 8 and Demon.game_phase() == 2, "P13: od 8 poziomów faza 2 (%d)" % Demon.tree_levels())
+	Game.meta.upgrades = {}
+
+	# --- faza 1: dwie fioletowe kości, tylu pasażerów, ile oczek; demon zjada jednego z oddanych
+	_fresh()
+	r = Game.run
+	Rng.set_seed(1313)
+	var d := _demon_to_roll()
+	var pips := 0
+	for v in d.dice:
+		pips += int(v)
+	ok(String(d.stage) == "rolled" and d.dice.size() == 2, "P13: faza 1: rzut dwiema kośćmi")
+	ok(int(d.need) == maxi(2, pips + int(r.mods.diceMod)) + d.traitors.size() * 2, "P13: faza 1: tylu pasażerów, ile oczek (%d / %d)" % [int(d.need), pips])
+	ok(String(d.mode) == "tribute" and not Demon.hp_visible(), "P13: faza 1: bez gry i bez widocznego życia")
+	Game.demon_act("continue")
+	var deck0 := Ext.deck().size()
+	var ids := []
+	for i in mini(int(d.need), r.passengers.size()):
+		ids.append(r.passengers[i].id)
+	var names := []
+	for p in r.passengers.slice(0, ids.size()):
+		names.append(String(p.name))
+	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
+	ok(Ext.deck().size() == deck0, "P13/P14: w fazie 1 nikt nie staje się kartą")
+	ok(names.has(String(d.eaten.get("name", ""))) and int(d.eaten.get("heal", -1)) == 0, "P13: demon zjada jednego z oddanych (życie jeszcze ukryte)")
+
+	# --- faza 2: dodatkowa gra kośćmi o pasażerów albo kończynę
+	_fresh()
+	r = Game.run
+	Demon.test_phase = 2
+	var kinds := {}
+	for i in 30:
+		r.demon = null
+		var s: Dictionary = Game.pick_stake(6)
+		kinds[String(s.get("kind", ""))] = true
+	ok(kinds.has("pax") and kinds.has("limb") and kinds.size() == 2, "P13: faza 2: stawką są pasażerowie albo kończyny (%s)" % str(kinds.keys()))
+	Game.meta.loops = 0
+	r.demonVisits = 1
+	d = _demon_to_roll()
+	ok(String(d.mode) == "game" and String(d.gameId) == "dice" and d.stake != null and String(d.stake.kind) in ["pax", "limb"], "P13: faza 2: gra kośćmi z demonem")
+	ok(not Ext.cards_available(), "P13: w fazie 2 nie ma jeszcze kart")
+	if String(d.stake.kind) == "pax":
+		Game.demon_act("continue")
+		Game.demon_act("continue")
+		r.demon.stage = "game"
+		Game.demon_act("result", {"win": false})
+		ok(String(r.demon.stage) == "tribute" and int(r.demon.need) == int(d.stake.n), "P13: przegrana o pasażerów: oddajesz tylu, ilu wypadło, sam wybierasz")
+	Demon.test_phase = 0
+
+	# --- faza 3: karty, życie demona; gracz wybiera, kto stanie się kartą
+	_fresh()
+	r = Game.run
+	Demon.test_phase = 3
+	Game.meta.x.deck = []
+	d = _demon_to_roll()
+	ok(Demon.hp_visible(), "P13: w fazie 3 widać życie demona")
+	if String(d.mode) != "tribute":
+		d.mode = "tribute"
+		d.meat = {"accepted": false, "per": 4}
+	d.need = 3
+	d.stage = "tribute"
+	ids = []
+	for i in 3:
+		ids.append(r.passengers[i].id)
+	var given: Array = r.passengers.slice(0, 3)
+	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
+	ok(String(r.demon.stage) == "card_pick" and r.demon.cardPick.size() == 3 and Ext.deck().is_empty(), "P14: po daninie wybór, kto stanie się kartą")
+	var pick: Dictionary = given[1]
+	Game.demon_act("pick", {"pid": int(pick.id)})
+	ok(Ext.deck().size() == 1 and String(Ext.deck()[0].name) == String(pick.name), "P14: kartą staje się tylko wybrany pasażer")
+	ok(String(r.demon.carded) == String(pick.name) and String(r.demon.eaten.get("name", "")) != String(pick.name) and String(r.demon.eaten.get("name", "")) != "", "P14: demon zjada jednego z pozostałych")
+	ok(String(r.demon.stage) in ["farewell", "scene", "shortage"], "P14: po wyborze spotkanie idzie dalej")
+	ok(Ext.deck()[0].has("faction") and Ext.deck()[0].has("home"), "P14: karta zna miejsce i frakcję pasażera")
+	Demon.test_phase = 0

@@ -1517,7 +1517,9 @@ func pet_choose(kind: String) -> bool:
 	return true
 
 
-## Prompt 11: imię nadaje gracz po skasowaniu biletów (po znalezieniu zwierzęcia skasowano bilety, w wagonie konduktora żaden nie czeka, nic się nie kasuje).
+## Prompt 11: imię nadaje gracz po skasowaniu biletów. Żeby 2. przystanek nie był przeładowany (czarny przystanek,
+## starsza pani, wybór zwierzęcia), imię przychodzi na 3. przystanku: po dojeździe skasowano tam bilety,
+## w wagonie konduktora żaden nie czeka i nic się nie kasuje.
 func _tick_pet_name() -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
@@ -1525,6 +1527,13 @@ func _tick_pet_name() -> void:
 		return
 	if String(r.pet.get("name", "")) != "":
 		v.petNameAsk = false
+		return
+	var at := int(_pet_rule("nameStation", 3))
+	if int(r.station) < at or (int(r.station) == at and String(r.phase) != "stop" and not v.has("petNameTk3")):
+		return
+	if not v.has("petNameTk3"):
+		v.petNameTk3 = true
+		v.petNameTk = int(r.stats.get("tickets", 0))
 		return
 	if not can_act() or not punching().is_empty() or pet_holds():
 		return
@@ -2947,6 +2956,9 @@ func _lady_scratch() -> void:
 	_log(text, "bad")
 	Bus.sfx.emit("bad")
 	var p: Dictionary = Game.make_passenger("")
+	# starsza pani nie może być podróżnikiem: jego oferta przykryłaby rozmowę o maści
+	if is_traveler(p):
+		p.job = "pomocnik"
 	p.name = String(_say(["flower", "ladyName"], "Starsza pani"))
 	var look: Dictionary = p.look.duplicate()
 	look.gender = "f"

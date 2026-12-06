@@ -1650,13 +1650,14 @@
   },
   "hp": {
    "label": "Życie demona",
-   "eat": "Demon zjada jedną z kart: {name}. Życie +{n}.",
+   "eat": "Demon zjada jednego z oddanych: {name}.",
    "eatNone": "Demon rzuca dwiema fioletowymi kośćmi.",
    "pax": "Demon pożywia się oddanymi ludźmi. Życie +{n}.",
    "energy": "Demon leczy się sekundami, które zbierasz.",
    "hit": "Życie demona −{n}.",
    "reform": "Demon rozpada się w czarny dym. Przez chwilę nie ma go przy stole. Potem dym zbiera się z powrotem i demon siada na swoim miejscu, śmiejąc się. Danina z tej wizyty przepada.",
-   "reformEat": "Z talii znika: {names}."
+   "reformEat": "Z talii znika: {names}.",
+   "eatHp": "Demon zjada jednego z oddanych: {name}. Życie +{n}."
   },
   "obs": [
    {
@@ -1713,7 +1714,12 @@
    "savedTitle": "Zapisane w notatniku",
    "none": "Jeszcze nic o nim nie wiesz."
   },
-  "autoUnlock": "W drzewku ulepszeń można już kupić Autokliker."
+  "autoUnlock": "W drzewku ulepszeń można już kupić Autokliker.",
+  "cardPick": {
+   "title": "Kto stanie się kartą?",
+   "hint": "Widzisz, skąd jest i kim był. Resztą demon bawi się, jak chce.",
+   "carded": "{name} staje się kartą."
+  }
  },
  "petFind": {
   "title": "Zwierzę",

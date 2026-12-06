@@ -652,6 +652,7 @@ func _main_tour() -> void:
 	await _p9_tour(main)
 	await _p10_tour(main)
 	await _p11_tour(main)
+	await _p13_tour(main)
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -1079,12 +1080,12 @@ func _p9_tour(main) -> void:
 	Demon.on_cards_seen()
 	dm.hp = 640.0
 	r.phase = "demon"
-	r.demon = {"stage": "rolled", "dice": [5, 2], "sum": 7, "need": 7, "hunger": 1.0, "mode": "tribute", "line": Demon.line("rollMid"), "luck": [], "outfit": "suit", "eaten": {"name": "Pasażerka nr 31", "heal": 120}}
+	r.demon = {"stage": "rolled", "dice": [5, 2], "sum": 7, "need": 7, "hunger": 1.0, "mode": "tribute", "line": Demon.line("rollMid"), "luck": [], "outfit": "suit", "portal": "ziemia"}
 	main.show_demon()
 	main.demon.on_changed(r.demon)
 	await _wait(0.9)
 	await shot("p9_demon_kosci_zycie")
-	check(_has_text(main.demon, "Życie demona") and _has_text(main.demon, "zjada"), "życie demona i zjedzona karta przy rzucie")
+	check(_has_text(main.demon, "Życie demona"), "życie demona przy rzucie (faza 3)")
 
 	# --- scena 3: kto mówi, ten jest w dolnym pasku (imię i tekst)
 	r.demon = {"stage": "scene", "scene": "s3", "scenePage": 2, "sceneAfter": "leave", "line": "", "outfit": "golf", "dice": [1, 1], "need": 0}
@@ -1101,7 +1102,7 @@ func _p9_tour(main) -> void:
 	await shot("p15_scena7")
 
 	# --- pożegnanie: śmiech do zapisania w notatniku
-	r.demon = {"stage": "farewell", "line": Demon.line("farewell"), "laughText": "Ha, ha, ha.", "outfit": "hawaii", "dice": [1, 1], "need": 0}
+	r.demon = {"stage": "farewell", "line": Demon.line("farewell"), "laughText": "Ha, ha, ha.", "outfit": "hawaii", "dice": [1, 1], "need": 0, "portal": "woda"}
 	main.demon.on_changed(r.demon)
 	await _wait(0.3)
 	await shot("p9_pozegnanie_zapisz")
@@ -1237,8 +1238,14 @@ func _p11_tour(main) -> void:
 	await _wait(2.0)
 	check(String(r.phase) == "travel", "P11: po wyborze pociąg jedzie dalej")
 	await shot("p11_krolik_w_wagonie")
-	# --- imię po skasowaniu biletów
+	# --- imię na 3. przystanku, po skasowaniu biletów
 	r.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 999.0}
+	Game.arrive()
+	r.stopLeft = 90.0
+	await _wait(0.6)
+	if main.overlay_visible():
+		main.hide_overlay()
+	check(int(r.station) == 3 and main.find_child("PetName", true, false) == null, "P11: na 3. przystanku okno imienia dopiero po biletach")
 	r.v2.punching.clear()
 	for p in r.passengers:
 		p.ticket = false
@@ -1337,3 +1344,97 @@ func _p11_tour(main) -> void:
 	await _wait(0.3)
 	await shot("p12_maszyna")
 	main.set_tab("wagon")
+
+
+# ---------------------------------------------------------------- Prompt 13/14: przystanek demona, fazy, wybór karty
+
+func _p13_tour(main) -> void:
+	var r = Game.run
+	main.close_dialog()
+	if main.hud.is_modal_open():
+		main.hud.close()
+	r.eventId = null
+	r.timers.event = 999.0
+	var dm: Dictionary = Demon.st()
+	var hp_was := bool(dm.hpSeen)
+	# --- faza 1: piąty przystanek, demon przy stole, puste krzesło, portal po lewej; życia jeszcze nie widać
+	dm.hpSeen = false
+	Demon.test_phase = 1
+	r.phase = "demon"
+	r.station = 5
+	r.demon = {"stage": "rolled", "dice": [4, 3], "sum": 7, "need": 7, "hunger": 1.0, "mode": "tribute", "line": Demon.line("rollMid"), "luck": [], "outfit": "suit", "portal": "ziemia", "phase": 1}
+	main.show_demon()
+	main.demon.on_changed(r.demon)
+	await _wait(0.9)
+	await shot("p13_przystanek_demona_rzut")
+	check(not _has_text(main.demon, "Życie demona"), "P13: w fazie 1 nie widać życia demona")
+	check(main.demon._stop != null and main.demon._stop.visible, "P13: stół demona stoi na tle przystanku")
+	# --- portal: krajobraz za szczeliną według frakcji
+	var gal := Control.new()
+	gal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Pal.CZERN
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gal.add_child(bg)
+	var x := 20.0
+	for f in Data.x.factions:
+		var t := TextureRect.new()
+		t.texture = main.demon._stop._portal_tex(String(f.id))
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.size = Vector2(100 * 1.5, 128 * 1.5)
+		t.position = Vector2(x, 120)
+		gal.add_child(t)
+		var l := Label.new()
+		l.text = String(f.name)
+		l.position = Vector2(x + 50, 320)
+		gal.add_child(l)
+		x += 175.0
+	main.add_child(gal)
+	await _wait(0.3)
+	await shot("p13_portal_frakcje")
+	gal.queue_free()
+	await _wait(0.1)
+	# --- scena fabularna na tle przystanku, w dolnej części ekranu
+	r.demon = {"stage": "scene", "scene": "s1", "scenePage": 0, "sceneAfter": "leave", "line": "", "outfit": "suit", "dice": [1, 1], "need": 0, "portal": "lod"}
+	main.demon.on_changed(r.demon)
+	await _wait(0.4)
+	await shot("p13_scena_na_przystanku")
+	# --- faza 2: dodatkowa gra kośćmi o pasażerów
+	Demon.test_phase = 2
+	r.demon = {"stage": "game_offer", "dice": [5, 2], "sum": 7, "need": 7, "hunger": 1.0, "mode": "game", "gameId": "dice", "stake": {"kind": "pax", "n": 7, "label": "Pasażerowie ×7"}, "line": Demon.line("gameInvite"), "luck": [], "outfit": "golf", "portal": "powietrze", "phase": 2}
+	main.demon.on_changed(r.demon)
+	await _wait(0.4)
+	await shot("p13_faza2_gra_koscmi")
+	check(_has_text(main.demon, "Pasażerowie ×7"), "P13: w fazie 2 gra kośćmi o pasażerów")
+	# --- faza 3: wybór, kto stanie się kartą (widać, skąd jest i kim był)
+	Demon.test_phase = 3
+	dm.hpSeen = true
+	dm.hp = 720.0
+	var picks := []
+	for p in r.passengers.slice(0, 3):
+		picks.append(p.duplicate(true))
+	r.demon = {"stage": "card_pick", "cardPick": picks, "dice": [6, 2], "sum": 8, "need": 3, "short": 0, "hunger": 1.0, "mode": "tribute", "line": Demon.line("paid"), "luck": [], "outfit": "suit", "portal": "lawa", "phase": 3, "eaten": {}, "carded": ""}
+	main.demon.on_changed(r.demon)
+	await _wait(0.4)
+	await shot("p14_wybor_karty")
+	check(_has_text(main.demon, "Kto stanie się kartą?"), "P14: ekran wyboru karty")
+	var deck0 := Ext.deck().size()
+	var pb: Button = main.demon.find_child("Pick%d" % int(picks[1].id), true, false)
+	check(pb != null, "P14: przycisk wyboru pasażera")
+	if pb != null:
+		pb.emit_signal("pressed")
+	await _wait(0.4)
+	check(Ext.deck().size() == deck0 + 1 and String(r.demon.get("carded", "")) == String(picks[1].name), "P14: wybrany pasażer staje się kartą")
+	if r.demon != null and String(r.demon.stage) == "scene":
+		r.demon.stage = "farewell"
+		r.demon.laughText = ""
+		main.demon.on_changed(r.demon)
+		await _wait(0.3)
+	await shot("p14_po_wyborze_zjada")
+	check(_has_text(main.demon, "staje się kartą") and _has_text(main.demon, "zjada"), "P14: po wyborze widać kartę i zjedzonego")
+	Demon.test_phase = 0
+	dm.hpSeen = hp_was
+	r.demon = null
+	r.phase = "travel"
+	main.hide_demon()

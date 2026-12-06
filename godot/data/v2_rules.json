@@ -113,10 +113,11 @@
   "eatHeal": 120, "paxHeal": 60, "cardHp": 100, "reformHp": 400, "reformEat": 3, "reformEnergy": 60,
   "scenes": {"s3": 25, "s4": 35, "s5": 45, "s6a": 60, "s7": 80}, "gap": 3, "gap57": 6, "s6Stops": 4,
   "bgLaugh": 0.18, "s6Clothes": 0.6, "saveLaugh": 0.5, "laughTopic": 3,
-  "outfits": {"golf": 0.12, "hawaii": 0.12}
+  "outfits": {"golf": 0.12, "hawaii": 0.12},
+  "phases": {"dice": 8, "cards": 15}, "phaseGame": "dice", "cardsPerTribute": 1
  },
  "pet": {
-  "station": 2,
+  "station": 2, "nameStation": 3,
   "names": ["Pimpek", "Figaro", "Burek", "Azor", "Reksio", "Szarik", "Lassie", "Hachiko", "Puszek", "Mruczek", "Kropka", "Bąbel", "Sznurek", "Wąsik", "Ruda", "Bruno", "Kostek", "Fiołek"],
   "skillsUnlock": "anyUpgrade",
   "own": {"dog": "watch", "cat": "hunt", "rabbit": "collect"},

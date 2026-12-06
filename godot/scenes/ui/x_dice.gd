@@ -1,11 +1,11 @@
 extends Control
 ## Kości gry kartami (EXPANSION.md §1, §7).
-## kind: "d6" (pipsy), "d9" (dziewięciokąt z liczbą), "track" (dwie małe kości: ciemna (fioletowa) odejmuje, jasna (srebrna) dodaje wiek;
-## lecą na różną odległość, dalsza działa pierwsza).
+## kind: "d6" (pipsy), "d9" (dziewięciokąt z liczbą), "track" (dwie małe kości: czerwona odejmuje, niebieska dodaje wiek;
+## lecą na różną odległość, dalsza działa pierwsza). Prompt 14: kolory czerwony i niebieski z woli autorki (wyjątek od palety).
 
 const PIPS := {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}
-const RED := Color("#5c2f93")   # ciemny fiolet: odejmuje wiek
-const BLUE := Color("#c4cad8")  # srebro: dodaje wiek
+const RED := Color("#a8343f")   # czerwona: odejmuje wiek (Prompt 14)
+const BLUE := Color("#3d63b8")  # niebieska: dodaje wiek (Prompt 14)
 
 var kind := "d6"
 var value := 1

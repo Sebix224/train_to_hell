@@ -862,7 +862,9 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"pet_find":
 			open_pet_find()
 		"pet_name":
-			open_pet_name()
+			# inne okno (np. kartka) zostaje; imię poczeka, aż się zamknie
+			_pet_name_wait = true
+			_pet_watch()
 		"echoes":
 			# Prompt 24: w trakcie gry żadnych komunikatów o punktach; zwrot za ulepszenie widać tylko w drzewku
 			if str(info.get("why", "")) == "refund":
@@ -972,19 +974,29 @@ func _banknote_name(id: String) -> String:
 # ================================================================ Prompt 11: zwierzę z 2. przystanku i jego imię
 
 var _pet_sheet: Control
+var _pet_name_wait := false
 var _pet_name_edit: LineEdit
 var _pet_ok: Button
 
 
 ## Okno wyboru wraca, jeśli ktoś je zamknął, zanim wybrał (pociąg czeka na peronie).
 func _pet_watch() -> void:
-	if not V.run_ok() or not Cond.pet_holds():
+	if not V.run_ok():
+		return
+	var find := Cond.pet_holds()
+	var name_now := _pet_name_wait and Cond.pet_needs_name()
+	if not find and not name_now:
+		_pet_name_wait = _pet_name_wait and Cond.pet_needs_name()
 		return
 	if _pet_sheet != null and is_instance_valid(_pet_sheet) and _pet_sheet.is_inside_tree():
 		return
 	if ui != null and ui.has_method("overlay_visible") and ui.overlay_visible():
 		return
-	open_pet_find()
+	if find:
+		open_pet_find()
+	else:
+		_pet_name_wait = false
+		open_pet_name()
 
 
 func _pet_txt(key: String, def: String) -> String:

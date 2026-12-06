@@ -1419,25 +1419,22 @@ func _alive(kind: String) -> Array:
 	return out
 
 
-func pick_stake() -> Dictionary:
+## Prompt 13 (faza 2): w grze kośćmi z demonem oddaje się pasażerów albo kończyny.
+## n = tylu pasażerów, ile wypadło na fioletowych kościach. Pusty słownik: nie ma o co grać.
+func pick_stake(n: int = 0) -> Dictionary:
 	var r = run
 	var opts := []
 	if not _alive("limb").is_empty():
-		opts.append({"kind": "limb", "w": 40})
-	if not built_parts().is_empty():
-		opts.append({"kind": "train", "w": 30})
-	if not _alive("innards").is_empty():
-		opts.append({"kind": "innards", "w": 20})
-	if int(r.demonVisits) >= 3:
-		opts.append({"kind": "life", "w": 8 + int(r.journey) * 5})
-	var o: Dictionary = Rng.weighted(opts, func(x): return x.w) if not opts.is_empty() else {"kind": "life"}
-	if o.kind == "life":
-		return {"kind": "life", "label": "Życie"}
-	if o.kind == "train":
-		var id: String = Rng.pick(built_parts())
-		return {"kind": "train", "id": id, "label": Data.find_by_id(Data.train_parts, id).name}
-	var bid: String = Rng.pick(_alive(o.kind))
-	return {"kind": o.kind, "id": bid, "label": Data.body_parts[bid].name}
+		opts.append({"kind": "limb", "w": 50})
+	if r.passengers.size() > 0 and n > 0:
+		opts.append({"kind": "pax", "w": 50})
+	if opts.is_empty():
+		return {}
+	var o: Dictionary = Rng.weighted(opts, func(x): return x.w)
+	if o.kind == "pax":
+		return {"kind": "pax", "n": n, "label": "Pasażerowie ×%d" % n}
+	var bid: String = Rng.pick(_alive("limb"))
+	return {"kind": "limb", "id": bid, "label": Data.body_parts[bid].name}
 
 
 ## Prompt 9: demon mówi tylko kwestie autorki ze scen. Tu jest wyłącznie narracja (śmiech, gesty),
@@ -1464,7 +1461,7 @@ func enter_demon() -> void:
 		if s == "lost":
 			hurt = true
 	var can_final: bool = r.train.has("klucz") and int(r.train.klucz.level) > 0 and _all_known()
-	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "short": 0, "rescue": null, "traitors": [], "final": null, "canFinal": can_final, "scene": "", "sceneAfter": "", "sceneDone": "", "eaten": {}, "paxHeal": 0}
+	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "short": 0, "rescue": null, "traitors": [], "final": null, "canFinal": can_final, "scene": "", "sceneAfter": "", "sceneDone": "", "eaten": {}, "carded": "", "cardPick": [], "paxHeal": 0}
 	Demon.on_meet(r.demon)
 
 
@@ -1499,11 +1496,21 @@ func roll_dice() -> void:
 	for v in d.dice:
 		sum += int(v)
 	d.sum = sum
-	d.hunger = 1.0 + 0.7 * (int(r.journey) - 1)
-	d.need = maxi(2, int(round((sum + int(r.mods.diceMod) - mu("m_lead")) * float(d.hunger))) + d.traitors.size() * 2)
+	# Prompt 13: faza liczona w kupionych poziomach ulepszeń
+	var ph := Demon.game_phase()
+	d.phase = ph
+	if ph == 1:
+		# Faza 1: nic nie jest ulepszone, demon też. Tylu pasażerów, ile wypadło oczek.
+		d.hunger = 1.0
+		d.need = maxi(2, sum + int(r.mods.diceMod)) + d.traitors.size() * 2
+	else:
+		d.hunger = 1.0 + 0.7 * (int(r.journey) - 1)
+		d.need = maxi(2, int(round((sum + int(r.mods.diceMod) - mu("m_lead")) * float(d.hunger))) + d.traitors.size() * 2)
 
 	var first_loop := int(meta.loops) == 0
-	if first_loop and int(r.demonVisits) == 1:
+	if ph < 2:
+		d.mode = "tribute"
+	elif first_loop and int(r.demonVisits) == 1:
 		d.mode = "tribute"
 	elif first_loop and int(r.demonVisits) == 2:
 		d.mode = "game"
@@ -1521,11 +1528,17 @@ func roll_dice() -> void:
 			accepted = false
 		d.meat = {"accepted": accepted and not r.flags.get("noMeat", false), "per": meat_price()}
 	else:
-		d.stake = pick_stake()
-		d.gameId = Rng.pick(Minigames.list).id
+		# Prompt 13 (faza 2): dodatkowa gra kośćmi o pasażerów (tylu, ile oczek) albo kończynę
+		d.stake = pick_stake(int(d.need))
+		d.gameId = String(Data.v2.get("demon", {}).get("phaseGame", "dice"))
+		if d.stake.is_empty():
+			d.mode = "tribute"
+			d.stake = null
+			d.meat = {"accepted": Rng.chance(meat_chance()) and not r.flags.get("noMeat", false), "per": meat_price()}
 	d.line = say("rollLow" if sum <= 5 else ("rollMid" if sum <= 9 else "rollHigh"))
-	# Prompt 9: w fazie 1 demon zjada jedną losową otrzymaną postać (leczy się albo dodaje sobie życia)
-	d.eaten = {} if bool(d.get("test", false)) else Demon.eat_card()
+	# Prompt 13: demon zjada jedną losową postać z tych, które dostał (po daninie, w fill_tribute)
+	d.eaten = {}
+	d.carded = ""
 	d.stage = "rolled"
 	Bus.sfx.emit("dice")
 
@@ -1561,7 +1574,11 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 			keep.append(p)
 	r.passengers = keep
 	# Prompt 7: demon nie dobiera ludzi sam. Brakujących nie losuje; brak rozlicza się w „shortage”.
-	Ext.to_cards(given)
+	# Prompt 14: kartą staje się tylko ten, kogo wybierze gracz (faza 3); resztą demon się bawi i je.
+	var picks := []
+	if Demon.game_phase() >= 3 and not bool(d.get("test", false)):
+		for gp in given:
+			picks.append(gp.duplicate(true))
 	Cond.on_tribute_given(given)
 	d.paxHeal = Demon.on_tribute(given)
 	var need := maxi(0, int(ceil(need_f - 0.001)))
@@ -1577,7 +1594,36 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 		d.stage = "laugh"
 		Bus.sfx.emit("laugh")
 		return
+	if not picks.is_empty():
+		d.cardPick = picks
+		d.stage = "card_pick"
+		return
+	d.eaten = Demon.eat_given(given)
 	if need > 0:
+		resolve_shortage()
+	else:
+		after_deal()
+
+
+## Prompt 14: gracz wybiera, który z oddanych pasażerów stanie się kartą. Demon zjada jednego z pozostałych.
+func pick_card(pid) -> void:
+	var r = run
+	var d: Dictionary = r.demon
+	var picks: Array = d.get("cardPick", [])
+	var chosen := {}
+	var rest := []
+	for p in picks:
+		if chosen.is_empty() and int(p.id) == int(pid):
+			chosen = p
+		else:
+			rest.append(p)
+	if chosen.is_empty():
+		return
+	Ext.to_cards([chosen])
+	d.cardPick = []
+	d.carded = String(chosen.name)
+	d.eaten = Demon.eat_given(rest)
+	if int(d.short) > 0:
 		resolve_shortage()
 	else:
 		after_deal()
@@ -1622,6 +1668,13 @@ func apply_stake_loss() -> void:
 	var d: Dictionary = r.demon
 	var s: Dictionary = d.stake
 	Cond.add_pech("stake")
+	# Prompt 13 (faza 2): przegrana o pasażerów = danina z ludzi, wybiera ich gracz (Prompt 7)
+	if s.kind == "pax":
+		d.need = int(s.get("n", d.need))
+		d.meat = {"accepted": false, "per": meat_price()}
+		d.mode = "tribute"
+		d.stage = "tribute"
+		return
 	if s.kind == "life":
 		if float(r.items.drugi_bilet) >= 1.0:
 			d.rescue = {"item": "drugi_bilet", "stake": s}
@@ -1871,9 +1924,6 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				else:
 					d.line = say("meatYes" if d.meat != null and d.meat.accepted else "meatNo")
 					d.stage = "tribute"
-					# Prompt 9: życie demona widać dopiero od pojawienia się gry w karty
-					if not bool(d.get("test", false)) and not Ext.deck().is_empty():
-						Demon.on_cards_seen()
 			else:
 				d.line = say("gameInvite")
 				d.stage = "game_offer"
@@ -1884,6 +1934,8 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				d.halved = true
 		"tribute:pay":
 			fill_tribute(p.get("ids", []), int(p.get("meat", 0)), int(p.get("bound", 0)))
+		"card_pick:pick":
+			pick_card(p.get("pid", -1))
 		"tribute:cards":
 			if Ext.cards_available():
 				Ext.start_cards()

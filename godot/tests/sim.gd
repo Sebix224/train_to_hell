@@ -282,6 +282,9 @@ func bot_demon() -> void:
 				xstats.cardDmgNeed += int(res.get("needBefore", 0)) - int(res.get("needAfter", 0))
 			else:
 				Game.demon_act("done")
+		"card_pick":
+			# Prompt 14: kartą zostaje pierwszy z oddanych
+			Game.demon_act("pick", {"pid": int(d.cardPick[0].id)})
 		"game_offer":
 			Game.demon_act("continue")
 		"game", "final_game":
