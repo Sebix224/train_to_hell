@@ -10,7 +10,7 @@ const TreeScript = preload("res://scenes/ui/v2_tree.gd")
 
 const TABS := [
 	["wagon", "Wagon"], ["album", "Album"], ["pet", "Zwierzak"], ["work", "Warsztat"],
-	["body", "Ciało"], ["quest", "Zadania"], ["log", "Dziennik"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
+	["body", "Ciało"], ["quest", "Zadania"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
 	["help", "Pomoc"],
 ]
 
@@ -132,12 +132,12 @@ func _wagon() -> Array:
 	var nw := maxi(1, int(V.c("wagons", [], 1)))
 	var where := "W pociągu" if nw > 1 else "W wagonie"
 	# Prompt 7: pasażerowie nie są wypisani obok gry. Wiesz o nich tyle, ile powiedzą pod wykrzyknikiem.
-	out.append(_note("w_note", "%s %d z %d osób (pociąg mieści najwyżej %d). Nie znasz ich imion. Kliknij wykrzyknik nad czyjąś głową, żeby się czegoś dowiedzieć; od 6. przystanku zapiszesz to w dzienniku. Zdjęcie robisz w rozmowie: kosztuje kliszę i zamyka człowieka w Albumie. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, int(V.c("pax_rule", ["limit", 200], 200)), Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
+	out.append(_note("w_note", "%s %d z %d osób (pociąg mieści najwyżej %d). Wykrzyknik nad głową otwiera rozmowę. Zdjęcie kosztuje kliszę. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, int(V.c("pax_rule", ["limit", 200], 200)), Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
 	var left := float(V.c("collect_left", [], 0.0))
 	if left > 0.0:
 		out.append(_note("w_block", "Demon zabrał ci czas: jeszcze %s możesz tylko kasować bilety." % V.sec(left)))
 	var tr_on: bool = bool(V.c("trade_unlocked", [], false))
-	out.append(_note("w_ptrade", "Handel z pasażerami: %s" % ("otwarty. Głodni zapłacą za mięso, a jeszcze więcej za kanapkę od łowcy; inni czasem coś sprzedadzą." if tr_on else "jeszcze nie. Ludzie nie ufają konduktorowi.")))
+	out.append(_note("w_ptrade", "Handel z pasażerami: %s" % ("otwarty. Głodni kupią mięso i kanapki." if tr_on else "jeszcze nie. Ludzie nie ufają konduktorowi.")))
 	if r.passengers.is_empty():
 		out.append(_note("w_empty", "Wagon jest pusty. Demon tego nie doceni."))
 	return out
@@ -151,10 +151,10 @@ func _album() -> Array:
 	var out := []
 	_album_x(out)
 	if r.workers.is_empty():
-		out.append(_note("a_empty", "Album jest pusty. Zdjęcie zrobisz w rozmowie pod wykrzyknikiem albo w dzienniku. Najpierw szukaj inżyniera."))
+		out.append(_note("a_empty", "Album jest pusty. Zdjęcie zrobisz w rozmowie."))
 		_album_x_after(out)
 		return out
-	out.append(_note("a_note", "Porównaj zdjęcie z obecnym wyglądem. Po czarnej stacji pracownik może być Podmieńcem i sprzeda cię przy demonie. Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
+	out.append(_note("a_note", "Porównaj zdjęcie z wyglądem. Po czarnej stacji pracownik może być Podmieńcem. Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
 	for w in r.workers:
 		var wid := int(w.id)
 		var c: Dictionary = Game.level_cost(w)
@@ -525,7 +525,7 @@ func _body_head(body: Dictionary) -> Control:
 	bg.add_child(K.tex(Sprites.body(body, 260), 130))
 	bg.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(bg)
-	h.add_child(K.lbl("Demon lubi stawiać na kończyny i wnętrzności. Protezę i organ zrobisz w Warsztacie. Użyte tuż po przegranej ratują to, co straciłeś. Później tylko zastępują.\n\nProtezy: %s\nOrgany: %s\nDrugie bilety: %s" % [Pal.fmt(floorf(_cnt("proteza"))), Pal.fmt(floorf(_cnt("organ"))), Pal.fmt(floorf(_cnt("drugi_bilet")))], 12, Pal.KARTON_2, "maszyna", true))
+	h.add_child(K.lbl("Protezę i organ zrobisz w Warsztacie. Użyte tuż po przegranej ratują stratę.\n\nProtezy: %s\nOrgany: %s\nDrugie bilety: %s" % [Pal.fmt(floorf(_cnt("proteza"))), Pal.fmt(floorf(_cnt("organ"))), Pal.fmt(floorf(_cnt("drugi_bilet")))], 12, Pal.KARTON_2, "maszyna", true))
 	return h
 
 
@@ -648,6 +648,21 @@ func _log() -> Array:
 	return out
 
 
+## Prompt 16: wiersze kategorii dziennika w nakładce (v2_hud): „Pasażerowie” i „Opisy demona”, bez nagłówków.
+func journal_specs(cat: String) -> Array:
+	var out := []
+	match cat:
+		"pasazerowie":
+			_pax_journal(out)
+		"demon":
+			_demon_journal(out)
+	var keep := []
+	for spec in out:
+		if not str(spec.get("key", "")).ends_with("_t"):
+			keep.append(spec)
+	return keep
+
+
 ## Prompt 9: kategoria „Opisy demona” (obserwacje i wpisy „Zapisz w notatniku”).
 func _demon_journal(out: Array) -> void:
 	var jt: Dictionary = Data.story.get("demon", {}).get("journal", {})
@@ -759,7 +774,7 @@ func _pax_entry(e: Dictionary) -> Control:
 			var on: bool = bool(marks.get(mk, false))
 			fl.add_child(K.btn(("[x] " if on else "[ ] ") + str(spec[1]), "lamp_dark" if on else "ghost", _do(func(): V.c("pax_mark", [pid, mk])), "Oznaczenie w notesie"))
 		if bool(e.get("canThrow", false)):
-			fl.add_child(K.btn("Wyrzuć z pociągu", "lamp", _do(func(): V.c("throw_off", [pid])), "Tylko kłamców i zdrajców z notesu. Szacunek spada, mocno, jeśli to ktoś niewinny."))
+			fl.add_child(K.btn("Wyrzuć z pociągu", "lamp", _do(func(): V.c("throw_off", [pid])), "Tylko kłamców i zdrajców. Za niewinnego szacunek mocno spada."))
 		var p := _pax_by_id(pid)
 		if not p.is_empty() and bool(V.c("photo_ok", [p], false)):
 			fl.add_child(K.btn("Zdjęcie", "ghost", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik."))
@@ -975,7 +990,7 @@ func _respect_ticket(resp: float, ptv: int) -> Control:
 	col.add_child(K.spread(K.head("Szacunek pasażerów"), K.data_lbl("%d/100" % int(resp), 19)))
 	var fill := Pal.SNIEDZ if resp >= 40.0 else (Pal.KREW if resp < 20.0 else Pal.TUSZ)
 	var m := K.meter(resp / 100.0, fill)
-	m.tooltip_text = "Rośnie za kasowanie biletów, uspokajanie, trafne decyzje i rozmowy. Spada za zaniedbania i pomyłki."
+	m.tooltip_text = "Rośnie za pracę i rozmowy, spada za pomyłki."
 	m.mouse_filter = Control.MOUSE_FILTER_STOP
 	col.add_child(m)
 	var perks := ["bilety ×%s" % str(snappedf(1.0 + resp / 200.0, 0.01)).replace(".", ",")]
@@ -988,7 +1003,7 @@ func _respect_ticket(resp: float, ptv: int) -> Control:
 		perks.append("ceny u pasażerów ×%s" % str(snappedf(0.8 + 0.5 * resp / 100.0, 0.01)).replace(".", ","))
 	if resp < 25.0:
 		perks.append("więcej zdrajców (najwyżej 6)")
-	col.add_child(K.ink("Daje teraz: %s. Rośnie za pomoc, uspokajanie dzieci i uczciwość; spada za wyrzucanie i ignorowanie. Punkty trasy do następnego demona: %d." % [", ".join(perks), ptv]))
+	col.add_child(K.ink("Daje: %s. Rośnie za pomoc, spada za wyrzucanie i ignorowanie. Punkty trasy: %d." % [", ".join(perks), ptv]))
 	return t
 
 
@@ -1009,7 +1024,7 @@ func _worker_x(col: VBoxContainer, w: Dictionary) -> void:
 	rl.add_child(cap)
 	var m := K.meter(rel / 100.0, Pal.LAMPA.darkened(0.2))
 	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	m.tooltip_text = "Relacja: %d/100. Naukowcy (biolog, lekarz, inżynier) budują zamienniki dopiero przy odpowiedniej relacji." % int(rel)
+	m.tooltip_text = "Relacja: %d/100. Naukowcy budują zamienniki przy dobrej relacji." % int(rel)
 	m.mouse_filter = Control.MOUSE_FILTER_STOP
 	rl.add_child(m)
 	rl.add_child(K.data_lbl(str(int(rel)), 17))
@@ -1066,13 +1081,13 @@ func _album_x_after(out: Array) -> void:
 		var names := []
 		for b in bound:
 			names.append(str(b.get("name", "")))
-		out.append({"key": "x_bound", "sig": ",".join(names), "make": func(): return _people_ticket(bound, "Każdy związany zdrajca liczy się przy daninie za pół pasażera. Wybierzesz ich na stole demona.")})
+		out.append({"key": "x_bound", "sig": ",".join(names), "make": func(): return _people_ticket(bound, "Związany zdrajca to pół pasażera w daninie.")})
 	var cap := int(Ext.prison_cap())
 	var prison: Array = rx.get("prison", [])
 	if cap > 0 or not prison.is_empty():
 		out.append(_section("x_prison_t", "Więzienie · %d/%d" % [prison.size(), cap]))
 		if prison.is_empty():
-			out.append(_note("x_prison_empty", "Cela jest pusta. Złapanego zdrajcę możesz tu zamknąć zamiast oddawać go demonowi."))
+			out.append(_note("x_prison_empty", "Cela jest pusta. Zamkniesz tu złapanego zdrajcę."))
 		for e in prison:
 			var eid = e.get("id")
 			var asked: bool = int(e.get("asked", -999)) == _station()
@@ -1133,7 +1148,7 @@ func _body_x(out: Array) -> void:
 	out.append({"key": "x_heart", "sig": heart, "make": func(): return _heart_row(heart)})
 	var defs: Array = Ext.deficits()
 	if defs.is_empty():
-		out.append(_note("x_def_none", "Brak ubytków. Gdy demon zabierze część ciała albo pociągu, masz czas do następnej stacji: fiolka stazy zamrozi ubytek, a naukowiec zbuduje zamiennik."))
+		out.append(_note("x_def_none", "Brak ubytków. Po stracie masz czas do następnej stacji: fiolka stazy albo zamiennik."))
 	for df in defs:
 		var key := str(df.get("key", ""))
 		var builds: Array = Ext.builds_for(key)
@@ -1142,7 +1157,7 @@ func _body_x(out: Array) -> void:
 			bsig += str(b.get("ok", false)) + str(b.get("why", "")) + X.cost_sig(b.get("def", {}).get("cost", {}))
 		var sig := "%s|%s|%d|%s|%d" % [str(df), bsig, int(X.xcount("fiolka_stazy")), str(_station()), int(X.xcount("plyn"))]
 		out.append({"key": "x_def_" + key, "sig": sig, "make": func(): return _deficit_row(df, builds)})
-	var vs := "Fiolki stazy: %s. Fiolkę robisz ze szkła, a płyn stazy robi biolog (Ekwipunek, Łączenie)." % Pal.fmt(floorf(X.xcount("fiolka_stazy")))
+	var vs := "Fiolki stazy: %s. Szkło plus płyn od biologa." % Pal.fmt(floorf(X.xcount("fiolka_stazy")))
 	out.append(_note("x_vials", vs))
 
 
@@ -1155,9 +1170,9 @@ func _heart_row(heart: String) -> Control:
 	var txt := "Demon może zabrać serce, gdy brakuje ludzi do daniny."
 	match heart:
 		"deficit":
-			txt = "Bez serca nie dojedziesz do następnej stacji. Użyj fiolki stazy albo zbuduj mechaniczne serce."
+			txt = "Bez serca nie dojedziesz dalej. Fiolka stazy albo mechaniczne serce."
 		"stasis":
-			txt = "Płyn stazy trzyma cię przy życiu. Naukowcy muszą zdążyć z mechanicznym sercem."
+			txt = "Staza trzyma cię przy życiu. Czekasz na mechaniczne serce."
 		"mech":
 			txt = "Tyka zamiast bić. Działa."
 	col.add_child(K.ink(txt))
@@ -1314,7 +1329,7 @@ func _slots_ticket(inv: Dictionary, slots: int) -> Control:
 		empty.custom_minimum_size = Vector2(66, 66)
 		grid.add_child(empty)
 	col.add_child(grid)
-	col.add_child(K.ink("Każdy rodzaj przedmiotu zajmuje jedno miejsce. Więcej miejsc daje Większy bagaż w Pamięci."))
+	col.add_child(K.ink("Jeden rodzaj przedmiotu to jedno miejsce."))
 	return t
 
 
@@ -1348,7 +1363,7 @@ func _deck_ticket(deck: Array) -> Control:
 	var t := K.ticket()
 	var col := K.vbox(8)
 	t.add_child(col)
-	col.add_child(K.ink("Każdy pasażer oddany demonowi staje się kartą. Talia przetrwa śmierć (najwyżej 40 kart, nadmiarowe odpadają od najstarszych). Grasz nimi przy daninie na Stacji Kości."))
+	col.add_child(K.ink("Oddany pasażer staje się kartą. Talia przetrwa śmierć (najwyżej 40)."))
 	if deck.is_empty():
 		col.add_child(K.ink("Talia jest pusta.", 12, true))
 		return t
@@ -1365,7 +1380,7 @@ func _atlas(known: Array) -> Control:
 	var v := K.vbox(8)
 	if known.is_empty():
 		var t0 := K.ticket()
-		t0.add_child(K.ink("Rozmawiaj z pasażerami. Każdy pochodzi z jakiegoś miejsca, a każde miejsce należy do jednego z siedmiu żywiołów. Żywioły działają tylko na kartach."))
+		t0.add_child(K.ink("Rozmawiaj z pasażerami, żeby poznać ich frakcje."))
 		v.add_child(t0)
 		return v
 	var lore: Dictionary = X.content().get("factionLore", {})
@@ -1424,14 +1439,14 @@ func _helps() -> Array:
 
 func _help() -> Array:
 	var out := []
-	out.append(_note("h_intro", "Prośby pasażerów. Wykrzyknik nad głową w wagonie otwiera rozmowę na dole ekranu. Pomoc buduje szacunek, ale niektóre prośby czekają tylko chwilę."))
+	out.append(_note("h_intro", "Prośby pasażerów. Niektóre czekają tylko chwilę."))
 	var list := _helps()
 	for h in list:
 		var pid := int(h.get("pid", 0))
 		var sig := "%d|%s|%d|%d|%d" % [pid, str(h.get("item", "")), int(h.get("n", 0)), int(floor(float(h.get("have", 0.0)))), int(float(h.get("t", 0.0)) / 5.0)]
 		out.append({"key": "h%d" % pid, "sig": sig, "make": func(): return _help_row(h)})
 	if list.is_empty():
-		out.append(_note("h_empty", "Nikt teraz o nic nie prosi. Gdy ktoś będzie czegoś potrzebował, nad jego głową pojawi się wykrzyknik."))
+		out.append(_note("h_empty", "Nikt o nic nie prosi."))
 	return out
 
 

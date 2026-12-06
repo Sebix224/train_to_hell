@@ -50,15 +50,15 @@ static func journal_sig() -> String:
 static func journal() -> Control:
 	var out: Array = []
 	if not V.cb("journal_unlocked"):
-		out.append(_note("Dziennik leży w twoim pokoju, na stole. Pierwsze strony zapełnią się na stacji 6."))
 		return _wrap(out)
 	var list := V.ca("journal")
-	if list.is_empty():
-		out.append(_note(V.line(["journal", "unlock"], 0, "Dziennik jest pusty. Rozmowy i postoje dopiszą resztę.")))
 	for e in list:
+		var frags := int(e.get("frags", 0))
+		# Prompt 16: w dzienniku tylko to, co gracz już wie
+		if frags <= 0:
+			continue
 		var b := _box()
 		var col: VBoxContainer = b[1]
-		var frags := int(e.get("frags", 0))
 		var total := maxi(1, int(e.get("total", 5)))
 		var nm := str(e.get("name", "")) if frags > 0 else "???"
 		col.add_child(K.spread(K.head(nm), K.data_lbl("%d/%d" % [frags, total], 17)))
@@ -68,7 +68,7 @@ static func journal() -> Control:
 			txt = "Nic jeszcze nie wiesz o tym miejscu." if frags == 0 else ""
 		if int(e.get("locked", 0)) > 0 and frags >= total:
 			txt += ("
-" if txt != "" else "") + "Brakuje miejsca na kolejne strony (%d). Dokłada je „Gruby dziennik” w drzewku." % int(e.locked)
+" if txt != "" else "") + "Brak miejsca. Doszyj stronę."
 		if txt != "":
 			var l := K.lbl(txt, 13, Pal.TUSZ, "maszyna", true)
 			l.add_theme_constant_override("line_spacing", 3)
@@ -79,7 +79,7 @@ static func journal() -> Control:
 		var n := 0
 		for k in bn.keys():
 			n += int(bn[k])
-		out.append(_note("Banknoty z innych światów: %d rodzajów, razem %d. Cała kolekcja czeka w lobby." % [bn.size(), n]))
+		out.append(_note("Banknoty: %d rodzajów, razem %d." % [bn.size(), n]))
 	return _wrap(out)
 
 
@@ -163,7 +163,7 @@ static func notes() -> Control:
 		kartki.append({"title": str(nt.get("title", "")), "front": str(nt.get("text", nt.get("front", ""))), "back": str(nt.get("back", ""))})
 	var others := _other_found(ids)
 	if kartki.is_empty() and others.is_empty():
-		out.append(_note("Nie masz jeszcze żadnej kartki. Kartki poprzednich konduktorów leżą wszędzie: w pokoju, w wagonie, na przystankach, a czasem przelatują za oknem."))
+		out.append(_note("Nie masz jeszcze żadnej kartki."))
 	if not kartki.is_empty():
 		var head := K.spread(K.lbl("Kartki poprzednich konduktorów", 15, Pal.KARTON_3, "maszyna_b"), K.lbl("Znalezione: %d" % kartki.size(), 13, Pal.KARTON_2, "dane"))
 		out.append(head)
@@ -172,7 +172,7 @@ static func notes() -> Control:
 		out.append(_note_ticket(nt, i))
 		i += 1
 	if not kartki.is_empty():
-		var foot := K.lbl("Różne pisma, różni konduktorzy. Ktoś jechał tym pociągiem przed tobą. Szukaj dalej: w wagonie, na przystankach i za otwartym oknem.", 12, Pal.KARTON_2, "maszyna", true)
+		var foot := K.lbl("Różne pisma, różni konduktorzy.", 12, Pal.KARTON_2, "maszyna", true)
 		foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		out.append(foot)
 	if not others.is_empty():
@@ -213,7 +213,7 @@ static func illness_ticket(il: Dictionary) -> Control:
 	var col: VBoxContainer = b[1]
 	if il.is_empty():
 		col.add_child(K.head("Zdrowie"))
-		col.add_child(K.ink("Nic ci nie dolega. Skakanie między światami w końcu da o sobie znać: oparzenia, bezsenność, gorączka, mdłości."))
+		col.add_child(K.ink("Nic ci nie dolega."))
 		return b[0]
 	var id := str(il.get("id", ""))
 	var known: bool = bool(il.get("known", false))
@@ -243,7 +243,7 @@ static func illness_ticket(il: Dictionary) -> Control:
 		if not th.is_empty():
 			col.add_child(K.lbl("„%s”" % str(th[0]), 12, Pal.TUSZ_2, "maszyna", true))
 	else:
-		col.add_child(K.ink("Nie wiesz, co to jest ani co pomaga. Pasażerowie mają swoje teorie. Rozmawiaj z nimi.", 12, true))
+		col.add_child(K.ink("Nie wiesz, co to jest. Pasażerowie mają teorie.", 12, true))
 	return b[0]
 
 
@@ -297,7 +297,7 @@ static func cabinet(refresh: Callable) -> Control:
 		row.add_child(bt)
 		col.add_child(row)
 	if shown == 0:
-		col.add_child(K.ink("Pusto. Leki kupisz u handlarza albo zrobisz w laboratorium, gdy ktoś zdradzi ci przepis."))
+		col.add_child(K.ink("Pusto. Leki są u handlarza albo w laboratorium."))
 	if unknown > 0:
 		col.add_child(K.ink("Nieznane przepisy: %d. Pasażerowie wiedzą więcej, niż mówią." % unknown, 11, false, true))
 	out.append(b[0])
@@ -544,7 +544,7 @@ static func drone_sig() -> String:
 static func drone(refresh: Callable = Callable()) -> Control:
 	var out: Array = []
 	if not V.cb("drone_unlocked", [], false):
-		out.append(_note("Dron zwiadowczy to węzeł drzewka (Automaty). Leci przodem i mówi, co czeka na następnych stacjach."))
+		out.append(_note("Dron leci przodem i mówi, co czeka na stacjach."))
 		return _wrap(out)
 	var scan := V.cd("drone_scan")
 	var b := _box(true)
@@ -567,7 +567,7 @@ static func drone(refresh: Callable = Callable()) -> Control:
 	elif cdv > 0.0:
 		status = "Dron się ładuje: %s." % V.sec(cdv)
 	col.add_child(K.ink(status, 12, true))
-	col.add_child(K.ink("Przewidywania mogą się mylić. Pewność rośnie z poziomem drona i sprawnością maszyn. To, co leży na najbliższym peronie, dron widzi dokładnie."))
+	col.add_child(K.ink("Dalsze stacje to przewidywania. Najbliższą dron widzi dokładnie."))
 	var lb := K.btn("Wyślij drona", "lamp", _do(func(): V.c("drone_launch", [], false), refresh), "Zwiad następnych stacji.")
 	lb.disabled = not ready
 	var lr := K.hbox(8)

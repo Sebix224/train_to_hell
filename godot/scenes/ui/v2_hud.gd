@@ -18,7 +18,7 @@ const TITLES := {
 }
 const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
 const ROOM_TIP_OPEN := "Twój pokój: łóżko, dziennik, twój zwierzak"
-const ROOM_TIP_LOCKED := "Pokój otworzysz na dłuższym postoju dla pracowników (co 10 przystanków: 11, 21, 31…)"
+const ROOM_TIP_LOCKED := "Pokój otwiera się na postoju dla pracowników (11, 21, 31…)"
 
 var ui
 var _t := 0.0
@@ -58,6 +58,10 @@ var _q_journal: Button
 var _q_notes: Button
 var _q_drone: Button
 var _q_trade: Button
+# Prompt 16: dziennik w prawym dolnym rogu (klik albo P)
+var _book: Button
+static var _book_tex: Texture2D
+var jcat := "fabula"
 # QTE i nakładki
 var _qte_layer: CanvasLayer
 var qte
@@ -84,6 +88,7 @@ func _init(main = null) -> void:
 func _ready() -> void:
 	_build_loc()
 	_build_right()
+	_build_book()
 	_qte_layer = CanvasLayer.new()
 	_qte_layer.layer = 2
 	add_child(_qte_layer)
@@ -124,7 +129,7 @@ func _build_loc() -> void:
 	_room_btn.expand_icon = false
 	_room_btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_room_btn.add_theme_constant_override("h_separation", 5)
-	_wc_btn = V.hbtn("Toaleta", func(): V.c("go", ["toaleta"]), "Lustro i apteczka [U]")
+	_wc_btn = V.hbtn("Toaleta", func(): V.c("go", ["toaleta"]), "Lustro i apteczka [%s]" % _key("toaleta", "O"))
 	for b in [_prev, _wagon_btn, _next, _room_btn, _wc_btn]:
 		row.add_child(b)
 	_ctx = K.hbox(3)
@@ -144,12 +149,12 @@ func _build_status() -> Control:
 	var sr2 := K.hbox(6)
 	col.add_child(sr2)
 	_cycle_lbl = K.lbl("Koniec cyklu", 16, Pal.KARTON_3, "dane")
-	_cycle_lbl.tooltip_text = "Cykl to dzień: pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem. Nowy zaczyna się na drugim przystanku."
+	_cycle_lbl.tooltip_text = "Cykl to dzień. Nowy zaczyna się na drugim przystanku."
 	_cycle_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cycle_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr.add_child(_cycle_lbl)
 	var st := K.hbox(4)
-	st.tooltip_text = "Siły (wytrzymałość). Spadają przy pracy i w chorobie. Nisko grozi omdlenie. Odpoczniesz w łóżku w pokoju."
+	st.tooltip_text = "Siły. Nisko grozi omdlenie."
 	st.mouse_filter = Control.MOUSE_FILTER_STOP
 	var cap := K.lbl("Siły", 11, Pal.KARTON_2)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -175,7 +180,7 @@ func _build_status() -> Control:
 	_pech_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_pech_lbl)
 	_energy_lbl = K.lbl("Energia 0 s", 11, Pal.LILIA, "maszyna_b")
-	_energy_lbl.tooltip_text = "Energia życiowa z biletów. Każdy skasowany bilet to sekunda czyjegoś życia: bilet tam i z powrotem. "
+	_energy_lbl.tooltip_text = "Energia z biletów: sekundy życia pasażerów."
 	_energy_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_energy_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_energy_lbl)
@@ -202,7 +207,7 @@ func _build_right() -> void:
 	# kasownik
 	_punch_chip = V.chip(7, 3)
 	_punch_chip.mouse_filter = Control.MOUSE_FILTER_STOP
-	_punch_chip.tooltip_text = "Kasownik. Kliknij pasażera z biletem: kasowanie trwa, a pasek nad głową pokazuje postęp."
+	_punch_chip.tooltip_text = "Kasownik. Kliknij pasażera z biletem."
 	var pv := K.vbox(2)
 	_punch_lbl = K.lbl("Kasownik 3,0 s", 11, Pal.KARTON_2)
 	var prow := K.hbox(5)
@@ -212,7 +217,7 @@ func _build_right() -> void:
 	_punch_led.custom_minimum_size = Vector2(7, 7)
 	_punch_led.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_punch_led.color = Pal.SCIANA_3
-	_punch_led.tooltip_text = "Dioda: zielona, gdy pasażer oddał sekundę życia; czerwona, gdy nie; żółta, gdy wraca do domu."
+	_punch_led.tooltip_text = "Dioda: zielona oddał sekundę, czerwona nie, żółta wraca do domu."
 	_punch_led.mouse_filter = Control.MOUSE_FILTER_PASS
 	prow.add_child(_punch_led)
 	pv.add_child(prow)
@@ -231,8 +236,8 @@ func _build_right() -> void:
 	_right.add_child(_turbo_btn)
 	# skróty
 	_quick = K.flow(3, 3)
-	_q_journal = V.hbtn("Dziennik", func(): open("journal"), "Fragmenty o przystankach")
-	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Znalezione kartki poprzednich konduktorów i twoje wspomnienia")
+	_q_journal = V.hbtn("Dziennik", func(): open("journal"), "Dziennik [P]")
+	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Znalezione kartki")
 	_q_drone = V.hbtn("Dron", func(): open("drone"), "Zwiad następnych stacji")
 	_q_trade = V.hbtn("Handlarz", func(): open("trade"), "Handlarz jest na tym postoju")
 	for b in [_q_journal, _q_notes, _q_drone, _q_trade]:
@@ -388,8 +393,14 @@ func _update(_force: bool) -> void:
 		_set_text(_turbo_btn, ("Turbo ×3: wł.  [T]" if turbo else "Turbo ×3  [T]"))
 		_mark(_turbo_btn, turbo)
 	# skróty
-	_q_journal.visible = V.cb("journal_unlocked", [], bool(vv.get("journal", false))) and loc != "pokoj"
-	_q_notes.visible = (not S.notes_list().is_empty() or not V.ca("found_notes").is_empty()) and loc != "pokoj"
+	# Prompt 16: dziennik otwiera się z prawego dolnego rogu; kartki przed dziennikiem mają własny skrót
+	var has_j := V.cb("journal_unlocked", [], bool(vv.get("journal", false)))
+	_q_journal.visible = false
+	_q_notes.visible = not has_j and (not S.notes_list().is_empty() or not V.ca("found_notes").is_empty()) and loc != "pokoj"
+	_book.visible = has_j and playing and str(Game.run.phase) != "demon"
+	if has_j:
+		var fresh: bool = bool(V.c("journal_has_new", [], false))
+		_book.text = ("Dziennik •  [%s]" if fresh else "Dziennik  [%s]") % _key("dziennik", "P")
 	_q_drone.visible = V.cb("drone_unlocked")
 	_q_drone.text = "Dron •" if V.cb("drone_ready") else "Dron"
 	_q_trade.visible = V.cb("trade_open")
@@ -431,9 +442,8 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 				_ctx_key = ""
 				_update(true), "Łóżko odnawia siły. Pociąg jedzie dalej.")
 			_ctx.add_child(b)
-			if V.cb("journal_unlocked"):
-				_ctx.add_child(V.hbtn("Dziennik", func(): open("journal")))
-			_ctx.add_child(V.hbtn("Kartki", func(): open("notes")))
+			if not V.cb("journal_unlocked"):
+				_ctx.add_child(V.hbtn("Kartki", func(): open("notes")))
 		"toaleta":
 			_ctx.add_child(V.hbtn("Lustro", func(): open("mirror")))
 			_ctx.add_child(V.hbtn("Apteczka", func(): open("cabinet")))
@@ -617,6 +627,16 @@ func _unhandled_input(e: InputEvent) -> void:
 		V.c("go", ["wagon" if str(V.c("location", [], "wagon")) == "pokoj" else "pokoj"])
 	elif e.is_action_pressed("toaleta"):
 		V.c("go", ["wagon" if str(V.c("location", [], "wagon")) == "toaleta" else "toaleta"])
+	elif e.is_action_pressed("dziennik"):
+		if not _modal.is_empty() and str(_modal.get("what", "")) == "journal":
+			close()
+		else:
+			open_journal("")
+	elif e.is_action_pressed("krafting"):
+		open_journal("maszyny")
+	elif e.is_action_pressed("ekwipunek"):
+		if ui != null and ui.has_method("set_tab"):
+			ui.set_tab("inv")
 	else:
 		return
 	_update(true)
@@ -629,9 +649,11 @@ func _unhandled_input(e: InputEvent) -> void:
 func open(what: String) -> void:
 	if not TITLES.has(what):
 		return
+	if what == "journal" and not V.cb("journal_unlocked"):
+		return
 	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
 	var vh := get_viewport_rect().size.y if is_inside_tree() else 720.0
-	var width := 560.0 if what in ["mirror", "notes", "cabinet"] else 620.0
+	var width := 560.0 if what in ["mirror", "notes", "cabinet"] else (700.0 if what == "journal" else 620.0)
 	var sh := V.sheet(TITLES[what], width, vw)
 	var content := K.vbox(8)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -647,8 +669,6 @@ func open(what: String) -> void:
 		"cabinet":
 			btns.add_child(K.btn("Lustro", "ghost_light", func(): open("mirror")))
 			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
-		"journal":
-			btns.add_child(K.btn("Kartki", "ghost_light", func(): open("notes")))
 		"notes":
 			if V.cb("journal_unlocked"):
 				btns.add_child(K.btn("Dziennik", "ghost_light", func(): open("journal")))
@@ -710,7 +730,7 @@ func _sig(what: String) -> String:
 		"cabinet":
 			return S.cabinet_sig()
 		"journal":
-			return S.journal_sig()
+			return "%s|%s|%s|%s" % [jcat, str(V.c("journal_counts", [], {})), str(V.c("pax_log_sig", [], "")), str(V.c("journal_can_sew", [], false))]
 		"trade":
 			return S.trade_sig()
 		"tree":
@@ -734,7 +754,7 @@ func _make(what: String) -> Control:
 		"cabinet":
 			return S.cabinet(rf)
 		"journal":
-			return S.journal()
+			return _journal_view(rf)
 		"trade":
 			return S.trade(rf)
 		"tree":
@@ -1138,3 +1158,144 @@ static func _dice_icon(px: int) -> ImageTexture:
 			for xx in range(-1, 2):
 				img.set_pixel(c + d.x + xx, c + d.y + yy, pip)
 	return ImageTexture.create_from_image(img)
+
+
+# ================================================================ Prompt 16: dziennik
+
+## Przycisk dziennika w prawym dolnym rogu sceny (klik albo P). Kropka: nowy wpis.
+func _build_book() -> void:
+	_book = V.hbtn("Dziennik  [P]", func(): open_journal(""), "Dziennik [P]")
+	_book.name = "JournalBook"
+	_book.icon = book_icon()
+	_book.expand_icon = false
+	_book.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_book.add_theme_constant_override("h_separation", 6)
+	_book.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_book.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_book.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_book.offset_right = -10
+	_book.offset_bottom = -10
+	_book.visible = false
+	add_child(_book)
+
+
+static func book_icon() -> Texture2D:
+	if _book_tex != null:
+		return _book_tex
+	var w := 12
+	var h := 10
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cover := Pal.FIOLET
+	var page := Pal.KARTON_3
+	for y in h:
+		for x in w:
+			if x == 0 or y == 0 or y == h - 1 or x == w - 1:
+				img.set_pixel(x, y, cover.darkened(0.25))
+			elif x < 2:
+				img.set_pixel(x, y, cover.darkened(0.1))
+			else:
+				img.set_pixel(x, y, cover)
+	# brzegi kartek po prawej
+	for y in range(2, h - 2):
+		img.set_pixel(w - 2, y, page)
+	img.set_pixel(5, 3, page)
+	img.set_pixel(6, 3, page)
+	img.set_pixel(7, 3, page)
+	img.resize(w * 2, h * 2, Image.INTERPOLATE_NEAREST)
+	_book_tex = ImageTexture.create_from_image(img)
+	return _book_tex
+
+
+func is_journal_open() -> bool:
+	return is_modal_open() and str(_modal.get("what", "")) == "journal"
+
+
+## Otwiera dziennik na kategorii (pusta = ostatnio oglądana).
+func open_journal(cat: String) -> void:
+	if not V.cb("journal_unlocked"):
+		return
+	if cat != "":
+		jcat = cat
+	var ok := false
+	for c in V.ca("journal_cats"):
+		if str(c.get("id", "")) == jcat:
+			ok = true
+	if not ok:
+		jcat = "fabula"
+	V.c("journal_seen", [jcat])
+	open("journal")
+
+
+func _journal_view(rf: Callable) -> Control:
+	var col := K.vbox(8)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bar := K.flow(4, 4)
+	for c in V.ca("journal_cats"):
+		var cid := str(c.get("id", ""))
+		var label := str(c.get("name", cid)) + (" •" if bool(c.get("fresh", false)) and cid != jcat else "")
+		var b := K.btn(label, "lamp_dark" if cid == jcat else "ghost_light", func():
+			jcat = cid
+			V.c("journal_seen", [cid])
+			_refresh_modal(true))
+		b.name = "JCat_" + cid
+		bar.add_child(b)
+	col.add_child(bar)
+	col.add_child(K.sep_line())
+	var items: Array = []
+	match jcat:
+		"fabula":
+			for pg in V.ca("journal_story"):
+				items.append(_jpage(str(pg.get("title", "")), str(pg.get("text", ""))))
+		"pasazerowie", "demon":
+			if ui != null and "panels" in ui and ui.panels != null and ui.panels.has_method("journal_specs"):
+				for spec in ui.panels.journal_specs(jcat):
+					items.append(spec.make.call())
+		"frakcje":
+			for f in V.ca("journal_factions"):
+				var lines := PackedStringArray()
+				var pl: Array = f.get("places", [])
+				if not pl.is_empty():
+					lines.append("Skąd: " + ", ".join(PackedStringArray(pl)) + ".")
+				if int(f.get("liars", 0)) > 0:
+					lines.append("Kłamcy: %d." % int(f.liars))
+				if int(f.get("traitors", 0)) > 0:
+					lines.append("Zdrajcy: %d." % int(f.traitors))
+				items.append(_jpage(str(f.get("name", "")), " ".join(lines)))
+		"maszyny":
+			for m in V.ca("journal_machines"):
+				items.append(_jpage("%s · %s" % [str(m.get("name", "")), str(m.get("where", ""))], str(m.get("need", ""))))
+		"przystanki":
+			items.append(S.journal())
+	if items.is_empty():
+		items.append(K.lbl(str(Data.story.get("journal", {}).get("empty", "Pusto.")), 13, Pal.KARTON_2, "maszyna", true))
+	for it in items:
+		col.add_child(it)
+	# doszywanie stron z papieru
+	var jt: Dictionary = Data.story.get("journal", {})
+	var row := K.hbox(8)
+	var pages := 1 + int(V.c("journal_sewn", [], 0))
+	row.add_child(K.lbl(str(jt.get("pages", "Strony: {n}.")).replace("{n}", str(pages)), 12, Pal.KARTON_2, "maszyna"))
+	var cost: Dictionary = V.c("journal_sew_cost", [], {})
+	var sew := K.btn(str(jt.get("sewBtn", "Doszyj stronę")), "ghost_light", func():
+		V.c("journal_sew")
+		rf.call())
+	sew.name = "JournalSew"
+	sew.disabled = not bool(V.c("journal_can_sew", [], false))
+	row.add_child(sew)
+	if not cost.is_empty():
+		row.add_child(K.costs(cost, true))
+	col.add_child(row)
+	return col
+
+
+func _jpage(title: String, text: String) -> Control:
+	var t := K.ticket()
+	var c := K.vbox(4)
+	t.add_child(c)
+	if title != "":
+		c.add_child(K.head(title))
+	if text != "":
+		var l := K.ink(text)
+		c.add_child(l)
+	return t

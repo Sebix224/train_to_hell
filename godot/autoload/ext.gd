@@ -896,6 +896,7 @@ func accuse(pid) -> bool:
 		return false
 	if p.traitor:
 		r.passengers.erase(p)
+		Cond.journal_traitor(p)
 		caught_add(p, "passenger")
 		_respect(3.0)
 		Bus.sfx.emit("good")

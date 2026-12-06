@@ -162,7 +162,7 @@ func _tour() -> void:
 	r.body.watroba = "proteza"
 	if r.pet != null:
 		r.pet.bond = 150.0
-	for t in ["album", "pet", "work", "body", "quest", "log", "mem"]:
+	for t in ["album", "pet", "work", "body", "quest", "mem"]:
 		main.set_tab(t)
 		await _wait(0.3)
 		await shot("tab_" + t)
@@ -172,7 +172,7 @@ func _tour() -> void:
 	await press("Zbuduj")
 	await _wait(0.3)
 	await shot("tab_work_after")
-	main.set_tab("log")
+	main.set_tab("wagon")
 	await _wait(0.3)
 
 	# demon: danina (pierwszy test na ślepo pokazuje ui_v2_tour)
@@ -512,9 +512,9 @@ func _xtour() -> void:
 	await key(KEY_W)
 	if Ext.window().open != w0:
 		errors.append("klawisz W nie przełączył okna")
-	await key(KEY_9)
+	await key(KEY_8)
 	if main.tab != "inv":
-		errors.append("klawisz 9 nie otworzył Ekwipunku")
+		errors.append("klawisz 8 nie otworzył Ekwipunku")
 	main.set_tab("wagon")
 	print("XINPUT ticket/window/W/9 sprawdzone")
 	# okno i zagrożenie
@@ -652,7 +652,7 @@ func _xtour() -> void:
 ## Długa gra: zakładki i klikanie, żeby sprawdzić, czy liczba osieroconych węzłów rośnie.
 func _soak() -> void:
 	var before: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
-	var tabs := ["wagon", "album", "pet", "work", "body", "quest", "log", "mem", "inv", "help"]
+	var tabs := ["wagon", "album", "pet", "work", "body", "quest", "mem", "inv", "help"]
 	var t0 := Time.get_ticks_msec()
 	var i := 0
 	while Time.get_ticks_msec() - t0 < 45000:
@@ -1046,7 +1046,7 @@ func _place_keys() -> void:
 	var a := Cond.location()
 	await key(rk)
 	var b := Cond.location()
-	await key(KEY_U)
+	await key(KEY_O)
 	var c := Cond.location()
 	await key(KEY_Q)
 	var d := "%s%d" % [Cond.location(), Cond.wagon()]
@@ -1055,9 +1055,9 @@ func _place_keys() -> void:
 	var e := Cond.location()
 	await key(KEY_E)
 	var f := "%s%d" % [Cond.location(), Cond.wagon()]
-	print("PLACES K=%s K=%s U=%s Q=%s Q..=%s E=%s wagony=%d" % [a, b, c, d, e, f, Cond.wagons()])
+	print("PLACES K=%s K=%s O=%s Q=%s Q..=%s E=%s wagony=%d" % [a, b, c, d, e, f, Cond.wagons()])
 	if a != "pokoj" or b != "wagon" or c != "toaleta" or d != "wagon%d" % (Cond.wagons() - 1) or e != "pokoj" or f != "wagon0":
-		errors.append("klawisze miejsc działają źle: K=%s K=%s U=%s Q=%s Q..=%s E=%s" % [a, b, c, d, e, f])
+		errors.append("klawisze miejsc działają źle: K=%s K=%s O=%s Q=%s Q..=%s E=%s" % [a, b, c, d, e, f])
 	if gated:
 		# Koniec postoju: gracz w pokoju wraca sam do wagonu
 		Cond.go("pokoj")

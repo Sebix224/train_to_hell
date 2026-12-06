@@ -150,6 +150,13 @@ func make_passenger(forced_job: String = "") -> Dictionary:
 		job = Cond.special_job()
 	if job == "":
 		job = Rng.weighted(Data.jobs.keys(), func(j): return Data.jobs[j].weight)
+	# Podróżnicy nie od razu: przed `traveler.firstStation` nikt nie wsiada z tym fachem
+	if forced_job == "" and job == "podroznik" and not Cond.traveler_ok():
+		var rest := []
+		for j in Data.jobs.keys():
+			if j != "podroznik":
+				rest.append(j)
+		job = Rng.weighted(rest, func(j): return Data.jobs[j].weight)
 	var a := int(look.age)
 	var age_num: int = Rng.irange(17, 29) if a == 0 else (Rng.irange(30, 58) if a == 1 else Rng.irange(59, 88))
 	var no := next_pax_no()
@@ -794,6 +801,7 @@ func buy_part(id: String) -> bool:
 	spend(c)
 	run.train[id] = {"level": int(cur.level) + 1, "broken": cur.broken}
 	run.stats.builds += 1
+	Cond.journal_made(id)
 	calc()
 	Bus.sfx.emit("build")
 	_log("Zbudowano: %s (poziom %d)." % [def.name, run.train[id].level], "good")
@@ -829,6 +837,7 @@ func craft(id: String) -> bool:
 		return false
 	spend(c)
 	add(id, 1)
+	Cond.journal_made(id)
 	Bus.sfx.emit("build")
 	return true
 
@@ -1496,7 +1505,7 @@ func roll_dice() -> void:
 	for v in d.dice:
 		sum += int(v)
 	d.sum = sum
-	# Prompt 13: faza liczona w kupionych poziomach ulepszeń
+	# Faza liczona w numerze przystanku (5: kości, od 10: minigry, od 20: karty)
 	var ph := Demon.game_phase()
 	d.phase = ph
 	if ph == 1:
@@ -1528,9 +1537,9 @@ func roll_dice() -> void:
 			accepted = false
 		d.meat = {"accepted": accepted and not r.flags.get("noMeat", false), "per": meat_price()}
 	else:
-		# Prompt 13 (faza 2): dodatkowa gra kośćmi o pasażerów (tylu, ile oczek) albo kończynę
+		# Od 10. przystanku minigra o pasażerów (tylu, ile oczek) albo kończynę; kolejne gry dochodzą z przystankami
 		d.stake = pick_stake(int(d.need))
-		d.gameId = String(Data.v2.get("demon", {}).get("phaseGame", "dice"))
+		d.gameId = String(Rng.pick(Demon.games_open()))
 		if d.stake.is_empty():
 			d.mode = "tribute"
 			d.stake = null

@@ -782,6 +782,8 @@ func _draw_in2(ci: CanvasItem) -> void:
 			7:
 				if String(it[2].get("kind", "note")) == "flower":
 					_draw_flower_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
+				elif String(it[2].get("kind", "note")) == "journal":
+					_draw_journal_at(ci, _pickup_pos(it[2], false))
 				else:
 					_draw_note_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
 	crowd.draw_bubbles(ci, art.need_bubble, reduced)
@@ -1390,6 +1392,20 @@ func _draw_note_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
 	ci.draw_texture(S.note_paper(fr), Vector2(roundf(pos.x) - 5, roundf(pos.y) - 8))
 
 
+## Prompt 16: dziennik leżący na podłodze wagonu (fioletowa okładka, jasne kartki, liliowy blask).
+func _draw_journal_at(ci: CanvasItem, pos: Vector2) -> void:
+	var pulse := 0.5 if reduced else 0.4 + 0.25 * (0.5 + 0.5 * sin(time * 2.0))
+	var x := roundf(pos.x)
+	var y := roundf(pos.y)
+	ci.draw_rect(Rect2(x - 11, y - 1, 22, 3), Color(0.72, 0.6, 0.94, pulse * 0.4))
+	ci.draw_rect(Rect2(x - 10, y - 12, 20, 12), Color(0.72, 0.6, 0.94, pulse * 0.15))
+	ci.draw_rect(Rect2(x - 8, y - 9, 16, 9), Pal.FIOLET_2)
+	ci.draw_rect(Rect2(x - 7, y - 8, 14, 7), Pal.FIOLET)
+	ci.draw_rect(Rect2(x + 6, y - 8, 1, 7), Pal.KARTON_3)
+	ci.draw_rect(Rect2(x - 7, y - 8, 2, 7), Pal.FIOLET_2)
+	ci.draw_rect(Rect2(x - 2, y - 6, 5, 1), Pal.LILIA)
+
+
 ## Leczniczy kwiat w szparze peronu przy drzwiach (Prompt 6). Delikatny złoty blask, kołysze się.
 func _draw_flower_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
 	var pulse := 0.5 if reduced else 0.35 + 0.25 * (0.5 + 0.5 * sin(time * 2.0 + seed_v))
@@ -1405,7 +1421,8 @@ func _pick_pickup(p: Vector2, in_room: bool) -> Dictionary:
 	var list := _pickups(in_room)
 	for i in range(list.size() - 1, -1, -1):
 		var q := _pickup_pos(list[i], in_room)
-		if absf(p.x - q.x) <= 11 and p.y >= q.y - 14 and p.y <= q.y + 5:
+		var wide := 14.0 if String(list[i].get("kind", "")) == "journal" else 11.0
+		if absf(p.x - q.x) <= wide and p.y >= q.y - 14 and p.y <= q.y + 5:
 			return {"type": "pickup", "id": list[i].get("id")}
 	return {}
 

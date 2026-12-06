@@ -1,34 +1,34 @@
 {
  "intro": {
   "pages": [
-   "Budzisz się w małym pokoju na końcu wagonu. Łóżko jest ciepłe, jakby ktoś dopiero z niego wstał. Za oknem wisi słońce, a obok niego, bez żadnego powodu, księżyc.",
-   "Na nadgarstku masz cienką, ciepłą kreskę, jak po kasowniku, i numer: 17. Bilet nie jest tu kartką. To sekunda życia, oddana za drogę tam i z powrotem. Na stole leży kasownik, a pod kubkiem czyjaś złożona kartka.",
-   "Na ścianie wisi rozkład. Pierwsza pozycja jest zamalowana, numeracja zaczyna się od dwójki: Bezimienna, Szklane Ogrody, Odwrotna, Stacja Kości, Zaułek Mosiężny. Potem lista wraca na górę, a numery rosną dalej. Bezimienna i Odwrotna są odbite na czarno. Przy Stacji Kości ktoś dopisał ołówkiem: miej drobne.",
-   "Na przodzie składu nie ma lokomotywy. Jest ślepa ściana z blachy, bez drzwi i bez szybki. Nikt nie prowadzi. Pociąg i tak jedzie, równo, jakby wiedział dokąd.",
-   "Współpasażerowie patrzą w okna. Część czyta gazety ze światów, o których nikt nie słyszał. Część ma płaszcze uszyte w krajach, których nie ma na mapach. Każde z nich twierdzi, że wysiada na następnej.",
-   "Za oknem stoi peron z tabliczką „3”. Pociąg zaraz ruszy, cofnie się na drugi przystanek i zacznie nowy dzień. Ktoś obiecał, że nie będziesz tu sam. Od tego trzeba zacząć."
+   "Budzisz się w małym pokoju na końcu wagonu. Za oknem słońce, a obok niego księżyc.",
+   "Na nadgarstku masz ciepłą kreskę i numer 17. Bilet to tu sekunda życia. Na stole leży kasownik i czyjaś kartka.",
+   "Na ścianie wisi rozkład: Bezimienna, Szklane Ogrody, Odwrotna, Stacja Kości, Zaułek Mosiężny. Pierwsza pozycja jest zamalowana. Przy Stacji Kości ktoś dopisał: miej drobne.",
+   "Z przodu nie ma lokomotywy, tylko ślepa ściana. Nikt nie prowadzi, a pociąg jedzie.",
+   "Pasażerowie patrzą w okna. Każdy mówi, że wysiada na następnej.",
+   "Za oknem peron z tabliczką „3”. Pociąg zaraz ruszy."
   ]
  },
  "loopWake": [
   "Budzisz się w tym samym łóżku. Jest ciepłe. Masz wrażenie, że już kiedyś tak się budziłeś.",
-  "Numer 17 na nadgarstku znowu jest ciepły. Za oknem słońce, a zaraz potem księżyc. Masz wszystkie palce i pamiętasz, że nie powinno ich być.",
+  "Numer 17 znowu jest ciepły. Masz wszystkie palce, choć pamiętasz, że nie powinieneś.",
   "Ktoś właśnie z tego łóżka wstał. Ty.",
-  "Kreska na nadgarstku wciąż ciepła. Obok niej pojawiła się nowa, cieńsza, jak po kolejnej skasowanej sekundzie.",
+  "Obok kreski na nadgarstku pojawiła się nowa, cieńsza.",
   "Ręce są całe. Pamięć nie. Nie wiesz, która z nich kłamie.",
-  "Twój zwierzak trąca cię nosem w dłoń, jakbyście nie widzieli się bardzo długo. Może tak było.",
-  "Znów rozkład na ścianie. Znów pięć przystanków. Ołówkiem dopisano: miło znów widzieć.",
+  "Twój zwierzak trąca cię nosem, jakbyście długo się nie widzieli.",
+  "Znów rozkład na ścianie. Ołówkiem dopisano: miło znów widzieć.",
   "Stukot kół układa się w znajomy rytm. Twoje palce już go wybijają.",
   "Gdzieś z tyłu wagonu ktoś cicho się śmieje. Liczy coś. Dodaje jeden.",
-  "Na stole znowu leży cudza kartka. To samo pismo, te same słowa, ta sama plama po herbacie."
+  "Na stole znowu leży cudza kartka. Ta sama plama po herbacie."
  ],
  "tunnel": [
   "Światła dwa razy przygasają i wagon zaczyna wyć cienko, jak szklanka pod palcem.",
   "Tunel zamyka się za składem. Stacje, które były, mogły nie być.",
   "Szyby robią się mleczne. Przez chwilę za oknem jedzie drugi pociąg, a w nim ktoś podnosi rękę.",
-  "Za oknem wschodzi księżyc, choć słońce jeszcze nie zaszło. Żadne z nich nie wie, która jest godzina.",
+  "Księżyc wschodzi, choć słońce jeszcze nie zaszło.",
   "Uszy zatyka cisza. Kiedy wraca dźwięk, stuk kół jest o pół tonu niżej.",
   "Jedna podróż się skończyła. Nikt nie klaszcze. Nikt nie wysiada.",
-  "Ściany tunelu lśnią czernią, jakby ktoś je wypolerował od środka. Ujemna energia nie ma koloru, ale ma połysk.",
+  "Ściany tunelu lśnią czernią.",
   "Ktoś w sąsiednim przedziale mówi: już blisko. Nikt nie wie, do czego.",
   "Tunel łączy światy tak, jak szew łączy dwa kawałki skóry.",
   "W ciemności twoja twarz w szybie mruga o chwilę za późno."
@@ -309,10 +309,10 @@
    "Liczysz głowy. Liczysz jeszcze raz. Ktoś obok mówi, że tam nikt nie siedział.",
    "Drzwi się nie otwierały. Mimo to jest was mniej.",
    "Ciepłe odciski na siedzeniach bledną bardzo szybko.",
-   "Tam, gdzie siedzieli ci, których już nie ma, zostało tylko ciepło, jak po skasowanej sekundzie."
+   "Tam, gdzie ktoś siedział, zostało tylko ciepło."
   ],
   "appear": [
-   "Ktoś siedzi tam, gdzie przed chwilą nikogo nie było, i ma sekundę skasowaną na stacji, przez którą jeszcze nie przejeżdżaliście.",
+   "Ktoś siedzi tam, gdzie przed chwilą nikogo nie było.",
    "Nowi pasażerowie patrzą w okno z miną ludzi, którzy jadą tu od lat.",
    "Przy drzwiach stoi ktoś ociekający wodą, chociaż nigdzie nie padało.",
    "Na wolnych miejscach pojawiły się płaszcze, a chwilę później ich właściciele.",
@@ -340,23 +340,23 @@
   "life": [
    "Kości zatrzymują się. Ty także.",
    "Demon zamyka notes. Słyszysz to jeszcze.",
-   "Ostatnia rzecz, jaką widzisz, to słońce i księżyc w jednym oknie. Zdążasz pomyśleć, że to ładne.",
+   "Ostatnie, co widzisz, to słońce i księżyc w jednym oknie.",
    "Światło w wagonie jest bardzo ciepłe, a potem nie ma wagonu.",
    "Stawka przechodzi na drugą stronę stołu. Ty razem z nią.",
    "Demon się śmieje. To ostatnie, co słyszysz."
   ],
   "tribute": [
    "Rachunek okazuje się dłuższy niż ty.",
-   "Demon sprawdza puste siedzenia, potem sprawdza ciebie. Wystarczy.",
+   "Demon sprawdza puste siedzenia, potem ciebie.",
    "Nie ma już kim zapłacić, więc płacisz sobą.",
    "Zabrakło jednego. Zawsze jest jeden, który akurat się znajdzie.",
-   "Kości mówią liczbę. Wagon jest pusty. Ty jesteś pozycją ostatnią.",
+   "Wagon jest pusty. Ty jesteś ostatnią pozycją.",
    "Pociąg jedzie dalej. Dla niego to niewielka różnica."
   ],
   "traveler": [
    "Dwie kości. Za mało oczek. Podróżnik nie musi już nic mówić.",
    "Liczba, którą powiedział podróżnik, okazuje się twoja.",
-   "Plecak znika za drzwiami wagonu. Ty zostajesz w tej podróży na zawsze."
+   "Plecak znika za drzwiami. Ty zostajesz w tej podróży na zawsze."
   ]
  },
  "ending": {
@@ -396,80 +396,102 @@
  "wake": {
   "voice": "Wake up, wake up, time to surrender to fate.",
   "howto": [
-   "Kasuj bilety. Bilet to nie papier, tylko jedna sekunda życia pasażera, oddana za drogę tam i z powrotem. Kasowanie to twoja główna praca.",
-   "Klikaj tylko to, co naprawdę się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, ptaki, kartki i wykrzykniki nad głowami. Klikanie byle czego nic nie daje.",
-   "Co pięć stacji przychodzi demon. Rzuca kośćmi i bierze daninę: ludzi albo mięso.",
-   "Dbaj o siebie: gdy nie klikasz, siły wracają same, a na dłuższym postoju dla pracowników odpoczniesz na łóżku w swoim pokoju. Choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
-   "Gdy zginiesz, zaczynasz od nowa. Kiedy cię nie ma, pociąg na ciebie czeka: nic nie zbiera się samo."
+   "Kasuj bilety. Bilet to sekunda życia pasażera.",
+   "Klikaj to, co się pojawia: znaleziska, zwierzęta, dzieci, ptaki, kartki, wykrzykniki.",
+   "Co pięć stacji przychodzi demon po daninę.",
+   "Siły wracają, gdy nie klikasz. Leki są w toalecie. Gdy mdlejesz, klikaj szybko.",
+   "Po śmierci zaczynasz od nowa."
   ],
   "roomLook": [
-   "Otwierasz oczy na łóżku w małym pokoju w pociągu. Masz na sobie roboczy mundur konduktora, chociaż nie pamiętasz, żebyś go wkładał.",
-   "Nie wiesz, co się dzieje, gdzie jesteś ani jak tu trafiłeś. Na stole leży notes, który jeszcze nie daje się otworzyć.",
-   "Podchodzisz do okna. Pociąg stoi przy peronie z tabliczką „3”. Za peronem szklane kopuły, dalej granatowy las, ptaki lecące brzuchami do nieba i słońce w kawałkach, a obok niego, bez żadnego powodu, księżyc.",
-   "Patrzysz długo i powoli rozumiesz, że to nie sen. To twoja nowa rzeczywistość. Za drzwiami czeka wagon pełen ludzi, z których każdy odda ci sekundę swojego życia. Bierzesz kasownik."
+   "Budzisz się w małym pokoju w pociągu, w mundurze konduktora.",
+   "Nie wiesz, gdzie jesteś ani jak tu trafiłeś.",
+   "Za oknem peron z tabliczką „3”, szklane kopuły, słońce, a obok niego księżyc.",
+   "To nie sen. Za drzwiami czeka wagon pełen ludzi. Bierzesz kasownik."
   ]
  },
  "notes": [
   {
-   "title": "Pierwsza kartka poprzedniego konduktora",
+   "title": "Kartka ze stołu",
    "text": "Dostałem zwierzę. Wybrałem psa i nadałem mu imię Coco. Nigdy nie chciałem mieć zwierzaka, ale teraz to mój jedyny przyjaciel. Nawet mi pomaga. Nie wiem, skąd ma ten instynkt, ale słucha się i jest wychowany. Mój syn zawsze chciał mieć psa, a ja się na to nie zgadzałem…",
-   "found": "Na stole, pod kubkiem po zimnej herbacie, leży złożona kartka. Pismo jest obce, pochyłe, pisane w pośpiechu przez kogoś, kto spał w tym łóżku przed tobą."
+   "found": "Na stole, pod kubkiem, leży złożona kartka."
   },
   {
-   "title": "Druga kartka poprzedniego konduktora",
+   "title": "Kartka zza okna",
    "text": "Chyba szaleję. Nie wiem, co się dzieje, ale czasami słyszę bicie dzwonu, jak w starych zegarach. Moja babcia miała taki zegar. Tęsknię za nią, za jej ciastami, obiadami i opowieściami. Czas był tam dziwny, niezgodny z zegarem, ale ten zegar zawsze dzwonił, a babcia przynosiła mi przepyszne desery. Nie wiem, co się z nią teraz dzieje i czy w ogóle jeszcze żyje. W jakim ja jestem czasie? Kiedy i gdzie jestem? Mam jednak nadzieję, że do niej dołączę, gdziekolwiek jest.",
-   "found": "Na trzecim przystanku zauważasz w wagonie kartkę wsuniętą za ramę okna. To samo obce pismo co w pokoju, tylko bardziej rozchwiane."
+   "found": "W wagonie, za ramą okna, tkwi kartka."
   }
  ],
  "journal": {
-  "unlock": "Notes na stole w twoim pokoju wreszcie daje się otworzyć. Strony są puste. Zapisuj w nim, co ludzie mówią o przystankach, a ze strzępów złoży się opis.",
+  "unlock": "Dziennik. Pierwsza strona jest zapisana, resztę ktoś wyrwał.",
   "stations": {
    "mosiadz": [
-    "Zaułek Mosiężny to świat pary. Kominy stoją tam gęściej niż drzewa, a nad dachami obracają się koła zębate wielkie jak księżyc.",
-    "Syreny fabryczne wyznaczają tam porę na wszystko, nawet na sen. Zegarów nikt nie ma, bo i po co.",
-    "Pensje wypłaca się w parze zamkniętej w mosiężnych butlach. Kto ma ich dużo, ten ma ciepło.",
-    "Ludzie z Zaułka wsiadają, żeby dojechać do pracy, i naprawdę w to wierzą. Nikt z nich nie pyta, która zmiana jest ostatnia.",
-    "Mosiądz został tam tylko w nazwie. Dym i zmierzch są fioletowe, a okna hal świecą liliowo przez całą zmianę.",
-    "W drodze do Zaułka za oknami nadlatują mosiężne sępy: mechaniczne ptaki z zębatymi skrzydłami i czerwonym okiem. Groźne są tylko wtedy, gdy okno jest otwarte.",
-    "Na peronie Zaułka najczęściej leżą sprężyny, gwoździe, płyty i kable. Rzadziej kartki i pieniądze, a klisza i złoto tylko czasem. W szparach peronu potrafi wyrosnąć żółto-fioletowy kwiat."
+    "Zaułek Mosiężny to świat pary, kominów i kół zębatych.",
+    "Syreny fabryczne wyznaczają porę na wszystko, nawet na sen.",
+    "Pensje wypłaca się w parze zamkniętej w butlach.",
+    "Ludzie z Zaułka jadą do pracy i naprawdę w to wierzą.",
+    "Dym i zmierzch są tam fioletowe.",
+    "W drodze do Zaułka latają mosiężne sępy. Groźne przy otwartym oknie.",
+    "Na peronie: sprężyny, gwoździe, płyty, kable. Rzadziej kartki i pieniądze. Czasem kwiat."
    ],
    "czern1": [
-    "Peron Bezimiennej jest czarny jak smoła. Pociąg staje w ciemności, a drzwi się nie otwierają.",
-    "Tabliczka z nazwą wisi, ale litery ledwo odcinają się od czerni. Na rozkładzie przystanek jest odbity na czarno.",
-    "Po każdym postoju jest was mniej. Albo więcej. Starsi pasażerowie radzą liczyć głowy przed postojem i po nim, choć to niczego nie zmienia.",
-    "Za peronem stoją martwe drzewa bez liści. Między pniami czasem zapalają się oczy i gasną, zanim zdążysz je policzyć.",
-    "W najgłębszej ciemności Bezimiennej czuć ciąg jak przy otwartym oknie. To tunel oddycha. Tam jest go najwięcej.",
-    "W drodze do Bezimiennej z ciemności wyciągają się ręce: kłąb czerni z wieloma oczami. Do wagonu sięgają tylko przez otwarte okno.",
-    "W ciemności Bezimiennej znajdują się kartki, płyty, ubrania, kable i kawałki mięsa. Klisza i złoto zdarzają się tu częściej niż gdzie indziej. Nic tu nie rośnie."
+    "Peron Bezimiennej jest czarny. Drzwi się nie otwierają.",
+    "Na rozkładzie przystanek jest odbity na czarno.",
+    "Po postoju jest was mniej. Albo więcej.",
+    "Za peronem martwe drzewa. Między nimi czasem świecą oczy.",
+    "W ciemności Bezimiennej czuć ciąg. To tunel oddycha.",
+    "W drodze do Bezimiennej z ciemności sięgają ręce. Tylko przez otwarte okno.",
+    "Tu: kartki, płyty, ubrania, kable, mięso. Klisza i złoto częściej niż gdzie indziej."
    ],
    "szklo": [
-    "Szklane Ogrody to świat szklarni i szklanych kopuł. Światło łamie się w szybach, więc każdy cień ma tam kilka odcieni.",
-    "Nikt nie podnosi głosu, bo szkło pęka. Dzieci uczy się szeptać, zanim nauczą się chodzić.",
-    "Pasażerowie wysiadają tam do domów, których nikt inny nie widzi. Widać tylko szklane wieże, a w nich okna, które jaśnieją, gdy ktoś wraca.",
-    "Na peronie stoją latarnie z kul mlecznego szkła. Szklarze z Ogrodów płacą banknotami tak cienkimi, że widać przez nie dłoń.",
-    "Mówią, że w Ogrodach rośnie kwiat, którego roztarte liście przywracają przytomność. Konduktorzy noszą je w kieszeniach.",
-    "W drodze do Szklanych Ogrodów nadlatuje szklany rój: odłamki, które zbiegają się w kształt twarzy. Przez zamkniętą szybę się nie przebije.",
-    "Na peronie Ogrodów najczęściej leżą pieniądze, ubrania i kartki. Rzadziej kable i sprężyny, czasem złoto i klisza. Między płytami peronu rośnie żółto-fioletowy kwiat."
+    "Szklane Ogrody to świat szklarni i kopuł.",
+    "Nikt nie podnosi głosu, bo szkło pęka.",
+    "Okna w szklanych wieżach jaśnieją, gdy ktoś wraca.",
+    "Szklarze płacą banknotami tak cienkimi, że widać przez nie dłoń.",
+    "W Ogrodach rośnie kwiat, którego liście przywracają przytomność.",
+    "W drodze do Ogrodów leci szklany rój. Zamknięta szyba go zatrzyma.",
+    "Na peronie: pieniądze, ubrania, kartki. Rzadziej kable i sprężyny. Rośnie tu kwiat."
    ],
    "czern2": [
-    "Odwrotna to drugi czarny przystanek. Pociąg staje tam tyłem, chociaż nigdy nie zawracał.",
-    "Domy wiszą tam dachami w dół, a latarnie zwisają z nieba jak z sufitu. Kto patrzy za długo, zaczyna czuć, że to on stoi do góry nogami.",
-    "Po postoju ludzie mają inne szaliki, inne zmarszczki i tę samą pewność, że zawsze tak było.",
-    "Słońce jest tam czarne, a księżyc fioletowy. Nawet tabliczka z nazwą przystanku wisi do góry nogami.",
-    "Z jasnego nieba sypie się popiół. Starsi pasażerowie radzą: patrz na twarze. Twarze zmieniają się najpierw.",
-    "W drodze na Odwrotną za oknem pojawia się odwrócony: blada postać wisząca głową w dół, z długimi rękami. Wejdzie tylko przez otwarte okno.",
-    "Na Odwrotnej znajduje się to samo co w Bezimiennej: kartki, płyty, ubrania, kable, mięso, czasem złoto i klisza. Nic tu nie rośnie."
+    "Odwrotna to drugi czarny przystanek. Pociąg staje tam tyłem.",
+    "Domy wiszą dachami w dół.",
+    "Po postoju ludzie mają inne twarze i pewność, że zawsze tak było.",
+    "Słońce jest tam czarne, a księżyc fioletowy.",
+    "Patrz na twarze. Zmieniają się najpierw.",
+    "W drodze na Odwrotną za oknem wisi odwrócony. Tylko przez otwarte okno.",
+    "Tu to samo co w Bezimiennej. Nic nie rośnie."
    ],
    "kosci": [
-    "Stacja Kości to jedyny przystanek z peronem, który ktoś zamiata. Zawsze jest tam czysto.",
-    "Słupy przy peronie są z kości. Nikt nie pyta czyich.",
-    "Za peronem piętrzą się kości do gry, większe od domów, a nad nimi biegną łuki jak żebra czegoś ogromnego.",
-    "Nad stacją wisi rozbite słońce. Jego kawałki unoszą się obok i nigdy nie spadają.",
-    "Ludzi, których oddałeś, nie ma na peronie. Przy kościach zostały tylko ich sekundy, ułożone równo jak drobne na ladzie.",
-    "W drodze na Stację Kości krążą kościane wrony: trzy białe ptaki z czerwonymi oczami. Wpadają tylko przez otwarte okno.",
-    "Na Stacji Kości nie ma czego zbierać. Peron jest zamieciony do czysta."
+    "Stacja Kości ma jedyny zamieciony peron.",
+    "Słupy przy peronie są z kości.",
+    "Za peronem kości do gry większe od domów.",
+    "Nad stacją wisi rozbite słońce.",
+    "Oddanych ludzi nie ma na peronie. Zostały ich sekundy.",
+    "W drodze na Stację Kości krążą kościane wrony. Tylko przez otwarte okno.",
+    "Nie ma tu czego zbierać."
    ]
-  }
+  },
+  "firstPage": "Jestem na siódmym przystanku i nie umiem poukładać myśli. Mam wrażenie, że dużo zapominam, więc postanowiłem zapisywać ważne rzeczy. Gdy tu trafiłem, panikowałem, płakałem i nie mogłem się uspokoić. Swoje zadanie zrozumiałem dopiero na piątym przystanku, kiedy spotkałem demona. To szaleństwo. Czuję się jak dostawca ludzkiego mięsa, a moją zabawką jest los tych niewinnych ludzi. Nie wiem, czemu tu jestem ani jak się tu znalazłem. Nienawidzę siebie za to, że muszę zdradzać ludzkość, żeby przetrwać i jeszcze zobaczyć rodzinę: moje piękne dziewczynki, za którymi tak tęsknię, syna, który jest w drodze, i moją piękną żonę. Jej uśmiech, jej śmiech… Z jakiegoś powodu zapominam drobne szczegóły. Boję się, tak bardzo się boję. Wiem tylko tyle, że wszystko, co znajdę po drodze, może się przydać. Niestety ekwipunek jest bardzo mały.",
+  "firstTitle": "Pierwsza strona",
+  "found": {
+   "room": "Na stole leży kartka.",
+   "wagon": "Pod ławką leży kartka.",
+   "stop": "Na peronie, przy drzwiach, leży kartka.",
+   "window": "Przez okno wpada kartka."
+  },
+  "lying": "Na podłodze leży dziennik.",
+  "cats": {
+   "fabula": "Fabuła",
+   "pasazerowie": "Pasażerowie",
+   "demon": "Opisy demona",
+   "frakcje": "Frakcje",
+   "maszyny": "Maszyny",
+   "przystanki": "Przystanki"
+  },
+  "new": "Dziennik: nowy wpis ({cat}).",
+  "sew": "Doszywasz stronę.",
+  "sewBtn": "Doszyj stronę",
+  "pages": "Strony: {n}.",
+  "empty": "Pusto."
  },
  "illness": {
   "oparzenia": {
@@ -479,10 +501,10 @@
     "Każdy przejazd przez tunel zostawia na dłoniach nowe zaczerwienienie.",
     "Rękaw ociera się o skórę i boli bardziej, niż powinien."
    ],
-   "mirror": "W lustrze widzisz przedramiona pokryte czerwonymi plamami. Skóra łuszczy się drobnymi płatkami, jakby przypalono ją od środka.",
+   "mirror": "W lustrze czerwone plamy na przedramionach.",
    "theory": [
-    "Tysiąc lat temu mówiło się u nas, że kto skacze między światami, łapie na skórę cudze światło. Parzy, bo samo nie wie, czy jest ciepłem.",
-    "Babka smarowała takie rzeczy maścią z łoju i popiołu. Na skórę z innego świata trzeba czegoś tłustego, żeby światło się ześlizgnęło.",
+    "Kto skacze między światami, łapie na skórę cudze światło.",
+    "Na to trzeba czegoś tłustego.",
     "Maść gotuje się długo. Jest gęsta, cuchnie i działa."
    ],
    "cure": "Maść na oparzenia. Smarować po każdym przejeździe przez tunel."
@@ -494,10 +516,10 @@
     "Zapominasz, który wagon jest który. Drzwi prowadzą nie tam, gdzie powinny.",
     "Słowa przychodzą z opóźnieniem, jakby jechały osobnym pociągiem."
    ],
-   "mirror": "W lustrze twoje oczy są podkrążone na fioletowo. Odbicie mruga o chwilę za późno i chyba nie wie, gdzie jest.",
+   "mirror": "W lustrze fioletowe podkrążone oczy.",
    "theory": [
-    "Za moich czasów, a to było tysiąc lat temu, mówiło się, że sen zostaje na poprzedniej stacji. Ciało skacze dalej, a sen nie nadąża.",
-    "Trzeba go uśpić na siłę, zanim zapomni, gdzie mieszka. Coś na uspokojenie, w łóżku, przed snem.",
+    "Sen zostaje na poprzedniej stacji i nie nadąża.",
+    "Coś na uspokojenie, w łóżku, przed snem.",
     "Tabletki z kory i ziół. Gorzkie, ale sen wraca po nich jak pies na gwizd."
    ],
    "cure": "Tabletki uspokajające. Jedna w łóżku, przed snem."
@@ -509,9 +531,9 @@
     "Pot zbiera się na czole, a dłonie są lodowate.",
     "Ciało nie może się zdecydować, w którym świecie jest."
    ],
-   "mirror": "W lustrze twoja twarz błyszczy od potu, a usta są sine. Odbicie drży, chociaż ty stoisz nieruchomo.",
+   "mirror": "W lustrze twarz błyszczy od potu.",
    "theory": [
-    "Tysiąc lat temu nasi przewoźnicy chorowali tak po każdym kursie. Ciało próbuje mieć dwie temperatury naraz: tę stąd i tę stamtąd.",
+    "Ciało chce mieć dwie temperatury naraz: tę stąd i tę stamtąd.",
     "Trzeba mu pomóc wybrać. Zimne okłady na czoło i coś, co zbije gorączkę.",
     "Proszek przeciwgorączkowy, popity wodą, i mokra szmata na czoło. Nic więcej nie trzeba."
    ],
@@ -526,7 +548,7 @@
    ],
    "mirror": "Twarz w lustrze jest szara jak popiół, a odbicie przechyla się w drugą stronę niż ty.",
    "theory": [
-    "Mój dziadek powtarzał za swoim dziadkiem, sprzed tysiąca lat, że błędnik pamięta, gdzie był dół w poprzednim świecie. I uparcie go tam szuka.",
+    "Błędnik pamięta, gdzie był dół w poprzednim świecie, i go szuka.",
     "Trzeba go oszukać. Coś na mdłości, a głowa przestanie się kłócić z nogami.",
     "Tabletki z imbiru i czegoś, czego nazwy nie wymówię. Ssać powoli."
    ],
@@ -536,60 +558,60 @@
  "banknotes": {
   "mosiadz": {
    "name": "Mosiężna marka",
-   "lore": "Banknot z cienkiej blachy, ciepły jak kocioł. Na awersie fabryczny komin i koło zębate, na rewersie numer zmiany. W Zaułku płaci się nimi za parę i za sen."
+   "lore": "Banknot z blachy, ciepły jak kocioł."
   },
   "czern1": {
    "name": "Bezimienny bon",
-   "lore": "Czarny papier bez nominału i bez nazwy. Wzór widać tylko w ciemności, i to nie każdemu. Nikt nie pamięta, kto go zostawił na siedzeniu."
+   "lore": "Czarny papier bez nominału."
   },
   "szklo": {
    "name": "Szklany talar",
-   "lore": "Banknot tak cienki, że widać przez niego dłoń. Szklarze z Ogrodów noszą je między kartkami książek, żeby nie pękły od głośnego słowa."
+   "lore": "Tak cienki, że widać przez niego dłoń."
   },
   "czern2": {
    "name": "Odwrotny grosz",
-   "lore": "Nadrukowany na odwrót, z portretem, który patrzy do środka. Im dłużej leży w kieszeni, tym mniej jest wart, a potem znowu więcej."
+   "lore": "Nadrukowany na odwrót."
   },
   "kosci": {
    "name": "Kościany kwit",
-   "lore": "Pokwitowanie z kości, z podpisem, którego nie da się przeczytać, i kostką do gry w miejscu pieczęci. Demon wydaje je jako resztę i zawsze odlicza dokładnie."
+   "lore": "Pokwitowanie z kości. Demon wydaje je jako resztę."
   },
   "zwykly": {
    "name": "Wtorkowy złoty",
-   "lore": "Wygląda prawie jak pieniądze z twojego świata. Dopiero pod światło widać, że portret na nim mruga, kiedy nikt nie patrzy."
+   "lore": "Prawie jak pieniądze z twojego świata. Portret mruga."
   },
   "sol": {
    "name": "Solny kwit",
-   "lore": "Odciśnięty w soli, która nie rozpuszcza się w deszczu, tylko w łzach. W Solnym Mieście nominał mierzy się kroplami."
+   "lore": "Odciśnięty w soli."
   },
   "przyplyw": {
    "name": "Pływowy bon",
-   "lore": "Nadrukowany atramentem, który dwa razy na dobę spływa do dolnej krawędzi i wraca na miejsce. Brzeg kartki jest zawsze trochę wilgotny."
+   "lore": "Atrament spływa i wraca dwa razy na dobę."
   },
   "noc": {
    "name": "Nocny talon",
-   "lore": "Czarny jak niebo nad Długą Nocą. Wizerunek słońca na awersie jest wytarty od dotykania, bo dzieci uczą się z niego, jak słońce wygląda."
+   "lore": "Czarny, z wytartym słońcem."
   },
   "archiwum": {
    "name": "Archiwalna karta",
-   "lore": "Wygląda jak fiszka z katalogu: sygnatura, pieczątka, rubryka „spóźnienie”. Każdy egzemplarz ma dopisek „kopia”, oryginału nikt nie widział."
+   "lore": "Fiszka z katalogu z dopiskiem „kopia”."
   },
   "popiol": {
    "name": "Popielna marka",
-   "lore": "Szara, krucha, pachnie dymem. Wybito na niej herb kraju, którego nikt już nie pamięta, i podpis kogoś, kto przeprosił."
+   "lore": "Szary, kruchy, pachnie dymem."
   },
   "ul": {
    "name": "Ulowy grosz",
-   "lore": "Sześciokątny, drukowany na wosku. Na rewersie mapa piętra, na którym go wydano. Wyższych pięter nikt nie rysuje."
+   "lore": "Sześciokątny, drukowany na wosku."
   },
   "cisza": {
    "name": "Cichy weksel",
-   "lore": "Nominał zapisano znakami do czytania palcami, żeby nikt nie musiał go wymawiać. Bogaci trzymają takie w portfelach wyściełanych filcem."
+   "lore": "Nominał do czytania palcami."
   }
  },
  "trader": {
   "greet": [
-   "Handlarz staje w drzwiach wagonu i nie wchodzi. Wie, że pan nie wysiądzie. Rozkłada towar na progu.",
+   "Handlarz rozkłada towar na progu wagonu.",
    "Dzień dobry, panie konduktorze. Wszystko z porządnych światów, nic nie gryzie. Prawie nic.",
    "Znowu pan. Odłożyłem coś specjalnego, bo tylko pan płaci uczciwie.",
    "Proszę nie dotykać, zanim pan zapłaci. To nie z nieufności. Niektóre rzeczy się przywiązują."
@@ -610,33 +632,33 @@
  "faint": {
   "symptom": [
    "Ból głowy rozsadza ci skronie.",
-   "W uszach dzwoni, jakby ktoś uderzył w szynę tuż obok.",
-   "Pulsuje ci za oczami. Światło lamp kłuje.",
-   "Robi ci się zimno w karku, a palce drętwieją.",
-   "Głowa staje się ciężka jak walizka bez rączki."
+   "W uszach dzwoni.",
+   "Pulsuje ci za oczami.",
+   "Drętwieją ci palce.",
+   "Głowa jest ciężka jak walizka."
   ],
   "warn": [
-   "Przed oczami robi się ciemno. Rozetrzyj liście, szybko.",
-   "Wagon przechyla się, chociaż pociąg jedzie prosto. Kwiat, liście, czoło.",
-   "Nogi miękną. Liście w dłoń i trzeć, zanim zgaśnie światło.",
-   "Stukot kół odpływa. Masz kilka chwil."
+   "Ciemno przed oczami. Liście, szybko.",
+   "Wagon się przechyla. Liście.",
+   "Nogi miękną. Trzyj liście.",
+   "Masz kilka chwil."
   ],
   "saved": [
-   "Zapach liści ściąga cię z powrotem do wagonu. Jeszcze stoisz.",
-   "Ciemność cofa się do kątów. Twój zwierzak patrzy na ciebie z wyrzutem.",
-   "Głowa pachnie zielenią i znowu jest twoja.",
-   "Oddychasz. Pasażerowie udają, że niczego nie widzieli."
+   "Zapach liści cię otrzeźwia.",
+   "Ciemność się cofa.",
+   "Głowa znowu jest twoja.",
+   "Oddychasz."
   ],
   "fainted": [
-   "Budzisz się na podłodze. Ktoś przeszukał ci kieszenie i nie był delikatny.",
-   "Otwierasz oczy dużo później. Pociąg przejechał kawał drogi bez twojego kasownika.",
-   "Dochodzisz do siebie pod ławką. Pasażerowie patrzą na ciebie z mniejszym szacunkiem.",
-   "Twój zwierzak trąca cię nosem w policzek. Ktoś w tym czasie przeszedł się po twoich zapasach."
+   "Budzisz się na podłodze. Ktoś przeszukał ci kieszenie.",
+   "Otwierasz oczy dużo później.",
+   "Budzisz się pod ławką. Pasażerowie mniej cię szanują.",
+   "Budzisz się. Ktoś ruszał twoje zapasy."
   ],
   "woke": [
-   "Budzisz się na podłodze wagonu. Ktoś podłożył ci pod głowę zwiniętą kurtkę.",
-   "Otwierasz oczy na zimnych deskach wagonu. Twój zwierzak siedzi obok i pilnuje.",
-   "Dochodzisz do siebie na podłodze między ławkami. Pasażerowie omijają cię wzrokiem."
+   "Budzisz się na podłodze, z kurtką pod głową.",
+   "Budzisz się na podłodze. Zwierzak pilnuje.",
+   "Budzisz się między ławkami."
   ]
  },
  "madman": [
@@ -650,12 +672,12 @@
  ],
  "cycle": {
   "start": [
-   "Pociąg mija drugi przystanek i ktoś mówi: nowy dzień. Za oknem wisi księżyc, ale nikt się z nim nie kłóci.",
-   "Od drugiego przystanku do przedostatniego i z powrotem. Tak tu liczą dzień. Starsza pani nakręca zegarek, który od dawna stoi.",
-   "Ktoś składa gazetę i mówi: kolejny dzień. Nikt nie pyta który.",
-   "Pasażerowie liczą dni na palcach. Komuś zabrakło palców, więc pożycza od sąsiada.",
-   "Dzień dobry, mówi chłopiec do całego wagonu. Odpowiada mu kilka osób i jeden zwierzak.",
-   "W kącie ktoś stawia kreskę na ścianie. Kresek jest dużo więcej, niż ktokolwiek pamięta."
+   "Ktoś mówi: nowy dzień.",
+   "Nowy dzień. Starsza pani nakręca zegarek.",
+   "Ktoś składa gazetę: kolejny dzień.",
+   "Pasażerowie liczą dni na palcach.",
+   "Dzień dobry, mówi chłopiec do całego wagonu.",
+   "Ktoś stawia kreskę na ścianie."
   ]
  },
  "memories": {
@@ -672,34 +694,34 @@
  },
  "commute": {
   "work": [
-   "Na peronie tłoczą się ludzie z teczkami i pudełkami na drugie śniadanie. Jadą do pracy, chociaż nikt nie wie, która jest godzina.",
-   "Kobieta w fartuchu wsiada i od razu zasypia. Mówi przez sen, że nie może się spóźnić na zmianę.",
-   "Dwóch robotników kłóci się, czy to już ranna zmiana, czy jeszcze nocna. Obaj mają rację i obaj są spóźnieni.",
-   "Ktoś wsiada z kawą w termosie i pyta, czy zdąży do pracy przed końcem dnia. Nikt nie umie mu odpowiedzieć.",
-   "Nowi pasażerowie poprawiają kołnierzyki i krawaty. Do pracy jedzie się tu tak samo jak wszędzie: w milczeniu.",
-   "Chłopak z plecakiem pyta, czy to pociąg do szkoły. Ktoś odpowiada, że do wszystkiego, i chłopak siada uspokojony."
+   "Ludzie z teczkami jadą do pracy.",
+   "Kobieta w fartuchu zasypia w drodze na zmianę.",
+   "Dwóch robotników kłóci się, która to zmiana.",
+   "Ktoś z termosem pyta, czy zdąży do pracy.",
+   "Nowi pasażerowie poprawiają krawaty.",
+   "Chłopak pyta, czy to pociąg do szkoły."
   ],
   "home": [
-   "Ludzie wsiadają zmęczeni, w rozpiętych płaszczach. Wracają do domu. Niektórzy nie pamiętają, gdzie go zostawili.",
-   "Ktoś zdejmuje buty jeszcze na peronie i mówi, że po takim dniu należy mu się chociaż tyle.",
-   "Kobieta z siatką zakupów liczy przystanki do domu. Za każdym razem wychodzi jej inna liczba.",
-   "Wsiadają ci sami ludzie, którzy rano jechali do pracy. Albo inni, bardzo do nich podobni. Trudno powiedzieć.",
-   "Mężczyzna w roboczym kombinezonie zasypia z głową na szybie. Mówi przez sen: jeszcze tylko dwie stacje.",
-   "Ktoś pyta, czy to już wieczór. Ktoś inny pokazuje słońce i księżyc naraz i wzrusza ramionami."
+   "Zmęczeni ludzie wracają do domu.",
+   "Ktoś zdejmuje buty jeszcze na peronie.",
+   "Kobieta z zakupami liczy przystanki do domu.",
+   "Wsiadają ci, którzy rano jechali do pracy.",
+   "Robotnik zasypia z głową na szybie.",
+   "Ktoś pyta, czy to już wieczór."
   ]
  },
  "aging": [
-  "{name} wygląda dziś o kilka lat starzej. Pogody za oknem nie ma, więc nie ma na co zrzucić winy.",
+  "{name} wygląda dziś starzej.",
   "{name} pyta, ile ma lat. Nikt nie wie. Wczoraj na skroniach była siwizna, dziś jej nie ma.",
-  "Nowy dzień, a {name} wygląda młodziej niż rano. Radość trwa krótko, bo nikt nie wie, ile lat zostało.",
+  "{name} wygląda młodziej niż rano.",
   "{name} znajduje nową zmarszczkę i liczy na palcach. Wychodzi dziesięć lat w jedną noc.",
   "Nikt tu nie wie, jak ludzie się starzeją. {name} na wszelki wypadek nie patrzy już w szybę.",
   "Komuś zginęło kilka lat. {name} szuka ich pod siedzeniem, jakby wypadły razem z drobnymi.",
-  "Dzieci rosną tu skokami, dorośli też. Jeszcze wczoraj ktoś by powiedział, że {name} ma twój wiek. Dziś już nikt tak nie powie."
+  "Wczoraj {name} miał twój wiek. Dziś już nie."
  ],
  "barman": {
   "honest": [
-   "Barmańskie oko mówi, że to prawda. Tak opowiada ktoś, kto nie ćwiczył tej historii przed lustrem.",
+   "Barmańskie oko mówi, że to prawda.",
    "Patrzy ci w oczy i nie poprawia szczegółów. Za barem tacy zwykle mówili prawdę.",
    "Gubi się w datach, ale nie w uczuciach. Twoje przeczucie: nie kłamie.",
    "Za długo szuka słów, żeby to była wyuczona bajka. Chyba mówi prawdę.",
@@ -801,314 +823,132 @@
   ]
  },
  "notesAgain": [
-  "Znowu znajdujesz kartkę „{title}”. Te same zagięcia, ta sama plama w rogu. Czytasz ją, jakby ktoś zostawił ją dziś rano.",
-  "„{title}” leży dokładnie tam, gdzie ostatnio. Ktoś ją tu położył jeszcze raz albo nikt jej nigdy nie zabrał.",
-  "Rozkładasz kartkę „{title}” i znasz każde słowo, zanim je przeczytasz. Pismo dalej jest cudze."
+  "Znowu „{title}”. Ta sama plama w rogu.",
+  "„{title}” leży tam, gdzie ostatnio.",
+  "„{title}”. Znasz każde słowo."
  ],
  "workerStop": {
   "start": [
-   "Dłuższy postój dla pracowników. Połowa wagonu wysiada na zmianę, druga połowa wsiada z kanapkami w papierze. Masz chwilę dla siebie: pokój jest otwarty.",
-   "Gwizdek gra inaczej niż zwykle. Postój dla pracowników, pociąg postoi dłużej. Klucz do twojego pokoju wreszcie chce się obrócić.",
-   "Ludzie w roboczych kurtkach wymieniają się miejscami jak przy zmianie warty. Długi postój. Możesz zajrzeć do pokoju i choć na chwilę usiąść.",
-   "Ktoś na peronie woła: „Zmiana!”. Pół wagonu wstaje naraz. Pociąg nigdzie się nie spieszy, a drzwi twojego pokoju są otwarte."
+   "Postój dla pracowników. Pokój jest otwarty.",
+   "Dłuższy postój. Klucz do pokoju się obraca.",
+   "Zmiana pracowników. Możesz zajrzeć do pokoju.",
+   "„Zmiana!” Pokój jest otwarty."
   ],
   "end": [
-   "Gwizd. Ostatni pracownicy wskakują w biegu. Wracasz do wagonu, a pokój zamyka się za tobą.",
-   "Koniec postoju. Pociąg szarpie, a klucz w zamku twojego pokoju sztywnieje. Wagon czeka.",
-   "Zmiana wsiadła, zmiana wysiadła. Drzwi pokoju zatrzaskują się same i czas wrócić do biletów."
+   "Gwizd. Pokój się zamyka.",
+   "Koniec postoju. Pokój zamknięty.",
+   "Drzwi pokoju zatrzaskują się. Wracasz do biletów."
   ],
   "locked": [
-   "Drzwi do pokoju nie puszczają. Klucz obraca się tylko na dłuższym postoju dla pracowników.",
-   "Zamknięte. Pokój otwiera się dopiero wtedy, kiedy pociąg staje na dłużej, na zmianę pracowników.",
-   "Klamka ani drgnie. Twój pokój czeka na długi postój, tak jak wszyscy tutaj.",
-   "Przykładasz ucho do drzwi pokoju. Cisza. Wejdziesz, kiedy pociąg stanie na dłużej."
+   "Pokój jest zamknięty do dłuższego postoju.",
+   "Zamknięte. Otworzy się na postoju dla pracowników.",
+   "Klamka ani drgnie. Pokój otworzy się na postoju.",
+   "Zamknięte. Wejdziesz na dłuższym postoju."
   ]
  },
  "conductorNotes": [
   {
-   "id": "kn01",
-   "title": "Kartka w kratkę",
-   "text": "Nie śpij w mundurze. Po przebudzeniu nigdy nie wiesz, czy wstajesz do pracy, czy z niej wracasz, a mundur tylko to pogarsza. Zdejmij chociaż buty. M.",
-   "found": {
-    "room": "Pod materacem szeleści kartka w kratkę, złożona na czworo.",
-    "wagon": "W siatce na bagaż, między cudzymi szalikami, ktoś zostawił kartkę w kratkę.",
-    "stop": "Na peronie, przy samych drzwiach wagonu, leży przyciśnięta kamykiem kartka.",
-    "window": "Przez otwarte okno wpada kartka w kratkę. Łapiesz ją, zanim wyleci drugim."
-   }
+   "id": "kn_kier",
+   "title": "Kartka",
+   "text": "Sprawdzałem kilka razy: nie ma kierowcy. Jakim cudem jedziemy?"
   },
   {
-   "id": "kn02",
-   "title": "Kartka pisana ołówkiem",
-   "text": "Sekundę oburącz oddaje tylko ktoś, kto nie wie, dokąd jedzie. Takich kasuj delikatnie i powiedz coś miłego. Reszta i tak nie czuje, że ubyło im życia.",
-   "found": {
-    "room": "W szufladzie rozkładanego stołu leży kartka pisana ołówkiem, prawie starta.",
-    "wagon": "Pod ławką, wśród okruchów, leży kartka zapisana ołówkiem.",
-    "stop": "Wiatr przyciska do kosza na peronie kartkę pisaną ołówkiem. Zdążasz ją zabrać.",
-    "window": "Za oknem leci kartka zapisana ołówkiem. Wychylasz rękę i łapiesz ją w ostatniej chwili."
-   }
+   "id": "kn_tory",
+   "title": "Kartka",
+   "text": "Z ciekawości wyszedłem z pociągu, żeby szybko obejrzeć tory. Naiwnie myślałem, że znajdę tam odpowiedzi na kilka pytań. Gdy tylko przekroczyłem próg, zakręciło mi się w głowie, a nieopisany ból w klatce piersiowej nie pozwalał mi oddychać. Wróciłem do pociągu tylko dzięki jednemu z pasażerów, który złapał mnie za rękę i wciągnął do środka. Wniosek jest taki, że jestem więźniem tego transportu."
   },
   {
-   "id": "kn03",
-   "title": "Kartka z poplamionym rogiem",
-   "text": "Demon lubi, kiedy mówi się do niego grzecznie. Nie lubi, kiedy targujesz się o mięso. Raz się targowałem. Mam teraz jedną rękę mniej i znacznie lepsze maniery.",
-   "found": {
-    "room": "Za oparciem rozkładanego krzesła tkwi kartka z poplamionym rogiem.",
-    "wagon": "Ktoś wsunął między listwy podłogi kartkę z poplamionym rogiem.",
-    "stop": "Na ławce peronu ktoś zostawił kartkę z poplamionym rogiem, jakby czekała właśnie na ciebie.",
-    "window": "Kartka z poplamionym rogiem przykleja się do szyby z zewnątrz. Otwierasz okno i ją łapiesz."
-   }
+   "id": "kn_zupa",
+   "title": "Kartka",
+   "text": "Zjadłem zupę z grzyba, którą zrobił mi jeden z pasażerów. Mówił, że jest kucharzem. Grzyb miał trójkątny kapelusz z dużymi niebieskimi kropkami, mogłem się domyślić, że jest trujący. Ten kucharz był kłamcą. Chyba umieram. To już chyba dziewiąty cykl trasy, a od środka czuję coraz większe oparzenia. Jak mogłem nie zauważyć, że to kłamca? Prawdziwy kucharz nigdy by nie zapomniał swojej walizki."
   },
   {
-   "id": "kn04",
-   "title": "Kartka pisana drukowanymi literami",
-   "text": "NA CZARNYM PRZYSTANKU NIE LICZ NA GŁOS. LICZ W MYŚLACH I NIE PATRZ NIKOMU W OCZY, DOPÓKI NIE WRÓCI ŚWIATŁO. CI, KTÓRZY WRACAJĄ Z INNĄ TWARZĄ, NIE WIEDZĄ O TYM. NIE MÓW IM.",
-   "found": {
-    "room": "Na dnie kosza, pod zgniecionym papierem, leży kartka zapisana drukowanymi literami.",
-    "wagon": "Za ramą lampy ktoś wcisnął kartkę zapisaną wielkimi, drukowanymi literami.",
-    "stop": "Na peronie, w szparze między płytami, utknęła kartka zapisana drukowanymi literami.",
-    "window": "Przez otwarte okno wlatuje kartka zapisana wielkimi literami. Łapiesz ją w locie."
-   }
+   "id": "kn_demon",
+   "title": "Kartka",
+   "text": "Demon nigdy nic nie mówi, tylko się śmieje i uśmiecha za każdym razem, gdy gramy. Raz zapytałem, czy coś powie, czy coś podpowie. Rzucił kością i odebrał mi kolejne życia, wybuchając histerycznym, nieszczerym śmiechem. Myślałem, że ten demon trzyma się jakichś zasad. Wierzyłem w to jak głupi."
   },
   {
-   "id": "kn05",
-   "title": "Kartka pachnąca liśćmi",
-   "text": "Kiedy zaczyna ciemnieć, nie walcz z tym oczami. Trzyj skronie liśćmi, mocno i szybko, aż zapiecze. Najpierw wraca zapach, potem światło, potem ty. Liście noś zawsze w lewej kieszeni.",
-   "found": {
-    "room": "Na rozkładanym stole leży kartka, która pachnie zielenią, jakby ktoś zawijał w nią liście.",
-    "wagon": "Między siedzeniami leży zmięta kartka pachnąca liśćmi.",
-    "stop": "Przy drzwiach, na stopniu wagonu, ktoś zostawił kartkę owiniętą wokół garści liści.",
-    "window": "Razem z liśćmi wpada przez okno kartka. Łapiesz ją, zanim opadnie pod ławkę."
-   }
+   "id": "kn_zdr",
+   "title": "Kartka",
+   "text": "Właśnie dowiedziałam się, że istnieją zdrajcy. Panoszą się po pociągu i zachowują się normalnie, ale atakują wtedy, gdy jest się najmniej przygotowanym, i to na różne sposoby. Raz myślałam, że starsza pani po prostu potrzebuje pomocy. Próbowałam się czegoś dowiedzieć i zanim się obejrzałam, minęły cztery przystanki, a ja nie skasowałam biletów. Coś mi zrobiła w ciągu tych pięciu sekund. Zapłaciłam u demona ogromną cenę: zabrał mi rękę. Odebrał też na moich oczach ludzi, których pamiętałam z poprzedniego życia, kochałam i którzy byli powodem mojej walki. Tym razem zdrajca był okrutny: odwróciłam się, a on zabił mojego towarzysza, który jako ostatni dawał mi nadzieję. Teraz czekam na śmierć. Nie mam już po co walczyć."
   },
   {
-   "id": "kn06",
-   "title": "Kartka pisana drżącą ręką",
-   "text": "Po kilku dniach skóra zaczęła mi schodzić płatami, chociaż słońca prawie tu nie ma. Starsza pani z siódmego miejsca dała mi maść i powiedziała, że jej babka też tak miała. Nie zapytałem, w którym świecie. Szkoda.",
-   "found": {
-    "room": "Pod poduszką leży kartka zapisana drżącą, nierówną ręką.",
-    "wagon": "W kieszeni porzuconego płaszcza na wieszaku tkwi kartka pisana drżącą ręką.",
-    "stop": "Na peronie leży kartka zapisana drżącą ręką. Ktoś musiał ją zgubić w pośpiechu.",
-    "window": "Kartka pisana drżącą ręką trzepocze za otwartym oknem. Udaje ci się ją złapać."
-   }
-  },
-  {
-   "id": "kn07",
-   "title": "Kartka z kocimi śladami",
-   "text": "Mój kot śpi tylko na moich butach. Myślałem, że to z miłości. To dlatego, że buty to jedyna rzecz w pociągu, która się nie zmienia. Zwierzaki wiedzą więcej, niż pokazują. L.",
-   "found": {
-    "room": "Na łóżku, tuż przy twoim zwierzaku, leży kartka z odciśniętymi śladami łap.",
-    "wagon": "Pod ławką, obok miski, której nikt nie używa, leży kartka ze śladami łap.",
-    "stop": "Na peronie leży kartka. Ktoś przeszedł po niej czterema łapami.",
-    "window": "Przez okno wpada kartka z odciśniętymi łapkami. Twój zwierzak patrzy, jak ją łapiesz."
-   }
-  },
-  {
-   "id": "kn08",
-   "title": "Kartka spięta spinaczem",
-   "text": "Na długim postoju, kiedy ludzie zmieniają się w wagonach, idź do pokoju i połóż się choć na chwilę. Tylko wtedy klucz obraca się w zamku, sprawdzałem setki razy. Reszta czasu należy do pasażerów.",
-   "found": {
-    "room": "Do ramy łóżka ktoś przypiął spinaczem kartkę.",
-    "wagon": "Do kasownika przy drzwiach przypięto spinaczem kartkę.",
-    "stop": "Do słupa na peronie ktoś przypiął spinaczem kartkę na wysokości oczu.",
-    "window": "Kartka ze spinaczem stuka o szybę. Otwierasz okno i ją zgarniasz."
-   }
-  },
-  {
-   "id": "kn09",
-   "title": "Kartka pisana fioletowym atramentem",
-   "text": "Nie otwieraj okna, kiedy niebo za szybą robi się gęste. Otwieraj, kiedy jest puste. Ptaki, liście i kartki wpadają same. To, co nadciąga, też wpada samo.",
-   "found": {
-    "room": "Za zasłonką okna w pokoju ktoś zostawił kartkę zapisaną fioletowym atramentem.",
-    "wagon": "W rowku pod szybą tkwi kartka pisana fioletowym atramentem.",
-    "stop": "Na peronie, pod oknem wagonu, leży kartka pisana fioletowym atramentem.",
-    "window": "Fioletowe litery mignęły za oknem. Łapiesz kartkę, zanim porwie ją wiatr."
-   }
-  },
-  {
-   "id": "kn10",
-   "title": "Kartka wyrwana z notesu",
-   "text": "Zdrajca zawsze siada trochę bliżej drzwi niż wczoraj. Nie wiem, skąd to wiem. Zapisuję, zanim zapomnę, bo ostatnio zapominam szybciej, niż jadę.",
-   "found": {
-    "room": "Pod rozkładanym stołem leży kartka wyrwana z notesu.",
-    "wagon": "Przy drzwiach wagonu, pod wycieraczką, leży kartka wyrwana z notesu.",
-    "stop": "Kartka wyrwana z notesu leży na peronie, przy samych drzwiach.",
-    "window": "Kartka wyrwana z notesu wpada przez otwarte okno i ląduje ci w dłoni."
-   }
-  },
-  {
-   "id": "kn11",
-   "title": "Kartka z kreskami",
-   "text": "Próbowałem liczyć dni kreskami na ścianie pokoju. Po dwudziestu kreskach ściana była czysta. Teraz liczę tylko przystanki i bilety. To mi wystarcza, przynajmniej na razie.",
-   "found": {
-    "room": "Za łóżkiem, przy samej ścianie, leży kartka pokryta rzędami kresek.",
-    "wagon": "Na półce na bagaż ktoś zostawił kartkę pokrytą rzędami kresek.",
-    "stop": "Na peronie leży kartka pokryta kreskami, równymi jak podkłady torów.",
-    "window": "Kartka pełna kresek frunie za oknem. Łapiesz ją jednym ruchem."
-   }
+   "id": "kn_pax",
+   "title": "Kartka",
+   "text": "Na początku byłam bardzo zdezorientowana. Ludzie czasem wyglądali tak samo, chociaż ubierali się zupełnie inaczej, jakby u każdego moda pochodziła z innej epoki i innej rzeczywistości. To wszystko jest absurdalne i zabawne jednocześnie: ten typ wygląda na biznesmena, a siedzący obok ma dwumetrową czapkę. Naprawdę absurdalny widok. Zaczęłam zapisywać, kto jest kim i jak wygląda, dzięki czemu wiem, który z pasażerów mi pomaga. Czasem zaczynam się gubić, podchodzę do podobnych z wyglądu ludzi i twarze, ubrania i frakcje mi się mieszają. Za dużo wszystkiego naraz. Dzięki zapiskom mam większe szanse znaleźć sojuszników. Gorzej, że nie wiem, który z nich kłamie. To jeszcze trzeba odkryć, jak znaleźć schemat.",
+   "unlocks": "pasazerowie"
   },
   {
    "id": "kn12",
-   "title": "Kartka ze szkicem ramy",
+   "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Jeśli czytasz to po naukowcu, to wiesz już tyle co ja. Ładunek nie wybacza oszczędzania. Rama z grubych płyt, sprężyny napięte do granic, części bez śladu rdzy. Złoto tylko na styki, osobliwości na zapłon.",
-   "found": {
-    "room": "Pod materacem leży kartka z ołówkowym szkicem jakiejś ramy.",
-    "wagon": "W siatce na bagaż tkwi kartka ze starannym szkicem ramy.",
-    "stop": "Na peronie leży kartka ze szkicem ramy i strzałkami w miejscach styków.",
-    "window": "Przez okno wpada kartka ze szkicem ramy. Łapiesz ją oburącz."
-   }
+   "text": "Ładunek nie wybacza oszczędzania. Rama z grubych płyt, sprężyny napięte do granic, części bez rdzy. Złoto na styki, osobliwości na zapłon."
   },
   {
    "id": "kn13",
-   "title": "Kartka o inżynierze",
+   "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Bez inżyniera nie zaczynaj. Nie wystarczy ktoś, kto umie przykręcić ławkę: musi mieć za sobą coś więcej niż pierwsze zlecenie. Mój umiał tylko przykręcać. Ładunek nawet nie drgnął.",
-   "found": {
-    "room": "Na rozkładanym krześle leży kartka zapisana równym, technicznym pismem.",
-    "wagon": "Pod ławką przy oknie leży kartka pisana technicznym pismem.",
-    "stop": "Na peronie, przy skrzynce z narzędziami, ktoś zostawił kartkę.",
-    "window": "Kartka z technicznymi literami wpada przez okno. Łapiesz ją w locie."
-   }
+   "text": "Bez inżyniera nie zaczynaj. Takiego, który ma za sobą więcej niż pierwsze zlecenie."
   },
   {
    "id": "kn14",
-   "title": "Kartka z rachunkami",
+   "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Ktoś musi to przeliczyć: uczony albo biochemik, byle trzeźwy. Liczby sprawdzaj w historiach demona. On sam nie wie, ile zdradza, kiedy opowiada. Słuchaj go do końca.",
-   "found": {
-    "room": "Na dnie kosza leży kartka gęsto zapisana rachunkami.",
-    "wagon": "W rowku pod szybą tkwi kartka pełna rachunków.",
-    "stop": "Na ławce peronu leży kartka z kolumnami liczb.",
-    "window": "Kartka z rachunkami trzepocze za oknem. Łapiesz ją, zanim liczby rozmyje wiatr."
-   }
+   "text": "Ktoś musi to przeliczyć: uczony albo biochemik. Liczby są w historiach demona. Słuchaj go do końca."
   },
   {
    "id": "kn15",
-   "title": "Kartka z rysunkiem kości",
+   "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Odpalić tylko tam, gdzie demon siedzi przy stole. Na innych przystankach energia nie ma dokąd spaść. Przy kościach czuć ciężar wszystkiego naraz, nie pomylisz tego miejsca.",
-   "found": {
-    "room": "Pod poduszką leży kartka z narysowaną kością do gry.",
-    "wagon": "Między siedzeniami leży kartka z rysunkiem kości do gry.",
-    "stop": "Na peronie leży kartka z rysunkiem kości, przygnieciona prawdziwą kostką.",
-    "window": "Kartka z rysunkiem kości wpada przez okno i obraca się w powietrzu jak rzucona kostka."
-   }
+   "text": "Odpalić tylko tam, gdzie demon siedzi przy stole. Gdzie indziej energia nie ma dokąd spaść."
   },
   {
    "id": "kn16",
-   "title": "Kartka ostatnia w stosie",
+   "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Nie bój się o resztę światów. Dodatnia energia waży i spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do samego środka. Pęknie tylko tunel. Tak mi powiedział naukowiec. Albo ktoś, kto bardzo dobrze go udawał.",
-   "found": {
-    "room": "Na rozkładanym stole, przyciśnięta kubkiem, leży kartka podpisana „ostatnia”.",
-    "wagon": "W siatce na bagaż leży kartka z dopiskiem „ostatnia” w rogu.",
-    "stop": "Na peronie leży kartka z dopiskiem „ostatnia”, jakby ktoś wiedział, że tu staniesz.",
-    "window": "Przez okno wpada kartka z dopiskiem „ostatnia”. Łapiesz ją i długo trzymasz w dłoni."
-   }
+   "text": "Dodatnia energia spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca. Pęknie tylko tunel."
   },
   {
    "id": "kn_wy1",
    "topic": "wybraniec",
    "needFlag": "scene2",
-   "title": "Kartka z miejsca 17",
-   "text": "Długo myślałem, że trafiłem tu przypadkiem. Potem zauważyłem, jak on patrzy na miejsce siedemnaste. Na resztę wagonu patrzy jak na rachunek. Na nas inaczej. Jakby znał nas dłużej niż od pierwszego przystanku.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka podpisana tylko numerem: 17.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka podpisana tylko numerem: 17.",
-    "stop": "Na peronie, pod ławką, leży kartka podpisana tylko numerem: 17.",
-    "window": "Przez otwarte okno wpada kartka podpisana tylko numerem: 17. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Długo myślałem, że trafiłem tu przypadkiem. Potem zauważyłem, jak on patrzy na miejsce siedemnaste. Na resztę wagonu patrzy jak na rachunek."
   },
   {
    "id": "kn_wy2",
    "topic": "wybraniec",
    "needFlag": "scene2",
-   "title": "Kartka z poplamionym marginesem",
-   "text": "Przypomniałem sobie szpitalny korytarz. Ktoś stał tam za mną w kolejce do automatu z herbatą i nic nie kupił. Teraz wiem, kto to był. On przychodzi tam, gdzie ktoś odchodzi. I czasem zostaje popatrzeć na tych, którzy zostają.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z poplamionym marginesem.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka z poplamionym marginesem.",
-    "stop": "Na peronie, pod ławką, leży kartka z poplamionym marginesem.",
-    "window": "Przez otwarte okno wpada kartka z poplamionym marginesem. Łapiesz ją w locie."
-   }
-  },
-  {
-   "id": "kn_wy3",
-   "topic": "wybraniec",
-   "needFlag": "scene2",
-   "title": "Kartka pisana pośpiesznie",
-   "text": "Wszyscy, którzy siedzieli przed tobą na tym miejscu, zrobili kiedyś coś małego, kiedy nikt nie patrzył. Przytrzymali komuś drzwi. Nie odstawili drugiego kubka. On to widział. On zawsze widzi. Tak wybiera.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka zapisana pośpiesznie, krzywymi literami.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka zapisana pośpiesznie, krzywymi literami.",
-    "stop": "Na peronie, pod ławką, leży kartka zapisana pośpiesznie, krzywymi literami.",
-    "window": "Przez otwarte okno wpada kartka zapisana pośpiesznie, krzywymi literami. Łapiesz ją w locie."
-   }
-  },
-  {
-   "id": "kn_wy4",
-   "topic": "wybraniec",
-   "needFlag": "scene2",
-   "title": "Kartka spod lady",
-   "text": "Jeśli stałeś kiedyś za ladą i patrzyłeś na ludzi, to wiesz, czemu dał ci kasownik. Dziurka w bilecie, a za nią cały człowiek. On też lubi patrzeć. Tylko nie myśl, że to was do siebie zbliża.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka złożona jak serwetka barowa.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka złożona jak serwetka barowa.",
-    "stop": "Na peronie, pod ławką, leży kartka złożona jak serwetka barowa.",
-    "window": "Przez otwarte okno wpada kartka złożona jak serwetka barowa. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Przypomniałem sobie szpitalny korytarz. Ktoś stał za mną w kolejce do automatu i nic nie kupił. Teraz wiem, kto to był."
   },
   {
    "id": "kn_wy5",
    "topic": "wybraniec",
    "needFlag": "scene2",
-   "title": "Ostatnia kartka z miejsca 17",
-   "text": "Nie wiem, ilu nas było. Każdy zostawia kartkę następnemu. Kości, które on za nas rzuca, zaczęły kiedyś spadać na kant. U mnie wtedy, kiedy pierwszy raz zagadałem do kogoś, zamiast czekać. Może u ciebie będzie podobnie.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z numerem 17 obwiedzionym kilka razy.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka z numerem 17 obwiedzionym kilka razy.",
-    "stop": "Na peronie, pod ławką, leży kartka z numerem 17 obwiedzionym kilka razy.",
-    "window": "Przez otwarte okno wpada kartka z numerem 17 obwiedzionym kilka razy. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Nie wiem, ilu nas było. Kości, które on za nas rzuca, zaczęły kiedyś spadać na kant. U mnie wtedy, kiedy pierwszy raz zagadałem do kogoś."
   },
   {
    "id": "kn_na1",
    "topic": "nauka",
    "needFlag": "scene5",
-   "title": "Kartka z wykresem",
-   "text": "Tunelu nie zbudował on. Zbudowali go ludzie z instytutu, z tytułami i równaniami, które składały przestrzeń jak mapę, aż dwa światy dotknęły się rogami. Taki tunel chce się zamknąć jak rana. Trzyma go otwartym ujemna energia. Czarne przystanki to miejsca, gdzie jest jej najwięcej.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z wykresem narysowanym ołówkiem.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka z wykresem narysowanym ołówkiem.",
-    "stop": "Na peronie, pod ławką, leży kartka z wykresem narysowanym ołówkiem.",
-    "window": "Przez otwarte okno wpada kartka z wykresem narysowanym ołówkiem. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Tunelu nie zbudował on. Zbudowali go ludzie z instytutu, aż dwa światy dotknęły się rogami. Trzyma go otwartym ujemna energia. Najwięcej jej na czarnych przystankach."
   },
   {
    "id": "kn_na2",
    "topic": "nauka",
    "needFlag": "scene5",
-   "title": "Kartka z kolumną liczb",
-   "text": "Tu nie ma dób. Słońce i księżyc w oknie to cudze niebo, które prześwieca przez ściany tunelu. Na czarnych przystankach ktoś znika, ktoś się pojawia, komuś zmienia się szalik albo przybywa pięć lat. Prawie nikt tego nie zauważa. Ja zauważyłem. Zapisuj to.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z długą kolumną liczb.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka z długą kolumną liczb.",
-    "stop": "Na peronie, pod ławką, leży kartka z długą kolumną liczb.",
-    "window": "Przez otwarte okno wpada kartka z długą kolumną liczb. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Tu nie ma dób. Słońce i księżyc w oknie to cudze niebo. Na czarnych przystankach ktoś znika, ktoś się pojawia, komuś przybywa pięć lat."
   },
   {
    "id": "kn_na3",
    "topic": "nauka",
    "needFlag": "scene5",
-   "title": "Kartka o rzutach",
-   "text": "Prawo wielkich liczb: rzuć kością wystarczająco wiele razy, a zdarzy się wszystko, co może się zdarzyć. Każdy przejazd tym pociągiem to jeden rzut. On bawi się naszym losem, ale ten tunel stoi na fizyce, nie na nim. A to, co stoi na fizyce, da się policzyć.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka zapisana drobnym, równym pismem.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka zapisana drobnym, równym pismem.",
-    "stop": "Na peronie, pod ławką, leży kartka zapisana drobnym, równym pismem.",
-    "window": "Przez otwarte okno wpada kartka zapisana drobnym, równym pismem. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Rzuć kością wystarczająco wiele razy, a zdarzy się wszystko. Każdy przejazd to jeden rzut. Ale tunel stoi na fizyce, nie na nim. Da się go policzyć."
   },
   {
    "id": "kn_tu1",
@@ -1117,14 +957,8 @@
    "needTopics": [
     "nauka"
    ],
-   "title": "Kartka o przodzie składu",
-   "text": "Nikt nie prowadzi. Przód składu to ślepa blacha, a pociąg toczy się tunelem jak w rynnie. Ważne jest, na czym ta rynna wisi: na ujemnej energii. Gdyby odwrócić jej znak, ściany nie miałyby się czego trzymać i tunel by się zapadł. Instytut nie zdążył policzyć, co stałoby się z tymi w środku.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z rysunkiem pociągu bez lokomotywy.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka z rysunkiem pociągu bez lokomotywy.",
-    "stop": "Na peronie, pod ławką, leży kartka z rysunkiem pociągu bez lokomotywy.",
-    "window": "Przez otwarte okno wpada kartka z rysunkiem pociągu bez lokomotywy. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Nikt nie prowadzi. Pociąg toczy się tunelem jak w rynnie, a rynna wisi na ujemnej energii. Odwróć jej znak, a tunel się zapadnie."
   },
   {
    "id": "kn_tu2",
@@ -1133,14 +967,8 @@
    "needTopics": [
     "nauka"
    ],
-   "title": "Kartka z dopiskiem na marginesie",
-   "text": "Policzyłem. Dodatnia energia to masa, a masa spada. Wybuch zamieni minus w plus, a ten plus spłynie tam, gdzie świat jest najcięższy: do jąder planet, do wnętrza Słońca. Nic nie spłonie. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu. Potrzebny jest ktoś, kto umie budować, i ktoś, kto umie liczyć.",
-   "found": {
-    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce.",
-    "wagon": "Między siedzeniami ktoś wcisnął kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce.",
-    "stop": "Na peronie, pod ławką, leży kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce.",
-    "window": "Przez otwarte okno wpada kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce. Łapiesz ją w locie."
-   }
+   "title": "Kartka",
+   "text": "Policzyłem. Wybuch zamieni minus w plus, a plus spłynie do jąder planet. Nic nie spłonie. Potrzebny ktoś, kto umie budować, i ktoś, kto umie liczyć."
   }
  ],
  "chat": {
@@ -1205,17 +1033,17 @@
   ]
  },
  "birdPech": [
-  "Ptak spada na podłogę, a ty masz przecież mięso. Ktoś w wagonie spluwa przez lewe ramię. Pech przykleja się do ciebie: kolejne rzuty pójdą gorzej.",
-  "Zabiłeś ptaka, choć mięsa ci nie brakowało. Kości to zapamiętają. Kilka następnych rzutów wypadnie słabiej.",
-  "Pióra wirują w powietrzu jeszcze długo. Stara pasażerka kręci głową: „Za darmo nic się nie zabija”. Czujesz, że los odwraca wzrok.",
-  "Niepotrzebna śmierć. Dziewięciościenna kość chętniej pokaże teraz złą stronę."
+  "Mięso miałeś, a ptaka zabiłeś. Pech: kolejne rzuty pójdą gorzej.",
+  "Niepotrzebna śmierć. Kilka rzutów wypadnie słabiej.",
+  "„Za darmo nic się nie zabija” mówi stara pasażerka. Pech.",
+  "Niepotrzebna śmierć. Kość chętniej pokaże złą stronę."
  ],
  "energy": {
   "name": "Energia życiowa",
   "unit": "s",
   "punch": [
    "Kasownik klika, a przez palce przechodzi ci ciepło: jedna sekunda czyjegoś życia.",
-   "Pasażer mruga, jakby na moment zapomniał, gdzie jest. Ma o sekundę mniej, a ty o sekundę więcej.",
+   "Pasażer ma o sekundę mniej, a ty o sekundę więcej.",
    "Skasowane. Gdzieś w nim cicho zamyka się jedna chwila, której już nie przeżyje.",
    "Sekunda przechodzi przez kasownik jak iskra. Pasażer dziękuje, nie wiedząc za co.",
    "Bilet tam i z powrotem: jedna sekunda. Pasażer płaci ją bez słowa."
@@ -1223,14 +1051,14 @@
   "death": "Zebrałeś {s} s cudzego życia. Zostaje z tego {e} Ech."
  },
  "flower": {
-  "scratch": "Kasownik zahacza o dłoń. Ostra krawędź zostawia na skórze czerwoną kreskę, a ty drapiesz się odruchowo.",
+  "scratch": "Kasownik rani ci dłoń.",
   "ladyName": "Starsza pani",
-  "approach": "Starsza pani podnosi się z ławki i patrzy na twoją dłoń. Kiwa na ciebie palcem.",
+  "approach": "Starsza pani kiwa na ciebie palcem.",
   "lady": "Ma to skaleczenie? Proszę, ta maść pomoże. Na opakowaniu jest kwiat, żółto-fioletowy. Takie kwiaty rosną bardzo rzadko, ale esencja z nich wystarcza na długi czas. Proszę ją wziąć. Ta praca bardzo łatwo prowadzi do zranień.",
-  "given": "Oddaje ci maść i wraca na swoje miejsce. Na wieczku żółto-fioletowy kwiat.",
-  "auto": "Starsza pani, wysiadając, wciska ci do ręki maść. Na wieczku żółto-fioletowy kwiat.",
-  "seen": "Przy drzwiach, w szparze peronu, rośnie żółto-fioletowy kwiat. Taki jak na maści.",
-  "picked": "Sięgasz przez drzwi i zrywasz kwiat, nie stawiając stopy na peronie. Liście pachną jak maść starszej pani."
+  "given": "Oddaje ci maść. Na wieczku żółto-fioletowy kwiat.",
+  "auto": "Starsza pani, wysiadając, daje ci maść z kwiatem na wieczku.",
+  "seen": "W szparze peronu rośnie kwiat, taki jak na maści.",
+  "picked": "Zrywasz kwiat przez drzwi."
  },
  "pax": {
   "styles": [
@@ -1265,19 +1093,19 @@
    "Starsza kobieta obok przewraca oczami. Słyszała już tę prośbę.",
    "Sąsiad szepcze: „Wczoraj sprzedała to, co jej daliście”."
   ],
-  "liarCaught": "Na następnej stacji widzisz, jak sprzedaje to, co mu dałeś. Nie potrzebował niczego. W notesie dopisujesz: kłamca.",
-  "liarCaughtF": "Na następnej stacji widzisz, jak sprzedaje to, co jej dałeś. Nie potrzebowała niczego. W notesie dopisujesz: kłamca.",
+  "liarCaught": "Na następnej stacji sprzedaje to, co mu dałeś. Kłamca.",
+  "liarCaughtF": "Na następnej stacji sprzedaje to, co jej dałeś. Kłamczyni.",
   "liarPattern": "Z notatek wynika, że najczęściej kłamią: {list}.",
-  "throwGuilty": "Otwierasz drzwi na zakręcie. {name} wychodzi bez słowa. Wagon oddycha z ulgą, ale nikt nie patrzy ci w oczy.",
-  "throwInnocent": "Otwierasz drzwi na zakręcie. {name} wychodzi. Ludzie milkną. Chyba nikt nie wierzy, że to był kłamca albo zdrajca.",
+  "throwGuilty": "{name} wychodzi na zakręcie. Wagon oddycha z ulgą.",
+  "throwInnocent": "{name} wychodzi na zakręcie. Ludzie milkną.",
   "chatIgnored": "Ktoś czekał na rozmowę. Odwraca się do okna.",
   "needIgnored": "{name} przestaje prosić. Wagon to widział.",
   "traitorsLow": "Ludzie przestają ci ufać. Zaczynają szeptać po kątach.",
   "stow": {
-   "deal": "Wpuszczasz pasażera bez biletu. Demon czuje brakującą sekundę. Dajesz mu w zamian {meat} kawałków mięsa.",
+   "deal": "Wpuszczasz pasażera bez biletu. Demon bierze {meat} kawałków mięsa.",
    "dealYes": "Demon przyjmuje układ. Mięso znika z worka, a gapowicz może jechać.",
    "dealNo": "Demon nie chce mięsa. Zabiera ci czas: przez chwilę możesz tylko kasować bilety.",
-   "noMeat": "Nie masz {meat} kawałków mięsa. Demon zabiera ci czas: przez chwilę możesz tylko kasować bilety.",
+   "noMeat": "Brak {meat} kawałków mięsa. Demon zabiera ci czas: tylko bilety.",
    "blocked": "Demon zabrał ci czas. Teraz możesz tylko kasować bilety.",
    "freed": "Czas znów jest twój. Możesz zbierać.",
    "thanksItem": "{name} wsuwa ci coś do kieszeni: {item}. „Za tamtą stację, konduktorze”.",
@@ -1333,17 +1161,17 @@
  "firstTest": {
   "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",
   "wait": "Demon czeka, aż wybierzesz {n}.",
-  "laugh": "Demon patrzy na tych, których wybrałeś. Długo. Potem wybucha śmiechem, aż drżą szyby.",
+  "laugh": "Demon patrzy na nich długo. Potem wybucha śmiechem.",
   "askLog": "Ktoś w wagonie woła: „Czy ktoś widział lekarza?”",
-  "ask": "Przepraszam… czy ktoś widział lekarza? Takiego pana z walizką. Starą, okutą na rogach. Jechał z nami od rana. Tu ktoś potrzebuje pomocy.",
-  "askF": "Przepraszam… czy ktoś widział lekarkę? Taką panią z walizką. Starą, okutą na rogach. Jechała z nami od rana. Tu ktoś potrzebuje pomocy.",
+  "ask": "Przepraszam… czy ktoś widział lekarza? Pana z okutą walizką. Ktoś potrzebuje pomocy.",
+  "askF": "Przepraszam… czy ktoś widział lekarkę? Panią z okutą walizką. Ktoś potrzebuje pomocy.",
   "remember": "Przypominam sobie…",
-  "memory": "Pamiętasz tę walizkę. Okute rogi, pasek zamiast zamka. Ta osoba stała przy drzwiach i trzymała ją oburącz. To ją przed chwilą oddałeś demonowi.",
+  "memory": "Pamiętasz tę okutą walizkę. Przed chwilą oddałeś jej właściciela demonowi.",
   "lead": "Prowadź",
-  "leadText": "Kobieta prowadzi cię przez wagon. Przy oknie, na podłodze, leży {name}. Oddycha płytko, coraz rzadziej. Nikt tu nie umie pomóc.",
+  "leadText": "Przy oknie na podłodze leży {name}. Oddycha coraz rzadziej.",
   "kneel": "Uklęknij przy nim",
   "kneelF": "Uklęknij przy niej",
-  "die": "Nie zdążyłeś. {name} przestaje oddychać. Kobieta odwraca wzrok, a wagon jedzie dalej, jakby nic się nie stało.\nZastanawiasz się, czy to jest teraz twoja rzeczywistość. Śmierć w pociągu.",
+  "die": "Nie zdążyłeś. {name} przestaje oddychać. Wagon jedzie dalej.",
   "dieLog": "{name} umiera w wagonie. Lekarza już nie ma.",
   "fact": "Zmarł w wagonie. Lekarz został oddany demonowi.",
   "factF": "Zmarła w wagonie. Lekarz został oddany demonowi.",
@@ -1353,11 +1181,11 @@
  "traveler": {
   "board": [
    "Wsiada podróżnik z wypchanym plecakiem. Przy pasku dzwonią mu menażka i zwinięta lina.",
-   "Na peronie ktoś zarzuca plecak na ramię i wsiada. Buty ma zdarte, jakby szedł przez kilka światów naraz.",
-   "Wsiada podróżnik. Plecak, karimata, kompas na rzemieniu. Ludzie robią mu miejsce, choć nikt nie wie dlaczego."
+   "Wsiada ktoś z plecakiem i zdartymi butami.",
+   "Wsiada podróżnik. Plecak, karimata, kompas."
   ],
-  "greet": "Podróżnik zdejmuje plecak. „Za tymi przystankami jest więcej, niż widać z okna. Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
-  "greetF": "Podróżniczka zdejmuje plecak. „Za tymi przystankami jest więcej, niż widać z okna. Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
+  "greet": "Podróżnik zdejmuje plecak. „Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
+  "greetF": "Podróżniczka zdejmuje plecak. „Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
   "order": "„{item} ×{n}? Da się załatwić. Kosztuje tyle, co towar wart {value}. Czym płacisz?”",
   "noGoods": "Nie masz niczego, co mogłoby to pokryć. Zostaje kredyt.",
   "refuse": [
@@ -1366,14 +1194,14 @@
    "„Nie. Daj coś innego.”"
   ],
   "agree": "Chowa zapłatę do plecaka. „Wysiadam na najbliższym przystanku. Wrócę za {k}.”",
-  "credit": "„Dobrze. Wrócę z tym za {k}. Potem przyjdę po zapłatę: {promise}. Nie zapomnij, ja nie zapominam.”",
+  "credit": "„Wrócę z tym za {k}. Potem przyjdę po zapłatę: {promise}.”",
   "leave": "{name} wysiada i znika za peronem, tam gdzie nie sięgają latarnie.",
   "back": "{name} wraca z wyprawy, cały w cudzym kurzu. Oddaje ci: {item} ×{n}.",
   "backCredit": "„Po swoje przyjdę za {k}: {promise}.”",
   "dueLog": "{name} wsiada. Przyszedł po to, co mu obiecałeś.",
   "due": "„Przyszedłem po swoje: {promise}.”",
   "repay": "Bierze swoje, przelicza i chowa. „Uczciwie. Do następnego razu.”",
-  "curse": "Podróżnik długo na ciebie patrzy. „{n}”, mówi tylko. „Na następnym przystanku rzucisz dwiema kośćmi. Jeśli wypadnie mniej, zostaniesz w tej podróży na zawsze.”",
+  "curse": "„{n}” mówi podróżnik. „Na następnym przystanku rzucisz dwiema kośćmi. Mniej i zostajesz tu na zawsze.”",
   "curseLog": "Podróżnik powiedział: {n}. Na następnym przystanku rzucisz dwiema kośćmi.",
   "curseRoll": "Kości toczą się po podłodze wagonu: {a} i {b}, razem {sum}. Podróżnik powiedział {n}.",
   "curseOk": "Przeżyłeś. Kiedy podnosisz wzrok, podróżnika już nie ma.",
@@ -1390,7 +1218,7 @@
   "factF": "Podróżniczka. Chodzi tam, dokąd pociąg nie dojeżdża."
  },
  "traitors": {
-  "first": "Ktoś w wagonie zaczyna cię obserwować. Nie wiesz jeszcze kto, ale czujesz to na karku przy każdym bilecie.",
+  "first": "Ktoś w wagonie zaczyna cię obserwować.",
   "neglectChat": "{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.",
   "neglectChatF": "{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.",
   "neglectKids": "{name} zbiera dzieci z przejścia i długo na ciebie patrzy, bez słowa.",
@@ -1422,11 +1250,11 @@
      },
      {
       "who": "",
-      "text": "Demon milknie w pół śmiechu. Patrzy na ciebie, jakby pierwszy raz zobaczył, kto siedzi po drugiej stronie stołu."
+      "text": "Demon milknie w pół śmiechu. Jest zaskoczony."
      },
      {
       "who": "",
-      "text": "Cisza trwa długo. Potem demon znowu się śmieje. Tym razem szczerze. Na pytanie nie odpowiada. Wstaje i odchodzi."
+      "text": "Po chwili śmieje się szczerze. Nie odpowiada."
      }
     ]
    },
@@ -1434,7 +1262,7 @@
     "pages": [
      {
       "who": "",
-      "text": "Demon długo przygląda się pasażerom za twoimi plecami. Potem tobie."
+      "text": "Demon przygląda się pasażerom. Potem tobie."
      },
      {
       "who": "demon",
@@ -1450,11 +1278,11 @@
      },
      {
       "who": "",
-      "text": "Demon jest szczerze rozbawiony. Nie własnym żartem, tylko tym, jak swobodnie podchodzisz do całej sytuacji i do niego samego."
+      "text": "Demon jest szczerze rozbawiony."
      },
      {
       "who": "demon",
-      "text": "Nie mam imienia, ale możesz mówić do mnie Unmei."
+      "text": "Możesz mówić do mnie Unmei."
      }
     ]
    },
@@ -1470,7 +1298,7 @@
      },
      {
       "who": "",
-      "text": "Samo pytanie wydaje ci się durne. Demon się uśmiecha i chwilę zastanawia."
+      "text": "Demon uśmiecha się i chwilę zastanawia."
      },
      {
       "who": "demon",
@@ -1490,7 +1318,7 @@
      },
      {
       "who": "",
-      "text": "Wiesz, że to nie jest cała historia. Nic nie mówisz."
+      "text": "To nie jest cała historia. Nic nie mówisz."
      },
      {
       "who": "player",
@@ -1502,7 +1330,7 @@
      },
      {
       "who": "",
-      "text": "Demon prycha i odchodzi."
+      "text": "Demon prycha."
      }
     ]
    },
@@ -1514,7 +1342,7 @@
      },
      {
       "who": "",
-      "text": "Demon patrzy na ciebie długo. Nic nie odpowiada."
+      "text": "Demon nie odpowiada."
      }
     ]
    },
@@ -1534,7 +1362,7 @@
      },
      {
       "who": "",
-      "text": "Pytasz, czy opowiedziałby, jak powstał. Jak z człowieka stał się demonem i jakim był człowiekiem."
+      "text": "Pytasz, jak z człowieka stał się demonem."
      },
      {
       "who": "demon",
@@ -1655,7 +1483,7 @@
    "pax": "Demon pożywia się oddanymi ludźmi. Życie +{n}.",
    "energy": "Demon leczy się sekundami, które zbierasz.",
    "hit": "Życie demona −{n}.",
-   "reform": "Demon rozpada się w czarny dym. Przez chwilę nie ma go przy stole. Potem dym zbiera się z powrotem i demon siada na swoim miejscu, śmiejąc się. Danina z tej wizyty przepada.",
+   "reform": "Demon rozpada się w dym i zaraz siada z powrotem, śmiejąc się. Danina z tej wizyty przepada.",
    "reformEat": "Z talii znika: {names}.",
    "eatHp": "Demon zjada jednego z oddanych: {name}. Życie +{n}."
   },
@@ -1723,13 +1551,13 @@
  },
  "petFind": {
   "title": "Zwierzę",
-  "call": "Wołasz. Na peronie pojawiają się zwierzęta: pies, kot i królik. Które zabierasz?",
+  "call": "Wołasz. Na peronie pies, kot i królik. Które zabierasz?",
   "sit": "{kind} siada przy tobie. Jedziecie dalej.",
   "nameTitle": "Imię",
   "nameAsk": "Bilety skasowane. Jak nazwiesz zwierzę?",
   "nameHint": "Wpisz własne, wybierz z listy albo losuj.",
   "named": "{kind} ma teraz imię: {name}.",
-  "skills": "Widać już, co potrafi {name}. Opis jest w zakładce zwierzaka."
+  "skills": "{name} ma umiejętności. Zobacz zakładkę zwierzaka."
  },
  "petSkills": {
   "watch": {

@@ -1124,7 +1124,7 @@ func show_offline() -> bool:
 	var m := int(fmod(secs, 3600.0) / 60.0)
 	var time := ("%d h " % h if h > 0 else "") + "%d min" % m
 	if res.get("gains") == null:
-		toast("Nie było cię %s. Pociąg stał na bocznicy. Bez pracowników nikt nie szperał." % time)
+		toast("Nie było cię %s. Pociąg czekał." % time)
 		return false
 	Game.apply_offline(res)
 	ov.show_offline(time, res.gains)
@@ -1313,6 +1313,11 @@ func _input(e: InputEvent) -> void:
 		save_manual()
 		vp.set_input_as_handled()
 		return
+	# Prompt 16: P zamyka otwarty dziennik (otwiera go HUD, gdy nic nie jest otwarte)
+	if e.is_action_pressed("dziennik") and hud != null and hud.has_method("is_journal_open") and hud.is_journal_open():
+		hud.close()
+		vp.set_input_as_handled()
+		return
 	if not playing():
 		return
 	var done := true
@@ -1362,13 +1367,13 @@ func _build_xbar() -> void:
 	_xbar.offset_left = 12
 	_xbar.offset_top = 100
 	_xbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_win_btn = K.btn("Otwórz okno  [W]", "lamp_dark", func(): Ext.toggle_window(-1), "Otwarte okno wpuszcza ptaki (mięso) i liście. Uważaj na to, co nadciąga za szybą.")
+	_win_btn = K.btn("Otwórz okno  [W]", "lamp_dark", func(): Ext.toggle_window(-1), "Otwarte okno wpuszcza ptaki i liście. I zagrożenia.")
 	_win_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_xbar.add_child(_win_btn)
 	_threat_box = K.panel(Color(Pal.CZERN, 0.8), 8, 4)
 	_threat_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_threat_box.mouse_filter = Control.MOUSE_FILTER_STOP
-	_threat_box.tooltip_text = "Zagrożenie za oknem. Gdy dojdzie do końca przy otwartym oknie, coś wejdzie do wagonu."
+	_threat_box.tooltip_text = "Zagrożenie. Przy otwartym oknie wejdzie do wagonu."
 	var tv := K.vbox(2)
 	_threat_lbl = K.lbl("Za oknem spokojnie", 11, Pal.KARTON_2)
 	tv.add_child(_threat_lbl)
@@ -1388,7 +1393,7 @@ func _build_xbar() -> void:
 	_tempo_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var tp := K.panel(Color(Pal.CZERN, 0.8), 8, 4)
 	tp.mouse_filter = Control.MOUSE_FILTER_STOP
-	tp.tooltip_text = "Dźwignia tempa: wolniej = więcej czasu na klikanie między stacjami, szybciej = więcej stacji."
+	tp.tooltip_text = "Tempo: wolniej to więcej klikania, szybciej to więcej stacji."
 	var th := K.hbox(6)
 	_tempo_lbl = K.lbl("Tempo ×1,00", 11, Pal.KARTON_2)
 	_tempo_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER

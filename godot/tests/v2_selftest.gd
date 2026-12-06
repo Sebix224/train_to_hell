@@ -356,20 +356,43 @@ func _run_all() -> void:
 	var off: Dictionary = Cond.trade_offers()[0]
 	ok(Cond.trade_buy(off.oid) and off.sold, "zakup u handlarza")
 	ok(not Cond.journal_unlocked(), "dziennik zamknięty przed stacją 6")
+	# Prompt 16: dziennik leży w wagonie od 6. przystanku, po pierwszej grze z demonem; trzeba go podnieść
 	r.station = 5
 	r.phase = "travel"
 	r.t = 999.0
+	Demon.st().meet = 0
 	_tick(0.2)
-	ok(int(r.station) == 6 and Cond.journal_unlocked(), "dziennik od stacji 6")
+	var jp := -1
+	for q in r.v2.pickups:
+		if String(q.get("kind", "")) == "journal":
+			jp = int(q.id)
+	ok(int(r.station) == 6 and jp < 0 and not Cond.journal_unlocked(), "P16: bez spotkania z demonem dziennika nie ma")
+	Demon.st().meet = 1
+	Cond.on_arrive("safe")
+	for q in r.v2.pickups:
+		if String(q.get("kind", "")) == "journal":
+			jp = int(q.id)
+	ok(jp >= 0 and not Cond.journal_unlocked(), "P16: dziennik leży w wagonie na 6. przystanku")
+	ok(Cond.collect_pickup(jp) and Cond.journal_unlocked(), "P16: podniesiony dziennik się otwiera")
+	ok(Cond.journal_story().size() >= 1 and String(Cond.journal_story()[0].text).begins_with("Jestem na siódmym przystanku"), "P16/P17: pierwsza strona w dzienniku od początku")
+	var cats0 := []
+	for c in Cond.journal_cats():
+		cats0.append(String(c.id))
+	ok(cats0 == ["fabula"], "P16: na początku tylko fabuła (%s)" % str(cats0))
 	var c6 := Cond.cycle()
 	r.phase = "travel"
 	r.t = 999.0
 	_tick(0.2)
 	ok(int(r.station) == 7 and Cond.cycle() == c6 + 1, "nowy dzień na drugim przystanku cyklu (stacja 7)")
 	ok(Cond.day_half(3) == "work" and Cond.day_half(6) == "home", "do pracy i z powrotem")
-	ok(Cond.journal()[0].total == 3 and int(Cond.journal()[0].locked) >= 1, "dziennik: 3 strony na start")
+	ok(Cond.journal()[0].total == 1 and int(Cond.journal()[0].locked) >= 1, "P16: dziennik: jedna strona na przystanek na start")
+	r.items.kartki = 0.0
+	ok(not Cond.journal_sew(), "P16: bez papieru nie da się doszyć strony")
+	r.items.kartki = 100.0
+	ok(Cond.journal_sew() and Cond.journal()[0].total == 2, "P16: doszyta strona z papieru")
+	ok(int(Cond.journal_sew_cost().kartki) > 4, "P16: kolejna strona droższa")
 	Game.meta.upgrades.v_journal = 2
-	ok(Cond.journal()[0].total == 5, "Gruby dziennik dokłada strony")
+	ok(Cond.journal()[0].total == 4, "Gruby dziennik dokłada strony")
 	var j := Cond.journal()
 	ok(j.size() == 5, "dziennik: 5 przystanków")
 	var cash_bn := float(r.items.pieniadze)
@@ -869,6 +892,11 @@ func _prompt7() -> void:
 	ok(not r.v2.get("paxLog", {}).has(str(int(pj.id))), "P7: bez kliknięcia nie ma wpisu")
 	pj.chat = true
 	Cond.speak(pj.id)
+	ok(not r.v2.get("paxLog", {}).has(str(int(pj.id))), "P16: bez kartki o pasażerach kategoria jest zamknięta")
+	Game.meta.v2.found["kn_pax"] = true
+	ok(Cond.journal_pax_open(), "P16/P17: kartka otwiera kategorię Pasażerowie")
+	pj.chat = true
+	Cond.speak(pj.id)
 	ok(r.v2.paxLog.has(str(int(pj.id))) and String(r.v2.paxLog[str(int(pj.id))].text).contains("Pochodzi"), "P7: wpis w dzienniku: kim jest i skąd")
 
 
@@ -1127,7 +1155,7 @@ func _prompt9() -> void:
 			if String(l).find("Siedemnast") >= 0 or String(l).find("I tak nie wiesz") >= 0:
 				quiet = false
 	ok(quiet, "P9: przy stole tylko narracja (bez dawnych kwestii demona)")
-	ok(String(Demon.pages("s3")[2].text) == "Nie mam imienia, ale możesz mówić do mnie Unmei.", "P15: scena 3 słowo w słowo")
+	ok(String(Demon.pages("s3")[2].text) == "Możesz mówić do mnie Unmei.", "P25: scena 3 słowo w słowo")
 	ok(Demon.pages("s7").size() >= 5 and String(Demon.pages("s7")[0].text).begins_with("Unmei, tyle gadasz"), "P15: scena 7 przy rzucie kośćmi")
 
 	# --- zwykłe spotkanie: bez nagrody, demon się śmieje i odchodzi
@@ -1207,12 +1235,16 @@ func _prompt9() -> void:
 	r.demon.sceneDone = ""
 	dm.since = 5
 	ok(Demon.scene_due("after") == "", "P15: scena 3 czeka na 25 poziomów drzewka")
+	r.station = 25
 	Game.meta.upgrades["v_cards_dmg"] = 6
 	Game.meta.upgrades["v_dice"] = 5
 	Game.meta.upgrades["v_d9"] = 5
 	Game.meta.upgrades["v_pech"] = 4
 	Game.meta.upgrades["v_meat"] = 3
 	Game.meta.upgrades["v_cards_hand"] = 2
+	r.station = 20
+	ok(Demon.scene_due("after") == "", "Rozmowa fabularna nie przed 25. przystankiem")
+	r.station = 25
 	ok(Demon.tree_levels() >= 25 and Demon.scene_due("after") == "s3", "P15: scena 3 po ok. 25 poziomach (%d)" % Demon.tree_levels())
 	Demon.finish("s3")
 	ok(Game.known("ukochana") and Demon.speaker() == "Unmei", "P15: po scenie 3 demon to Unmei")
@@ -1260,7 +1292,7 @@ func _prompt9() -> void:
 	Bus.v2_event.disconnect(_on_said)
 
 	# --- scena 6a i 7
-	r.station = 15
+	r.station = 30
 	Game.enter_demon()
 	dm.since = 3
 	for id in ["m_meat", "m_loyal", "v_wagons"]:
@@ -1293,6 +1325,10 @@ func _prompt9() -> void:
 		Demon.save_note(Demon.laugh_text(), "laugh")
 	ok(Game.known("dziecinstwo") and Demon.saved().size() == 3, "P9: trzy zapisane śmiechy odblokowują temat")
 	Game.meta.stats.demonVisits = 1
+	Demon.st().jMeet = 1
+	Demon.st().meet = 1
+	ok(Demon.observations().is_empty(), "P16: opisy demona dopiero po spotkaniu z dziennikiem")
+	Demon.st().meet = 3
 	ok(Demon.observations().size() >= 4, "P9: opisy demona w dzienniku")
 
 	# --- kartki: wybraniec po scenie 2, komplet kartek to temat
@@ -1645,23 +1681,37 @@ func _demon_to_roll() -> Dictionary:
 
 
 func _prompt13() -> void:
-	# --- fazy liczone w kupionych poziomach ulepszeń
+	# --- fazy liczone w numerze przystanku: 5 kości, od 10 minigry, od 20 karty (z dziennikiem)
 	_fresh()
 	var r = Game.run
-	ok(Demon.game_phase() == 1, "P13: na starcie faza 1")
-	var lv := 0
-	var ups := {}
-	for u in Data.meta_upgrades:
-		if bool(u.get("hidden", false)) or lv >= 8:
-			continue
-		var n := mini(int(u.get("max", 1)), 8 - lv)
-		if n <= 0:
-			continue
-		ups[u.id] = n
-		lv += n
-	Game.meta.upgrades = ups.duplicate()
-	ok(Demon.tree_levels() == 8 and Demon.game_phase() == 2, "P13: od 8 poziomów faza 2 (%d)" % Demon.tree_levels())
-	Game.meta.upgrades = {}
+	r.station = 5
+	ok(Demon.game_phase() == 1, "Faza 1 na 5. przystanku")
+	r.station = 10
+	ok(Demon.game_phase() == 2 and Demon.games_open() == ["dice"], "Od 10. przystanku minigra: najpierw kości (%s)" % str(Demon.games_open()))
+	r.station = 15
+	ok(Demon.game_phase() == 2 and Demon.games_open() == ["dice"], "Na 15. przystanku dalej kości")
+	r.station = 20
+	Game.meta.v2.journalOpen = false
+	ok(Demon.game_phase() == 2, "Bez dziennika nie ma kart nawet na 20. przystanku")
+	Game.meta.v2.journalOpen = true
+	ok(Demon.game_phase() == 3 and Demon.games_open().size() == 2, "Karty od 20. przystanku, kolejna minigra (%s)" % str(Demon.games_open()))
+	r.station = 35
+	ok(Demon.games_open().size() == 5, "Wszystkie minigry od 35. przystanku")
+	Game.meta.v2.journalOpen = false
+	r.station = 5
+	# podróżnicy nie od razu
+	var tv := 0
+	for i in 200:
+		if Cond.is_traveler(Game.make_passenger()):
+			tv += 1
+	ok(tv == 0, "Podróżnicy nie wsiadają przed 15. przystankiem")
+	r.station = 16
+	tv = 0
+	for i in 400:
+		if Cond.is_traveler(Game.make_passenger()):
+			tv += 1
+	ok(tv > 0, "Od 15. przystanku podróżnicy wsiadają (%d)" % tv)
+	r.station = 3
 
 	# --- faza 1: dwie fioletowe kości, tylu pasażerów, ile oczek; demon zjada jednego z oddanych
 	_fresh()

@@ -16,6 +16,9 @@ const LABELS := {
 	"wagon_prawo": "Następny wagon",
 	"pokoj": "Pokój (na dłuższym postoju)",
 	"toaleta": "Toaleta",
+	"dziennik": "Dziennik",
+	"ekwipunek": "Ekwipunek",
+	"krafting": "Opis kraftingu (dziennik: maszyny)",
 	"tab_1": "Zakładka 1", "tab_2": "Zakładka 2", "tab_3": "Zakładka 3", "tab_4": "Zakładka 4", "tab_5": "Zakładka 5",
 	"tab_6": "Zakładka 6", "tab_7": "Zakładka 7", "tab_8": "Zakładka 8", "tab_9": "Zakładka 9",
 }
@@ -109,8 +112,8 @@ func reset_keys() -> void:
 	save_cfg()
 
 
-## Wersja zestawu klawiszy: 2 = pokój pod K (Prompt 4). Starszy zapis klawisza pokoju jest pomijany.
-const KEYS_VERSION := 2
+## Wersja zestawu klawiszy: 2 = pokój pod K (Prompt 4), 3 = toaleta pod O, bo U to opis kraftingu (Prompt 16).
+const KEYS_VERSION := 3
 
 
 func save_cfg() -> void:
@@ -145,6 +148,8 @@ func load_cfg() -> void:
 				continue
 			if kv < 2 and a == "pokoj":
 				continue   # dawniej R, teraz domyślnie K
+			if kv < 3 and a == "toaleta":
+				continue   # dawniej U, teraz domyślnie O
 			var k := InputEventKey.new()
 			k.physical_keycode = int(v[0])
 			k.ctrl_pressed = bool(v[1])

@@ -150,12 +150,16 @@ func _count_btns(root: Node, prefix: String) -> int:
 
 func _tour() -> void:
 	var hud = host.hud
-	# zakładki: Dziennik widoczny od stacji 6
-	check(PanelsScript.tab_visible("log"), "Dziennik powinien być widoczny na stacji 7")
+	# Prompt 16: dziennik nie jest zakładką, otwiera się z prawego dolnego rogu albo klawiszem P
+	var has_log := false
+	for tb in PanelsScript.TABS:
+		if String(tb[0]) == "log":
+			has_log = true
+	check(not has_log, "P16: dziennik nie jest zakładką po prawej")
 	Game.meta.v2.journalOpen = false
-	Game.run.station = 3
-	check(not PanelsScript.tab_visible("log"), "Dziennik nie powinien być widoczny na stacji 3")
-	Game.run.station = 7
+	hud.open("journal")
+	await _wait(0.1)
+	check(not host.overlay_visible(), "P16: bez znalezionego dziennika nic się nie otwiera")
 	Game.meta.v2.journalOpen = true
 
 	# HUD + drzewko w Pamięci
@@ -255,7 +259,7 @@ func _tour() -> void:
 	r.phase = "travel"
 
 	# zakładki
-	for tb in ["work", "body", "log", "quest", "pet", "wagon"]:
+	for tb in ["work", "body", "quest", "pet", "wagon"]:
 		host.set_tab(tb)
 		await _wait(0.3)
 		await shot("tab_" + tb)
@@ -644,9 +648,8 @@ func _main_tour() -> void:
 	await _wait(0.4)
 	await shot("main_toaleta_cialo")
 	Cond.set_wagon(0)
-	main.set_tab("log")
-	await _wait(0.4)
-	await shot("main_dziennik")
+	main.set_tab("wagon")
+	await _p16_tour(main)
 	await _p7_tour(main)
 	await _p8_tour(main)
 	await _p9_tour(main)
@@ -659,6 +662,7 @@ func _main_tour() -> void:
 
 func _p7_tour(main) -> void:
 	var r = Game.run
+	Game.meta.v2.found["kn_pax"] = true   # Prompt 16/17: notes pasażerów po kartce, która go otwiera
 	check(Game.run.passengers.size() >= 40, "na starcie co najmniej 40 pasażerów (jest %d)" % r.passengers.size())
 	check(int(Game.S.capacity) <= 200, "limit pociągu najwyżej 200")
 	check(not String(r.passengers[0].name).contains(" ") or String(r.passengers[0].name).begins_with("Pasaż"), "pasażer bez imienia: %s" % r.passengers[0].name)
@@ -706,15 +710,13 @@ func _p7_tour(main) -> void:
 	main.close_dialog()
 	check(bool(p2.marks.get("liar", false)) and p2.need == null, "kłamca złapany i zaznaczony w notesie")
 	Cond.pax_mark(int(p1.id), "traitor")
-	main.set_tab("log")
+	main.hud.open_journal("pasazerowie")
 	await _wait(0.5)
-	var sec := _find_text(main._scroll, "Pasażerowie")
+	var sec := _find_text(main._overlay, "Pasażerowie")
 	check(sec != null, "dziennik ma kategorię Pasażerowie")
-	if sec != null:
-		main._scroll.scroll_vertical = int(sec.global_position.y - main._scroll.global_position.y) + main._scroll.scroll_vertical - 8
-		await _wait(0.2)
 	await shot("p7_dziennik_pasazerowie")
 	check(_has_text(main, "Wyrzuć z pociągu"), "w dzienniku można wyrzucić kłamcę albo zdrajcę")
+	main.hud.close()
 	var n0: int = r.passengers.size()
 	check(not Cond.throw_off(int(r.passengers[10].id)).size() > 0, "nie da się wyrzucić kogoś bez oznaczenia")
 	check(not Cond.throw_off(int(p2.id)).is_empty() and r.passengers.size() == n0 - 1, "wyrzucenie kłamcy z notesu")
@@ -827,6 +829,103 @@ func _front(main, p: Dictionary, seat: int) -> void:
 	crowd.map.clear()
 	crowd.first = true
 	await _wait(0.5)
+
+
+func _key_press(code: int) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = code
+	ev.physical_keycode = code
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _wait(0.15)
+	var up := InputEventKey.new()
+	up.keycode = code
+	up.physical_keycode = code
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _wait(0.1)
+
+
+## Prompt 16 i 17: dziennik na 6. przystanku, prawy dolny róg i P, kategorie, kartki konduktorów, doszywanie stron.
+func _p16_tour(main) -> void:
+	var r = Game.run
+	var hud = main.hud
+	var bk_found: Dictionary = Game.meta.v2.found.duplicate()
+	Game.meta.v2.journalOpen = false
+	Game.meta.v2.found = {}
+	Game.meta.v2.jSeen = {}
+	Game.meta.v2.erase("jCount")
+	Demon.st().meet = maxi(1, int(Demon.st().meet))
+	r.timers.event = 999.0
+	r.phase = "stop"
+	r.station = 6
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	r.v2.pickups = []
+	Cond.on_arrive("safe")
+	var jid := -1
+	for q in Cond.pickups_here():
+		if String(q.get("kind", "")) == "journal":
+			jid = int(q.id)
+	check(jid >= 0, "P16: dziennik leży w wagonie na 6. przystanku")
+	await _wait(0.5)
+	check(not hud._book.visible, "P16: bez dziennika nie ma przycisku w rogu")
+	await shot("p16_dziennik_na_podlodze")
+	check(Cond.collect_pickup(jid) and Cond.journal_unlocked(), "P16: dziennik podniesiony")
+	r.phase = "travel"
+	await _wait(0.6)
+	check(hud._book.visible, "P16: przycisk dziennika w prawym dolnym rogu")
+	if hud._book.visible:
+		var br: Rect2 = hud._book.get_global_rect()
+		var hr: Rect2 = hud.get_global_rect()
+		check(br.end.x > hr.end.x - 40 and br.end.y > hr.end.y - 40, "P16: przycisk w prawym dolnym rogu sceny")
+	await shot("p16_dziennik_w_rogu")
+	await _key_press(KEY_P)
+	await _wait(0.4)
+	check(hud.is_modal_open() and _has_text(main._overlay, "Jestem na siódmym przystanku"), "P16/P17: P otwiera dziennik, pierwsza strona jest w środku")
+	await shot("p16_dziennik_pierwsza_strona")
+	await _key_press(KEY_P)
+	check(not hud.is_modal_open(), "P16: P zamyka dziennik")
+	# kartki z Promptu 17, po kolei; ostatnia otwiera kategorię Pasażerowie
+	for i in 6:
+		Cond._collect_note("wagon")
+	hud.close()
+	await _wait(0.3)
+	check(Cond.journal_pax_open(), "P17: kartka otwiera kategorię Pasażerowie")
+	hud.open_journal("fabula")
+	await _wait(0.4)
+	check(_has_text(main._overlay, "Sprawdzałem kilka razy: nie ma kierowcy"), "P17: kartki dosłownie w fabule")
+	await shot("p17_kartki_w_fabule")
+	hud.close()
+	# frakcje poznane w rozmowie
+	var px: Dictionary = r.passengers[3]
+	Cond.speak(px.id)
+	main.close_dialog()
+	# maszyny: zrobione przepisy z tym, z czego są
+	Cond.journal_made("czesci")
+	Cond.journal_made("proteza")
+	await _key_press(KEY_U)
+	await _wait(0.4)
+	check(hud.is_modal_open() and hud.jcat == "maszyny", "P16: U otwiera opis kraftingu (Maszyny)")
+	check(_has_text(main._overlay, "Części zapasowe"), "P16: maszyna z przepisem")
+	await shot("p16_maszyny")
+	hud.open_journal("frakcje")
+	await _wait(0.3)
+	check(_find_text(main._overlay, "Frakcje") != null, "P16: kategoria Frakcje po rozmowie")
+	await shot("p16_frakcje")
+	r.items.kartki = 60.0
+	var sew = main._overlay.find_child("JournalSew", true, false)
+	check(sew != null and not sew.disabled, "P16: można doszyć stronę z papieru")
+	if sew != null:
+		sew.emit_signal("pressed")
+		await _wait(0.3)
+	check(Cond.journal_sewn() >= 1, "P16: doszyta strona")
+	hud.close()
+	await _key_press(KEY_I)
+	check(main.tab == "inv", "P16: I otwiera ekwipunek")
+	main.set_tab("wagon")
+	Game.meta.v2.found.merge(bk_found)
+	await _wait(0.3)
 
 
 func _p8_tour(main) -> void:
@@ -1127,15 +1226,16 @@ func _p9_tour(main) -> void:
 	await shot("p15_komentarz_w_tle")
 	check(main._speech != null and main._speech.visible, "komentarz demona na dole ekranu")
 
-	# --- dziennik: opisy demona i wiedza
-	main.set_tab("log")
+	# --- dziennik: opisy demona
+	Game.run.timers.event = 999.0
+	dm.meet = int(dm.get("jMeet", 0)) + 3
+	main.hud.open_journal("demon")
 	await _wait(0.5)
-	var lab = _find_label(main, "Opisy demona")
-	if lab != null:
-		main._scroll.ensure_control_visible(lab)
+	var lab = _find_text(main._overlay, "Opisy demona")
 	await _wait(0.3)
 	await shot("p9_dziennik_opisy_demona")
 	check(lab != null, "dziennik: kategoria „Opisy demona”")
+	main.hud.close()
 
 	# --- finał: portal
 	main.ov.ending_page = 4
@@ -1190,7 +1290,8 @@ func _p10_tour(main) -> void:
 	await shot("p10_peron_ludzie_2")
 	# --- dziennik: potargane fragmenty o przystankach z dziurami
 	Game.meta.v2.journalIdx = {"szklo": [0, 2, 5], "mosiadz": [1, 6], "czern1": [3]}
-	main.hud.open("journal")
+	Game.meta.v2.jSewn = 6
+	main.hud.open_journal("przystanki")
 	await _wait(0.4)
 	await shot("p10_dziennik_fragmenty")
 	check(_has_text(main, "[…]"), "P10: brakujące kawałki fragmentów widać jako dziury")

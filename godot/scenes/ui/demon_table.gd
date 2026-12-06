@@ -256,8 +256,10 @@ func _filters(list: Array) -> Control:
 	var fnames := ["wszystkie"]
 	var jobs := [""]
 	var jnames := ["wszystkie"]
+	# Frakcje liczą się dopiero w kartach (faza 3) i tylko te, które gracz poznał w rozmowach
+	var show_fac := Demon.game_phase() >= 3
 	for p in list:
-		var fid := Cond.pax_faction(p)
+		var fid := Cond.pax_faction(p) if show_fac and Cond.faction_known(p) else ""
 		if fid != "" and not facs.has(fid):
 			facs.append(fid)
 			fnames.append(Cond.faction_name(fid))
@@ -268,7 +270,8 @@ func _filters(list: Array) -> Control:
 		tribute_filter.faction = ""
 	if not jobs.has(tribute_filter.job):
 		tribute_filter.job = ""
-	fl.add_child(_cycle_btn("Frakcja", facs, fnames, "faction"))
+	if facs.size() > 1:
+		fl.add_child(_cycle_btn("Frakcja", facs, fnames, "faction"))
 	fl.add_child(_cycle_btn("Fach", jobs, jnames, "job"))
 	fl.add_child(_toggle_btn("Kłamcy", "liar", "Tylko zaznaczeni w notesie jako kłamcy"))
 	fl.add_child(_toggle_btn("Zdrajcy", "traitor", "Tylko zaznaczeni w notesie jako zdrajcy"))
@@ -314,7 +317,7 @@ func _da(action: String, p: Dictionary = {}) -> Callable:
 
 ## Druga linijka karty osoby przy daninie: fach, wiek, frakcja.
 func _pax_sub(p: Dictionary) -> String:
-	var fac := Cond.faction_name(Cond.pax_faction(p))
+	var fac := Cond.faction_name(Cond.pax_faction(p)) if Demon.game_phase() >= 3 and Cond.faction_known(p) else ""
 	return "%d l.%s" % [int(p.age), (" · " + fac) if fac != "" else ""]
 
 
@@ -419,7 +422,7 @@ func render() -> void:
 					h.add_child(K.icon(k, 18))
 					h.add_child(K.lbl("−" + Pal.fmt(loot[k]), 15, Pal.KARTON_3, "dane"))
 					lost.add_child(h)
-			_body.add_child(_box([_text("Podmieniec zniknął z Albumu i zabrał ze sobą część zapasów. Rzut demona urośnie o %d." % (d.traitors.size() * 2)), lost]))
+			_body.add_child(_box([_text("Podmieniec zniknął z zapasami. Rzut demona +%d." % (d.traitors.size() * 2)), lost]))
 			_act("Dalej", "lamp_big", _da("continue"))
 		"roll":
 			if say == "":
@@ -521,7 +524,7 @@ func render() -> void:
 			var ic := K.icon(it, 32)
 			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			line.add_child(ic)
-			line.add_child(_text("Tracisz: %s. Masz przy sobie: %s (%s). Możesz to odratować, póki jeszcze ciepłe." % [res.stake.label, Data.items[it].name, Pal.fmt(floorf(float(r.items.get(it, 0))))]))
+			line.add_child(_text("Tracisz: %s. Masz: %s (%s). Możesz odratować." % [res.stake.label, Data.items[it].name, Pal.fmt(floorf(float(r.items.get(it, 0))))]))
 			_body.add_child(_box([line]))
 			_act("Odratuj", "lamp_big", _da("use"))
 			_act("Zostaw", "ghost_big", _da("decline"))
@@ -559,7 +562,7 @@ func render() -> void:
 			_act("Wracaj do wagonu", "lamp_big", _da("continue"))
 		"final_offer":
 			mood = "angry"
-			_body.add_child(_box([_text("Demon waży Ładunek w dłoni. Stawką jest życie. Dwie wygrane i Ładunek wraca do ciebie, gotowy do odpalenia. Dwie przegrane kończą pętlę.")]))
+			_body.add_child(_box([_text("Stawką jest życie. Dwie wygrane: Ładunek wraca. Dwie przegrane kończą pętlę.")]))
 			_act("Graj o Ładunek", "lamp_big", _da("accept"))
 			_act("Jeszcze nie", "ghost_big", _da("decline"))
 		"final_between":
@@ -703,7 +706,7 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 		_body.add_child(_box([_text("Dziś demon nie chce mięsa.")]))
 	if Game.known("ukochana") and not r.get("usedHalve", false):
 		var hr := K.hbox(10)
-		hr.add_child(_text("Możesz zwrócić się do niego po imieniu. Raz na podróż danina spada o połowę."))
+		hr.add_child(_text("Raz na podróż, po imieniu, danina spada o połowę."))
 		var hb := K.btn("Wypowiedz", "lamp_dark", _da("halve"))
 		hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hr.add_child(hb)
@@ -759,7 +762,7 @@ func _tribute_x(r: Dictionary, d: Dictionary) -> void:
 	if Ext.cards_available():
 		var cr := K.hbox(10)
 		var ptv := int(r.get("x", {}).get("pt", 0))
-		cr.add_child(_text("Talia: %d kart. Karta zmniejsza daninę: k6 × punkty trasy (%d) przeciw głodowi demona. Zagrania: %d." % [Ext.deck().size(), ptv, Ext.cards_left()], 14))
+		cr.add_child(_text("Talia: %d. Karta zmniejsza daninę (k6 × %d). Zagrania: %d." % [Ext.deck().size(), ptv, Ext.cards_left()], 14))
 		var cb := K.btn("Zagraj kartami", "lamp_dark", _da("cards"), "Krótka gra losem: klikasz kartę, lecą trzy rodzaje kości.")
 		cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cr.add_child(cb)
@@ -858,7 +861,7 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 		dice.add_child(d9)
 		var track = XD.make_track(res.get("small", []), str(res.get("first", "red")))
 		var tv := K.vbox(2)
-		var tl := K.lbl("Kości wieku: czerwona odejmuje, niebieska dodaje. Ta, która poleciała dalej, działa pierwsza.", 11, Pal.KARTON_2)
+		var tl := K.lbl("Czerwona odejmuje, niebieska dodaje. Dalsza działa pierwsza.", 11, Pal.KARTON_2)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tv.add_child(track)
 		tv.add_child(tl)

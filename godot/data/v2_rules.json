@@ -86,7 +86,7 @@
  },
  "specialJobs": ["inzynier", "biochemik", "historyk", "lekarz", "podroznik", "lowca"],
  "traveler": {
-  "firstStation": 4, "appear": 0.22, "barter": 0.35, "chatT": 150, "stockN": [2, 3],
+  "firstStation": 15, "appear": 0.22, "barter": 0.35, "chatT": 150, "stockN": [2, 3],
   "stock": [
    {"item": "film", "n": [1, 2], "price": 8},
    {"item": "lisc", "n": [4, 8], "price": 1.5},
@@ -108,13 +108,14 @@
   "attack": {"steal": 0.5, "sabotage": 0.35, "pet": 0.15}, "petAfter": 2,
   "steal": [2, 5], "sabotage": 45.0, "punchSlow": 1.8
  },
+ "journal": {"station": 6, "sewCost": 4, "sewGrow": 2, "sewMax": 8},
  "demon": {
   "hpMax": 1000, "hpOver": 1500, "hpPerMinute": 100, "healCut": 0.1,
   "eatHeal": 120, "paxHeal": 60, "cardHp": 100, "reformHp": 400, "reformEat": 3, "reformEnergy": 60,
   "scenes": {"s3": 25, "s4": 35, "s5": 45, "s6a": 60, "s7": 80}, "gap": 3, "gap57": 6, "s6Stops": 4,
   "bgLaugh": 0.18, "s6Clothes": 0.6, "saveLaugh": 0.5, "laughTopic": 3,
   "outfits": {"golf": 0.12, "hawaii": 0.12},
-  "phases": {"dice": 8, "cards": 15}, "phaseGame": "dice", "cardsPerTribute": 1
+  "phases": {"games": 10, "cards": 20}, "games": {"dice": 10, "highlow": 20, "oczko": 25, "koperty": 30, "bilety": 35}, "storyFrom": 25, "cardsPerTribute": 1
  },
  "pet": {
   "station": 2, "nameStation": 3,

@@ -1196,6 +1196,7 @@ func _tick_machines(dt: float) -> void:
 			continue
 		q.remove_at(0)
 		_ev("machine", {"machine": machine, "rid": e.rid, "done": true})
+		journal_made(String(e.rid))
 		_log("%s: gotowe — %s." % ["Piec" if machine == "piec" else "Laboratorium", String(def.get("name", e.rid))], "good")
 		Bus.sfx.emit("good")
 
@@ -1204,11 +1205,10 @@ func _tick_machines(dt: float) -> void:
 # Dziennik, banknoty, kartki, cykle
 # =====================================================================
 
+## Prompt 16: dziennik ma się dopiero po podniesieniu go z podłogi wagonu (od 6. przystanku, po pierwszej grze z demonem).
 func journal_unlocked() -> bool:
 	_ensure_meta()
-	if bool(Game.meta.v2.journalOpen):
-		return true
-	return Game.run != null and int(Game.run.station) >= 6
+	return bool(Game.meta.v2.journalOpen)
 
 
 func journal() -> Array:
@@ -1262,9 +1262,253 @@ func journal_found(world: String) -> Array:
 	return out
 
 
-## Ile stron na przystanek mieści dziennik (drzewko: Gruby dziennik dokłada strony).
+## Ile stron na przystanek mieści dziennik: jedna, plus doszyte z papieru, plus „Gruby dziennik” z drzewka.
 func journal_pages() -> int:
-	return 3 + mu("v_journal")
+	return 1 + journal_sewn() + mu("v_journal")
+
+
+# ---------------------------------------------------------------- Prompt 16: dziennik
+
+const J_CATS := ["fabula", "pasazerowie", "demon", "frakcje", "maszyny", "przystanki"]
+var _jsync := 0.0
+
+
+func _jt(key: String, fb: String) -> String:
+	var v = Data.story.get("journal", {}).get(key, fb)
+	return String(v) if typeof(v) == TYPE_STRING else fb
+
+
+## Dziennik leży na podłodze wagonu konduktora, dopóki go nie podniesie.
+func _spawn_journal() -> void:
+	var v = _v()
+	if v == null or journal_unlocked():
+		return
+	for q in v.pickups:
+		if String(q.get("kind", "")) == "journal":
+			return
+	var id := Game.next_uid()
+	v.pickups.append({"id": id, "where": "wagon", "kind": "journal", "u": 0.5, "v": 0.62, "wagon": wagon()})
+	_ev("pickup", {"id": id, "where": "wagon", "kind": "journal"})
+	_log(_jt("lying", "Na podłodze leży dziennik."), "info")
+
+
+func _collect_journal() -> bool:
+	_ensure_meta()
+	Game.meta.v2.journalOpen = true
+	Demon.st().jMeet = int(Demon.st().meet)
+	var t := _jt("unlock", "Dziennik. Pierwsza strona jest zapisana, resztę ktoś wyrwał.")
+	_ev("journal", {"unlock": true, "text": t})
+	_log(t, "good")
+	Bus.sfx.emit("card")
+	journal_counts_sync(true)
+	return true
+
+
+func journal_sewn() -> int:
+	_ensure_meta()
+	return int(Game.meta.v2.get("jSewn", 0))
+
+
+## Nowa strona z papieru (kartek): koszt rośnie z każdą doszytą stroną.
+func journal_sew_cost() -> Dictionary:
+	var base := int(_rule(["journal", "sewCost"], 4))
+	var grow := int(_rule(["journal", "sewGrow"], 2))
+	return {"kartki": base + grow * journal_sewn()}
+
+
+func journal_can_sew() -> bool:
+	return journal_unlocked() and journal_sewn() < int(_rule(["journal", "sewMax"], 8)) and Game.has(journal_sew_cost())
+
+
+func journal_sew() -> bool:
+	if not journal_can_sew():
+		return false
+	Game.spend(journal_sew_cost())
+	Game.meta.v2.jSewn = journal_sewn() + 1
+	_log(_jt("sew", "Doszywasz stronę."), "good")
+	Bus.sfx.emit("card")
+	return true
+
+
+## Kategoria „Pasażerowie” otwiera się po kartce, która ją odblokowuje (ostatnia z Promptu 17).
+func journal_pax_open() -> bool:
+	if not journal_unlocked():
+		return false
+	for c in _cnotes():
+		if String(c.get("unlocks", "")) == "pasazerowie" and bool(Game.meta.v2.found.get(String(c.id), false)):
+			return true
+	return false
+
+
+## Strony fabuły: pierwsza strona, znalezione kartki i to, co demon powiedział w scenach.
+func journal_story() -> Array:
+	_ensure_meta()
+	var out := []
+	if not journal_unlocked():
+		return out
+	out.append({"title": _jt("firstTitle", "Pierwsza strona"), "text": _jt("firstPage", "")})
+	for nt in notes():
+		out.append({"title": String(nt.get("title", "Kartka")), "text": String(nt.get("text", ""))})
+	for c in _cnotes():
+		if bool(Game.meta.v2.found.get(String(c.id), false)):
+			out.append({"title": String(c.get("title", "Kartka")), "text": String(c.get("text", ""))})
+	for sid in ["s1", "s2", "s3", "s4", "s5", "s6a", "s7"]:
+		if not Demon.seen(sid):
+			continue
+		var said := PackedStringArray()
+		for pg in Demon.pages(sid):
+			if String(pg.get("who", "")) == "demon":
+				said.append("„%s”" % String(pg.text))
+		if not said.is_empty():
+			out.append({"title": Demon.speaker(), "text": " ".join(said)})
+	return out
+
+
+## Frakcje poznane z rozmów (wpisane do dziennika): nazwa, miejsca, kłamcy i zdrajcy z notesu.
+func journal_factions() -> Array:
+	_ensure_meta()
+	var out := []
+	var fk: Dictionary = Game.meta.v2.get("facKnown", {})
+	for f in Data.x.get("factions", []):
+		var fid := String(f.id)
+		if not fk.has(fid):
+			continue
+		var e: Dictionary = fk[fid]
+		out.append({"id": fid, "name": String(f.name), "places": e.get("places", []), "liars": int(Game.meta.v2.get("liarFactions", {}).get(fid, 0)), "traitors": int(e.get("traitors", 0))})
+	return out
+
+
+func _fac_note(p: Dictionary) -> void:
+	if not journal_unlocked():
+		return
+	var pl := _place_info(String(p.get("home", "")))
+	var fid := String(pl.get("faction", ""))
+	if fid == "":
+		return
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("facKnown")) != TYPE_DICTIONARY:
+		m.facKnown = {}
+	var e: Dictionary = m.facKnown.get(fid, {"places": [], "traitors": 0})
+	var nm := String(pl.get("name", ""))
+	if nm != "" and not e.places.has(nm):
+		e.places.append(nm)
+	m.facKnown[fid] = e
+
+
+## Złapany zdrajca: jego frakcja (jeśli z nim rozmawiano) dostaje kreskę w „Frakcjach”.
+func journal_traitor(p: Dictionary) -> void:
+	if not journal_unlocked() or not faction_known(p):
+		return
+	_fac_note(p)
+	var fid := pax_faction(p)
+	var fk: Dictionary = Game.meta.v2.get("facKnown", {})
+	if fk.has(fid):
+		fk[fid].traitors = int(fk[fid].get("traitors", 0)) + 1
+
+
+## Zapis w dzienniku, że coś zostało zbudowane albo zrobione (kategoria „Maszyny”).
+func journal_made(id: String) -> void:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("made")) != TYPE_DICTIONARY:
+		m.made = {}
+	m.made[id] = true
+
+
+## Maszyny i przepisy, które gracz już zrobił: nazwa, z czego, gdzie. Składniki, które też trzeba zrobić, mają swoje źródło.
+func journal_machines() -> Array:
+	_ensure_meta()
+	var out := []
+	var made: Dictionary = Game.meta.v2.get("made", {})
+	if made.is_empty() or not journal_unlocked():
+		return out
+	var src := {}
+	for mid in ["piec", "lab"]:
+		for rc in _rule(["machines", mid], []):
+			src[String(rc.out.keys()[0])] = "Piec" if mid == "piec" else "Laboratorium"
+	for c in Data.crafts:
+		src[String(c.id)] = "Warsztat"
+	var add := func(id: String, name: String, need: Dictionary, where: String):
+		var parts := PackedStringArray()
+		for k in need.keys():
+			var it := Data.item_name(String(k))
+			var from := String(src.get(String(k), ""))
+			parts.append(("%s ×%d" % [it, int(need[k])]) + ((" (%s)" % from) if from != "" else ""))
+		out.append({"id": id, "name": name, "where": where, "need": ", ".join(parts)})
+	for mid in ["piec", "lab"]:
+		for rc in _rule(["machines", mid], []):
+			if bool(made.get(String(rc.id), false)):
+				add.call(String(rc.id), String(rc.name), rc.get("in", {}), "Piec" if mid == "piec" else "Laboratorium")
+	for c in Data.crafts:
+		if bool(made.get(String(c.id), false)):
+			add.call(String(c.id), String(c.name), Game.craft_cost(c), "Warsztat")
+	for d in Data.train_parts:
+		if bool(made.get(String(d.id), false)):
+			add.call(String(d.id), String(d.name), Game.part_cost(d), "Pociąg")
+	return out
+
+
+## Liczba wpisów w każdej kategorii (do powiadomień bez zdradzania treści).
+func journal_counts() -> Dictionary:
+	var out := {}
+	if not journal_unlocked():
+		return out
+	var frags := 0
+	for e in journal():
+		frags += int(e.frags)
+	out.fabula = journal_story().size()
+	out.pasazerowie = pax_log().size() if journal_pax_open() else -1
+	out.demon = Demon.observations().size() + Demon.saved().size()
+	out.frakcje = journal_factions().size()
+	out.maszyny = journal_machines().size()
+	out.przystanki = frags
+	return out
+
+
+## Kategorie do pokazania: [{id, name, n, fresh}]. Puste kategorie są ukryte (dziennik rośnie z grą).
+func journal_cats() -> Array:
+	_ensure_meta()
+	var out := []
+	var cn := journal_counts()
+	var seen: Dictionary = Game.meta.v2.get("jSeen", {})
+	var names: Dictionary = Data.story.get("journal", {}).get("cats", {})
+	for c in J_CATS:
+		var n := int(cn.get(c, -1))
+		if n <= 0 and c != "fabula":
+			continue
+		out.append({"id": c, "name": String(names.get(c, c)), "n": n, "fresh": n > int(seen.get(c, 0))})
+	return out
+
+
+func journal_has_new() -> bool:
+	for c in journal_cats():
+		if bool(c.fresh):
+			return true
+	return false
+
+
+## Gracz otworzył kategorię: wpisy uznane za przeczytane.
+func journal_seen(cat: String) -> void:
+	_ensure_meta()
+	if typeof(Game.meta.v2.get("jSeen")) != TYPE_DICTIONARY:
+		Game.meta.v2.jSeen = {}
+	Game.meta.v2.jSeen[cat] = int(journal_counts().get(cat, 0))
+	Demon.on_notebook()
+
+
+## Powiadomienie o nowym wpisie: tylko nazwa kategorii, bez treści.
+func journal_counts_sync(silent: bool = false) -> void:
+	if not journal_unlocked():
+		return
+	var m: Dictionary = Game.meta.v2
+	var cn := journal_counts()
+	var last = m.get("jCount")
+	var names: Dictionary = Data.story.get("journal", {}).get("cats", {})
+	if typeof(last) == TYPE_DICTIONARY and not silent:
+		for c in J_CATS:
+			if int(cn.get(c, 0)) > int(last.get(c, 0)) and int(cn.get(c, 0)) > 0:
+				_log(_jt("new", "Dziennik: nowy wpis ({cat}).").replace("{cat}", String(names.get(c, c))), "info")
+	m.jCount = cn
 
 
 ## Wspomnienia gracza: pamięta całe życie z czasów, gdy był pasażerem.
@@ -2049,10 +2293,9 @@ func on_arrive(kind: String) -> void:
 	_tr_first()
 	if n == BEAR_STATION:
 		_bear_arrive()
-	# Dziennik
-	if n >= 6 and not bool(Game.meta.v2.journalOpen):
-		Game.meta.v2.journalOpen = true
-		_ev("journal", {"unlock": true, "text": _say(["journal", "unlock"], "Na stole w twoim pokoju leży dziennik. Nie pamiętasz, żebyś go kładł.")})
+	# Prompt 16: dziennik leży w widocznym miejscu od 6. przystanku, po pierwszej grze z demonem
+	if not journal_unlocked() and n >= int(_rule(["journal", "station"], 6)) and int(Demon.st().meet) > 0:
+		_spawn_journal()
 	if journal_unlocked():
 		_journal_add(String(Data.station_at(n).world))
 	# Lekarz albo biochemik w Albumie rozpoznaje chorobę
@@ -2213,6 +2456,10 @@ func tick(dt: float, real: float) -> void:
 	_tick_sabotage(dt)
 	_tick_room()
 	_tick_pickups(dt)
+	_jsync -= real
+	if _jsync <= 0.0:
+		_jsync = 2.0
+		journal_counts_sync()
 	_tick_chat(dt)
 	_tick_auto_window(real)
 	_tick_stamina(dt, real)
@@ -2521,7 +2768,7 @@ func _cnote(id: String, where: String) -> Dictionary:
 			elif typeof(f) == TYPE_STRING:
 				found = f
 			if found == "":
-				found = "Znajdujesz kartkę zapisaną cudzym pismem."
+				found = String(Data.story.get("journal", {}).get("found", {}).get(where, "Znajdujesz kartkę."))
 			return {"id": id, "title": String(d.get("title", "Kartka")), "text": String(d.get("text", "")), "found": found}
 	return {}
 
@@ -2582,7 +2829,8 @@ func _tick_pickups(dt: float) -> void:
 	for q in v.pickups:
 		if String(q.get("kind", "note")) == "note":
 			notes_n += 1
-	if notes_n >= 2 or not notes_left():
+	# Prompt 16: kartki to wyrwane strony dziennika, leżą dopiero, gdy gracz ma dziennik
+	if notes_n >= 2 or not notes_left() or not journal_unlocked():
 		return
 	var opts := ["wagon"]
 	if r.phase == "stop":
@@ -2614,14 +2862,16 @@ func collect_pickup(id) -> bool:
 	var v = _v()
 	if v == null or not can_act():
 		return false
-	if collect_blocked():
-		blocked_note()
-		return false
 	for i in v.pickups.size():
 		var p: Dictionary = v.pickups[i]
 		if int(p.id) != int(id):
 			continue
+		if String(p.get("kind", "note")) != "journal" and collect_blocked():
+			blocked_note()
+			return false
 		v.pickups.remove_at(i)
+		if String(p.get("kind", "note")) == "journal":
+			return _collect_journal()
 		if String(p.get("kind", "note")) == "flower":
 			return _collect_flower(float(p.u), float(p.v))
 		return _collect_note(String(p.where))
@@ -2662,7 +2912,7 @@ func _collect_note(where: String) -> bool:
 
 ## Czy za otwartym oknem może przelecieć kartka (Ext przy losowaniu ptaków i liści).
 func window_note_chance() -> float:
-	return 0.12 if notes_left() else 0.0
+	return 0.12 if notes_left() and journal_unlocked() else 0.0
 
 
 
@@ -2752,6 +3002,9 @@ func speak(pid) -> Dictionary:
 	if p.is_empty():
 		return {}
 	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
+	# Skąd ktoś jest (frakcja), gracz wie dopiero z rozmowy; z dziennikiem trafia to do „Frakcji”
+	p.spoke = true
+	_fac_note(p)
 	if bool(p.get("ftWoman", false)):
 		_ft_speak(p, out)
 		return out
@@ -3226,6 +3479,11 @@ func is_traveler(p: Dictionary) -> bool:
 	return String(p.get("job", "")) == "podroznik"
 
 
+## Podróżnicy pojawiają się dopiero od `traveler.firstStation` w pętli.
+func traveler_ok() -> bool:
+	return Game.run != null and int(Game.run.get("station", 0)) >= int(tv_rule("firstStation", 15))
+
+
 func _stops_word(n: int) -> String:
 	if n == 1:
 		return "1 przystanek"
@@ -3666,7 +3924,7 @@ func _tv_stop() -> void:
 		if String(tv.orders[j].stage) == "done":
 			tv.orders.remove_at(j)
 	# nowy podróżnik (na razie losowo)
-	if int(r.station) >= int(tv_rule("firstStation", 4)) and not _tv_aboard() and Rng.chance(float(tv_rule("appear", 0.22))):
+	if int(r.station) >= int(tv_rule("firstStation", 15)) and not _tv_aboard() and Rng.chance(float(tv_rule("appear", 0.22))):
 		tv_board()
 	_tv_barter()
 
@@ -3768,6 +4026,11 @@ func pax_faction(p: Dictionary) -> String:
 	return Ext.faction_of(String(p.get("home", "")))
 
 
+## Frakcję pasażera zna się tylko z rozmowy z nim.
+func faction_known(p: Dictionary) -> bool:
+	return bool(p.get("spoke", false))
+
+
 func faction_name(fid: String) -> String:
 	if fid == "":
 		return ""
@@ -3853,7 +4116,7 @@ func pax_describe(p: Dictionary) -> String:
 
 ## Wpis do dziennika po kliknięciu wykrzyknika (dopiero gdy dziennik jest odblokowany).
 func pax_note(p: Dictionary, fact: String = "") -> void:
-	if p.is_empty() or bool(p.get("scientist", false)) or not journal_unlocked():
+	if p.is_empty() or bool(p.get("scientist", false)) or not journal_pax_open():
 		return
 	var v = _v()
 	if v == null:

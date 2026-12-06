@@ -180,25 +180,40 @@ func phase() -> int:
 	return 1 if seen("s1") else 0
 
 
-## Tylko dla testów: wymuszona faza (0 = liczona z poziomów).
+## Tylko dla testów: wymuszona faza (0 = liczona z przystanku).
 var test_phase := 0
 
 
-## Prompt 13: faza gry liczona w kupionych poziomach ulepszeń.
-## 1: na starcie (fioletowe kości i ludzie), 2: od ok. 8 poziomów (gra kośćmi o pasażerów i kończyny),
-## 3: od ok. 15 poziomów (gra w karty, życie demona, obrażenia i leczenie).
+## Faza gry liczona w numerze przystanku w pętli (odpowiedź autorki na raport z Promptu 13):
+## 1: 5. przystanek, kości mówią, ile trzeba oddać; 2: od 10. minigry z demonem (kolejne dochodzą później);
+## 3: od 20. gra w karty, ale tylko gdy gracz ma już dziennik (życie demona, obrażenia, leczenie).
 func game_phase() -> int:
 	if test_phase > 0:
 		return test_phase
 	var ph = _rule("phases", {})
-	var lv := tree_levels()
 	if typeof(ph) != TYPE_DICTIONARY:
 		ph = {}
-	if lv >= int(ph.get("cards", 15)):
+	var stn := int(Game.run.station) if Game.run != null else 0
+	if stn >= int(ph.get("cards", 20)) and Cond.journal_unlocked():
 		return 3
-	if lv >= int(ph.get("dice", 8)):
+	if stn >= int(ph.get("games", 10)):
 		return 2
 	return 1
+
+
+## Minigry otwarte na tym przystanku (v2_rules.demon.games: od którego przystanku każda gra).
+func games_open() -> Array:
+	var g = _rule("games", {})
+	if typeof(g) != TYPE_DICTIONARY:
+		g = {}
+	var stn := int(Game.run.station) if Game.run != null else 0
+	var out := []
+	for m in Minigames.list:
+		if stn >= int(g.get(String(m.id), 999)):
+			out.append(String(m.id))
+	if out.is_empty():
+		out.append("dice")
+	return out
 
 
 ## Spotkanie z demonem (Game.enter_demon).
@@ -257,22 +272,24 @@ func scene_due(point: String) -> String:
 	var gap := int(_rule("gap", 3))
 	var since := int(dm.since)
 	var lv := tree_levels()
+	# Rozmowy fabularne (od sceny 3) dopiero od 25. przystanku w pętli, po grze w karty
+	var story := int(r.station) >= int(_rule("storyFrom", 25))
 	if point == "after":
 		if not seen("s1"):
 			return "s1"
 		if not seen("s2"):
 			return "s2" if int(r.station) >= 10 and since >= gap else ""
 		if not seen("s3"):
-			return "s3" if lv >= _need("s3") and since >= gap else ""
+			return "s3" if story and lv >= _need("s3") and since >= gap else ""
 		if not seen("s4"):
-			return "s4" if lv >= _need("s4") and since >= gap else ""
+			return "s4" if story and lv >= _need("s4") and since >= gap else ""
 		if not seen("s5"):
-			return "s5" if lv >= _need("s5") and since >= gap and int(Game.meta.loops) > int(dm.s4Loop) else ""
+			return "s5" if story and lv >= _need("s5") and since >= gap and int(Game.meta.loops) > int(dm.s4Loop) else ""
 		if not seen("s6a"):
-			return "s6a" if lv >= _need("s6a") and since >= gap and int(dm.s6Left) <= 0 and not bool(dm.s6Now) else ""
+			return "s6a" if story and lv >= _need("s6a") and since >= gap and int(dm.s6Left) <= 0 and not bool(dm.s6Now) else ""
 	elif point == "roll":
 		if seen("s6a") and not seen("s7"):
-			return "s7" if lv >= _need("s7") and since >= gap and int(dm.since5) >= int(_rule("gap57", 6)) else ""
+			return "s7" if story and lv >= _need("s7") and since >= gap and int(dm.since5) >= int(_rule("gap57", 6)) else ""
 	return ""
 
 
@@ -461,6 +478,10 @@ func observations() -> Array:
 	var dm := st()
 	if int(dm.meet) <= 0 and int(Game.meta.get("stats", {}).get("demonVisits", 0)) <= 0:
 		return out
+	# Prompt 16: obserwuje się go dopiero z dziennikiem, po dwa opisy na każde kolejne spotkanie
+	var budget := (int(dm.meet) - int(dm.get("jMeet", 0))) * 2
+	if budget <= 0:
+		return out
 	var ok := {
 		"look": true, "eyes": true, "laugh": true, "g117": true,
 		"suit": true,
@@ -469,7 +490,7 @@ func observations() -> Array:
 		"watch": seen("s5"), "s7": seen("s7"),
 	}
 	for o in _txt().get("obs", []):
-		if bool(ok.get(String(o.id), false)):
+		if bool(ok.get(String(o.id), false)) and out.size() < budget:
 			out.append(String(o.text))
 	return out
 
