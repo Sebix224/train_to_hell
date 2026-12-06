@@ -101,6 +101,11 @@ func _render() -> void:
 	_box.add_child(_item("Kontynuuj", func(): ui.resume_from_pause()))
 	_box.add_child(_item("Zapisz grę", func(): ui.save_manual()))
 	_box.add_child(_item("Ustawienia", func(): open("settings")))
+	# Prompt 27: „Zakończ pętlę” z dawnej zakładki Pamięć
+	if r != null and not r.get("over", false):
+		_box.add_child(_item("Zakończ pętlę", func():
+			ui.resume_from_pause()
+			ui.ask_abandon()))
 	_box.add_child(_item("Wyjdź do lobby", func(): ui.exit_to_lobby()))
 	_box.add_child(_item("Wyjdź do pulpitu", func(): ui.quit_game()))
 	_status = K.lbl("", 13, Pal.LAMPA, "maszyna", true)

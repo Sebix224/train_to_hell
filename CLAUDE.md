@@ -4,7 +4,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 
 ## Jak pracujemy
 
-- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–25). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
+- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–29). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
 - Prompt 23: po każdym nowym lub zmienionym prompcie sprawdź całość (spójność progów, kolejności i numerów przystanków, etapy gry, tempo, ilość informacji naraz, sens i cel gry, demon dokładnie jak w Prompcie 9). Nic nie dodawaj od siebie i nie zmieniaj zdań autorki; luki zgłaszaj, nie wypełniaj (wyjątek: minimalna łata, żeby gra się nie zepsuła, i wtedy powiedz, co i dlaczego). Odpowiedź krótka: jedno zdanie, gdy wszystko gra, inaczej „Sprzeczności”, „Luki”, „Zmiany zrobione bez twojej zgody” (tylko jeśli były).
 - Sprzeczności (odpowiedź autorki): prompty to jej zdania spisane przez Claude, a gra rozwija się z każdym podejściem, fabułą i notatkami. Gdy coś zgrzyta, wybierz opcję najlepszą dla gry przechodzonej wiele razy i w raporcie wypisz w punktach, dokładnie jak to się dzieje w grze, żeby autorka mogła poprawić.
 - Główny język świata to angielski, ale na razie wszystko po polsku; zmiana języka później, nie teraz.

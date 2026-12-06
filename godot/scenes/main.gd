@@ -9,6 +9,7 @@ const RowListScript = preload("res://scenes/ui/row_list.gd")
 const RouteScript = preload("res://scenes/ui/route_strip.gd")
 const LegScript = preload("res://scenes/ui/leg_card.gd")
 const X = preload("res://scenes/ui/x_widgets.gd")
+const TextFmt = preload("res://scenes/ui/text_fmt.gd")
 const LobbyScript = preload("res://scenes/ui/lobby.gd")
 const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
 const IntroScript = preload("res://scenes/ui/lobby_intro.gd")
@@ -52,7 +53,6 @@ var _banner_title: Label
 var _banner_sub: Label
 var _depart: Button
 var _hover_lbl: PanelContainer
-var _shelf_vals := {}
 var _ticker: VBoxContainer
 var _speech: PanelContainer
 var _speech_who: Label
@@ -65,8 +65,14 @@ var _scroll: ScrollContainer
 var _overlay: Control
 var _arc: AspectRatioContainer
 var _left_col: VBoxContainer
-var _shelf: GridContainer
 var _overlay_slot: CenterContainer
+## Prompt 27: zawartość dawnych zakładek otwiera się w okienku na środku (I, U, przyciski w pokoju i lustrze).
+var _sheet: Control
+var _sheet_title: Label
+var _sheet_links: HBoxContainer
+var _hud_bar: Control
+## Prompt 27: pod grą jest tylko miejsce na rozmowę (prostokąt z mówiącym i zdaniem).
+const BOTTOM_H := 132.0
 # rozbudowa
 var _xbar: VBoxContainer
 var _win_btn: Button
@@ -201,14 +207,17 @@ func _build() -> void:
 	main_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	main_v.add_theme_constant_override("separation", 0)
 	add_child(main_v)
-	main_v.add_child(_build_hud())
+	_hud_bar = _build_hud()
+	main_v.add_child(_hud_bar)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 0)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_v.add_child(body)
 	body.add_child(_build_left())
-	body.add_child(_build_right())
+	# Prompt 27: bez paska zakładek z prawej
+	_sheet = _build_sheet(_build_right())
+	add_child(_sheet)
 
 	demon = DemonScript.new()
 	demon.ui = self
@@ -368,7 +377,7 @@ func _build_left() -> Control:
 	_depart.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_depart.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_depart.offset_right = -10
-	_depart.offset_bottom = -10
+	_depart.offset_bottom = -58   # Prompt 27: prawy dolny róg należy do ikony dziennika
 	_depart.visible = false
 	_stage_wrap.add_child(_depart)
 	_build_xbar()
@@ -394,53 +403,43 @@ func _build_left() -> Control:
 	_hover_lbl.visible = false
 	_stage_wrap.add_child(_hover_lbl)
 
-	# półka zasobów
-	var shelf := GridContainer.new()
-	_shelf = shelf
-	shelf.columns = Data.resource_bar.size()
-	shelf.add_theme_constant_override("h_separation", 4)
-	shelf.add_theme_constant_override("v_separation", 4)
-	for id in Data.resource_bar:
-		var chip := K.panel(Pal.SUKNO if id == "osobliwosci" else Pal.SCIANA, 6, 3)
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip.tooltip_text = Data.items[id].name  # Prompt 22: bez opisów przedmiotów
-		chip.mouse_filter = Control.MOUSE_FILTER_STOP
-		var h := K.hbox(5)
-		h.add_child(K.icon(id, 20))
-		var v := K.lbl("0", 20, Pal.KARTON_3, "dane")
-		v.clip_text = true
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(v)
-		chip.add_child(h)
-		_shelf_vals[id] = v
-		shelf.add_child(chip)
-	col.add_child(shelf)
 	if _speech != null:
 		col.add_child(_speech)
 
 	_dialog = _build_dialog()
 	col.add_child(_dialog)
 
+	# Prompt 27: bez dziennika zdarzeń pod grą. Wpisy zostają tylko w pamięci (testy), nic ich nie pokazuje.
 	_ticker = K.vbox(1)
-	_ticker.custom_minimum_size = Vector2(0, 66)
-	_ticker.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_ticker.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_ticker.visible = false
 	col.add_child(_ticker)
+	var pad := Control.new()
+	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(pad)
 	return m
 
 
-## Scena 16:9 zajmuje tyle, ile się da, a resztę wysokości dostaje ticker.
+## Scena 16:9 zajmuje tyle, ile się da; pod nią stałe miejsce na rozmowę (Prompt 27).
 func _fit_stage() -> void:
 	var w := _left_col.size.x
-	var below := 66.0
+	var talk := 0.0
 	if _dialog != null and _dialog.visible:
-		below = maxf(66.0, _dialog.get_combined_minimum_size().y)
+		talk = _dialog.get_combined_minimum_size().y
 	if _speech != null and _speech.visible:
-		below += _speech.get_combined_minimum_size().y + 8.0
-	var avail := _left_col.size.y - _shelf.size.y - below - 16.0
+		talk += _speech.get_combined_minimum_size().y + (8.0 if talk > 0.0 else 0.0)
+	var below := maxf(BOTTOM_H, talk)
+	# wysokość z ekranu (nie z kolumny, która rośnie razem z treścią): bez sprzężenia scena ↔ rozmowa
+	var col_h := size.y - (_hud_bar.size.y if _hud_bar != null else 56.0) - 20.0
+	var avail := col_h - below - 16.0
 	var h := clampf(w * 9.0 / 16.0, 120.0, maxf(120.0, avail))
 	if absf(_arc.custom_minimum_size.y - h) > 0.5:
 		_arc.custom_minimum_size.y = h
+	# prostokąt rozmowy ma szerokość sceny
+	var sw := minf(w, h * 16.0 / 9.0)
+	for n in [_dialog, _speech]:
+		if n != null and absf(n.custom_minimum_size.x - sw) > 0.5:
+			n.custom_minimum_size.x = sw
 
 
 func _build_right() -> Control:
@@ -448,15 +447,28 @@ func _build_right() -> Control:
 	var psb: StyleBoxFlat = p.get_theme_stylebox("panel")
 	psb.border_width_left = 2
 	psb.border_color = Pal.CZERN
-	p.custom_minimum_size = Vector2(420, 0)
+	psb.border_width_right = 2
+	psb.border_width_top = 2
+	psb.border_width_bottom = 2
 	var col := K.vbox(0)
 	p.add_child(col)
+	var head := K.panel(Pal.CZERN, 12, 6)
+	var hr := K.hbox(8)
+	head.add_child(hr)
+	_sheet_title = K.lbl("", 24, Pal.KARTON_3, "gotyk")
+	_sheet_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hr.add_child(_sheet_title)
+	_sheet_links = K.hbox(6)
+	hr.add_child(_sheet_links)
+	hr.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): set_tab("wagon")))
+	col.add_child(head)
 	var tabs := GridContainer.new()
 	tabs.columns = 5
 	tabs.add_theme_constant_override("h_separation", 0)
 	tabs.add_theme_constant_override("v_separation", 0)
 	var tb := K.panel(Pal.CZERN, 0, 0)
 	tb.add_child(tabs)
+	tb.visible = false
 	col.add_child(tb)
 	var i := 0
 	for t in PanelsScript.TABS:
@@ -501,6 +513,56 @@ func _build_right() -> Control:
 	return p
 
 
+## Okienko na środku ekranu z zawartością dawnej zakładki. Klik obok albo Esc zamyka.
+func _build_sheet(panel: Control) -> Control:
+	var root := Control.new()
+	root.name = "Sheet"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(Pal.CZERN, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			set_tab("wagon"))
+	root.add_child(dim)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -340.0
+	panel.offset_right = 340.0
+	panel.offset_top = 64.0
+	panel.offset_bottom = -24.0
+	root.add_child(panel)
+	return root
+
+
+func sheet_open() -> bool:
+	return _sheet != null and _sheet.visible
+
+
+func _sheet_name(id: String) -> String:
+	if id == "pet":
+		return PanelsScript.pet_tab_name()
+	for t in PanelsScript.TABS:
+		if t[0] == id:
+			return t[1]
+	return ""
+
+
+## Przejścia między pokrewnymi okienkami (ekwipunek i warsztat to jedno miejsce pracy).
+func _sheet_links_update(id: String) -> void:
+	for c in _sheet_links.get_children():
+		_sheet_links.remove_child(c)
+		c.queue_free()
+	var links := {"inv": [["work", "Warsztat"]], "work": [["inv", "Ekwipunek  [%s]" % Settings.key_text("ekwipunek")]]}
+	for l in links.get(id, []):
+		var to: String = l[0]
+		_sheet_links.add_child(K.btn(l[1], "ghost_light", func(): set_tab(to)))
+
+
 func _connect_bus() -> void:
 	Bus.log_msg.connect(add_log)
 	Bus.demon_changed.connect(func(d): demon.on_changed(d))
@@ -519,6 +581,22 @@ func _connect_bus() -> void:
 	Bus.exposed.connect(func(e): toast("Podmieniec zdemaskowany." if e.ok else "%s był sobą." % e.name))
 	Bus.arrived.connect(_on_arrived)
 	Bus.x_event.connect(_on_x_event)
+	Bus.v2_event.connect(_on_v2_talk)
+
+
+## Prompt 28: czerwona dioda zaczyna rozmowę; pasażerowie czasem mówią sami, w tle (gra się nie zatrzymuje).
+func _on_v2_talk(kind: String, info: Dictionary) -> void:
+	if mode != "game":
+		return
+	match kind:
+		"stow":
+			var pid := int(info.get("pid", -1))
+			if pid >= 0:
+				open_stow.call_deferred(pid)
+		"pax_talk":
+			if dialog_open() or (_speech != null and _speech.visible) or str(info.get("text", "")) == "":
+				return
+			show_speech({"who": str(info.get("who", "")), "text": str(info.text), "kind": "pax", "pid": int(info.get("pid", -1)), "save": Cond.journal_pax_open()})
 
 
 func _on_arrived(e: Dictionary) -> void:
@@ -541,6 +619,7 @@ func _process(delta: float) -> void:
 		_panel_t -= dt
 		if _panel_t <= 0.0:
 			_panel_t = 0.25
+			_auto_claim()
 			refresh_panel(false)
 		_save_t -= dt
 		if _save_t <= 0.0:
@@ -555,6 +634,17 @@ func _process(delta: float) -> void:
 	_update_hover()
 
 
+## Prompt 27: bez zakładki Zadania. Wykonane zadania i dzienny przydział odbierają się same.
+func _auto_claim() -> void:
+	var r = Game.run
+	for i in range(r.quests.size() - 1, -1, -1):
+		var q: Dictionary = r.quests[i]
+		if Game.quest_progress(q) >= int(q.target):
+			Game.claim_quest(i)
+	if bool(Game.daily_status().get("can", false)):
+		Game.claim_daily()
+
+
 func _update_hud() -> void:
 	var r = Game.run
 	var S: Dictionary = Game.S
@@ -565,11 +655,6 @@ func _update_hud() -> void:
 	for i in vals.size():
 		if _stat_labels[i].text != vals[i]:
 			_stat_labels[i].text = vals[i]
-	for id in _shelf_vals.keys():
-		var v := Pal.fmt(floorf(float(r.items.get(id, 0)))).replace(" tys.", "k").replace(" mln", "M").replace(" mld", "G").replace(" bln", "T")
-		var l: Label = _shelf_vals[id]
-		if l.text != v:
-			l.text = v
 
 	var travel: bool = r.phase == "travel"
 	var next_n: int = Game.next_station_n() if Game.has_method("next_station_n") else int(r.station) + 1
@@ -585,7 +670,8 @@ func _update_hud() -> void:
 			label = "Następna stacja"
 		"stop":
 			frac = 1.0 - float(r.stopLeft) / maxf(0.001, float(r.stopDur))
-			label = "Postój"
+			# Prompt 28: przed odjazdem pociąg jest zamknięty, aż bilety wsiadających są skasowane
+			label = "Pociąg zamknięty" if Cond.train_closed() else "Postój"
 		"black":
 			frac = float(r.blackT) / maxf(0.001, float(r.blackDur))
 			label = "Postój"
@@ -597,7 +683,7 @@ func _update_hud() -> void:
 			label = "Między światami"
 	var tunnel: bool = r.phase == "tunnel"
 	_leg.set_data(label, "Tunel" if tunnel else st.name, "" if tunnel else KIND_LABEL[kind], "safe" if (kind == "safe" or tunnel) else kind, frac)
-	_depart.visible = r.phase == "stop"
+	_depart.visible = r.phase == "stop" and not Cond.train_closed()
 
 	# Autorka: bez podpowiedzi na scenie (zadania są w zakładce Zadania)
 	var tip := ""
@@ -616,13 +702,14 @@ func _update_hud() -> void:
 
 func _update_hover() -> void:
 	var r = Game.run
-	if _hover_pid < 0 or r == null or _overlay.visible or demon.visible or mode != "game" or pause.visible:
+	if _hover_pid < 0 or r == null or _overlay.visible or demon.visible or mode != "game" or pause.visible or sheet_open():
 		_hover_lbl.visible = false
 		return
 	var txt := ""
 	for p in r.passengers:
 		if int(p.id) == _hover_pid:
-			txt = "%s · %s" % [p.name, Data.jobs[p.job].name]
+			# Prompt 28: opis mówiącego zamiast numeru i fachu (fach poznaje się w rozmowie)
+			txt = Cond.speaker(p)
 			break
 	if txt == "":
 		_hover_lbl.visible = false
@@ -647,10 +734,7 @@ func _tab_visible(id: String) -> bool:
 
 
 func _update_tab_tips() -> void:
-	for k in _tab_btns.keys():
-		var b: Button = _tab_btns[k]
-		var key := Settings.key_text("tab_%d" % int(b.get_meta("idx", 0)))
-		b.tooltip_text = "%s (%s)" % [str(b.get_meta("name", k)), key] if key != "" else str(b.get_meta("name", k))
+	pass   # Prompt 27: bez zakładek i ich klawiszy 1–9
 
 
 func set_tab(id: String) -> void:
@@ -666,6 +750,12 @@ func set_tab(id: String) -> void:
 	for k in _lists.keys():
 		_lists[k].visible = k == id
 	_scroll.scroll_vertical = 0
+	if _sheet != null:
+		_sheet.visible = id != "wagon"
+		_sheet_title.text = _sheet_name(id)
+		_sheet_links_update(id)
+	if id != "wagon":
+		_hover_pid = -1
 	refresh_panel(true)
 
 
@@ -692,7 +782,8 @@ func refresh_panel(_force: bool = false) -> void:
 		var bl: Label = b.get_meta("badge_lbl")
 		if bl.text != str(n):
 			bl.text = str(n)
-	_lists[tab].sync(panels.specs(tab))
+	if tab != "wagon" or _force:
+		_lists[tab].sync(panels.specs(tab))
 
 
 func clear_panels() -> void:
@@ -706,6 +797,7 @@ func _build_speech() -> void:
 	# Prompt 7 i 9: pasek jest pod sceną (nad dziennikiem zdarzeń), więc nie zakrywa wagonu
 	_speech = K.panel(Color(0.03, 0.02, 0.05, 0.94), 14, 8, 1, Pal.FIOLET_2)
 	_speech.mouse_filter = Control.MOUSE_FILTER_STOP
+	_speech.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var v := K.vbox(2)
 	_speech.add_child(v)
 	var top := K.hbox(8)
@@ -722,8 +814,6 @@ func _build_speech() -> void:
 
 
 func _on_speech_vis() -> void:
-	if _ticker != null:
-		_ticker.custom_minimum_size.y = 0.0 if _speech.visible else 66.0
 	_fit_stage()
 
 
@@ -737,7 +827,7 @@ func show_speech(info: Dictionary) -> void:
 	var who := str(info.get("who", ""))
 	_speech_who.text = who
 	_speech_who.visible = who != ""
-	_speech_text.text = "„%s”" % text if who != "" else text
+	_speech_text.text = TextFmt.lines("„%s”" % text if who != "" else text)
 	var can := bool(info.get("save", false))
 	var kind := str(info.get("kind", "comment"))
 	_speech_save.visible = can
@@ -745,7 +835,18 @@ func show_speech(info: Dictionary) -> void:
 	_speech_save.text = str(Data.story.get("demon", {}).get("save", "Zapisz w notatniku"))
 	for c in _speech_save.pressed.get_connections():
 		_speech_save.pressed.disconnect(c.callable)
-	if can:
+	var spid := int(info.get("pid", -1))
+	if can and kind == "pax":
+		# Prompt 29: gracz sam decyduje, co zapisuje (rozmowa w tle trafia do wpisu pasażera)
+		_speech_save.pressed.connect(func():
+			var sp := _pax(spid)
+			if not sp.is_empty() and Cond.journal_pax_open():
+				Cond.pax_note(sp, "„%s”" % text, true)
+				_speech_save.disabled = true
+				_speech_save.text = str(Data.story.get("demon", {}).get("saved", "Zapisane w notatniku."))
+				_speech_t = minf(_speech_t, 2.0)
+				Audio.sfx("card"))
+	elif can:
 		_speech_save.pressed.connect(func():
 			if Demon.save_note(text, kind):
 				_speech_save.disabled = true
@@ -1029,6 +1130,8 @@ func _on_escape() -> void:
 		"game":
 			if pause.visible:
 				pause.back()
+			elif sheet_open():
+				set_tab("wagon")
 			elif dialog_open():
 				close_dialog()
 			else:
@@ -1234,7 +1337,8 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			if not Cond.punch_start(int(hit.id), logical.x, logical.y) and not _cond_ready():
 				Ext.punch(int(hit.id), logical.x, logical.y)
 		"stow":
-			ov.show_stow(int(hit.id))
+			# Prompt 28: gapowicz mówi na dole ekranu, w prostokącie rozmowy
+			open_stow(int(hit.id))
 		"drunk", "fight":
 			var iid := _incident_of(int(hit.id), str(hit.type))
 			if iid != 0:
@@ -1278,7 +1382,7 @@ func _on_placeholder_input(e: InputEvent) -> void:
 
 func playing() -> bool:
 	var r = Game.run
-	return mode == "game" and not pause.visible and api_ready and r != null and not r.over and not _overlay.visible and not demon.visible
+	return mode == "game" and not pause.visible and api_ready and r != null and not r.over and not _overlay.visible and not demon.visible and not sheet_open()
 
 
 func _input(e: InputEvent) -> void:
@@ -1310,6 +1414,11 @@ func _input(e: InputEvent) -> void:
 		hud.close()
 		vp.set_input_as_handled()
 		return
+	# Prompt 27: I otwiera i zamyka ekwipunek (okienko na środku)
+	if e.is_action_pressed("ekwipunek") and (playing() or sheet_open()):
+		set_tab("wagon" if tab == "inv" else "inv")
+		vp.set_input_as_handled()
+		return
 	if not playing():
 		return
 	var done := true
@@ -1331,12 +1440,6 @@ func _input(e: InputEvent) -> void:
 		go_place("toaleta")
 	else:
 		done = false
-		for i in 9:
-			if e.is_action_pressed("tab_%d" % (i + 1)):
-				if i < PanelsScript.TABS.size():
-					set_tab(PanelsScript.TABS[i][0])
-				done = true
-				break
 	if done:
 		vp.set_input_as_handled()
 
@@ -1554,7 +1657,7 @@ func _build_dialog() -> PanelContainer:
 	var p := K.panel(Pal.CZERN, 12, 8, 1, Pal.LAMPA)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.visible = false
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_dlg_box = K.hbox(12)
 	p.add_child(_dlg_box)
 	return p
@@ -1595,11 +1698,24 @@ func open_dialog(pid: int) -> void:
 	_render_dialog(d)
 
 
+## Gapowicz (czerwona dioda albo znak nad głową): mówi, dlaczego nie ma biletu. Wyrzuć albo przepuść.
+func open_stow(pid: int) -> void:
+	var st: Dictionary = Ext.stow_story(pid)
+	if st.is_empty():
+		return
+	var hunch := str(st.get("hunch", ""))
+	var d := {"pid": pid, "name": Cond.speaker(_pax(pid)), "look": st.get("look", {}), "kind": "stow",
+		"text": "„%s”" % str(st.get("story", "")), "small": hunch,
+		"options": [{"id": "stow_out", "label": "Wyrzuć", "ok": true}, {"id": "stow_pass", "label": "Przepuść", "ok": true}]}
+	_dlg_token += 1
+	_dlg_pid = pid
+	_render_dialog(d)
+
+
 func close_dialog() -> void:
 	if _dialog == null:
 		return
 	_dialog.visible = false
-	_ticker.visible = true
 	_dlg_pid = -1
 	_dlg_last = {}
 	_fit_stage()
@@ -1649,7 +1765,11 @@ func _dialog_pick(opt_id: String) -> void:
 		return
 	var pid := _dlg_pid
 	var res := {}
-	if Cond.has_method("dialog_choose"):
+	if opt_id == "stow_out" or opt_id == "stow_pass":
+		var jr: Dictionary = Ext.judge(pid, opt_id == "stow_pass")
+		refresh_panel(true)
+		res = {"text": str(jr.get("text", "")), "small": str(jr.get("truth", "")), "close": true}
+	elif Cond.has_method("dialog_choose"):
 		var rr = Cond.dialog_choose(pid, opt_id)
 		res = rr if typeof(rr) == TYPE_DICTIONARY else {}
 	else:
@@ -1672,6 +1792,7 @@ func _dialog_pick(opt_id: String) -> void:
 		var fin := _dlg_last.duplicate()
 		fin.kind = "chat"
 		fin.text = str(res.text)
+		fin.small = str(res.get("small", ""))
 		fin.options = [{"id": "close", "label": "Zamknij", "ok": true}]
 		_render_dialog(fin)
 		_dlg_token += 1
@@ -1714,12 +1835,14 @@ func _render_dialog(d: Dictionary) -> void:
 	elif str(d.get("kind", "")) == "traveler":
 		head.add_child(K.tag("Podróżnik", ""))
 	col.add_child(head)
-	# Prompt 7: to, czego dowiadujesz się po kliknięciu wykrzyknika (fach, skąd jest, notatki z notesu)
-	if str(d.get("info", "")) != "":
-		col.add_child(K.lbl(str(d.info), 11, Pal.KARTON_2, "maszyna", true))
-	var tl := K.lbl(str(d.get("text", "")), 14, Pal.KARTON, "maszyna", true)
+	# Prompt 26 i 28: w prostokącie tylko opis mówiącego i jego krótkie zdania (bez fachu i notatek; to gracz odkrywa sam)
+	var parts: Array = TextFmt.split_small(str(d.get("text", "")))
+	var tl := K.lbl(TextFmt.lines(str(parts[0])), 14, Pal.KARTON, "maszyna", true)
 	tl.add_theme_constant_override("line_spacing", 3)
 	col.add_child(tl)
+	var small := ("%s\n%s" % [str(parts[1]), str(d.get("small", ""))]).strip_edges()
+	if small != "":
+		col.add_child(K.lbl(TextFmt.lines(small), 11, Pal.KARTON_2, "maszyna", true))
 	var btns := K.hbox(8)
 	for o in d.get("options", []):
 		var oid := str(o.get("id", "close"))
@@ -1729,7 +1852,7 @@ func _render_dialog(d: Dictionary) -> void:
 	# odpowiedź autorki: do dziennika tylko przez ten przycisk
 	if bool(d.get("noteBtn", false)):
 		var noted := bool(d.get("noted", false))
-		var nb := K.btn("W notatniku" if noted else "Dodaj do notatnika", "lamp_dark", func():
+		var nb := K.btn("W notatniku" if noted else "Zapisz w notatniku", "lamp_dark", func():
 			if Cond.pax_note_add(_dlg_pid):
 				_dlg_last.noted = true
 				_render_dialog(_dlg_last))
@@ -1742,5 +1865,4 @@ func _render_dialog(d: Dictionary) -> void:
 	col.add_child(btns)
 	_dlg_box.add_child(col)
 	_dialog.visible = true
-	_ticker.visible = false
 	_fit_stage.call_deferred()

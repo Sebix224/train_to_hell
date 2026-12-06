@@ -41,7 +41,66 @@ func _tick(sec: float, step: float = 0.1) -> void:
 		t += step
 
 
+
+## Prompty 26, 28 i 29: krótkie zdania, opis mówiącego, rozmowy w tle, aparat z walizki.
+func _p26_29() -> void:
+	var TF = load("res://scenes/ui/text_fmt.gd")
+	ok(TF.lines("Jadę do pracy. Albo z pracy.") == "Jadę do pracy.\nAlbo z pracy.", "Prompt 26: każde zdanie w osobnej linii")
+	ok(TF.lines("Strój jak z lat 50.: grochy, np. Kowal.") == "Strój jak z lat 50.: grochy, np. Kowal.", "skróty i liczby nie łamią zdania")
+	var sp: Array = TF.split_small("Weź kartkę. (Przeczytasz ją w pokoju.)")
+	ok(str(sp[0]) == "Weź kartkę." and str(sp[1]) == "(Przeczytasz ją w pokoju.)", "Prompt 26: tekst w nawiasie idzie mniejszą czcionką")
+	_fresh()
+	var r = Game.run
+	Cond.ensure()
+	var p := Game.make_passenger("")
+	p.look.gender = "f"
+	p.look.age = 1
+	p.look.era = 7
+	ok(Cond.speaker(p) == "pani z dziwną czapką", "Prompt 28: opis mówiącego (pani z dziwną czapką)")
+	p.look.gender = "m"
+	p.look.age = 2
+	p.look.era = 0
+	p.look.glasses = 1
+	ok(Cond.speaker(p) == "starszy pan w okularach", "opis z wyglądu: starszy pan w okularach")
+	var q: Dictionary = {}
+	for c in r.passengers:
+		if not Cond.pax_special(c) and not bool(c.get("scientist", false)) and not bool(c.get("bear", false)):
+			q = c
+			break
+	if not q.is_empty():
+		var said := Cond.speak(q.id)
+		ok(str(said.get("name", "")) == Cond.speaker(q) and str(said.get("name", "")) != str(q.name), "rozmowa pokazuje opis mówiącego, nie numer")
+		r.items.film = 3.0
+		r.items.aparat = 0.0
+		ok(not Cond.photo_ok(q) and not Game.photo(q.id), "Prompt 29: bez aparatu nie ma zdjęć")
+		r.items.aparat = 1.0
+		ok(Cond.photo_ok(q), "z aparatem zdjęcie jest możliwe")
+	r.items.aparat = 0.0
+	Game.meta.v2.journalOpen = false
+	ok(not Cond.camera_due(), "aparat dopiero po dzienniku")
+	Game.meta.v2.journalOpen = true
+	ok(Cond.camera_due(), "po dzienniku aparat czeka w walizce")
+	Cond._open_suitcase()
+	ok(Cond.has_camera() and not Cond.camera_due(), "Prompt 29: aparat znaleziony w walizce pasażera")
+	Cond._open_suitcase()
+	ok(absf(float(r.items.aparat) - 1.0) < 0.01, "drugi aparat się nie pojawia")
+	Game.meta.v2.journalOpen = false
+	# Prompt 28: rozmowy w tle (bez zatrzymania gry)
+	var talks := []
+	var cb := func(k, info):
+		if k == "pax_talk":
+			talks.append(info)
+	Bus.v2_event.connect(cb)
+	r.phase = "travel"
+	r.v2.location = "wagon"
+	r.v2.talkT = 0.0
+	Cond._tick_talk(0.1)
+	Bus.v2_event.disconnect(cb)
+	ok(not talks.is_empty() and str(talks[0].get("who", "")) != "" and str(talks[0].get("text", "")) != "", "Prompt 28: pasażer sam zaczyna rozmowę w tle")
+	ok(float(r.v2.talkT) >= 60.0, "następna rozmowa w tle za 60–120 s")
+
 func _run_all() -> void:
+	_p26_29()
 	_prompt7()
 	_answers_p21()
 	# --- Start i stan
@@ -656,8 +715,24 @@ func _run_all() -> void:
 	ok(float(r.stopDur) >= float(Game.S.stopDur) * 2.9, "postój dla pracowników trwa dłużej")
 	Cond.go("pokoj")
 	ok(Cond.location() == "pokoj", "wejście do pokoju [K]")
+	# Prompt 28: zanim pociąg ruszy, jest zamknięty i trzeba skasować bilety wsiadających
+	if Cond.board_left() == 0:
+		for bp in r.passengers:
+			if Cond.pax_visible(bp) and not Cond.pax_special(bp):
+				bp.ticket = true
+				bp.board = true
+				break
+	ok(Cond.train_closed(), "Prompt 28: przed odjazdem pociąg jest zamknięty")
 	_tick(float(r.stopLeft) + 0.5, 0.5)
+	Game.depart_now()
+	ok(r.phase == "stop", "zamknięty pociąg nie odjeżdża (ani sam, ani przyciskiem)")
+	for bp in r.passengers:
+		if bool(bp.get("board", false)):
+			bp.ticket = false
+	ok(not Cond.train_closed(), "skasowane bilety otwierają pociąg")
+	_tick(1.0, 0.5)
 	ok(r.phase == "travel" and Cond.location() == "wagon", "po postoju gracz wraca do wagonu")
+	ok(r.passengers.all(func(bp): return not bp.has("board")), "po odjeździe nikt nie czeka już na bilet przy wsiadaniu")
 
 	# --- Kartki do znalezienia wszędzie
 	if Cond.notes_left():

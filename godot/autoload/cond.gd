@@ -270,6 +270,41 @@ func _is_punching(pid) -> bool:
 	return false
 
 
+## Prompt 28: przed odjazdem pociąg jest zamknięty. Ci, którzy wsiedli (i siedzą na widoku), mają bilet do skasowania.
+func board_tickets(ids: Array) -> int:
+	var n := 0
+	for id in ids:
+		var p: Dictionary = Ext._passenger(id)
+		if p.is_empty() or not pax_visible(p) or pax_special(p) or bool(p.get("freeRide", false)) or bool(p.get("bear", false)):
+			continue
+		p.ticket = true
+		p.board = true
+		n += 1
+	return n
+
+
+## Pociąg stoi zamknięty, dopóki wsiadający czekają na skasowanie biletu.
+func train_closed() -> bool:
+	var r = Game.run
+	if r == null or String(r.get("phase", "")) != "stop" or tickets_paused():
+		return false
+	for p in r.passengers:
+		if bool(p.get("board", false)) and bool(p.get("ticket", false)) and pax_visible(p):
+			return true
+	return false
+
+
+func board_left() -> int:
+	var r = Game.run
+	if r == null:
+		return 0
+	var n := 0
+	for p in r.passengers:
+		if bool(p.get("board", false)) and bool(p.get("ticket", false)) and pax_visible(p):
+			n += 1
+	return n
+
+
 func punch_start(pid, x = null, y = null) -> bool:
 	var v = _v()
 	if v == null or not can_act() or location() != "wagon":
@@ -2641,6 +2676,8 @@ func on_depart() -> void:
 	var v = _v()
 	if v == null:
 		return
+	for p in Game.run.passengers:
+		p.erase("board")
 	_ft_depart()
 	v.trade = {"station": -1, "offers": []}
 	v.paxDepart = Game.run.passengers.size()
@@ -2743,6 +2780,7 @@ func tick(dt: float, real: float) -> void:
 		_jsync = 2.0
 		journal_counts_sync()
 	_tick_chat(dt)
+	_tick_talk(dt)
 	_tick_auto_window(real)
 	_tick_stamina(dt, real)
 	if String(v.faint.state) == "none":
@@ -3265,6 +3303,55 @@ func _tick_chat(dt: float) -> void:
 	q.chatT = 50.0
 
 
+## Prompt 28: czasami pasażerowie sami zaczynają rozmowę. Słychać ją tylko w tle (pasek na dole), gra się nie zatrzymuje.
+func _tick_talk(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if r.phase != "travel" or location() != "wagon" or scene_active():
+		return
+	v.talkT = float(v.get("talkT", 40.0)) - dt
+	if float(v.talkT) > 0.0:
+		return
+	var every: Array = pax_rule("talkEvery", [60, 120])
+	v.talkT = float(every[0]) + Rng.next() * (float(every[1]) - float(every[0]))
+	var pool := []
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) == int(v.wagon) and pax_visible(p) and not pax_special(p) and not bool(p.get("scientist", false)) and p.get("stow") == null:
+			pool.append(p)
+	if pool.is_empty():
+		return
+	var q: Dictionary = Rng.pick(pool)
+	_ev("pax_talk", {"pid": int(q.id), "who": speaker(q), "text": _say(["chat", "lines"], "")})
+
+
+## Prompt 28: w rozmowie widać opis mówiącego (np. „pani z dziwną czapką”), nie jego numer.
+func speaker(p: Dictionary) -> String:
+	if p.is_empty():
+		return ""
+	# postacie z fabuły (pani z maścią, mężczyzna w polarze, podróżnik) mają już swój opis
+	if bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("ftWoman", false)) or bool(p.get("scientist", false)) or bool(p.get("tvKeep", false)):
+		return String(p.get("name", ""))
+	var w: Dictionary = Data.story.get("pax", {}).get("who", {})
+	var lk: Dictionary = p.get("look", {})
+	var f := String(lk.get("gender", "m")) == "f"
+	var ages: Array = w.get("f" if f else "m", ["pasażerka", "pasażerka", "pasażerka"] if f else ["pasażer", "pasażer", "pasażer"])
+	var who := String(ages[clampi(int(lk.get("age", 1)), 0, ages.size() - 1)])
+	var era := int(lk.get("era", 0))
+	var what := ""
+	if era == 0:
+		if int(lk.get("glasses", 0)) == 1:
+			what = String(w.get("glasses", ""))
+		elif int(lk.get("beard", 0)) == 1:
+			what = String(w.get("beard", ""))
+		elif int(lk.get("hat", -1)) >= 0:
+			what = String(w.get("hat", ""))
+	if what == "":
+		var eras: Array = w.get("era", [])
+		if era >= 0 and era < eras.size():
+			what = String(eras[era])
+	return (who + " " + what).strip_edges()
+
+
 func _passenger(pid) -> Dictionary:
 	var r = Game.run
 	if r == null:
@@ -3287,7 +3374,7 @@ func speak(pid) -> Dictionary:
 	var p := _passenger(pid)
 	if p.is_empty():
 		return {}
-	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
+	var out := {"pid": p.id, "name": speaker(p), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
 	# Skąd ktoś jest (frakcja), gracz wie dopiero z rozmowy; z dziennikiem trafia to do „Frakcji”
 	p.spoke = true
 	if bool(p.get("ftWoman", false)):
@@ -3351,9 +3438,18 @@ func pax_info(p: Dictionary) -> String:
 	return " · ".join(parts)
 
 
+## Prompt 29: same opisy w dzienniku z czasem nie wystarczają; do zdjęć potrzebny jest aparat.
+func has_camera() -> bool:
+	return Game.run != null and float(Game.run.items.get("aparat", 0)) >= 1.0
+
+
+func camera_due() -> bool:
+	return journal_unlocked() and not has_camera()
+
+
 func photo_ok(p: Dictionary) -> bool:
 	var r = Game.run
-	if bool(p.get("scientist", false)) or bool(p.get("bear", false)) or r.flags.get("noPhotos", false):
+	if bool(p.get("scientist", false)) or bool(p.get("bear", false)) or r.flags.get("noPhotos", false) or not has_camera():
 		return false
 	return float(r.items.get("film", 0)) >= 1.0 and r.workers.size() < int(Game.S.get("albumCap", 3))
 
@@ -5340,6 +5436,10 @@ func _open_suitcase() -> void:
 		all.append_array(pool[t])
 	var rr: Array = suit_rule("rolls", [2, 3])
 	var got := []
+	# Prompt 29: aparat gracz dostaje od pasażera: leży w pierwszej walizce otwartej po dzienniku
+	if camera_due():
+		Game.add("aparat", 1.0)
+		got.append(Data.item_name("aparat"))
 	for i in Rng.irange(int(rr[0]), int(rr[1])):
 		if all.is_empty():
 			break

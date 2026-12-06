@@ -1298,21 +1298,26 @@ func _build_line(key: String, b: Dictionary) -> Control:
 
 func _inv() -> Array:
 	var out := []
-	if not Ext.inv_unlocked():
-		out.append(_note("inv_lock", "Ekwipunek otworzy się po kilku stacjach."))
-		return out
-	var rx := _rx()
-	var inv: Dictionary = rx.get("inv", {})
-	var slots := int(Ext.inv_slots())
-	out.append({"key": "inv_slots", "sig": "%s|%d" % [str(inv), slots], "make": func(): return _slots_ticket(inv, slots)})
-	# Prompt 18: materiały, jedzenie i części (bez miejsc w ekwipunku)
+	# Prompt 27: bez półki pod grą; zapasy z dawnej półki są tutaj, także przed otwarciem ekwipunku
 	var mats := {}
-	for k in Data.x.get("materials", {}).keys():
+	for k in Data.resource_bar:
 		if float(Game.run.items.get(k, 0)) >= 1.0:
 			mats[k] = floorf(float(Game.run.items[k]))
+	var open: bool = Ext.inv_unlocked()
+	if open:
+		# Prompt 18: materiały, jedzenie i części (bez miejsc w ekwipunku)
+		for k in Data.x.get("materials", {}).keys():
+			if float(Game.run.items.get(k, 0)) >= 1.0:
+				mats[k] = floorf(float(Game.run.items[k]))
+		var rx := _rx()
+		var inv: Dictionary = rx.get("inv", {})
+		var slots := int(Ext.inv_slots())
+		out.append({"key": "inv_slots", "sig": "%s|%d" % [str(inv), slots], "make": func(): return _slots_ticket(inv, slots)})
 	if not mats.is_empty():
 		out.append(_section("inv_mat_t", "Zapasy"))
 		out.append({"key": "inv_mats", "sig": str(mats), "make": func(): return _mats_ticket(mats)})
+	if not open:
+		return out
 	out.append(_section("inv_rc_t", "Łączenie"))
 	for rc in Ext.recipes_shown():
 		var def: Dictionary = rc.get("def", {})
@@ -1375,7 +1380,7 @@ func _slots_ticket(inv: Dictionary, slots: int) -> Control:
 func _mats_ticket(mats: Dictionary) -> Control:
 	var t := K.ticket(true)
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = 9
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	for k in mats.keys():
@@ -1384,6 +1389,10 @@ func _mats_ticket(mats: Dictionary) -> Control:
 		cell.tooltip_text = X.xname(k)
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
 		var v := K.vbox(0)
+		if Data.items.has(k):
+			var ic := K.icon(k, 18)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(ic)
 		var n := K.data_lbl(Pal.fmt(mats[k]), 16)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(n)

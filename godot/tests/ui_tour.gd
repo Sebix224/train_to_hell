@@ -151,7 +151,8 @@ func _tour() -> void:
 	if quick:
 		await _sizes()
 		return
-	# zdjęcia: inżynier + jeden fachowiec
+	# zdjęcia: inżynier + jeden fachowiec (Prompt 29: z aparatem)
+	r.items.aparat = 1.0
 	for p in r.passengers.duplicate():
 		if p.job == "inzynier" or p.job == "zlomiarz":
 			Game.photo(p.id)
@@ -190,7 +191,9 @@ func _tour() -> void:
 	await press("Dalej")
 	await _wait(0.2)
 	await shot("demon_tribute")
-	await press("+")
+	# mięso demon przyjmuje albo nie (losowo)
+	if _find_button(main, "+") != null:
+		await press("+")
 	# Prompt 7: demon nie wybiera za gracza, więc test wybiera ludzi sam (klik w karty osób)
 	_pick_tribute()
 	await _wait(0.2)
@@ -222,6 +225,10 @@ func _tour() -> void:
 	# stawka kończyną, żeby pokazać ratunek protezą (o pasażerów gra się tak samo)
 	if r.demon.get("stake") != null and String(r.demon.stake.kind) == "pax":
 		r.demon.stake = {"kind": "limb", "id": "lewa_reka", "label": Data.body_parts["lewa_reka"].name}
+	# gra albo danina wychodzi z rzutu (losowo); tu test pokazuje grę
+	r.demon.mode = "game"
+	if r.demon.get("stake") == null:
+		r.demon.stake = {"kind": "limb", "id": "lewa_reka", "label": Data.body_parts["lewa_reka"].name}
 	await press("Dalej")
 	await shot("demon_game_offer")
 	await press("Zagraj")
@@ -248,6 +255,17 @@ func _tour() -> void:
 	_arrive_at(10)
 	await _wait(1.2)
 	await shot("stop")
+	# Prompt 28: zanim pociąg ruszy, jest zamknięty i trzeba skasować bilety wsiadających
+	if Cond.train_closed():
+		if main._depart.visible:
+			errors.append("odjazd widoczny przy zamkniętym pociągu")
+		if String(main._leg.label_text).find("zamknięty") < 0:
+			errors.append("brak napisu „Pociąg zamknięty”")
+		await shot("stop_pociag_zamkniety")
+		for bp in r.passengers:
+			if bool(bp.get("board", false)):
+				bp.ticket = false
+		await _wait(0.4)
 	await press("Odjazd")
 	_arrive_at(11)
 	await _wait(2.2)
@@ -286,17 +304,21 @@ func _tour() -> void:
 	if main._overlay.visible:
 		errors.append("po powrocie pokazał się ekran nagród offline")
 	await shot("back_no_offline")
-	# nagrody w zadaniach
-	main.set_tab("quest")
-	await _wait(0.3)
-	await press("Odbierz")
-	await _wait(0.3)
+	# Prompt 27: bez zakładki Zadania; wykonane zadanie odbiera się samo
+	if not r.quests.is_empty():
+		var q0: Dictionary = r.quests[0]
+		r.stats[q0.stat] = int(q0.base) + int(q0.target)
+		await _wait(0.6)
+		if r.quests.has(q0):
+			errors.append("wykonane zadanie nie odebrało się samo")
 	await shot("quest_claimed")
 
 	# śmierć przez "Zakończ pętlę" i nowa pętla
-	main.set_tab("mem")
-	await _wait(0.3)
-	await press("Zakończ")
+	# Prompt 27: „Zakończ pętlę” z dawnej zakładki Pamięć jest w menu pauzy
+	main.open_pause()
+	await _wait(0.2)
+	await press_in(main.pause, "Zakończ pętlę")
+	await _wait(0.2)
 	await shot("abandon_confirm")
 	await press_in(main._overlay, "Zakończ")
 	await _wait(0.3)
@@ -395,10 +417,18 @@ func _input_test() -> void:
 		tp.ticket = true
 	await key(KEY_SPACE)
 	var spaced: bool = not Cond.punching().is_empty()
+	# Prompt 27: bez zakładek 1–9; I otwiera i zamyka ekwipunek w okienku na środku
 	await key(KEY_3)
-	print("INPUT mouse_click=%s space_punch=%s tab3=%s" % [str(c1 > c0 or Game.run.stats.kills > 0), str(spaced), main.tab])
-	if main.tab != "pet":
-		errors.append("klawisz 3 nie przełączył zakładki")
+	var tab3: String = main.tab
+	await key(KEY_I)
+	var inv_open: bool = main.sheet_open() and main.tab == "inv"
+	await shot("p27_ekwipunek_I")
+	await key(KEY_I)
+	print("INPUT mouse_click=%s space_punch=%s tab3=%s inv=%s" % [str(c1 > c0 or Game.run.stats.kills > 0), str(spaced), tab3, str(inv_open)])
+	if tab3 != "wagon":
+		errors.append("klawisz 3 nadal przełącza zakładki")
+	if not inv_open or main.sheet_open():
+		errors.append("I nie otwiera i nie zamyka ekwipunku")
 	if not spaced:
 		errors.append("spacja nie zaczęła kasować biletu")
 	main.set_tab("wagon")
@@ -483,12 +513,37 @@ func _xtour() -> void:
 		if p.get("stow") != null:
 			stow_pid = int(p.id)
 	if stow_pid >= 0:
-		main.ov.show_stow(stow_pid)
+		# Prompt 28: gapowicz mówi na dole ekranu, w prostokącie rozmowy (opis mówiącego i krótkie zdania)
+		main._on_stage_clicked({"type": "stow", "id": stow_pid}, Vector2(200, 150))
 		await _wait(0.2)
+		if not main.dialog_open():
+			errors.append("gapowicz nie zaczął rozmowy na dole ekranu")
 		await shot("x_stow")
-		await press_in(main._overlay, "Wyrzuć")
+		await press_in(main._dialog, "Wyrzuć")
+		await _wait(0.2)
 		await shot("x_judge")
-		await press_in(main._overlay, "Dalej")
+		main.close_dialog()
+	# Prompt 28: czerwona dioda zaczyna rozmowę sama
+	var rp: Dictionary = {}
+	for p in r.passengers:
+		if p.get("stow") == null and not Cond.pax_special(p):
+			rp = p
+			break
+	if not rp.is_empty() and Cond.stow_from_ticket(rp):
+		await _wait(0.3)
+		if not main.dialog_open() or int(main._dlg_pid) != int(rp.id):
+			errors.append("czerwona dioda nie zaczęła rozmowy")
+		await shot("p28_czerwona_dioda_rozmowa")
+		main.close_dialog()
+	# Prompt 28: rozmowa w tle (gra się nie zatrzymuje)
+	r.phase = "travel"
+	r.v2.talkT = 0.0
+	Cond._tick_talk(0.1)
+	await _wait(0.2)
+	if not main._speech.visible or not main.playing():
+		errors.append("rozmowa w tle nie pokazała się albo zatrzymała grę")
+	await shot("p28_rozmowa_w_tle")
+	main._speech.visible = false
 	# rozmowa (Prompt 7: pasażerów nie ma na liście; rozmowa jak po kliknięciu „Porozmawiaj” pod wykrzyknikiem)
 	main.do_talk(int(r.passengers[3].id))
 	await _wait(0.3)
@@ -514,9 +569,9 @@ func _xtour() -> void:
 	await key(KEY_W)
 	if Ext.window().open != w0:
 		errors.append("klawisz W nie przełączył okna")
-	await key(KEY_8)
+	await key(KEY_I)
 	if main.tab != "inv":
-		errors.append("klawisz 8 nie otworzył Ekwipunku")
+		errors.append("klawisz I nie otworzył Ekwipunku")
 	main.set_tab("wagon")
 	print("XINPUT ticket/window/W/9 sprawdzone")
 	# okno i zagrożenie
@@ -615,10 +670,12 @@ func _xtour() -> void:
 	await press("Wróć do daniny")
 	if Game.run.demon != null and Game.run.demon.stage == "tribute":
 		await _wait(0.2)
-		await press("+")
+		if _find_button(main, "+") != null:
+			await press("+")
 		while r.passengers.size() > 1:
 			r.passengers.pop_back()
 		main.demon.render()
+		_pick_tribute()
 		await _wait(0.2)
 		await shot("x_tribute_after_cards")
 		await press("Oddaj")
@@ -886,6 +943,14 @@ func _lobby_tour() -> void:
 			errors.append("napis samouczka nie znika po kartce")
 		# odpowiedź autorki: skrytka za obrazem (przetrwa śmierć) i skrzynia w pokoju
 		var tv = main.stage.train
+		# odpowiedź autorki: skrzynka za obrazem pojawia się po pierwszej śmierci
+		var loops0 := int(Game.meta.get("loops", 0))
+		Game.meta.loops = 0
+		await _wait(0.2)
+		if String(tv.pick(load("res://scenes/train/world_art.gd").ROOM_PAINTING.get_center()).get("type", "")) == "stash":
+			errors.append("skrytka za obrazem przed pierwszą śmiercią")
+		Game.meta.loops = maxi(1, loops0)
+		await _wait(0.2)
 		for kind in ["stash", "chest"]:
 			var wa = load("res://scenes/train/world_art.gd")
 			var rect: Rect2 = wa.ROOM_PAINTING if kind == "stash" else wa.ROOM_CHEST
@@ -1101,6 +1166,10 @@ func _place_keys() -> void:
 		await shot("worker_stop_room")
 		Game.run.eventId = null
 		Game.run.stopLeft = 0.05
+		# Prompt 28: pociąg rusza dopiero po skasowaniu biletów wsiadających
+		for bp in Game.run.passengers:
+			if bool(bp.get("board", false)):
+				bp.ticket = false
 		await _wait(0.5)
 		print("ROOM after stop phase=%s loc=%s open=%s" % [str(Game.run.phase), Cond.location(), str(Cond.room_open())])
 		if Cond.location() == "pokoj":
@@ -1189,10 +1258,11 @@ func _p5_test() -> void:
 	# okno otwiera się kliknięciem okna
 	r.phase = "travel"
 	r.x.window.open = false
+	r.x.window.jamT = 0.0
 	main._on_stage_clicked({"type": "window"}, Vector2(120, 60))
-	await _wait(0.3)
 	if not bool(r.x.window.open):
 		errors.append("klik w okno go nie otworzył")
+	await _wait(0.3)
 	await shot("p5_window_open")
 	main._on_stage_clicked({"type": "window"}, Vector2(120, 60))
 	await _wait(0.2)

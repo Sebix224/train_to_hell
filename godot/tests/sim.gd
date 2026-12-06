@@ -88,6 +88,10 @@ func bot_v2() -> void:
 		v2s.smelt += 1
 	if Cond.drone_ready():
 		Cond.drone_launch()
+	# Gracz klika to, co leży na podłodze (dziennik, kartki, kwiat)
+	for q in Cond.pickups_here():
+		if Rng.chance(react):
+			Cond.collect_pickup(q.id)
 
 
 func _buy_tree() -> void:

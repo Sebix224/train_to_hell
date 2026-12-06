@@ -19,8 +19,6 @@ const LABELS := {
 	"dziennik": "Dziennik",
 	"ekwipunek": "Ekwipunek",
 	"krafting": "Opis kraftingu (dziennik: maszyny)",
-	"tab_1": "Zakładka 1", "tab_2": "Zakładka 2", "tab_3": "Zakładka 3", "tab_4": "Zakładka 4", "tab_5": "Zakładka 5",
-	"tab_6": "Zakładka 6", "tab_7": "Zakładka 7", "tab_8": "Zakładka 8", "tab_9": "Zakładka 9",
 }
 
 ## Polskie nazwy klawiszy specjalnych (litery i cyfry zostają bez zmian).

@@ -653,6 +653,9 @@ func photo(pid) -> bool:
 	if r.flags.get("noPhotos", false):
 		_log("To wyzwanie zabrania robienia zdjęć.", "bad")
 		return false
+	# Prompt 29: bez aparatu nie ma zdjęć
+	if not Cond.has_camera():
+		return false
 	if r.workers.size() >= int(S.albumCap):
 		_log("Album jest pełny. Dorób strony w Warsztacie.", "bad")
 		return false
@@ -956,7 +959,7 @@ func automation(dt: float) -> void:
 		if not options.is_empty():
 			options.sort_custom(func(a, b): return _sum(gear_cost(a)) < _sum(gear_cost(b)))
 			buy_gear(options[0].id)
-	if auto_on("photo") and not r.flags.get("noPhotos", false) and float(r.items.film) >= 1.0 and r.workers.size() < int(S.albumCap):
+	if auto_on("photo") and not r.flags.get("noPhotos", false) and Cond.has_camera() and float(r.items.film) >= 1.0 and r.workers.size() < int(S.albumCap):
 		for p in r.passengers:
 			if p.job != "pomocnik":
 				photo(p.id)
@@ -1272,7 +1275,7 @@ func depart() -> void:
 
 
 func depart_now() -> void:
-	if run != null and run.phase == "stop" and run.eventId == null and not Cond.pet_holds():
+	if run != null and run.phase == "stop" and run.eventId == null and not Cond.pet_holds() and not Cond.train_closed():
 		depart()
 
 
@@ -1323,7 +1326,11 @@ func enter_stop() -> void:
 	# Wysiadają ci, którzy wrócili na swój przystanek; na ich miejsce wsiadają tutejsi, jadący do pracy.
 	var off := Cond.commute_leave()
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
+	var n0: int = r.passengers.size()
 	var on := add_passengers(maxi(0, off + on_n - Rng.irange(0, 2)))
+	var boarders := []
+	for bi in range(n0, r.passengers.size()):
+		boarders.append(r.passengers[bi].id)
 	# Prompt 10: na peronie widać, jak wysiadający idą do miasta, a wsiadający przychodzą od miasta
 	r.flow = {"off": off, "on": on, "st": int(r.station)}
 	var fare: float = r.passengers.size() * float(Cond.pax_rule("fare", 0.4)) * float(S.fareMul)
@@ -1355,6 +1362,8 @@ func enter_stop() -> void:
 			_log("Mechanik naprawił: %s." % Data.find_by_id(Data.train_parts, broken[0]).name, "good")
 	r.lootPlan = 6 + gear_lvl("siatka") + Ext.stop_loot_bonus()
 	r.lootGap = 0.2
+	# Prompt 28: przed odjazdem pociąg jest zamknięty, aż konduktor skasuje bilety tych, którzy wsiedli
+	Cond.board_tickets(boarders)
 	_log("Wysiada %d, wsiada %d. Bilety: +%s." % [off, on, Pal.fmt(fare)], "info")
 
 
@@ -2297,11 +2306,12 @@ func tick(dt: float) -> void:
 			if r.eventId == null and r.t >= float(r.legDur):
 				arrive()
 		"stop":
-			r.stopLeft = float(r.stopLeft) - dt
+			r.stopLeft = maxf(0.0, float(r.stopLeft) - dt)
 			update_needs(dt)
 			maybe_event(dt * 0.4)
 			# Prompt 11: na 2. przystanku pociąg czeka, aż gracz wybierze zwierzę
-			if r.eventId == null and r.stopLeft <= 0.0 and not Cond.pet_holds():
+			# Prompt 28: i aż skasuje bilety tych, którzy wsiedli (pociąg zamknięty)
+			if r.eventId == null and r.stopLeft <= 0.0 and not Cond.pet_holds() and not Cond.train_closed():
 				depart()
 		"black":
 			r.blackT = float(r.blackT) + dt

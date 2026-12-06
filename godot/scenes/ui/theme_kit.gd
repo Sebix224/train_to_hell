@@ -1,6 +1,7 @@
 extends RefCounted
 ## Motyw UI (bilety, tusz, sukno) i fabryka kontrolek. Odpowiednik style.css.
 
+const TextFmt = preload("res://scenes/ui/text_fmt.gd")
 const TicketScript = preload("res://scenes/ui/ticket.gd")
 const MeterScript = preload("res://scenes/ui/meter.gd")
 const DashedBox = preload("res://scenes/ui/dashed_box.gd")
@@ -191,8 +192,9 @@ static func lbl(text: String, size: int = 14, color: Color = Pal.KARTON, role: S
 
 
 ## Tekst na bilecie (tusz).
+## Prompt 26: opisy mają zdania oddzielone (każde w swojej linii).
 static func ink(text: String, size: int = 12, bold: bool = false, wrap: bool = true) -> Label:
-	return lbl(text, size, Pal.INK_2 if not bold else Pal.INK, "maszyna_b" if bold else "maszyna", wrap)
+	return lbl(TextFmt.lines(text) if wrap else text, size, Pal.INK_2 if not bold else Pal.INK, "maszyna_b" if bold else "maszyna", wrap)
 
 
 static func head(text: String, size: int = 14) -> Label:

@@ -49,6 +49,13 @@
    "rare": true,
    "flat": true
   },
+  "aparat": {
+   "name": "Aparat",
+   "group": "specjalne",
+   "desc": "",
+   "rare": false,
+   "flat": true
+  },
   "mieso": {
    "name": "Mięso",
    "group": "specjalne",

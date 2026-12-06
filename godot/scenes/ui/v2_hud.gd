@@ -11,6 +11,8 @@ const T = preload("res://scenes/ui/v2_tree.gd")
 const QteScript = preload("res://scenes/ui/v2_qte.gd")
 const SceneScript = preload("res://scenes/ui/v2_scene.gd")
 const WakeLine = preload("res://scenes/ui/lobby_wake.gd")
+const HandsScript = preload("res://scenes/ui/punch_hands.gd")
+const TornNote = preload("res://scenes/ui/torn_note.gd")
 
 const TITLES := {
 	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
@@ -60,6 +62,9 @@ var _q_drone: Button
 var _q_trade: Button
 # Prompt 16: dziennik w prawym dolnym rogu (klik albo P)
 var _book: Button
+## Prompt 28: osobna grafika kasowania (ręce)
+var hands: Control
+var _hands_look := {}
 static var _book_tex: Texture2D
 var jcat := "fabula"
 # QTE i nakładki
@@ -90,6 +95,7 @@ func _ready() -> void:
 	_build_loc()
 	_build_right()
 	_build_book()
+	_build_hands()
 	_build_tutorial()
 	_qte_layer = CanvasLayer.new()
 	_qte_layer.layer = 2
@@ -424,11 +430,14 @@ func _update(_force: bool) -> void:
 	# Prompt 16: dziennik otwiera się z prawego dolnego rogu; kartki przed dziennikiem mają własny skrót
 	var has_j := V.cb("journal_unlocked", [], bool(vv.get("journal", false)))
 	_q_journal.visible = false
-	_q_notes.visible = not has_j and (not S.notes_list().is_empty() or not V.ca("found_notes").is_empty()) and loc != "pokoj"
+	# Prompt 27: kartki przed dziennikiem czyta się w pokoju (przycisk „Kartki”), bez skrótu z boku
+	_q_notes.visible = false
 	_book.visible = has_j and playing and str(Game.run.phase) != "demon"
 	if has_j:
 		var fresh: bool = bool(V.c("journal_has_new", [], false))
-		_book.text = ("Dziennik •  [%s]" if fresh else "Dziennik  [%s]") % _key("dziennik", "P")
+		# Prompt 27: dziennik to ikona w prawym dolnym rogu (kropka = coś nowego)
+		_set_text(_book, ("• %s" if fresh else "%s") % _key("dziennik", "P"))
+		_book.tooltip_text = "Dziennik [%s]" % _key("dziennik", "P")
 	_q_drone.visible = V.cb("drone_unlocked")
 	_q_drone.text = "Dron •" if V.cb("drone_ready") else "Dron"
 	_q_trade.visible = V.cb("trade_open")
@@ -452,11 +461,25 @@ func _update_punch() -> void:
 			m.frac = fr
 			m.queue_redraw()
 		i += 1
+	# Prompt 28: ręce przy kasowaniu; po skasowaniu chwilę widać dziurkę i diodę
+	if hands != null:
+		var led := String(V.c("led_state", [], ""))
+		var show: bool = (not list.is_empty() or led != "") and str(V.c("location", [], "wagon")) == "wagon" and Game.run.phase != "tunnel"
+		hands.visible = show
+		if show:
+			var f := 1.0
+			if not list.is_empty():
+				var e0: Dictionary = list[0]
+				f = float(e0.frac) if e0.has("frac") else float(e0.get("t", 0.0)) / maxf(0.001, float(e0.get("dur", 1.0)))
+				var pp: Dictionary = Ext._passenger(e0.get("pid", -1))
+				if not pp.is_empty():
+					_hands_look = pp.get("look", {})
+			hands.set_state(f, led if list.is_empty() else "", list.is_empty(), _hands_look)
 
 
 func _ctx_update(loc: String, vv: Dictionary) -> void:
 	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
-	var key := "%s|%s|%s" % [loc, str(resting), str(V.cb("journal_unlocked"))]
+	var key := "%s|%s|%s|%s" % [loc, str(resting), str(V.cb("journal_unlocked")), S.pet_name_or("-") if Game.run != null and Game.run.get("pet") != null else ""]
 	if key == _ctx_key:
 		return
 	_ctx_key = key
@@ -470,6 +493,11 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 				_ctx_key = ""
 				_update(true), "Odpoczynek")
 			_ctx.add_child(b)
+			# Prompt 27: zwierzak (dawna zakładka) jest w pokoju
+			if Game.run != null and Game.run.get("pet") != null:
+				_ctx.add_child(V.hbtn(S.pet_name_or("Zwierzak"), func():
+					if ui != null and ui.has_method("set_tab"):
+						ui.set_tab("pet"), "Zwierzak"))
 			if not V.cb("journal_unlocked"):
 				_ctx.add_child(V.hbtn("Kartki", func(): open("notes")))
 		"toaleta":
@@ -694,6 +722,11 @@ func open(what: String) -> void:
 	match what:
 		"mirror":
 			btns.add_child(K.btn("Apteczka", "ghost_light", func(): open("cabinet")))
+			# Prompt 27: stan ciała (dawna zakładka) ogląda się w lustrze
+			btns.add_child(K.btn("Ciało", "ghost_light", func():
+				close()
+				if ui != null and ui.has_method("set_tab"):
+					ui.set_tab("body")))
 		"cabinet":
 			btns.add_child(K.btn("Lustro", "ghost_light", func(): open("mirror")))
 			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
@@ -872,21 +905,14 @@ func _note_go(step: String) -> void:
 			var take := "Weź kartkę" if str(info.get("found", "")) != "" else "Wyjmij kartkę"
 			_note_btns.add_child(K.btn(take, "lamp", func(): _note_go("front")))
 		"front", "back":
-			var paper := K.ticket(step == "back", Pal.CZERN)
-			paper.rotation = deg_to_rad(-0.7 if step == "front" else 0.7)
-			var col := K.vbox(6)
-			paper.add_child(col)
+			# Prompt 26: kartka urwana z notesu (każda trochę inna), ciemny tusz na jasnym papierze
+			var key := str(info.get("id", info.get("title", "")))
+			var paper: Control
 			if step == "front":
-				if str(info.get("back", "")) != "":
-					col.add_child(K.lbl("Przód", 11, Pal.INK_2, "maszyna_b"))
-				var f := K.lbl(str(info.get("front", "")), 15, Pal.INK, "maszyna", true)
-				f.add_theme_constant_override("line_spacing", 5)
-				col.add_child(f)
+				paper = TornNote.make(key, "", str(info.get("front", "")))
 			else:
-				col.add_child(K.lbl("Tył", 11, Pal.INK_2, "maszyna_b"))
-				var bk := K.lbl(str(info.get("back", "")), 20, Pal.INK, "gotyk", true)
-				bk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				col.add_child(bk)
+				paper = TornNote.make(key + "_b", "", "", str(info.get("back", "")))
+			paper.custom_minimum_size = Vector2(480, 0)
 			paper.modulate.a = 0.0
 			_note_body.add_child(paper)
 			paper.create_tween().tween_property(paper, "modulate:a", 1.0, 0.2)
@@ -1200,6 +1226,22 @@ static func _dice_icon(px: int) -> ImageTexture:
 # ================================================================ Prompt 16: dziennik
 
 ## Przycisk dziennika w prawym dolnym rogu sceny (klik albo P). Kropka: nowy wpis.
+func _build_hands() -> void:
+	hands = HandsScript.new()
+	hands.name = "PunchHands"
+	var sz: Vector2 = hands.custom_minimum_size
+	hands.anchor_left = 0.0
+	hands.anchor_right = 0.0
+	hands.anchor_top = 1.0
+	hands.anchor_bottom = 1.0
+	hands.offset_left = 10.0
+	hands.offset_right = 10.0 + sz.x
+	hands.offset_bottom = -10.0
+	hands.offset_top = -10.0 - sz.y
+	hands.visible = false
+	add_child(hands)
+
+
 func _build_book() -> void:
 	_book = V.hbtn("Dziennik  [P]", func(): open_journal(""), "Dziennik [P]")
 	_book.name = "JournalBook"
@@ -1239,7 +1281,7 @@ static func book_icon() -> Texture2D:
 	img.set_pixel(5, 3, page)
 	img.set_pixel(6, 3, page)
 	img.set_pixel(7, 3, page)
-	img.resize(w * 2, h * 2, Image.INTERPOLATE_NEAREST)
+	img.resize(w * 3, h * 3, Image.INTERPOLATE_NEAREST)
 	_book_tex = ImageTexture.create_from_image(img)
 	return _book_tex
 
@@ -1279,6 +1321,15 @@ func _journal_view(rf: Callable) -> Control:
 		bar.add_child(b)
 	col.add_child(bar)
 	col.add_child(K.sep_line())
+	# Prompt 27: Album (zdjęcia pasażerów) bez zakładki; wchodzi się do niego z dziennika, ze strony pasażerów
+	if jcat == "pasazerowie" and Game.run != null and (not Game.run.workers.is_empty() or float(Game.run.items.get("aparat", 0)) >= 1.0):
+		var ab := K.btn("Album  %d/%d" % [Game.run.workers.size(), int(Game.S.get("albumCap", 3))], "ghost_light", func():
+			close()
+			if ui != null and ui.has_method("set_tab"):
+				ui.set_tab("album"))
+		ab.name = "JournalAlbum"
+		ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		col.add_child(ab)
 	var items: Array = []
 	match jcat:
 		"fabula":

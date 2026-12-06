@@ -4,6 +4,7 @@ extends RefCounted
 ## refresh: wywoływane po akcji gracza (przebudowa panelu albo nakładki).
 
 const K = preload("res://scenes/ui/theme_kit.gd")
+const TornNote = preload("res://scenes/ui/torn_note.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
 
 const KIND := {"safe": "stacja bezpieczna", "black": "czarny przystanek", "demon": "tu czeka demon"}
@@ -137,20 +138,10 @@ static func _all_found() -> Array:
 	return out
 
 
+## Prompt 26: każda kartka to urwana kartka z notesu, nie wszystkie takie same.
 static func _note_ticket(nt: Dictionary, i: int) -> Control:
-	var t := K.ticket(i % 2 == 1, Pal.CZERN)
-	t.rotation = deg_to_rad(-0.8 if i % 2 == 0 else 0.6)
-	var col := K.vbox(6)
-	t.add_child(col)
-	if str(nt.get("title", "")) != "":
-		col.add_child(K.title(str(nt.title), 20, Pal.INK))
-	var l := K.lbl(str(nt.get("front", "")), 14, Pal.INK, "maszyna", true)
-	l.add_theme_constant_override("line_spacing", 5)
-	col.add_child(l)
-	if str(nt.get("back", "")) != "":
-		col.add_child(K.lbl("Na odwrocie:", 11, Pal.INK_2, "maszyna_b"))
-		col.add_child(K.lbl(str(nt.back), 17, Pal.INK, "gotyk", true))
-	return t
+	var key := "%s|%s|%d" % [str(nt.get("title", "")), str(nt.get("front", "")).left(24), i]
+	return TornNote.make(key, str(nt.get("title", "")), str(nt.get("front", "")), str(nt.get("back", "")))
 
 
 static func notes() -> Control:
@@ -322,7 +313,7 @@ static func mirror() -> Control:
 		look = str(il.get("mirror", st.get("mirror", "")))
 		if look == "":
 			look = "Coś jest nie tak z twarzą w lustrze. Długo nie możesz oderwać wzroku."
-	var l := K.lbl(look, 15, Pal.KARTON_3, "maszyna", true)
+	var l := K.lbl(TornNote.TextFmt.lines(look), 15, Pal.KARTON_3, "maszyna", true)
 	l.add_theme_constant_override("line_spacing", 4)
 	col.add_child(l)
 	if not il.is_empty():

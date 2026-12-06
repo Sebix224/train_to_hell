@@ -1020,6 +1020,14 @@
   "picked": "Zrywasz kwiat przez drzwi."
  },
  "pax": {
+  "who": {
+   "f": ["dziewczyna", "pani", "starsza pani"],
+   "m": ["chłopak", "pan", "starszy pan"],
+   "era": ["w płaszczu", "w czerni", "w peruce", "w kurtce z ćwiekami", "w grochy", "z opaską na włosach", "w czapce z daszkiem", "z dziwną czapką", "z obręczą nad głową"],
+   "glasses": "w okularach",
+   "beard": "z brodą",
+   "hat": "w kapeluszu"
+  },
   "styles": [
    "zwykły płaszcz podróżny, jakich wiele",
    "gotycki strój: czerń, sznurowany gorset i fioletowa koronka",
