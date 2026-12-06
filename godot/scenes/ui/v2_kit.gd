@@ -139,6 +139,7 @@ static func sheet(title_text: String, width: float, vw: float) -> Dictionary:
 	var v := K.vbox(10)
 	p.add_child(v)
 	var t := K.title(title_text, 30, Pal.KARTON)
+	t.visible = title_text != ""
 	v.add_child(t)
 	var body := K.vbox(8)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

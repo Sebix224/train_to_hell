@@ -387,13 +387,7 @@
   ]
  },
  "wake": {
-  "voice": "Wake up, wake up, time to surrender to fate.",
-  "roomLook": [
-   "Budzisz się w małym pokoju w pociągu, w mundurze konduktora.",
-   "Nie wiesz, gdzie jesteś ani jak tu trafiłeś.",
-   "Za oknem peron z tabliczką „3”, szklane kopuły, słońce, a obok niego księżyc.",
-   "To nie sen. Za drzwiami czeka wagon pełen ludzi. Bierzesz kasownik."
-  ]
+  "voice": "Wake up, wake up, time to surrender to fate."
  },
  "notes": [
   {
@@ -1565,5 +1559,15 @@
   "parts": "{pet} wyciąga z rzeczy przydatne części ×{n}.",
   "floor": "{pet} zbiera z podłogi: {item} ×{n}.",
   "mech": "Maszyna zamiast zwierzęcia: słabsza wersja jednej umiejętności. Wymaga części."
- }
+ },
+ "factionFashion": {
+  "woda": "Modne są falbany i długie ubrania z warstwami. Spodnie do kostek, ale do kolan z tkaniny w innym kolorze albo z delikatną, prześwitującą powłoką na całych spodniach. Lubią kolory morskie, głównie niebieskie, z szarym, złoto jako akcent i gradienty jak na muszlach. Delikatne dodatki do strojów.",
+  "ogien": "Krótkie, lekkie, przewiewne ubrania. Lubią trójkąty jako wzorki i szpiczaste ozdoby: płaszcz nie jest prostokątny, tylko od bioder w dół ma trójkąt. Czerwony to główny kolor, z białymi i żółtymi akcentami.",
+  "ziemia": "Lubią paski i kreski. Wiele warstw, przewiewnych i miłych w dotyku, jak dawne suknie z wielu warstw, ale bardziej widocznych: w kurtkach, spódnicach, butach. Głównie zieleń z czernią i brązem, z akcentami mocnych barw. Kolory nie są jednolite, to przesyt kolorów.",
+  "powietrze": "Lubią kropki, zawijasy i różne wzory. Biała moda z delikatnymi akcentami w każdym kolorze, który ma w sobie niebieski.",
+  "blyskawica": "Głównie ostre kąty jako wzory. Lubiane kolory to żółty, niebieski i biały. Nie ma jednego wzoru jak kropki czy kratki: wszystko naraz, delikatnie i subtelnie. Proste ubrania z jedną dodatkową warstwą delikatnego, ledwo widocznego materiału. Lubią koronki.",
+  "lod": "Czarny kolor, lubią też biały. Mocne diamentowe akcenty: stworzyli materiał, który wygląda, jakby ktoś nosił na sobie diament. Pięknie odbija światło, jest lekki i subtelny. To tylko ozdoba, nie całe ubrania: duże kapelusze, buty na długich i krótkich obcasach. Czasem widać w nim odcienie tęczy jak w diamencie.",
+  "lawa": "Czarny, brązowy, czerwony, żółty, ciepłe kolory. Zawsze musi być akcent na tasiemkach: gradient żółto-czerwony albo pomarańczowy, wyglądający jak popękana ziemia. Delikatny, subtelny."
+ },
+ "tutorial": "Szukaj wskazówek, a wszystko stanie się jaśniejsze"
 }

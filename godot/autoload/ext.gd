@@ -209,6 +209,7 @@ func on_leave_demon() -> void:
 	x.cardFree = 0
 	x.hand = []
 	x.cardPool = 0.0
+	x.lastFac = ""
 
 
 func random_place() -> String:
@@ -1200,6 +1201,9 @@ func _add_deficit(key: String, part: String, target: String, label: String) -> v
 
 func try_take_heart() -> bool:
 	var x = _x()
+	# Odpowiedź autorki: mechaniczne serce (i zabieranie serca) to opcja demona na później
+	if not bool(Cond._rule(["demon", "takeHeart"], false)):
+		return false
 	if x == null or x.heart != "ok" or not Rng.chance(0.25):
 		return false
 	x.heart = "deficit"
@@ -1259,6 +1263,50 @@ func stabilize(key: String) -> bool:
 	_ev("deficit", {"key": key, "event": "stasis", "text": text})
 	Bus.sfx.emit("good")
 	return true
+
+
+## Krwotok: otwarty ubytek ręki albo nogi (demon zabrał kończynę). Zwraca klucz albo "".
+func bleeding_key() -> String:
+	var x = _x()
+	if x == null:
+		return ""
+	for k in x.deficits.keys():
+		var d: Dictionary = x.deficits[k]
+		if String(d.target) == "limb" and String(d.state) == "open":
+			return String(k)
+	return ""
+
+
+## Maść z czarnego kwiatu: krwotok zatrzymany w czasie jak w stazie.
+func stop_bleeding(key: String) -> bool:
+	var x = _x()
+	if x == null or not x.deficits.has(key):
+		return false
+	var d: Dictionary = x.deficits[key]
+	d.state = "stasis"
+	d.until = int(Game.run.station) + STASIS_STATIONS
+	_ev("deficit", {"key": key, "event": "stasis", "text": "%s: krwotok zatrzymany." % d.label})
+	Bus.sfx.emit("good")
+	return true
+
+
+## Maść z wyciągu z kwiatu: rana po kończynie goi się szybciej (budowa zamiennika krócej o 1 stację,
+## a bez budowy staza trwa o 2 stacje dłużej).
+func heal_wound() -> bool:
+	var x = _x()
+	if x == null:
+		return false
+	for k in x.deficits.keys():
+		var d: Dictionary = x.deficits[k]
+		if String(d.target) != "limb" or String(d.state) != "stasis" or bool(d.get("healed", false)):
+			continue
+		d.healed = true
+		if d.build != null:
+			d.build.left = maxi(1, int(d.build.left) - 1)
+		else:
+			d.until = int(d.until) + 2
+		return true
+	return false
 
 
 func builds_for(key: String) -> Array:
@@ -1449,7 +1497,32 @@ func start_cards() -> void:
 		x.hand = ids
 	if float(x.cardPool) <= 0.0:
 		x.cardPool = float(d.need) * _value()
+	# Odpowiedź autorki: żywioły pokonują się w kole. Demon na tę wizytę staje po stronie jednego żywiołu.
+	if String(d.get("elem", "")) == "":
+		var facs := []
+		for f in Data.x.factions:
+			facs.append(String(f.id))
+		d.elem = String(Rng.pick(facs)) if not facs.is_empty() else ""
 	Bus.sfx.emit("card")
+
+
+## Żywioł, który pokonuje dany (albo "").
+func elem_beats(fac: String) -> String:
+	return String(Cond._rule(["elements", "beats", fac], ""))
+
+
+func elem_name(fac: String) -> String:
+	return String(Data.find_by_id(Data.x.factions, fac).get("name", fac))
+
+
+## Łączenie z poprzednią kartą w tej wizycie (kolejność bez znaczenia). Zwraca nazwę albo "".
+func elem_combo(a: String, b: String) -> String:
+	if a == "" or b == "":
+		return ""
+	for c in Cond._rule(["elements", "combos"], []):
+		if (String(c[0]) == a and String(c[1]) == b) or (String(c[0]) == b and String(c[1]) == a):
+			return String(c[2])
+	return ""
 
 
 func end_cards() -> void:
@@ -1613,6 +1686,20 @@ func play_card(cid) -> Dictionary:
 		"ogien":
 			pass
 
+	# Koło żywiołów: karta przeciw żywiołowi demona i łączenie z poprzednią kartą
+	var de := String(d.get("elem", ""))
+	if de != "":
+		if elem_beats(fac) == de:
+			mult *= float(Cond._rule(["elements", "beatMul"], 1.5))
+			lines.append("%s pokonuje %s." % [elem_name(fac), elem_name(de).to_lower()])
+		elif elem_beats(de) == fac:
+			mult *= float(Cond._rule(["elements", "loseMul"], 0.5))
+			lines.append("%s pokonuje %s." % [elem_name(de), elem_name(fac).to_lower()])
+	var combo := elem_combo(String(x.get("lastFac", "")), fac)
+	if combo != "":
+		mult *= float(Cond._rule(["elements", "comboMul"], 1.3))
+		lines.append("%s." % combo)
+	x.lastFac = fac
 	mult *= 1.0 + 0.2 * Game.mu("v_cards_dmg")
 	var dmg := 0
 	if not killed_by_fate:
@@ -1650,6 +1737,7 @@ func play_card(cid) -> Dictionary:
 		"first": first, "ageBefore": age_before, "ageAfter": int(card.age), "pt": pt, "mult": mult, "dmg": dmg,
 		"needBefore": need_before, "needAfter": need_after, "died": died, "why": why, "extra": fate.id == "echo", "lines": lines,
 		"hpDmg": int(hit.get("hp", 0)), "reform": bool(hit.get("reform", false)), "reformEaten": hit.get("eaten", []),
+		"demonElem": de, "combo": combo,
 	}
 	_ev("card", res)
 	Bus.sfx.emit("dice")

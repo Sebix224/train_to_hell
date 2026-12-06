@@ -106,8 +106,6 @@ static func hint_text(fd: Dictionary) -> String:
 	match str(fd.get("med", "lisc")):
 		"krople":
 			med = "Krople z kwiatu: kilka kropli na język."
-		"wyciag":
-			med = "Wyciąg z liści."
 		"lisc":
 			med = "Rozcieraj liść kwiatu na skroniach."
 		_:
@@ -270,7 +268,7 @@ func _draw_hand(c: Vector2, s: float) -> void:
 	var med := str(f.get("med", "lisc"))
 	if med == "":
 		return   # gołe palce: bez liści i kwiatu
-	if med == "krople" or med == "wyciag":
+	if med == "krople":
 		# buteleczka kropli z kwiatem na etykiecie
 		var b := c + Vector2(0, 6) * s
 		draw_rect(Rect2(b + Vector2(-16, -30) * s, Vector2(32, 52) * s), Pal.SREBRO.darkened(0.2))

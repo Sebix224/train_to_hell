@@ -442,6 +442,11 @@ const PET_BED_POS := Vector2(150, 184)
 ## Rozkładany stół pod oknem: tu leżą kartki do znalezienia w pokoju.
 const ROOM_TABLE := Rect2(236, 148, 66, 22)
 const ROOM_NOTE_POS := Vector2(286, 161)
+## Odpowiedź autorki: obraz nad łóżkiem (za nim skrytka, która przetrwa śmierć) i duża skrzynia na podłodze.
+const ROOM_PAINTING := Rect2(86, 104, 40, 30)
+const ROOM_CHEST := Rect2(186, 194, 42, 24)
+## Prompt 22: kartka 1 pod łóżkiem (widoczna spod ramy).
+const ROOM_UNDER_BED := Vector2(104, 222)
 const TOILET_WIN := Rect2i(108, 46, 48, 50)
 const TOILET_MIRROR := Rect2(202, 40, 76, 94)
 const MIRROR_GLASS := Rect2i(210, 52, 60, 76)

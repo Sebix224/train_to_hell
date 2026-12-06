@@ -5,10 +5,6 @@ extends RefCounted
 const K = preload("res://scenes/ui/theme_kit.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
 const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
-const ROOM_LOOK_DEFAULT := [
-	"Wąskie łóżko, stolik przykręcony do ściany, okno, za którym nigdy nie jest tak samo.",
-	"Na stoliku leży zeszyt, którego jeszcze nie otwierałeś. Za oknem przesuwa się świat, którego nie znasz.",
-]
 
 var ui
 var intro_i := 0
@@ -75,17 +71,56 @@ func show_title() -> void:
 
 # ---------------------------------------------------------------- pokój po przebudzeniu
 
-func show_room_look() -> void:
-	var wake = Data.story.get("wake", {})
-	var lines: Array = ROOM_LOOK_DEFAULT
-	if typeof(wake) == TYPE_DICTIONARY and typeof(wake.get("roomLook")) == TYPE_ARRAY and not wake.roomLook.is_empty():
-		lines = wake.roomLook
-	var s := _sheet(true, 620)
+## Odpowiedź autorki: skrytka za obrazem (przetrwa śmierć) i duża skrzynia w pokoju.
+func show_storage(kind: String) -> void:
+	var stash := kind == "stash"
+	var s := _sheet(true, 640)
 	var v: VBoxContainer = s[1]
-	v.add_child(_h2("Twój pokój", true))
-	for l in lines:
-		v.add_child(_p(str(l), true))
-	_btns(v).add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): ui.hide_overlay()))
+	v.add_child(_h2("Za obrazem" if stash else "Skrzynia", true))
+	var inside: Dictionary = Cond.stash() if stash else Cond.chest()
+	var have := K.vbox(4)
+	for id in inside.keys():
+		var n: int = int(inside[id]) if stash else int(inside[id].n)
+		var row := K.hbox(8)
+		row.add_child(K.icon(String(id), 18))
+		var l := K.lbl("%s ×%d" % [Cond.item_name(String(id)), n], 14, Pal.KARTON, "maszyna")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var iid := String(id)
+		row.add_child(K.btn("Weź", "lamp_dark", func():
+			if stash:
+				Cond.stash_take(iid)
+			else:
+				Cond.chest_take(iid)
+			show_storage(kind)))
+		have.add_child(row)
+	if inside.is_empty():
+		have.add_child(K.lbl("Pusto.", 13, Pal.KARTON_3, "maszyna"))
+	v.add_child(have)
+	v.add_child(K.sep_line())
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 220)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var mine := K.vbox(4)
+	mine.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(mine)
+	for e in Cond.storable():
+		var row := K.hbox(8)
+		row.add_child(K.icon(String(e.id), 18))
+		var l := K.lbl("%s ×%d" % [Cond.item_name(String(e.id)), int(e.n)], 14, Pal.KARTON_3, "maszyna")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var eid := String(e.id)
+		var en := int(e.n)
+		row.add_child(K.btn("Odłóż", "lamp_dark", func():
+			if stash:
+				Cond.stash_put(eid, en)
+			else:
+				Cond.chest_put(eid, en)
+			show_storage(kind)))
+		mine.add_child(row)
+	v.add_child(sc)
+	_btns(v).add_child(K.btn("Zamknij", "lamp_dark", func(): ui.hide_overlay()))
 	ui.show_overlay(s[0])
 
 

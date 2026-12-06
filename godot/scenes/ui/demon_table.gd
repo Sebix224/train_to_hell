@@ -828,6 +828,10 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 	_body.add_child(total)
 	var ptv := int(r.get("x", {}).get("pt", 0))
 	_body.add_child(_text("Danina do oddania · punkty trasy: %d · zostało zagrań: %d · talia: %d" % [ptv, Ext.cards_left(), Ext.deck().size()], 13, Pal.KARTON_2, true))
+	# odpowiedź autorki: koło żywiołów; demon staje po stronie jednego żywiołu na tę wizytę
+	var de := str(d.get("elem", ""))
+	if de != "":
+		_body.add_child(_text("Żywioł demona: %s" % Ext.elem_name(de), 14, Pal.LILIA, true))
 	var hand: Array = Ext.hand()
 	var tree_fx := _card_tree_fx(hand.size())
 	if tree_fx != "":

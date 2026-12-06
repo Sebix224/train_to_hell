@@ -403,7 +403,7 @@ func _build_left() -> Control:
 	for id in Data.resource_bar:
 		var chip := K.panel(Pal.SUKNO if id == "osobliwosci" else Pal.SCIANA, 6, 3)
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip.tooltip_text = "%s\n%s" % [Data.items[id].name, Data.items[id].desc]
+		chip.tooltip_text = Data.items[id].name  # Prompt 22: bez opisów przedmiotów
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		var h := K.hbox(5)
 		h.add_child(K.icon(id, 20))
@@ -1071,9 +1071,9 @@ func start_run(pet: String, challenge: String, pet_name: String = "") -> void:
 	Cond.go("pokoj")
 	set_tab("wagon")
 	after_start()
-	# W pokoju leży pierwsza kartka poprzedniego konduktora
-	if Cond.has_method("find_note"):
-		Cond.find_note("kartka1")
+	# Prompt 22: pod łóżkiem leży kartka 1 z morskim kółkiem, na dole napis samouczka
+	if Cond.has_method("place_first_note"):
+		Cond.place_first_note()
 
 
 func after_start() -> void:
@@ -1081,8 +1081,6 @@ func after_start() -> void:
 	_update_hud()
 	if Game.daily_status().can:
 		toast("Paczka od pasażerów czeka w Zadaniach.")
-	if int(Game.meta.get("loops", 0)) > 0:
-		toast("Budzisz się w pokoju. Do wagonu: %s." % Settings.key_text("wagon_prawo"))
 
 
 
@@ -1254,6 +1252,8 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			Ext.toggle_window(int(hit.get("id", -1)))
 		"bed":
 			Cond.rest()
+		"stash", "chest":
+			ov.show_storage(str(hit.type))
 		"journal":
 			_hud_open("journal")
 		"mirror":
@@ -1726,6 +1726,16 @@ func _render_dialog(d: Dictionary) -> void:
 		var b := K.btn(str(o.get("label", oid)), "lamp" if oid == "give" else ("ghost" if oid == "close" else "lamp_dark"), func(): _dialog_pick(oid))
 		b.disabled = not bool(o.get("ok", true))
 		btns.add_child(b)
+	# odpowiedź autorki: do dziennika tylko przez ten przycisk
+	if bool(d.get("noteBtn", false)):
+		var noted := bool(d.get("noted", false))
+		var nb := K.btn("W notatniku" if noted else "Dodaj do notatnika", "lamp_dark", func():
+			if Cond.pax_note_add(_dlg_pid):
+				_dlg_last.noted = true
+				_render_dialog(_dlg_last))
+		nb.name = "NoteAdd"
+		nb.disabled = noted
+		btns.add_child(nb)
 	var esc := K.lbl("[Esc]", 11, Pal.KARTON_2, "dane")
 	esc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btns.add_child(esc)

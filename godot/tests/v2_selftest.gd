@@ -43,6 +43,7 @@ func _tick(sec: float, step: float = 0.1) -> void:
 
 func _run_all() -> void:
 	_prompt7()
+	_answers_p21()
 	# --- Start i stan
 	_fresh()
 	var r = Game.run
@@ -224,7 +225,8 @@ func _run_all() -> void:
 	Ext._inv_add("lisc", 10)
 	r.items.alkohol = 2.0
 	r.items.sloik = 2.0
-	ok(Cond.machine_start("lab", "masc") or not Cond.known_cure("oparzenia"), "laboratorium rusza (gdy lek znany)")
+	Game.meta.v2.cures.erase("oparzenia")
+	ok(not Cond.machine_start("lab", "masc"), "laboratorium nie robi nieznanego leku")
 	Cond.learn_cure("oparzenia")
 	# Prompt 18: maść wymaga destylatora
 	ok(not Cond.machine_start("lab", "masc"), "maść bez destylatora się nie robi")
@@ -249,7 +251,10 @@ func _run_all() -> void:
 	ok(Ext.combine("nic"), "nić z rozprutych ubrań")
 	ok(float(r.items.nic) >= 3.0, "nić leży w zapasach")
 	r.items.kartki = 6.0
+	ok(not Ext.combine("notes"), "Odpowiedź autorki: notes bez igły się nie szyje")
+	r.items.igla = 1.0
 	ok(Ext.combine("notes"), "notes: 6 kartek i nić")
+	ok(float(r.items.igla) >= 1.0, "igła jest narzędziem, zostaje")
 	ok(not Ext.combine("kartki_m") , "kartki z miazgi tylko z prasą")
 	r.items.miazga = 1.0
 	r.items.prasa = 1.0
@@ -470,6 +475,8 @@ func _run_all() -> void:
 	r.items.nic = 0.0
 	ok(not Cond.journal_sew(), "Autorka: bez nici nie da się doszyć strony")
 	r.items.nic = 20.0
+	ok(not Cond.journal_sew(), "Odpowiedź autorki: bez igły nie da się doszyć strony")
+	r.items.igla = 1.0
 	ok(Cond.journal_sew() and Cond.journal()[0].total == 2, "P16: doszyta strona (kartka papieru i nici)")
 	ok(int(Cond.journal_sew_cost().nic) > 2 and int(Cond.journal_sew_cost().kartki) == 1, "P16: kolejna strona potrzebuje więcej nici")
 	Game.meta.upgrades.v_journal = 2
@@ -1006,8 +1013,12 @@ func _prompt7() -> void:
 	Game.meta.v2.found["kn_pax"] = true
 	ok(Cond.journal_pax_open(), "P16/P17: kartka otwiera kategorię Pasażerowie")
 	pj.chat = true
-	Cond.speak(pj.id)
-	ok(r.v2.paxLog.has(str(int(pj.id))) and String(r.v2.paxLog[str(int(pj.id))].text).contains("Pochodzi"), "P7: wpis w dzienniku: kim jest i skąd")
+	var said := Cond.speak(pj.id)
+	ok(not r.v2.get("paxLog", {}).has(str(int(pj.id))), "Odpowiedź autorki: rozmowa sama nie wpisuje do dziennika")
+	ok(bool(said.get("noteBtn", false)), "Prompt 29: rozmowa daje przycisk Dodaj do notatnika")
+	Cond.pax_note_add(pj.id)
+	ok(r.v2.paxLog.has(str(int(pj.id))) and String(r.v2.paxLog[str(int(pj.id))].text).contains("Pochodzi"), "P7: wpis w dzienniku po przycisku: kim jest i skąd")
+	ok(Cond.pax_noted(pj), "pasażer oznaczony jako wpisany")
 
 
 # ---------------------------------------------------------------- Prompt 8: pierwszy demon, podróżnik, zdrajcy
@@ -1907,3 +1918,139 @@ func _prompt13() -> void:
 	ok(String(r.demon.stage) in ["farewell", "scene", "shortage"], "P14: po wyborze spotkanie idzie dalej")
 	ok(Ext.deck()[0].has("faction") and Ext.deck()[0].has("home"), "P14: karta zna miejsce i frakcję pasażera")
 	Demon.test_phase = 0
+
+
+# ---------------------------------------------------------------- odpowiedzi autorki do Promptów 21–22
+
+func _answers_p21() -> void:
+	# --- Prompt 22: mini samouczek, kartka 1 pod łóżkiem
+	_fresh()
+	var r = Game.run
+	Cond.ensure()
+	Cond.place_first_note()
+	ok(Cond.tutorial_on() and Cond.tutorial_text() == "Szukaj wskazówek, a wszystko stanie się jaśniejsze", "P22: napis samouczka")
+	var tut := {}
+	for pu in r.v2.pickups:
+		if bool(pu.get("tut", false)):
+			tut = pu
+	ok(not tut.is_empty() and String(tut.where) == "room" and String(tut.note) == "kartka1", "P22: kartka 1 leży w pokoju")
+	Cond.go("pokoj")
+	var seen := []
+	Bus.v2_event.connect(func(k, info): seen.append([k, info]))
+	ok(Cond.collect_pickup(tut.get("id", -1)), "P22: klik w kartkę")
+	var note_ev := {}
+	for e in seen:
+		if e[0] == "note":
+			note_ev = e[1]
+	ok(String(note_ev.get("title", "x")) == "" and String(note_ev.get("found", "x")) == "" and String(note_ev.get("pocket", "x")) == "", "P22: sama notatka, bez tytułu i opisu")
+	ok(not Cond.tutorial_on(), "P22: napis znika po kartce")
+
+	# --- Walizki na przystankach
+	_fresh()
+	r = Game.run
+	Cond.ensure()
+	ok(Cond.suitcase_tier() == 0, "walizki: na start najprostsze rzeczy")
+	Game.meta.bestStation = 12
+	ok(Cond.suitcase_tier() == 1, "walizki: dalej w fabule lepsze rzeczy")
+	Game.meta.bestStation = 0
+	Game.meta.loops = 1
+	ok(Cond.suitcase_tier() == 1, "walizki: kolejne podejście po śmierci odblokowuje rzeczy")
+	Game.meta.loops = 0
+	r.loot = []
+	r.v2.paxLost = 20
+	Cond.maybe_suitcase()
+	var suit := {}
+	for l in r.loot:
+		if bool(l.get("suit", false)):
+			suit = l
+	ok(not suit.is_empty() and int(r.v2.paxLost) == 0, "walizka po zniknięciu pasażerów (szansa rośnie)")
+	var tier0 := []
+	for e in Cond.suit_rule("pool", [[]])[0]:
+		tier0.append(String(e.id))
+	ok(tier0.has("bandaz") and tier0.has("igla") and tier0.has("tabl_glowa"), "walizki: bandaże, igły i leki z etykietą")
+	var meds0 := 0
+	for k in r.v2.meds.keys():
+		meds0 += int(r.v2.meds[k])
+	var items0 := 0.0
+	for k in r.items.keys():
+		items0 += float(r.items[k])
+	Cond._open_suitcase()
+	var meds1 := 0
+	for k in r.v2.meds.keys():
+		meds1 += int(r.v2.meds[k])
+	var items1 := 0.0
+	for k in r.items.keys():
+		items1 += float(r.items[k])
+	ok(meds1 > meds0 or items1 > items0 or not r.x.inv.is_empty(), "walizka daje rzeczy")
+
+	# --- Odjazd nie zabiera klikniętej rzeczy
+	_fresh()
+	r = Game.run
+	Cond.ensure()
+	r.phase = "stop"
+	r.loot = [{"id": 777, "item": "gwozdzie", "qty": 2.0, "u": 0.5, "v": 0.7, "ttl": 20.0, "maxTtl": 20.0}]
+	Game.depart_now()
+	ok(r.loot.size() == 1, "odjazd nie zabiera leżącej rzeczy")
+
+	# --- Leki: tabletki na głowę, maści
+	_fresh()
+	r = Game.run
+	Cond.ensure()
+	ok(String(Cond._rule(["meds", "tabl_glowa", "illness"], "")) == "slabosc", "tabletki na ból głowy i słabość")
+	ok(bool(Cond._rule(["meds", "masc_czarna", "bleed"], false)) and bool(Cond._rule(["meds", "wyciag", "wound"], false)), "maść z czarnego kwiatu na krwotok, maść z wyciągu na rany")
+	r.v2.meds["wyciag"] = 3
+	ok(Cond.faint_med() != "wyciag", "wyciąg nie jest lekiem na omdlenie")
+	r.v2.meds["masc_czarna"] = 1
+	r.v2.meds["wyciag"] = 1
+	ok(not Cond.use_med("masc_czarna"), "maść z czarnego kwiatu bez krwotoku zostaje")
+	Ext._add_deficit("limb_t", "reka", "limb", "Ręka")
+	ok(Ext.bleeding_key() == "limb_t", "krwotok po zabranej ręce")
+	ok(Cond.use_med("masc_czarna") and String(r.x.deficits.limb_t.state) == "stasis", "maść z czarnego kwiatu zatrzymuje krwotok w czasie")
+	var until0 := int(r.x.deficits.limb_t.until)
+	ok(Cond.use_med("wyciag") and int(r.x.deficits.limb_t.until) > until0, "maść z wyciągu goi ranę szybciej")
+	ok(not Ext.try_take_heart(), "serce: opcja demona na później")
+
+	# --- Skrytka za obrazem (przetrwa śmierć) i skrzynia
+	_fresh()
+	r = Game.run
+	Cond.ensure()
+	r.items.kartki = 8.0
+	r.v2.location = "wagon"
+	ok(Cond.stash_put("kartki", 5) == 0, "skrytka tylko w pokoju")
+	r.v2.location = "pokoj"
+	if Cond.location() == "pokoj":
+		ok(Cond.stash_put("kartki", 5) == 5 and absf(float(r.items.kartki) - 3.0) < 0.01, "5 kartek za obrazem")
+		ok(Cond.chest_put("kartki", 3) == 3, "skrzynia przyjmuje nadmiar")
+		var st := int(Game.meta.v2.stash.get("kartki", 0))
+		Game.start_run({"pet": "dog"})
+		Cond.ensure()
+		ok(st == 5 and int(Game.meta.v2.stash.get("kartki", 0)) == 5, "skrytka przetrwa śmierć")
+		ok(Cond.chest().is_empty(), "skrzynia jest w tej pętli")
+		r = Game.run
+		r.v2.location = "pokoj"
+		ok(Cond.stash_take("kartki") == 5, "kartki ze skrytki w nowym podejściu")
+		r.v2.chest = {"kartki": {"n": 10, "since": 1}}
+		r.station = 10
+		var tr := Game.make_passenger("kowal")
+		tr.traitor = true
+		r.passengers.append(tr)
+		for i in 12:
+			Cond.chest_theft()
+		ok(int(r.v2.chest.get("kartki", {"n": 0}).n) < 10, "zdrajca podbiera rzeczy leżące za długo w skrzyni")
+		Game.meta.upgrades.x_lock = 1
+		r.v2.chest = {"kartki": {"n": 10, "since": 1}}
+		for i in 12:
+			Cond.chest_theft()
+		ok(int(r.v2.chest.kartki.n) == 10, "kłódka chroni skrzynię")
+	else:
+		ok(false, "nie da się wejść do pokoju w teście skrytki")
+
+	# --- Karty: żywioły w kole
+	var beats := {"woda": "ogien", "ogien": "powietrze", "ziemia": "blyskawica", "powietrze": "lawa", "blyskawica": "woda", "lod": "ziemia", "lawa": "lod"}
+	var all_ok := true
+	for k in beats.keys():
+		if Ext.elem_beats(k) != beats[k]:
+			all_ok = false
+	ok(all_ok, "karty: koło żywiołów jak u autorki")
+	ok(Ext.elem_combo("ogien", "powietrze") != "" and Ext.elem_combo("woda", "ogien") == "", "karty: łączenia z sensem fizycznym")
+

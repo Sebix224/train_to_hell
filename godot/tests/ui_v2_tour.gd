@@ -524,14 +524,9 @@ func _scientist_tour(hud) -> void:
 	check(left == 0, "naukowca nie ma")
 	Cond._tick_sci()
 	await _wait(0.3)
-	check(hud.note_open() and hud.note_step() == "pocket", "karteczka: najpierw kieszeń")
-	await shot("karteczka_kieszen")
-	var take := _btn(host._overlay, "Wyjmij kartkę")
-	check(take != null, "przycisk Wyjmij kartkę")
-	if take != null:
-		take.emit_signal("pressed")
-		await _wait(0.35)
-	check(hud.note_step() == "front", "karteczka: przód")
+	# Prompt 22: sama karteczka, bez okienka z kieszenią i bez tytułu
+	check(hud.note_open() and hud.note_step() == "front", "karteczka: od razu przód")
+	check(_btn(host._overlay, "Wyjmij kartkę") == null, "bez przycisku Wyjmij kartkę")
 	await shot("karteczka_przod")
 	var flip := _btn(host._overlay, "Odwróć")
 	check(flip != null, "przycisk Odwróć")

@@ -345,7 +345,7 @@
    "id": "v_traitors",
    "branch": "pasazerowie",
    "name": "Czujny wagon",
-   "desc": "Zdrajcy pojawiają się rzadziej, kradną mniej sekund, a ich sabotaż trwa krócej.",
+   "desc": "Zdrajcy pojawiają się rzadziej, szybciej ich widać, kradną mniej sekund, a ich sabotaż trwa krócej.",
    "base": 12,
    "growth": 1.7,
    "max": 5
@@ -541,6 +541,16 @@
    "base": 10,
    "growth": 1.7,
    "max": 5
+  },
+  {
+   "id": "x_lock",
+   "branch": "tworzenie",
+   "name": "Kłódka do skrzyni",
+   "desc": "Zdrajcy i pasażerowie na gapę nie podbierają rzeczy ze skrzyni w pokoju.",
+   "base": 20,
+   "growth": 1,
+   "max": 1,
+   "station": 50
   }
  ]
 }

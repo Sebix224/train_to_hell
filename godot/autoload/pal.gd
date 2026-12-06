@@ -40,6 +40,8 @@ const ZLOTO := Color("#d9b45a")
 const ZLOTO_2 := Color("#a8862f")
 ## Drobne czerwone detale (pasek, but, pomidor) — nigdy tła
 const CZERWIEN_DETAL := Color("#b3262e")
+## Prompt 22: jasny morski kolor mini samouczka (kółko wokół pierwszej kartki i napis na dole ekranu).
+const MORSKI := Color("#8fe3d8")
 
 ## Pliki fontów, jeśli ktoś je doda do res://fonts. Bez nich używane są fonty systemowe.
 const FONT_FILES := {

@@ -510,7 +510,7 @@ func collect_loot(l: Dictionary, x, y) -> void:
 	# Prompt 12: walizka zostawiona na przystanku (wskazał ją królik) kryje kilka rzeczy
 	if bool(l.get("bag", false)):
 		run.stats.lootTaken += 1
-		Cond.open_bag(x, y)
+		Cond.open_bag(x, y, bool(l.get("suit", false)))
 		return
 	add(l.item, float(l.qty))
 	run.stats.lootTaken += 1
@@ -1262,7 +1262,7 @@ func depart() -> void:
 	r.phase = "travel"
 	r.t = 0.0
 	r.legDur = leg_duration()
-	r.loot.clear()
+	# Odpowiedź autorki: to, co leży do kliknięcia, nie przepada przy odjeździe (znika samo, gdy minie czas)
 	r.lootPlan = 0
 	Ext.on_depart()
 	Cond.on_depart()
@@ -1290,10 +1290,17 @@ func arrive() -> void:
 	r.stats.stations += 1
 	meta.stats.stations += 1
 	meta.bestStation = maxi(int(meta.bestStation), int(r.station))
-	r.vermin.clear()
-	r.loot.clear()
+	Cond.pax_lost_check()
 	var st := Data.station_at(int(r.station))
 	var kind := kind_of(st)
+	# Odpowiedź autorki: zaczęta zwierzyna nie przepada, gdy pojawia się przystanek (dobita, mięso trafia do gracza);
+	# rzeczy do kliknięcia zostają, aż same znikną (poza stołem demona)
+	for v in r.vermin.duplicate():
+		if float(v.hp) < float(v.get("maxHp", v.hp)):
+			kill_vermin(v, null, null, true)
+	r.vermin.clear()
+	if kind == "demon":
+		r.loot.clear()
 	if kind == "safe":
 		enter_stop()
 	elif kind == "black":

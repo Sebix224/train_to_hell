@@ -76,6 +76,7 @@ var _note_info := {}
 var _note_step := ""
 var _note_body: VBoxContainer
 var _note_btns: HBoxContainer
+var tut_lbl: Label
 
 
 func _init(main = null) -> void:
@@ -89,6 +90,7 @@ func _ready() -> void:
 	_build_loc()
 	_build_right()
 	_build_book()
+	_build_tutorial()
 	_qte_layer = CanvasLayer.new()
 	_qte_layer.layer = 2
 	add_child(_qte_layer)
@@ -108,6 +110,30 @@ func _ready() -> void:
 
 
 # ================================================================ budowa
+
+## Prompt 22: napis na dole ekranu w jasnym morskim kolorze z czarną obwódką, dopóki gracz nie podniesie kartki 1.
+func _build_tutorial() -> void:
+	tut_lbl = K.lbl("", 18, Pal.MORSKI)
+	tut_lbl.name = "TutorialCaption"
+	tut_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tut_lbl.add_theme_color_override("font_outline_color", Pal.CZERN)
+	tut_lbl.add_theme_constant_override("outline_size", 6)
+	tut_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	tut_lbl.offset_top = -46
+	tut_lbl.offset_bottom = -18
+	tut_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tut_lbl.visible = false
+	add_child(tut_lbl)
+
+
+func _tutorial_update(playing: bool) -> void:
+	if tut_lbl == null:
+		return
+	var on := playing and Cond.tutorial_on()
+	tut_lbl.visible = on
+	if on and tut_lbl.text == "":
+		tut_lbl.text = Cond.tutorial_text()
+
 
 ## Górna tabliczka: miejsca (pokój ◄ wagony ► toaleta), pod nimi stan konduktora, potem przyciski miejsca.
 func _build_loc() -> void:
@@ -300,6 +326,7 @@ func _update(_force: bool) -> void:
 	var playing: bool = ok and Game.run.phase != "tunnel"
 	_loc.visible = playing
 	_right.visible = playing
+	_tutorial_update(playing)
 	if not ok:
 		return
 	var vv := V.v2view()
@@ -1264,9 +1291,10 @@ func _journal_view(rf: Callable) -> Control:
 		"frakcje":
 			for f in V.ca("journal_factions"):
 				var lines := PackedStringArray()
-				var pl: Array = f.get("places", [])
-				if not pl.is_empty():
-					lines.append("Skąd: " + ", ".join(PackedStringArray(pl)) + ".")
+				# odpowiedź autorki: bez miejsc; opis to moda frakcji
+				var fashion := str(Data.story.get("factionFashion", {}).get(str(f.get("id", "")), ""))
+				if fashion != "":
+					lines.append(fashion)
 				if int(f.get("liars", 0)) > 0:
 					lines.append("Kłamcy: %d." % int(f.liars))
 				if int(f.get("traitors", 0)) > 0:

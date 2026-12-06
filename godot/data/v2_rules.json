@@ -21,7 +21,8 @@
   "oparzenia": {"name": "Oparzenia skóry", "cure": "masc", "effect": "click", "power": 0.3},
   "bezsennosc": {"name": "Bezsenność i dezorientacja", "cure": "tabl_usp", "effect": "sleep", "power": 0.6},
   "goraczka": {"name": "Gorączka i dreszcze", "cure": "tabl_gor", "alt": "oklad", "effect": "fever", "power": 0.06},
-  "mdlosci": {"name": "Mdłości i zawroty głowy", "cure": "tabl_mdl", "effect": "miss", "power": 0.25}
+  "mdlosci": {"name": "Mdłości i zawroty głowy", "cure": "tabl_mdl", "effect": "miss", "power": 0.25},
+  "slabosc": {"name": "Ból głowy i słabość", "cure": "tabl_glowa", "effect": "click", "power": 0.2}
  },
  "illnessChance": 0.45,
  "illnessFromCycle": 3,
@@ -39,8 +40,9 @@
   "tabl_mdl": {"name": "Tabletki na mdłości", "price": 12, "illness": "mdlosci"},
   "masc_kwiat": {"name": "Maść z kwiatem", "price": 0, "illness": "oparzenia", "power": 0.5},
   "krople": {"name": "Krople z kwiatu", "price": 10, "faint": true},
-  "wyciag": {"name": "Wyciąg z liści", "price": 12, "faint": true},
-  "tabl_glowa": {"name": "Tabletki na ból głowy", "price": 12, "illness": "mdlosci"},
+  "wyciag": {"name": "Maść z wyciągu z kwiatu", "price": 12, "wound": true},
+  "masc_czarna": {"name": "Maść z czarnego kwiatu", "price": 0, "bleed": true},
+  "tabl_glowa": {"name": "Tabletki na ból głowy", "price": 12, "illness": "slabosc", "also": ["mdlosci"]},
   "tabl_cykl": {"name": "Tabletki na skutki zmian cykli", "price": 20, "any": true}
  },
  "machines": {
@@ -61,8 +63,9 @@
   ],
   "lab": [
    {"id": "masc", "name": "Maść na oparzenia", "in": {"lisc": 4, "alkohol": 1, "sloik": 1}, "out": {"masc": 1}, "time": 25, "illness": "oparzenia", "machine": "destylator"},
-   {"id": "wyciag", "name": "Wyciąg z liści", "in": {"lisc": 4, "alkohol": 1, "fiolka": 1}, "out": {"wyciag": 2}, "time": 25, "machine": "destylator"},
-   {"id": "tabl_glowa", "name": "Tabletki na ból głowy", "in": {"lisc": 2, "szklo": 1}, "out": {"tabl_glowa": 1}, "time": 20, "illness": "mdlosci"},
+   {"id": "wyciag", "name": "Maść z wyciągu z kwiatu", "in": {"lisc": 4, "alkohol": 1, "sloik": 1}, "out": {"wyciag": 2}, "time": 25, "machine": "destylator"},
+   {"id": "masc_czarna", "name": "Maść z czarnego kwiatu", "in": {"czarny_kwiat": 2, "alkohol": 1, "sloik": 1}, "out": {"masc_czarna": 1}, "time": 25, "machine": "destylator"},
+   {"id": "tabl_glowa", "name": "Tabletki na ból głowy", "in": {"lisc": 2, "szklo": 1}, "out": {"tabl_glowa": 1}, "time": 20, "illness": "slabosc"},
    {"id": "tabl_cykl", "name": "Tabletki na skutki zmian cykli", "in": {"lisc": 3, "alkohol": 1, "szklo": 1}, "out": {"tabl_cykl": 1}, "time": 30, "przepis": true},
    {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "szklo": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},
    {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
@@ -110,6 +113,20 @@
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
  "pech": {"dur": 40, "power": 0.3},
  "points": {"record": 0.5},
+ "elements": {"beats": {"woda": "ogien", "ogien": "powietrze", "ziemia": "blyskawica", "powietrze": "lawa", "blyskawica": "woda", "lod": "ziemia", "lawa": "lod"},
+  "beatMul": 1.5, "loseMul": 0.5, "comboMul": 1.3,
+  "combos": [["powietrze", "ogien", "Wiatr rozdmuchuje ogień"], ["powietrze", "blyskawica", "Burza"], ["woda", "blyskawica", "Woda niesie prąd"], ["woda", "lod", "Grad"], ["ziemia", "lawa", "Magma ze skał"], ["ogien", "lawa", "Żar"], ["ziemia", "woda", "Osuwisko"]]},
+ "suitcase": {"chance": 0.3, "perLost": 0.15, "max": 0.85, "ttl": 20, "rolls": [2, 3], "tierAt": [10, 20], "travelerTier": 1,
+  "pool": [
+   [{"id": "ubrania", "n": [1, 3], "w": 3}, {"id": "kartki", "n": [3, 8], "w": 3}, {"id": "woda", "n": [1, 3], "w": 3}, {"id": "ryz", "n": [1, 2], "w": 2}, {"id": "makaron", "n": [1, 2], "w": 2},
+    {"id": "sol", "n": [1, 1], "w": 1.5}, {"id": "pieprz", "n": [1, 1], "w": 1.5}, {"id": "bandaz", "n": [1, 2], "w": 1.5}, {"id": "igla", "n": [1, 1], "w": 1}, {"id": "nic", "n": [1, 3], "w": 2},
+    {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}],
+   [{"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},
+    {"id": "warzywa", "n": [1, 3], "w": 2}, {"id": "alkohol", "n": [1, 1], "w": 1}, {"id": "okladka", "n": [1, 1], "w": 1}, {"id": "masc", "n": [1, 1], "w": 0.6, "med": true}],
+   [{"id": "prasa", "n": [1, 1], "w": 0.6}, {"id": "fiolka", "n": [1, 1], "w": 1}, {"id": "osobliwosci", "n": [1, 1], "w": 0.6}, {"id": "zloto", "n": [1, 1], "w": 0.5}, {"id": "film", "n": [1, 1], "w": 0.6}]
+  ]
+ },
+ "storage": {"stashSlots": 3, "stashMax": 10, "chestAfter": 3, "chestTheft": 0.35, "chestTake": [0.2, 0.5], "lockStation": 50},
  "turbo": {"from": 25, "full": 40, "step": 0.3, "early": 0.5},
  "auto": {"base": 1.0, "step": 1.0, "power": 0.6},
  "petFind": {"base": 60, "step": 8},
@@ -149,6 +166,7 @@
  },
  "journal": {"station": 6, "sewPaper": 1, "sewThread": 2, "sewGrow": 1, "sewMax": 8},
  "demon": {
+  "takeHeart": false,
   "hpMax": 1000, "hpOver": 1500, "hpPerMinute": 100, "healCut": 0.1,
   "eatHeal": 120, "paxHeal": 60, "cardHp": 100, "reformHp": 400, "reformEat": 3, "reformEnergy": 60,
   "scenes": {"s3": 25, "s4": 35, "s5": 45, "s6a": 60, "s7": 80}, "gap": 3, "gap57": 6, "s6Stops": 4,

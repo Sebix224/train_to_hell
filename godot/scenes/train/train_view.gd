@@ -1266,6 +1266,10 @@ func _pick_room(p: Vector2) -> Dictionary:
 		return pk
 	if Art.ROOM_JOURNAL.has_point(p):
 		return {"type": "journal"}
+	if Art.ROOM_PAINTING.has_point(p):
+		return {"type": "stash"}
+	if Art.ROOM_CHEST.has_point(p):
+		return {"type": "chest"}
 	if Art.ROOM_PET.has_point(p):
 		return {"type": "coco"}   # id „coco” zostaje dla zgodności: zwierzak gracza
 	if Art.ROOM_BED.has_point(p):
@@ -1306,12 +1310,47 @@ func _draw_room(ci: CanvasItem) -> void:
 		for i in 3:
 			var k2 := 0.0 if still or reduced else fmod(time * 0.5 + i * 0.33, 1.0)
 			ci.draw_texture(S.prop("z"), Vector2(bx + i * 6, 166 - i * 7 - roundi(k2 * 6.0)), Color(1, 1, 1, 1.0 - k2 * 0.7))
+	_draw_painting(ci)
+	_draw_chest(ci)
 	# kartki do znalezienia na stole (i na łóżku, gdy jest ich więcej)
 	for pu in _pickups(true):
+		if bool(pu.get("tut", false)):
+			_draw_tut_ring(ci, _pickup_pos(pu, true))
 		_draw_note_at(ci, _pickup_pos(pu, true), float(pu.get("id", 0)))
 	if _pet_kind() != "":
 		_draw_bed_pet(ci)
 	_draw_plaques(ci)
+
+
+## Obraz nad łóżkiem: rama, mglisty pejzaż (fiolet, popiel). Za nim skrytka.
+func _draw_painting(ci: CanvasItem) -> void:
+	var r: Rect2 = Art.ROOM_PAINTING
+	ci.draw_rect(Rect2(r.position + Vector2(1, 2), r.size), Color(0, 0, 0, 0.35))
+	ci.draw_rect(r, Pal.TUSZ_2)
+	ci.draw_rect(r.grow(-2), Pal.SCIANA_3)
+	var c := r.grow(-3)
+	ci.draw_rect(c, Pal.FIOLET_2)
+	ci.draw_rect(Rect2(c.position.x, c.position.y + c.size.y * 0.55, c.size.x, c.size.y * 0.45), Pal.SCIANA)
+	ci.draw_rect(Rect2(c.position.x + 6, c.position.y + 5, 6, 6), Pal.LILIA.darkened(0.2))
+	for i in 4:
+		var hx := c.position.x + 4 + i * 8
+		ci.draw_rect(Rect2(hx, c.position.y + c.size.y * 0.55 - 3 - (i % 2) * 3, 7, 4 + (i % 2) * 3), Pal.POPIEL.darkened(0.35))
+	ci.draw_rect(Rect2(r.position.x + r.size.x * 0.5 - 1, r.position.y - 4, 2, 4), Pal.TUSZ_2)
+
+
+## Duża skrzynia na podłodze: deski, okucia, zamek (kłódka, gdy kupiona w drzewku).
+func _draw_chest(ci: CanvasItem) -> void:
+	var r: Rect2 = Art.ROOM_CHEST
+	ci.draw_rect(Rect2(r.position.x - 1, r.end.y - 1, r.size.x + 2, 3), Color(0, 0, 0, 0.35))
+	ci.draw_rect(r, Pal.TUSZ_2)
+	ci.draw_rect(r.grow(-1), Pal.SCIANA_3.lightened(0.08))
+	ci.draw_rect(Rect2(r.position.x + 1, r.position.y + 7, r.size.x - 2, 1), Pal.TUSZ_2)
+	for i in 3:
+		ci.draw_rect(Rect2(r.position.x + 1, r.position.y + 12 + i * 4, r.size.x - 2, 1), Pal.SCIANA)
+	ci.draw_rect(Rect2(r.position.x + 4, r.position.y, 2, r.size.y), Pal.POPIEL.darkened(0.3))
+	ci.draw_rect(Rect2(r.end.x - 6, r.position.y, 2, r.size.y), Pal.POPIEL.darkened(0.3))
+	var lx := r.position.x + r.size.x * 0.5
+	ci.draw_rect(Rect2(lx - 2, r.position.y + 6, 4, 4), Pal.SREBRO if Cond.chest_locked() else Pal.POPIEL)
 
 
 ## Zwierzak gracza śpi na łóżku. Gdy gracz długo nic nie klika (w lobby zawsze), co jakiś czas
@@ -1372,6 +1411,9 @@ func _pickups(in_room: bool) -> Array:
 ## Środek kartki w pikselach logicznych (dół kartki leży na podłodze, stole albo łóżku).
 func _pickup_pos(pu: Dictionary, in_room: bool) -> Vector2:
 	if in_room:
+		# Prompt 22: kartka 1 leży pod łóżkiem
+		if bool(pu.get("tut", false)):
+			return Art.ROOM_UNDER_BED
 		var list := _pickups(true)
 		var i := list.find(pu)
 		if i <= 0:
@@ -1379,6 +1421,15 @@ func _pickup_pos(pu: Dictionary, in_room: bool) -> Vector2:
 		# kolejne kartki: na łóżku obok poduszki i przy nogach łóżka
 		return [Vector2(92, 182), Vector2(118, 182), Vector2(70, 182)][(i - 1) % 3]
 	return Vector2(map_u(float(pu.get("u", 0.5))), map_v(float(pu.get("v", 0.5))))
+
+
+## Prompt 22: świecące kółko w jasnym morskim kolorze wokół pierwszej kartki.
+func _draw_tut_ring(ci: CanvasItem, pos: Vector2) -> void:
+	var pulse := 0.8 if reduced else 0.55 + 0.35 * (0.5 + 0.5 * sin(time * 3.0))
+	var c := Vector2(roundf(pos.x), roundf(pos.y) - 4)
+	ci.draw_circle(c, 13.0, Color(Pal.MORSKI, 0.12 * pulse))
+	ci.draw_arc(c, 11.0, 0.0, TAU, 32, Color(Pal.MORSKI, pulse), 1.5)
+	ci.draw_arc(c, 13.5, 0.0, TAU, 32, Color(Pal.MORSKI, 0.35 * pulse), 1.0)
 
 
 func _draw_note_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:

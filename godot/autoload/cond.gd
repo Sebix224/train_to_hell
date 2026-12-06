@@ -34,7 +34,7 @@ func _ensure_meta() -> void:
 	var m: Dictionary = Game.meta
 	if not m.has("v2") or typeof(m.v2) != TYPE_DICTIONARY:
 		m.v2 = {}
-	var defs := {"banknotes": {}, "journal": {}, "journalIdx": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0}
+	var defs := {"banknotes": {}, "journal": {}, "journalIdx": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0, "stash": {}}
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
@@ -61,6 +61,7 @@ func ensure() -> void:
 		"pickups": [], "pickT": 45.0, "energy": 0, "chatT": 20.0, "winT": 1.0,
 		"lady": {"stage": "none", "t": 0.0, "pid": 0}, "scratch": false, "illNext": 0,
 		"passed": 0, "storyPts": 0.0, "bestAtStart": int(Game.meta.get("bestStation", 0)),
+		"paxDepart": -1, "paxLost": 0, "chest": {},
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -383,8 +384,6 @@ func faint_med() -> String:
 	var v = _v()
 	if v != null and int(v.meds.get("krople", 0)) >= 1:
 		return "krople"
-	if v != null and int(v.meds.get("wyciag", 0)) >= 1:
-		return "wyciag"
 	if Ext.inv_count("lisc") >= 1.0:
 		return "lisc"
 	return ""
@@ -412,7 +411,7 @@ func _start_warning() -> void:
 	var time := float(_rule(["stamina", "qteTime"], 4.0)) + mu("v_reaction")
 	var med := faint_med()
 	match med:
-		"krople", "wyciag":
+		"krople":
 			need = maxi(3, int(ceil(float(need) * float(_rule(["faint", "dropsNeed"], 0.5)))))
 		"":
 			need = int(ceil(float(need) * float(_rule(["faint", "bareNeed"], 1.5))))
@@ -465,8 +464,8 @@ func _faint_saved() -> void:
 	var power := 1.0 + 0.25 * mu("v_medpower")
 	var st := float(_rule(["stamina", "saved"], 40.0)) * power
 	match String(v.faint.get("med", "")):
-		"krople", "wyciag":
-			var mk := String(v.faint.get("med", ""))
+		"krople":
+			var mk := "krople"
 			if int(v.meds.get(mk, 0)) >= 1:
 				v.meds[mk] = int(v.meds[mk]) - 1
 				st += 40.0 * power
@@ -662,7 +661,30 @@ func use_med(id: String) -> bool:
 	if bool(def.get("faint", false)):
 		_ev("med", {"id": id, "ok": false, "text": "%s czekają na chwilę, gdy zacznie ci ciemnieć przed oczami. Sięgniesz po nie sam." % String(def.name)})
 		return false
-	if id == "masc_kwiat" and bool(v.get("scratch", false)):
+	# Odpowiedź autorki: maść z czarnego kwiatu zatrzymuje w czasie krwotok po ręce albo nodze zabranej przez demona,
+	# maść z wyciągu z kwiatu goi rany (zadrapania) i przyspiesza gojenie po krwotoku.
+	if bool(def.get("bleed", false)):
+		var bk := Ext.bleeding_key()
+		if bk == "":
+			_ev("med", {"id": id, "ok": false, "text": "Nic nie krwawi. Maść zostaje w apteczce."})
+			return false
+		v.meds[id] = int(v.meds[id]) - 1
+		Ext.stop_bleeding(bk)
+		_ev("med", {"id": id, "ok": true, "text": "Krwotok staje w miejscu."})
+		return true
+	if bool(def.get("wound", false)):
+		if bool(v.get("scratch", false)):
+			v.meds[id] = int(v.meds[id]) - 1
+			v.scratch = false
+			_ev("med", {"id": id, "ok": true, "text": "Smarujesz zadrapanie. Piecze chwilę, potem przestaje."})
+			return true
+		if Ext.heal_wound():
+			v.meds[id] = int(v.meds[id]) - 1
+			_ev("med", {"id": id, "ok": true, "text": "Rana goi się szybciej."})
+			return true
+		_ev("med", {"id": id, "ok": false, "text": "Nie masz rany do opatrzenia."})
+		return false
+	if (id == "masc_kwiat") and bool(v.get("scratch", false)):
 		v.meds[id] = int(v.meds[id]) - 1
 		v.scratch = false
 		_ev("med", {"id": id, "ok": true, "text": "Smarujesz zadrapanie. Piecze chwilę, potem przestaje."})
@@ -672,7 +694,7 @@ func use_med(id: String) -> bool:
 		return false
 	v.meds[id] = int(v.meds[id]) - 1
 	var ill_id := String(v.illness.id)
-	if String(def.get("illness", "")) != ill_id and not bool(def.get("any", false)):
+	if String(def.get("illness", "")) != ill_id and not bool(def.get("any", false)) and not (def.get("also", []) as Array).has(ill_id):
 		_ev("med", {"id": id, "ok": false, "text": "%s nie pomaga. To nie ta choroba." % String(def.name)})
 		Bus.sfx.emit("bad")
 		return true
@@ -694,7 +716,7 @@ func meds() -> Array:
 	var defs: Dictionary = _rule(["meds"], {})
 	for id in defs.keys():
 		var d: Dictionary = defs[id]
-		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or bool(d.get("any", false)) or String(id) == "masc_kwiat"
+		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or bool(d.get("any", false)) or bool(d.get("wound", false)) or bool(d.get("bleed", false)) or String(id) == "masc_kwiat"
 		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known, "cures": String(d.get("illness", "")), "faint": bool(d.get("faint", false))})
 	return out
 
@@ -1490,7 +1512,8 @@ func journal_sew_cost() -> Dictionary:
 
 
 func journal_can_sew() -> bool:
-	return journal_unlocked() and journal_sewn() < int(_rule(["journal", "sewMax"], 8)) and Game.has(journal_sew_cost())
+	# odpowiedź autorki: igła do szycia (zostaje, nie zużywa się)
+	return journal_unlocked() and journal_sewn() < int(_rule(["journal", "sewMax"], 8)) and Game.has(journal_sew_cost()) and float(Game.run.items.get("igla", 0)) >= 1.0
 
 
 func journal_sew() -> bool:
@@ -1833,6 +1856,31 @@ func notes() -> Array:
 	return out
 
 
+## Prompt 22: na starcie pod łóżkiem leży widoczna kartka 1, wokół niej świeci morskie kółko,
+## a na dole ekranu jest napis samouczka. Kliknięcie pokazuje samą kartkę.
+func place_first_note() -> void:
+	var v = _v()
+	if v == null:
+		return
+	if typeof(v.get("notesRun")) == TYPE_DICTIONARY and v.notesRun.has("kartka1"):
+		return
+	for pu in v.pickups:
+		if String(pu.get("note", "")) == "kartka1":
+			return
+	v.oid = int(v.get("oid", 1)) + 1
+	v.pickups.append({"id": 900000 + int(v.oid), "where": "room", "kind": "note", "note": "kartka1", "tut": true, "u": 0.5, "v": 0.5})
+	v.tutorial = true
+
+
+func tutorial_on() -> bool:
+	var v = _v()
+	return v != null and bool(v.get("tutorial", false))
+
+
+func tutorial_text() -> String:
+	return _say(["tutorial"], "Szukaj wskazówek, a wszystko stanie się jaśniejsze")
+
+
 ## Gracz znajduje kartkę poprzedniego konduktora (kartka1 w pokoju po przebudzeniu, kartka2 na 3. przystanku).
 ## W każdej pętli raz; `again`, gdy znalazł ją już w poprzedniej pętli.
 func find_note(id: String) -> void:
@@ -1851,9 +1899,8 @@ func find_note(id: String) -> void:
 	Game.meta.v2.found[id] = true
 	if not again:
 		story_point(false)
-	var again_line := _say(["notesAgain"], "Ta sama kartka. To samo pismo. Jakbyś już ją kiedyś czytał.").replace("{title}", d.title)
-	_ev("note", {"id": id, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": again, "againText": again_line})
-	_log(again_line if again else d.found, "info")
+	# Prompt 22: sama kartka, bez opisu, tytułu i podpisu
+	_ev("note", {"id": id, "title": "", "front": d.text, "back": "", "found": "", "pocket": "", "again": again})
 
 
 ## Zwierzak gracza (Prompt 11: gracz znajduje go na 2. przystanku; pies Coco należał do poprzedniego konduktora).
@@ -2297,8 +2344,11 @@ func on_pet_stop(kind: String) -> void:
 
 
 ## Walizka z przystanku: kilka rzeczy z większą szansą na rzadkie.
-func open_bag(x, y) -> void:
+func open_bag(x, y, suit: bool = false) -> void:
 	var items := []
+	if suit:
+		_open_suitcase()
+		return
 	var old_rare := float(Game.S.rare)
 	Game.S.rare = old_rare * float(_pet_rule("bagRare", 4.0))
 	for i in int(_pet_rule("bagRolls", 2)):
@@ -2478,6 +2528,8 @@ func on_arrive(kind: String) -> void:
 		_lady_give(true)
 	if kind == "safe":
 		maybe_flower()
+		maybe_suitcase()
+	chest_theft()
 	if n == 3:
 		find_note("kartka2")
 	if n == SCIENTIST_STATION:
@@ -2573,6 +2625,7 @@ func on_depart() -> void:
 		return
 	_ft_depart()
 	v.trade = {"station": -1, "offers": []}
+	v.paxDepart = Game.run.passengers.size()
 	# kartki zostawione na peronie zostają na peronie
 	for i in range(v.pickups.size() - 1, -1, -1):
 		if String(v.pickups[i].where) == "stop":
@@ -2867,9 +2920,8 @@ func _tick_sci() -> void:
 	var first := not explosion_known()
 	Game.meta.v2.found["scientist"] = true
 	var n := _note_def("scientist")
-	_ev("note", {"id": "scientist", "title": n.title, "front": n.front, "back": n.back, "first": first,
-		"pocket": _sci_text("pocket", "Skasowałeś ostatni bilet. Wkładasz kasownik do kieszeni i palce trafiają na złożoną karteczkę.")})
-	_log("W kieszeni jest karteczka. Zapisana twoim kasownikiem nie jest.", "good")
+	# Prompt 22: sama kartka, bez tytułu i bez okienka z narracją
+	_ev("note", {"id": "scientist", "title": "", "front": n.front, "back": n.back, "first": first, "pocket": ""})
 	Bus.sfx.emit("good")
 
 
@@ -3017,7 +3069,7 @@ func pickups_here() -> Array:
 	for p in v.pickups:
 		var w := String(p.where)
 		if (loc == "pokoj" and w == "room") or (loc == "wagon" and (w == "wagon" or w == "stop") and int(p.get("wagon", 0)) == wagon()):
-			out.append({"id": p.id, "where": w, "u": float(p.u), "v": float(p.v), "kind": String(p.get("kind", "note"))})
+			out.append({"id": p.id, "where": w, "u": float(p.get("u", 0.5)), "v": float(p.get("v", 0.5)), "kind": String(p.get("kind", "note")), "tut": bool(p.get("tut", false))})
 	return out
 
 
@@ -3081,6 +3133,11 @@ func collect_pickup(id) -> bool:
 			blocked_note()
 			return false
 		v.pickups.remove_at(i)
+		# Prompt 22: kartka 1 pod łóżkiem (mini samouczek)
+		if String(p.get("note", "")) != "":
+			v.tutorial = false
+			find_note(String(p.note))
+			return true
 		if String(p.get("kind", "note")) == "journal":
 			return _collect_journal()
 		if String(p.get("kind", "note")) == "flower":
@@ -3102,8 +3159,8 @@ func _collect_note(where: String) -> bool:
 		return false
 	Game.meta.v2.found[nid] = true
 	var d := _cnote(nid, where)
-	_ev("note", {"id": nid, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": false, "where": where})
-	_log(d.found, "info")
+	# Prompt 22: sama kartka, bez opisu, tytułu i podpisu
+	_ev("note", {"id": nid, "title": "", "front": d.text, "back": "", "found": "", "pocket": "", "again": false, "where": where})
 	Bus.sfx.emit("card")
 	# Tematy o świecie (nauka, tunel) znasz, gdy masz wszystkie ich kartki
 	var tp := ""
@@ -3215,19 +3272,18 @@ func speak(pid) -> Dictionary:
 	var out := {"pid": p.id, "name": String(p.name), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false}
 	# Skąd ktoś jest (frakcja), gracz wie dopiero z rozmowy; z dziennikiem trafia to do „Frakcji”
 	p.spoke = true
-	_fac_note(p)
 	if bool(p.get("ftWoman", false)):
 		_ft_speak(p, out)
 		return out
 	if bool(p.get("bear", false)):
 		_bear_speak(p, out)
-		pax_note(p)
+		_note_btn(p, out)
 		return out
 	# Prompt 8: podróżnik przynosi rzeczy zza przystanków (zamówienie, kredyt, zapłata)
 	if bool(p.get("tvKeep", false)) or (is_traveler(p) and p.need == null):
 		out.info = pax_info(p)
 		out.useful = useful(p)
-		pax_note(p, _tv_say("factF" if _fem(p) else "fact", "Podróżnik."))
+		_note_btn(p, out)
 		_tv_speak(p, out)
 		return out
 	if bool(p.get("lady", false)):
@@ -3237,7 +3293,7 @@ func speak(pid) -> Dictionary:
 	# Prompt 7: informacje o pasażerze pojawiają się dopiero po kliknięciu wykrzyknika (i trafiają do dziennika)
 	out.info = pax_info(p)
 	out.useful = useful(p)
-	pax_note(p)
+	_note_btn(p, out)
 	if p.need != null and String(p.need.get("kind", "")) != "":
 		out.kind = "trade"
 		out.text = String(p.get("needLine", ""))
@@ -3766,6 +3822,7 @@ func _tv_stock(p: Dictionary) -> Array:
 	if typeof(p.get("tvStock")) == TYPE_ARRAY and not (p.tvStock as Array).is_empty():
 		return p.tvStock
 	var pool: Array = (tv_rule("stock", []) as Array).duplicate()
+	pool.append_array(suitcase_traveler_pool())
 	var nn: Array = tv_rule("stockN", [2, 3])
 	var want := Rng.irange(int(nn[0]), int(nn[1]))
 	var out := []
@@ -4325,8 +4382,33 @@ func pax_describe(p: Dictionary) -> String:
 	return " ".join(parts)
 
 
-## Wpis do dziennika po kliknięciu wykrzyknika (dopiero gdy dziennik jest odblokowany).
-func pax_note(p: Dictionary, fact: String = "") -> void:
+## Odpowiedź autorki: to, co mówią pasażerowie, trafia do dziennika tylko przyciskiem „Dodaj do notatnika”
+## (gdy dziennik jest odblokowany). Późniejsze zdarzenia dopisują się tylko do istniejących wpisów.
+func _note_btn(p: Dictionary, out: Dictionary) -> void:
+	if bool(p.get("scientist", false)) or not journal_pax_open():
+		return
+	out.noteBtn = true
+	out.noted = pax_noted(p)
+
+
+func pax_noted(p: Dictionary) -> bool:
+	var v = _v()
+	return v != null and typeof(v.get("paxLog")) == TYPE_DICTIONARY and v.paxLog.has(str(int(p.get("id", -1))))
+
+
+func pax_note_add(pid) -> bool:
+	var p := _passenger(pid)
+	if p.is_empty() or not journal_pax_open():
+		return false
+	var fact := _tv_say("factF" if _fem(p) else "fact", "Podróżnik.") if is_traveler(p) else ""
+	pax_note(p, fact, true)
+	_fac_note(p)
+	Bus.sfx.emit("card")
+	return pax_noted(p)
+
+
+## Wpis do dziennika: tworzy go tylko przycisk (create = true); zdarzenia dopisują fakty do istniejących wpisów.
+func pax_note(p: Dictionary, fact: String = "", create: bool = false) -> void:
 	if p.is_empty() or bool(p.get("scientist", false)) or not journal_pax_open():
 		return
 	var v = _v()
@@ -4336,6 +4418,8 @@ func pax_note(p: Dictionary, fact: String = "") -> void:
 		v.paxLog = {}
 	var key := str(int(p.id))
 	var fresh: bool = not v.paxLog.has(key)
+	if fresh and not create:
+		return
 	var e: Dictionary = v.paxLog.get(key, {"facts": []})
 	e.pid = int(p.id)
 	e.name = String(p.name)
@@ -4649,7 +4733,7 @@ func traitor_attack(t: Dictionary) -> String:
 	t.trActs = int(t.get("trActs", 0)) + 1
 	_ev("traitor_attack", {"pid": int(t.id), "kind": out})
 	# czasem zdrajca zostawia ślad
-	if not quiet and not bool(t.get("traitorHint", false)) and Rng.chance(float(tr_rule("clue", 0.3))):
+	if not quiet and not bool(t.get("traitorHint", false)) and Rng.chance(float(tr_rule("clue", 0.3)) + 0.1 * mu("v_traitors")):
 		t.traitorHint = true
 		_log(_tr_say("clueF" if _fem(t) else "clue", "Widzisz, jak {name} odsuwa się od twoich rzeczy.").replace("{name}", String(t.name)), "bad")
 	return out
@@ -4831,7 +4915,7 @@ func trade_need(p: Dictionary) -> bool:
 	return false
 
 
-const FOODS := ["ryz", "makaron", "warzywa", "owoce"]
+const FOODS := ["danie", "ryz", "makaron", "warzywa", "owoce"]
 const BLAST_PARTS := ["rdzen", "kondensator", "zasilacz", "rezonator", "soczewki", "cewki", "stabilizator", "przewody_wn", "oslona", "detonator"]
 
 
@@ -4844,6 +4928,9 @@ func _ebook_open() -> bool:
 
 ## Jedzenie, które gracz ma, inne niż mięso (najwięcej sztuk).
 func _food_have() -> String:
+	# ciepłe danie (z solą i pieprzem) idzie pierwsze
+	if float(Game.run.items.get("danie", 0)) >= 1.0:
+		return "danie"
 	var best := ""
 	for f in FOODS:
 		if float(Game.run.items.get(f, 0)) >= 1.0 and (best == "" or float(Game.run.items.get(f, 0)) > float(Game.run.items.get(best, 0))):
@@ -4885,8 +4972,9 @@ func _ebook_reward(p: Dictionary) -> String:
 	return "Daje ci: %s." % Data.item_name(part)
 
 
-func _food_item_price() -> int:
-	return maxi(1, int(round(float(pax_rule("trade", {}).get("foodItemPrice", 4)) * pax_price_mul(true) * pet_trade_mul())))
+func _food_item_price(item: String = "") -> int:
+	var mul := 2.0 if item == "danie" else 1.0
+	return maxi(1, int(round(float(pax_rule("trade", {}).get("foodItemPrice", 4)) * mul * pax_price_mul(true) * pet_trade_mul())))
 
 
 func food_price(p: Dictionary, sandwich: bool) -> int:
@@ -4905,7 +4993,7 @@ func _trade_options(p: Dictionary, out: Dictionary) -> void:
 			out.options.append({"id": "sell_sandwich", "label": "Kanapka (+%s)" % Pal.fmt(food_price(p, true)), "ok": true})
 		var fh := _food_have()
 		if fh != "":
-			out.options.append({"id": "sell_food", "label": "%s (+%s)" % [Data.item_name(fh), Pal.fmt(_food_item_price())], "ok": true})
+			out.options.append({"id": "sell_food", "label": "%s (+%s)" % [Data.item_name(fh), Pal.fmt(_food_item_price(fh))], "ok": true})
 	elif kind == "paper":
 		var it := String(p.need.item)
 		var have: float = float(Game.run.items.get(it, 0)) if Data.items.has(it) else Ext.inv_count(it)
@@ -4945,7 +5033,7 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 			var fh := _food_have()
 			if fh == "":
 				return {"text": "Nie masz jedzenia.", "close": false}
-			var money3 := _food_item_price()
+			var money3 := _food_item_price(fh)
 			Game.add(fh, -1)
 			Game.add("pieniadze", money3)
 			p.need = null
@@ -5166,3 +5254,243 @@ func on_tribute_given(given: Array) -> void:
 	for p in given:
 		if v.paxLog.has(str(int(p.id))):
 			pax_note(p, _pax_say(["facts", "tributeF" if _fem(p) else "tribute"], "Oddany demonowi."))
+
+
+# =====================================================================
+# Walizki na przystankach (odpowiedź autorki): zostawili je pasażerowie, którzy zapomnieli bagażu,
+# umarli albo zniknęli. Rzeczy odblokowują się z fabułą (najdalszy przystanek) i z kolejnymi podejściami.
+# =====================================================================
+
+func suit_rule(key: String, def = null):
+	return _rule(["suitcase", key], def)
+
+
+## Poziom walizek: 0 na start, +1 za każdy próg najdalszego przystanku albo za każde podejście po śmierci.
+func suitcase_tier() -> int:
+	var at: Array = suit_rule("tierAt", [10, 20])
+	var best := maxi(int(Game.meta.get("bestStation", 0)), int(Game.run.station) if Game.run != null else 0)
+	var by_st := 0
+	for t in at:
+		if best >= int(t):
+			by_st += 1
+	var pool: Array = suit_rule("pool", [[]])
+	return clampi(maxi(by_st, int(Game.meta.get("loops", 0))), 0, pool.size() - 1)
+
+
+## Ilu pasażerów ubyło od ostatniego odjazdu (umarli, zniknęli, wyrzuceni, oddani).
+func pax_lost_check() -> void:
+	var v = _v()
+	if v == null:
+		return
+	if int(v.get("paxDepart", -1)) >= 0:
+		v.paxLost = int(v.get("paxLost", 0)) + maxi(0, int(v.paxDepart) - Game.run.passengers.size())
+	v.paxDepart = -1
+
+
+func maybe_suitcase() -> void:
+	var v = _v()
+	var r = Game.run
+	if v == null:
+		return
+	var ch := minf(float(suit_rule("max", 0.85)), float(suit_rule("chance", 0.3)) + float(suit_rule("perLost", 0.15)) * int(v.get("paxLost", 0)))
+	if not Rng.chance(ch):
+		return
+	v.paxLost = 0
+	var ttl := float(suit_rule("ttl", 20.0))
+	r.loot.append({"id": Game.next_uid(), "item": "ubrania", "qty": 1.0, "bag": true, "suit": true, "u": 0.15 + Rng.next() * 0.7, "v": 0.6 + Rng.next() * 0.3, "ttl": ttl, "maxTtl": ttl})
+
+
+func _suit_give(e: Dictionary) -> String:
+	var id := String(e.id)
+	var nn: Array = e.get("n", [1, 1])
+	var n := Rng.irange(int(nn[0]), int(nn[1]))
+	if bool(e.get("med", false)):
+		var v = _v()
+		v.meds[id] = int(v.meds.get(id, 0)) + n
+		return "%s ×%d" % [med_name(id), n]
+	if Data.items.has(id):
+		Game.add(id, float(n))
+	elif not Ext._inv_add(id, float(n)):
+		return ""
+	return "%s ×%d" % [Data.item_name(id), n]
+
+
+func _open_suitcase() -> void:
+	var pool: Array = suit_rule("pool", [[]])
+	var all := []
+	for t in suitcase_tier() + 1:
+		all.append_array(pool[t])
+	var rr: Array = suit_rule("rolls", [2, 3])
+	var got := []
+	for i in Rng.irange(int(rr[0]), int(rr[1])):
+		if all.is_empty():
+			break
+		var idx := int(Rng.weighted(range(all.size()), func(k): return float(all[k].get("w", 1.0))))
+		var txt := _suit_give(all[idx])
+		all.remove_at(idx)
+		if txt != "":
+			got.append(txt)
+	_ev("suitcase", {"items": got})
+	_log("Walizka: %s." % ", ".join(got), "good")
+	Bus.sfx.emit("good")
+
+
+## Podróżnik przynosi później też rzeczy z walizek (od poziomu `travelerTier`).
+func suitcase_traveler_pool() -> Array:
+	var out := []
+	var tier := suitcase_tier()
+	var from := int(suit_rule("travelerTier", 1))
+	if tier < from:
+		return out
+	var pool: Array = suit_rule("pool", [[]])
+	for t in range(from, tier + 1):
+		for e in pool[t]:
+			if bool(e.get("med", false)) or not Data.items.has(String(e.id)):
+				continue
+			out.append({"item": String(e.id), "n": e.get("n", [1, 1]), "price": 5, "w": 0.5})
+	return out
+
+
+# =====================================================================
+# Skrytka za obrazem (przetrwa śmierć) i duża skrzynia w pokoju (odpowiedź autorki)
+# =====================================================================
+
+func store_rule(key: String, def = null):
+	return _rule(["storage", key], def)
+
+
+func _store_have(id: String) -> float:
+	return float(Game.run.items.get(id, 0)) if Data.items.has(id) else Ext.inv_count(id)
+
+
+func _store_take_from_player(id: String, n: float) -> void:
+	if Data.items.has(id):
+		Game.add(id, -n)
+	else:
+		Ext._inv_take(id, n)
+
+
+func _store_give_player(id: String, n: float) -> float:
+	if Data.items.has(id):
+		Game.add(id, n)
+		return n
+	var given := 0.0
+	for i in int(n):
+		if not Ext._inv_add(id, 1):
+			break
+		given += 1.0
+	return given
+
+
+## Rzeczy gracza, które można odłożyć (półka bez pieniędzy i mięsa, plus ekwipunek).
+func storable() -> Array:
+	var out := []
+	if Game.run == null:
+		return out
+	for k in Game.run.items.keys():
+		if k in ["pieniadze", "mieso"] or float(Game.run.items[k]) < 1.0:
+			continue
+		out.append({"id": String(k), "n": int(floor(float(Game.run.items[k])))})
+	var x = Game.run.get("x")
+	if typeof(x) == TYPE_DICTIONARY:
+		for k in x.get("inv", {}).keys():
+			if float(x.inv[k]) >= 1.0:
+				out.append({"id": String(k), "n": int(x.inv[k])})
+	return out
+
+
+func stash() -> Dictionary:
+	_ensure_meta()
+	return Game.meta.v2.stash
+
+
+## Do skrytki za obrazem: najwyżej `stashSlots` rodzajów, po `stashMax` sztuk.
+func stash_put(id: String, n: int) -> int:
+	if location() != "pokoj":
+		return 0
+	var s := stash()
+	if not s.has(id) and s.size() >= int(store_rule("stashSlots", 3)):
+		return 0
+	var room := int(store_rule("stashMax", 10)) - int(s.get(id, 0))
+	var k := mini(mini(n, room), int(floor(_store_have(id))))
+	if k <= 0:
+		return 0
+	_store_take_from_player(id, k)
+	s[id] = int(s.get(id, 0)) + k
+	Bus.sfx.emit("card")
+	return k
+
+
+func stash_take(id: String) -> int:
+	var s := stash()
+	if location() != "pokoj" or not s.has(id):
+		return 0
+	var k := int(_store_give_player(id, float(s[id])))
+	s[id] = int(s[id]) - k
+	if int(s[id]) <= 0:
+		s.erase(id)
+	return k
+
+
+func chest() -> Dictionary:
+	var v = _v()
+	return v.chest if v != null else {}
+
+
+func chest_put(id: String, n: int) -> int:
+	if location() != "pokoj":
+		return 0
+	var k := mini(n, int(floor(_store_have(id))))
+	if k <= 0:
+		return 0
+	_store_take_from_player(id, k)
+	var c := chest()
+	var e: Dictionary = c.get(id, {"n": 0, "since": int(Game.run.station)})
+	e.n = int(e.n) + k
+	e.since = int(Game.run.station)
+	c[id] = e
+	Bus.sfx.emit("card")
+	return k
+
+
+func chest_take(id: String) -> int:
+	var c := chest()
+	if location() != "pokoj" or not c.has(id):
+		return 0
+	var k := int(_store_give_player(id, float(c[id].n)))
+	c[id].n = int(c[id].n) - k
+	if int(c[id].n) <= 0:
+		c.erase(id)
+	return k
+
+
+## Kłódka na skrzynię: od przystanku `lockStation`, kupiona w drzewku.
+func chest_locked() -> bool:
+	return mu("x_lock") > 0
+
+
+## Rzeczy leżące w skrzyni za długo może podebrać zdrajca albo pasażer na gapę.
+func chest_theft() -> void:
+	var c := chest()
+	if c.is_empty() or chest_locked():
+		return
+	var r = Game.run
+	var thief := false
+	for p in r.passengers:
+		if bool(p.get("traitor", false)) or bool(p.get("gapa", false)) or p.get("stow") != null:
+			thief = true
+			break
+	if not thief:
+		return
+	var after := int(store_rule("chestAfter", 3))
+	for id in c.keys():
+		var e: Dictionary = c[id]
+		if int(r.station) - int(e.since) < after or not Rng.chance(float(store_rule("chestTheft", 0.35))):
+			continue
+		var tk: Array = store_rule("chestTake", [0.2, 0.5])
+		var k := maxi(1, int(round(float(e.n) * (float(tk[0]) + Rng.next() * (float(tk[1]) - float(tk[0]))))))
+		e.n = int(e.n) - k
+		if int(e.n) <= 0:
+			c.erase(id)
+		_ev("chest_theft", {"item": id, "n": k})
+		return

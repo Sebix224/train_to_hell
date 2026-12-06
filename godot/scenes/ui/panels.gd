@@ -502,7 +502,7 @@ func _craft_row(d: Dictionary, c: Dictionary) -> Control:
 	var cid: String = d.id
 	var b := K.btn("Zrób", "", _do(func(): Game.craft(cid)))
 	b.disabled = not Game.has(c)
-	var t := upgrade_row(d.name, 0, 1, "Masz: %s. %s" % [Pal.fmt(floorf(_cnt(cid))), Data.items[cid].desc], K.costs(c), b)
+	var t := upgrade_row(d.name, 0, 1, "Masz: %s." % Pal.fmt(floorf(_cnt(cid))), K.costs(c), b)
 	var head_row: HBoxContainer = t.get_child(0).get_child(0).get_child(0)
 	head_row.add_child(K.icon(cid, 16))
 	head_row.move_child(head_row.get_child(head_row.get_child_count() - 1), 0)
@@ -1247,13 +1247,27 @@ func _deficit_row(df: Dictionary, builds: Array) -> Control:
 	if typeof(build) == TYPE_DICTIONARY:
 		var bd: Dictionary = Data.find_by_id(X.xdata().get("builds", []), str(build.get("id", "")))
 		col.add_child(K.ink("Budowa: %s, zostało %d st." % [str(bd.get("name", build.get("id", ""))), int(build.get("left", 0))], 12, true))
+	var meds: Dictionary = Game.run.v2.get("meds", {}) if Game.run != null and Game.run.has("v2") else {}
+	var limb := str(df.get("target", "")) == "limb"
 	if state == "open":
 		var sb := K.btn("Stabilizuj fiolką", "lamp", _do(func(): Ext.stabilize(key)), "1 fiolka stazy")
 		sb.disabled = X.xcount("fiolka_stazy") < 1.0
 		var r1 := K.hbox(8)
 		r1.add_child(K.grow())
+		# odpowiedź autorki: krwotok po kończynie zatrzymuje w czasie maść z czarnego kwiatu
+		if limb:
+			var mb := K.btn("Maść z czarnego kwiatu", "lamp", _do(func(): Cond.use_med("masc_czarna")))
+			mb.disabled = int(meds.get("masc_czarna", 0)) < 1
+			r1.add_child(mb)
 		r1.add_child(sb)
 		col.add_child(r1)
+	elif limb and not bool(df.get("healed", false)):
+		var r2 := K.hbox(8)
+		r2.add_child(K.grow())
+		var wb := K.btn("Maść z wyciągu z kwiatu", "lamp", _do(func(): Cond.use_med("wyciag")))
+		wb.disabled = int(meds.get("wyciag", 0)) < 1
+		r2.add_child(wb)
+		col.add_child(r2)
 	if typeof(build) != TYPE_DICTIONARY:
 		for b in builds:
 			col.add_child(K.sep_line())
@@ -1332,7 +1346,7 @@ func _slots_ticket(inv: Dictionary, slots: int) -> Control:
 			continue
 		var cell := K.panel(Pal.PAPIER_3, 2, 2, 1, Pal.INK_2)
 		cell.custom_minimum_size = Vector2(66, 66)
-		cell.tooltip_text = "%s\n%s" % [X.xname(k), X.xdesc(k)]
+		cell.tooltip_text = X.xname(k)
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
 		var v := K.vbox(0)
 		var ic := K.icon(k, 34)
@@ -1367,7 +1381,7 @@ func _mats_ticket(mats: Dictionary) -> Control:
 	for k in mats.keys():
 		var cell := K.panel(Pal.PAPIER_3, 2, 2, 1, Pal.INK_2)
 		cell.custom_minimum_size = Vector2(56, 56)
-		cell.tooltip_text = X.xname(k) + ("\n" + X.xdesc(k) if X.xdesc(k) != "" else "")
+		cell.tooltip_text = X.xname(k)
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
 		var v := K.vbox(0)
 		var n := K.data_lbl(Pal.fmt(mats[k]), 16)

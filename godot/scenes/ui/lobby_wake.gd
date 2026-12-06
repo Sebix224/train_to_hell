@@ -8,10 +8,6 @@ const VOICE_FILE := "res://audio/demon_wake.ogg"
 const VOICE_DEFAULT := "Wake up, wake up, time to surrender to fate."
 const ROOM_PATH := "res://scenes/train/room_view.tscn"
 const NEED := 15
-const ROOM_LOOK_DEFAULT := [
-	"Budzisz się w roboczym ubraniu konduktora, w małym pokoju z łóżkiem. Nie wiesz, co się dzieje.",
-	"Podchodzisz do okna. Za szybą przesuwa się świat, którego nie znasz, i powoli rozumiesz, że to teraz twoja rzeczywistość.",
-]
 
 signal finished
 
@@ -220,26 +216,8 @@ func show_room() -> void:
 		move_child(_room_dim, 2)
 		create_tween().tween_property(_room_dim, "color:a", 0.25, 0.2 if Game.reduced_motion else 1.6)
 	_bg.color = Color(0, 0, 0, 0)
-	var wake = Data.story.get("wake", {})
-	var lines: Array = ROOM_LOOK_DEFAULT
-	if typeof(wake) == TYPE_DICTIONARY and typeof(wake.get("roomLook")) == TYPE_ARRAY and not wake.roomLook.is_empty():
-		lines = wake.roomLook
-	var p := K.panel(Color(Pal.CZERN, 0.86), 24, 18, 1, Color(Pal.KARTON_2, 0.6))
-	p.custom_minimum_size = Vector2(minf(620.0, get_viewport_rect().size.x - 40.0), 0)
-	var v := K.vbox(8)
-	p.add_child(v)
-	v.add_child(K.title("Pokój w pociągu", 30, Pal.KARTON))
-	for l in lines:
-		var lb := K.lbl(str(l), 15, Pal.KARTON, "maszyna", true)
-		lb.add_theme_constant_override("line_spacing", 4)
-		v.add_child(lb)
-	var h := K.hbox(8)
-	h.alignment = BoxContainer.ALIGNMENT_END
-	h.add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): _finish()))
-	v.add_child(h)
-	p.modulate.a = 0.0
-	_center.add_child(p)
-	p.create_tween().tween_property(p, "modulate:a", 1.0, 0.2 if Game.reduced_motion else 0.9)
+	# Prompt 22: bez okienka z opisem pokoju; gra zaczyna się od razu w pokoju
+	get_tree().create_timer(0.2 if Game.reduced_motion else 1.4).timeout.connect(_finish)
 
 
 ## Pole tekstowe w stylu kartki (motyw gry nie ma własnego LineEdit).

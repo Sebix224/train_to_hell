@@ -829,13 +829,13 @@ func _lobby_tour() -> void:
 		await press_in(main._wake, "KLIKAJ")
 	# Autorka: bez opisu „Jak grać” (podpowiedzi nie od niej): po kliknięciach od razu pokój
 	await _wait(3.2)
-	if _find_button(main._wake, "Sięgnij do kieszeni") != null:
+	if main._wake != null and _find_button(main._wake, "Sięgnij do kieszeni") != null:
 		errors.append("start ma znowu kartki z kieszeni")
-	if main._wake == null or main._wake.step != "room" or main._wake._room == null:
-		errors.append("po kliknięciach nie widać pokoju (%s)" % (main._wake.step if main._wake != null else "brak"))
+	# Prompt 22: bez okienka „Pokój w pociągu” i bez przycisku „Rozejrzyj się”; pokój przechodzi w grę sam
+	if main._wake != null and _find_button(main._wake, "Rozejrzyj się") != null:
+		errors.append("pokój ma znowu okienko z opisem i przyciskiem Rozejrzyj się")
 	await shot("wake_room")
-	await press_in(main._wake, "Rozejrzyj się")
-	await _wait(0.8)
+	await _wait(2.0)
 	# Prompt 11: zwierzęcia nie wybiera się na starcie, gracz znajduje je na 2. przystanku
 	if main.mode != "game" or Game.run == null:
 		errors.append("po pokoju nie zaczęła się pętla")
@@ -850,16 +850,30 @@ func _lobby_tour() -> void:
 		main.refresh_panel(true)
 		if main._tab_btns["pet"].text != "Zwierzak":
 			errors.append("zakładka bez zwierzęcia ma imię (%s)" % main._tab_btns["pet"].text)
-	# Pierwsza kartka poprzedniego konduktora leży w pokoju
-	if Cond.has_method("find_note"):
+	# Prompt 22: mini samouczek: kartka 1 pod łóżkiem w morskim kółku, napis na dole, klik pokazuje samą notatkę
+	if Cond.has_method("place_first_note"):
 		await _wait(0.3)
-		if main.hud == null or not main.hud.note_open():
-			errors.append("w pokoju nie pojawiła się pierwsza kartka")
+		if main.hud != null and main.hud.note_open():
+			errors.append("kartka 1 otwiera się sama, zamiast leżeć pod łóżkiem")
+		if not Cond.tutorial_on():
+			errors.append("brak mini samouczka na starcie")
+		var cap = main.hud.get("tut_lbl") if main.hud != null else null
+		if cap == null or not cap.visible or cap.text != "Szukaj wskazówek, a wszystko stanie się jaśniejsze":
+			errors.append("brak napisu samouczka na dole ekranu")
+		await shot("tutorial_room")
+		var hit: Dictionary = main.stage.train.pick(Vector2(104, 218)) if main.stage.get("train") != null else {}
+		if String(hit.get("type", "")) != "pickup":
+			errors.append("kartki pod łóżkiem nie da się kliknąć (%s)" % str(hit))
 		else:
-			await shot("note_kartka1_found")
-			if main.hud.note_step() == "pocket":
-				await press_in(main._overlay, "Weź kartkę")
-			await _wait(0.3)
+			main._on_stage_clicked(hit, Vector2(300, 400))
+		await _wait(0.4)
+		if main.hud == null or not main.hud.note_open():
+			errors.append("klik w kartkę pod łóżkiem nie pokazał notatki")
+		else:
+			if main.hud.note_step() != "front":
+				errors.append("kartka 1 ma okienko przed notatką (%s)" % main.hud.note_step())
+			if _all_texts(main._overlay).find("konduktora") >= 0:
+				errors.append("kartka 1 ma podpis o konduktorze")
 			await shot("note_kartka1")
 			if _find_button(main._overlay, "Odwróć") != null:
 				errors.append("kartka bez tyłu ma przycisk Odwróć")
@@ -867,6 +881,31 @@ func _lobby_tour() -> void:
 			await _wait(0.2)
 			if main.hud.note_open():
 				errors.append("kartka 1 nie zamyka się")
+		await _wait(0.3)
+		if Cond.tutorial_on() or (cap != null and cap.visible):
+			errors.append("napis samouczka nie znika po kartce")
+		# odpowiedź autorki: skrytka za obrazem (przetrwa śmierć) i skrzynia w pokoju
+		var tv = main.stage.train
+		for kind in ["stash", "chest"]:
+			var wa = load("res://scenes/train/world_art.gd")
+			var rect: Rect2 = wa.ROOM_PAINTING if kind == "stash" else wa.ROOM_CHEST
+			var h: Dictionary = tv.pick(rect.get_center())
+			if String(h.get("type", "")) != kind:
+				errors.append("%s: nie da się kliknąć (%s)" % [kind, str(h)])
+				continue
+			main._on_stage_clicked(h, Vector2(300, 300))
+			await _wait(0.3)
+			if not main._overlay.visible:
+				errors.append("%s: brak okienka" % kind)
+				continue
+			if kind == "stash":
+				var put := _find_button(main._overlay, "Odłóż")
+				if put != null:
+					put.emit_signal("pressed")
+					await _wait(0.3)
+			await shot("room_" + kind)
+			await press_in(main._overlay, "Zamknij")
+			await _wait(0.2)
 	await _wait(0.3)
 	await shot("room")
 	# Kartka 2 przychodzi sama na 3. przystanku (gra startuje na 3., jedzie na 2., wraca na 3.)
