@@ -1629,11 +1629,16 @@ const PIPS := {
 	1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
 	5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
 }
+## Prompt 9: demon losu to czarna postać jak cień, bez rogów, z czarnymi oczami, w ciemnofioletowym
+## garniturze; czasem w stroju do golfa albo w hawajskiej koszuli, krótkich spodenkach i klapkach.
 var DM := {
-	"coat": Color("#371f46"), "coatD": Color("#20122a"), "coatL": Color("#523068"), "brass": Color("#9774c4"), "bone": Color("#d3ced9"), "boneD": Color("#9e98a4"), "crack": Color("#55515a"),
-	"iron": Color("#16141a"), "ironL": Color("#747782"), "cap": Color("#2b1938"), "ink": Color("#0c0c0d"),
+	"shadow": Color("#141118"), "face": Color("#1c1822"), "rim": Color("#3a2c4d"), "eye": Color("#000000"), "glint": Color("#7f5cc4"),
+	"coat": Color("#3b1f55"), "coatD": Color("#26133a"), "coatL": Color("#4f2b70"), "shirt": Color("#cdc6d8"), "ink": Color("#050407"),
+	"lilia": Color("#c3aef0"), "argyle": Color("#8a8496"), "argyleD": Color("#5f5a6a"), "polo": Color("#dcd7e4"), "capG": Color("#6e6879"),
+	"hawaii": Color("#5d2f8c"), "flower": Color("#efe9f7"), "flower2": Color("#b99ae8"), "shorts": Color("#7c7887"), "flip": Color("#c3aef0"),
+	"club": Color("#c4cad8"),
 }
-const EYES := {"calm": [5, 2, "#bc95f0"], "grin": [6, 6, "#f6edff"], "angry": [1, 1, "#ba65f2"]}
+const EYES := {"calm": 0, "grin": 1, "angry": 2}
 const DEMON_W := 76
 const DEMON_H := 178
 
@@ -1650,173 +1655,180 @@ func _die(img: Image, x, y, s: int, n: int, face: Color, pip: Color) -> void:
 		R(img, pip, ox + p[0] * step, oy + p[1] * step, unit, unit)
 
 
-func _rail_horn(img: Image, pts: Array) -> void:
-	for i in pts.size() - 1:
-		var a: Array = pts[i]
-		var b: Array = pts[i + 1]
-		P(img, DM.iron, [a[0] - a[2], a[1], a[0] + a[2], a[1] + 1, b[0] + b[2], b[1] + 1, b[0] - b[2], b[1]])
-	for i in pts.size() - 1:
-		var a: Array = pts[i]
-		var b: Array = pts[i + 1]
-		var steps := maxi(absi(b[0] - a[0]), absi(b[1] - a[1]))
-		for t in steps + 1:
-			var x: float = a[0] + (b[0] - a[0]) * float(t) / steps
-			var y: float = a[1] + (b[1] - a[1]) * float(t) / steps
-			R(img, DM.ironL, roundi(x), roundi(y) - 1, 1, 1)
-		var mx := roundi((a[0] + b[0]) / 2.0)
-		var my := roundi((a[1] + b[1]) / 2.0)
-		R(img, DM.ironL, mx - a[2] - 2, my, a[2] * 2 + 4, 1)
+## Smużki cienia nad głową (półprzezroczyste, bez obrzydliwości).
+func _wisps(img: Image, cx: int, top: int) -> void:
+	var w := Color(0.08, 0.06, 0.1, 0.55)
+	R(img, w, cx - 9, top - 3, 2, 3)
+	R(img, w, cx - 1, top - 5, 2, 4)
+	R(img, w, cx + 7, top - 3, 2, 3)
+	R(img, Color(0.08, 0.06, 0.1, 0.3), cx - 4, top - 8, 1, 3)
+	R(img, Color(0.08, 0.06, 0.1, 0.3), cx + 4, top - 7, 1, 2)
 
 
-func _demon_bust(img: Image, mood: String) -> void:
+## Twarz-cień: czarne oczy z drobnym fioletowym błyskiem; mina zmienia kształt oczu i ust (bez zębów).
+func _shadow_face(img: Image, cx: int, ey: int, k: int, mood: String) -> void:
 	var c := DM
-	var eye: Array = EYES.get(mood, EYES["calm"])
-	var ec := Color(eye[2])
-	P(img, c.coat, [0, 96, 8, 80, 28, 72, 68, 72, 88, 80, 96, 96])
-	P(img, c.coatD, [48, 72, 68, 72, 88, 80, 96, 96, 48, 96])
-	R(img, c.brass, 8, 78, 20, 2)
-	R(img, c.brass, 68, 78, 20, 2)
-	for x in range(9, 28, 3):
-		R(img, c.brass, x, 80, 1, 5)
-	for x in range(69, 88, 3):
-		R(img, c.brass, x, 80, 1, 5)
-	P(img, c.coatL, [26, 68, 38, 80, 48, 88, 58, 80, 70, 68, 72, 76, 58, 92, 48, 96, 38, 92, 24, 76])
-	R(img, c.brass, 47, 86, 3, 3)
-	R(img, c.brass, 47, 93, 3, 3)
-	_die(img, 28, 74, 7, 3, c.brass, c.ink)
-	_die(img, 61, 74, 7, 4, c.brass, c.ink)
-	P(img, c.bone, [30, 28, 66, 28, 71, 44, 64, 66, 55, 82, 41, 82, 32, 66, 25, 44])
-	P(img, c.boneD, [48, 28, 66, 28, 71, 44, 64, 66, 55, 82, 48, 82])
-	R(img, c.crack, 37, 30, 1, 6)
-	R(img, c.crack, 38, 35, 1, 4)
-	R(img, c.crack, 39, 38, 2, 1)
-	R(img, c.crack, 60, 54, 1, 6)
-	R(img, c.crack, 58, 59, 3, 1)
-	R(img, c.crack, 34, 58, 1, 8)
-	P(img, c.crack, [29, 52, 35, 56, 35, 62, 32, 60])
-	P(img, c.crack, [67, 52, 61, 56, 61, 62, 64, 60])
-	R(img, c.ink, 30, 37, 16, 16)
-	R(img, c.ink, 50, 37, 16, 16)
-	_die(img, 32, 39, 12, eye[0], Color("#1b171c"), ec)
-	_die(img, 52, 39, 12, eye[1], Color("#1b171c"), ec)
-	var tooth := Color("#ebe8ef")
+	var dx := 6 * k
+	for side in [-1, 1]:
+		var ex: int = cx + side * dx
+		if mood == "grin":
+			P(img, c.eye, [ex - 4 * k, ey + 1 * k, ex - 2 * k, ey - 2 * k, ex + 2 * k, ey - 2 * k, ex + 4 * k, ey + 1 * k, ex + 2 * k, ey - 1 * k, ex - 2 * k, ey - 1 * k])
+		elif mood == "angry":
+			var inner: int = -side
+			P(img, c.eye, [ex - 4 * k, ey - 2 * k + (2 * k if inner < 0 else 0), ex + 4 * k, ey - 2 * k + (2 * k if inner > 0 else 0), ex + 3 * k, ey + 2 * k, ex - 3 * k, ey + 2 * k])
+		else:
+			P(img, c.eye, [ex - 4 * k, ey, ex - 1 * k, ey - 2 * k, ex + 3 * k, ey - 1 * k, ex + 4 * k, ey + 1 * k, ex, ey + 2 * k, ex - 3 * k, ey + 2 * k])
+		R(img, c.glint, ex + (1 * k if side < 0 else -2 * k), ey - 1 * k, maxi(1, k / 2 + 1), maxi(1, k / 2 + 1))
+	var my := ey + 9 * k
 	if mood == "grin":
-		P(img, c.ink, [29, 58, 67, 58, 62, 72, 50, 78, 46, 78, 34, 72])
-		for x in range(31, 65, 4):
-			P(img, tooth, [x, 58, x + 3, 58, x + 1.5, 64])
-		for x in range(37, 59, 4):
-			P(img, tooth, [x, 76, x + 3, 76, x + 1.5, 70])
+		P(img, c.eye, [cx - 9 * k, my - 1 * k, cx + 9 * k, my - 1 * k, cx + 6 * k, my + 3 * k, cx, my + 4 * k, cx - 6 * k, my + 3 * k])
 	elif mood == "angry":
-		P(img, c.ink, [34, 60, 62, 60, 58, 78, 38, 78])
-		P(img, Color("#693c87"), [39, 72, 57, 72, 55, 78, 41, 78])
-		for x in range(35, 60, 5):
-			P(img, tooth, [x, 60, x + 4, 60, x + 2, 67])
+		R(img, c.eye, cx - 5 * k, my + 1 * k, 10 * k, maxi(1, k))
 	else:
-		R(img, c.ink, 35, 66, 26, 1)
-		for x in range(37, 60, 4):
-			R(img, c.ink, x, 64, 1, 5)
-	P(img, c.cap, [24, 8, 72, 8, 74, 24, 22, 24])
-	P(img, shade(c.cap, 0.14), [24, 8, 72, 8, 72, 11, 24, 11])
-	R(img, c.ink, 24, 24, 48, 4)
-	R(img, c.brass, 24, 26, 48, 1)
-	P(img, c.ink, [26, 28, 70, 28, 76, 34, 20, 34])
-	P(img, c.ironL, [30, 30, 40, 30, 38, 31, 30, 31])
-	_die(img, 43, 12, 10, 1, c.brass, Color("#693c87"))
-	_rail_horn(img, [[30, 20, 3], [20, 18, 3], [11, 10, 2], [7, 0, 1]])
-	_rail_horn(img, [[66, 20, 3], [76, 18, 3], [85, 10, 2], [89, 0, 1]])
-	P(img, c.bone, [70, 96, 74, 84, 80, 80, 86, 84, 84, 96])
-	P(img, c.boneD, [78, 86, 84, 84, 84, 96, 78, 96])
-	for fx in [72, 77, 82]:
-		R(img, c.bone, fx, 68, 2, 14)
-		R(img, c.crack, fx, 74, 2, 1)
-	_die(img, 73, 60, 12, 1 if mood == "angry" else 6, tooth, Color("#693c87"))
-	for fx in [71, 84]:
-		R(img, c.bone, fx, 64, 2, 12)
+		R(img, c.eye, cx - 3 * k, my + 1 * k, 6 * k, maxi(1, k / 2 + 1))
 
 
-func _demon_full(img: Image, mood: String) -> void:
+func _demon_bust(img: Image, mood: String, outfit: String = "suit") -> void:
 	var c := DM
-	var eye: Array = EYES.get(mood, EYES["calm"])
-	var ec := Color(eye[2])
+	# tułów: garnitur, kamizelka w romby (golf) albo koszula w kwiaty (hawajski)
+	var body: Color = c.coat
+	if outfit == "golf":
+		body = c.argyle
+	elif outfit == "hawaii":
+		body = c.hawaii
+	P(img, c.rim, [3, 96, 9, 77, 27, 67, 69, 67, 87, 77, 93, 96])
+	P(img, body, [4, 96, 10, 78, 28, 68, 68, 68, 86, 78, 92, 96])
+	if outfit == "golf":
+		for yy in range(74, 96, 8):
+			for xx in range(12, 88, 10):
+				var off := 5 if ((yy - 74) / 8) % 2 == 1 else 0
+				P(img, c.argyleD, [xx + off, yy, xx + off + 4, yy + 4, xx + off, yy + 8, xx + off - 4, yy + 4])
+		P(img, c.polo, [36, 68, 60, 68, 54, 78, 48, 74, 42, 78])
+		P(img, c.shadow, [44, 68, 52, 68, 48, 74])
+	elif outfit == "hawaii":
+		for f in [[18, 84], [32, 92], [64, 82], [78, 90], [56, 94], [12, 94], [86, 80]]:
+			R(img, c.flower, f[0] - 1, f[1] - 3, 3, 7)
+			R(img, c.flower, f[0] - 3, f[1] - 1, 7, 3)
+			R(img, c.flower2, f[0], f[1], 1, 1)
+		P(img, c.lilia, [34, 68, 46, 68, 44, 80])
+		P(img, c.lilia, [62, 68, 50, 68, 52, 80])
+		P(img, c.shadow, [44, 68, 52, 68, 48, 84])
+	else:
+		P(img, c.coatD, [48, 68, 68, 68, 86, 78, 92, 96, 48, 96])
+		P(img, c.shirt, [40, 68, 56, 68, 48, 90])
+		P(img, c.ink, [46, 70, 50, 70, 51, 86, 48, 90, 45, 86])
+		P(img, c.coatL, [28, 68, 40, 68, 48, 90, 40, 86, 31, 74])
+		P(img, c.coatL, [68, 68, 56, 68, 48, 90, 56, 86, 65, 74])
+		R(img, c.lilia, 70, 80, 7, 2)
+		R(img, c.coatL, 47, 92, 2, 2)
+	# szyja i głowa-cień z jasnym obrysem, żeby odcinała się od sukna
+	R(img, c.shadow, 42, 54, 12, 16)
+	E(img, c.rim, 48, 35, 19, 23)
+	E(img, c.face, 48, 35, 18, 22)
+	E(img, c.shadow, 48, 41, 17, 15)
+	_wisps(img, 48, 13)
+	if outfit == "golf":
+		P(img, c.capG, [29, 20, 67, 20, 69, 15, 62, 10, 36, 10, 29, 15])
+		P(img, shade(c.capG, -0.25), [27, 21, 72, 21, 74, 24, 25, 24])
+		R(img, shade(c.capG, 0.2), 36, 12, 24, 1)
+	_shadow_face(img, 48, 34, 1, mood)
+
+
+func _demon_full(img: Image, mood: String, outfit: String = "suit") -> void:
+	var c := DM
 	var cx := 38
-	var hem: Array = []
-	var x := 66
-	while x >= 8:
-		hem.append(x)
-		hem.append(170 + ((x * 7) % 8))
-		x -= 6
-	var pts: Array = [24, 56, 52, 56, 66, 66, 72, 168]
-	pts.append_array(hem)
-	pts.append_array([4, 168, 10, 66])
-	P(img, c.coat, pts)
-	P(img, c.coatD, [cx, 56, 52, 56, 66, 66, 72, 168, 66, 172, cx, 172])
-	R(img, c.coatD, cx - 1, 76, 2, 96)
-	R(img, c.brass, cx - 5, 76, 2, 2)
-	R(img, c.brass, cx + 3, 76, 2, 2)
-	for y in range(88, 150, 14):
-		R(img, c.brass, cx - 5, y, 2, 2)
-		R(img, c.brass, cx + 3, y, 2, 2)
-	R(img, c.ink, 12, 112, 52, 3)
-	R(img, c.brass, cx - 3, 111, 6, 5)
-	for y in range(116, 136, 3):
-		R(img, c.brass, 52, y, 1, 2)
-	R(img, Color("#a09ca6"), 49, 136, 7, 5)
-	P(img, c.coatL, [10, 64, 18, 62, 16, 118, 8, 120])
-	P(img, c.coatL, [58, 62, 66, 64, 68, 120, 60, 118])
-	R(img, c.bone, 8, 120, 8, 5)
-	R(img, c.bone, 60, 120, 8, 5)
-	for i in 4:
-		R(img, c.bone, 7 + i * 3, 125, 2, 13 + (i % 2) * 3)
-		R(img, c.bone, 60 + i * 3, 125, 2, 13 + ((i + 1) % 2) * 3)
-	var tooth := Color("#ebe8ef")
-	_die(img, 58, 138, 10, 6, tooth, Color("#693c87"))
-	R(img, c.brass, 8, 60, 14, 2)
-	R(img, c.brass, 54, 60, 14, 2)
-	for xx in range(9, 22, 3):
-		R(img, c.brass, xx, 62, 1, 4)
-	for xx in range(55, 68, 3):
-		R(img, c.brass, xx, 62, 1, 4)
-	P(img, c.coatL, [26, 50, 34, 58, 38, 64, 42, 58, 50, 50, 52, 58, 42, 68, 38, 70, 34, 68, 24, 58])
-	P(img, c.bone, [26, 22, 50, 22, 53, 32, 48, 46, 42, 56, 34, 56, 28, 46, 23, 32])
-	P(img, c.boneD, [cx, 22, 50, 22, 53, 32, 48, 46, 42, 56, cx, 56])
-	R(img, c.crack, 30, 24, 1, 6)
-	_die(img, 26, 29, 10, eye[0], Color("#110e12"), ec)
-	_die(img, 40, 29, 10, eye[1], Color("#110e12"), ec)
-	if mood == "grin":
-		P(img, c.ink, [27, 42, 49, 42, 46, 50, 40, 53, 36, 53, 30, 50])
-		for xx in range(29, 48, 3):
-			R(img, tooth, xx, 42, 2, 3)
-	elif mood == "angry":
-		P(img, c.ink, [30, 43, 46, 43, 44, 53, 32, 53])
-		R(img, Color("#693c87"), 33, 49, 10, 4)
-		for xx in range(31, 45, 3):
-			R(img, tooth, xx, 43, 2, 3)
+	var top: Color = c.coat
+	if outfit == "golf":
+		top = c.argyle
+	elif outfit == "hawaii":
+		top = c.hawaii
+	# nogi i buty / szorty i klapki
+	if outfit == "hawaii":
+		R(img, c.shorts, 22, 100, 32, 26)
+		R(img, shade(c.shorts, -0.2), 37, 108, 2, 18)
+		R(img, c.shadow, 24, 126, 11, 44)
+		R(img, c.shadow, 41, 126, 11, 44)
+		R(img, c.flip, 21, 170, 16, 3)
+		R(img, c.flip, 39, 170, 16, 3)
+		R(img, c.flip, 28, 166, 2, 4)
+		R(img, c.flip, 46, 166, 2, 4)
 	else:
-		R(img, c.ink, 30, 47, 16, 1)
-		for xx in range(31, 46, 3):
-			R(img, c.ink, xx, 45, 1, 4)
-	P(img, c.cap, [23, 6, 53, 6, 55, 18, 21, 18])
-	R(img, c.ink, 22, 18, 32, 3)
-	R(img, c.brass, 22, 19, 32, 1)
-	P(img, c.ink, [24, 21, 52, 21, 56, 25, 20, 25])
-	_die(img, 34, 8, 8, 1, c.brass, Color("#693c87"))
-	_rail_horn(img, [[26, 14, 2], [18, 12, 2], [11, 7, 2], [8, 0, 1]])
-	_rail_horn(img, [[50, 14, 2], [58, 12, 2], [65, 7, 2], [68, 0, 1]])
+		var legs: Color = c.argyleD if outfit == "golf" else c.coatD
+		R(img, legs, 22, 100, 14, 66)
+		R(img, legs, 40, 100, 14, 66)
+		if outfit == "golf":
+			for yy in range(104, 166, 8):
+				R(img, shade(legs, 0.18), 22, yy, 14, 1)
+				R(img, shade(legs, 0.18), 40, yy, 14, 1)
+		R(img, c.ink, 20, 166, 17, 6)
+		R(img, c.ink, 39, 166, 17, 6)
+	# tułów
+	P(img, c.rim, [19, 35, 57, 35, 61, 43, 63, 101, 13, 101, 15, 43])
+	P(img, top, [20, 36, 56, 36, 60, 44, 62, 100, 14, 100, 16, 44])
+	if outfit == "golf":
+		for yy in range(44, 100, 8):
+			for xx in range(20, 58, 8):
+				var off := 4 if ((yy - 44) / 8) % 2 == 1 else 0
+				P(img, c.argyleD, [xx + off, yy, xx + off + 3, yy + 4, xx + off, yy + 8, xx + off - 3, yy + 4])
+		P(img, c.polo, [30, 36, 46, 36, 42, 44, 38, 41, 34, 44])
+	elif outfit == "hawaii":
+		for f in [[22, 50], [34, 62], [50, 48], [44, 80], [26, 90], [54, 92], [20, 72], [56, 70]]:
+			R(img, c.flower, f[0] - 1, f[1] - 2, 3, 5)
+			R(img, c.flower, f[0] - 2, f[1] - 1, 5, 3)
+			R(img, c.flower2, f[0], f[1], 1, 1)
+		P(img, c.lilia, [30, 36, 37, 36, 36, 46])
+		P(img, c.lilia, [46, 36, 39, 36, 40, 46])
+	else:
+		P(img, c.coatD, [cx, 36, 56, 36, 60, 44, 62, 100, cx, 100])
+		P(img, c.shirt, [33, 36, 43, 36, cx, 52])
+		P(img, c.ink, [37, 38, 39, 38, 40, 50, cx, 53, 36, 50])
+		P(img, c.coatL, [24, 37, 33, 36, cx, 52, 33, 50, 26, 42])
+		P(img, c.coatL, [52, 37, 43, 36, cx, 52, 43, 50, 50, 42])
+		R(img, c.lilia, 47, 48, 5, 2)
+		for yy in [60, 72]:
+			R(img, c.coatL, cx - 1, yy, 2, 2)
+	# ręce: rękawy (krótkie przy golfie i hawajskim) i dłonie-cienie
+	var sleeve: Color = top
+	var arm_end := 96 if outfit == "suit" else 58
+	P(img, sleeve, [12, 40, 18, 40, 18, arm_end, 11, arm_end])
+	P(img, sleeve, [58, 40, 64, 40, 65, arm_end, 58, arm_end])
+	if arm_end < 96:
+		R(img, c.shadow, 12, arm_end, 6, 96 - arm_end)
+		R(img, c.shadow, 59, arm_end, 6, 96 - arm_end)
+	R(img, c.shadow, 11, 96, 7, 8)
+	R(img, c.shadow, 58, 96, 7, 8)
+	if outfit == "golf":
+		# kij golfowy w prawej dłoni
+		for yy in range(100, 168):
+			R(img, c.club, 63 + int((yy - 100) / 22.0), yy, 1, 1)
+		R(img, c.club, 64, 166, 6, 3)
+	# głowa-cień
+	R(img, c.shadow, 34, 28, 8, 9)
+	E(img, c.rim, cx, 18, 12, 14)
+	E(img, c.face, cx, 18, 11, 13)
+	E(img, c.shadow, cx, 22, 10, 9)
+	_wisps(img, cx, 5)
+	if outfit == "golf":
+		P(img, c.capG, [26, 10, 50, 10, 51, 6, 46, 3, 30, 3, 26, 6])
+		R(img, shade(c.capG, -0.25), 25, 10, 29, 2)
+	_shadow_face(img, cx, 17, 1, mood)
 
 
-func demon_full(mood: String) -> Texture2D:
+func demon_full(mood: String, outfit: String = "suit") -> Texture2D:
 	var m := mood if EYES.has(mood) else "calm"
-	return _cached("dmF" + m, func():
+	var o := outfit if outfit in ["suit", "golf", "hawaii"] else "suit"
+	return _cached("dmF%s|%s" % [m, o], func():
 		var img := new_img(DEMON_W, DEMON_H)
-		_demon_full(img, m)
+		_demon_full(img, m, o)
 		return img)
 
 
-func demon(size: int = 264, mood: String = "calm") -> Texture2D:
+func demon(size: int = 264, mood: String = "calm", outfit: String = "suit") -> Texture2D:
 	var m := mood if EYES.has(mood) else "calm"
-	return _cached("dmB%s|%d" % [m, size], func():
+	var o := outfit if outfit in ["suit", "golf", "hawaii"] else "suit"
+	return _cached("dmB%s|%s|%d" % [m, o, size], func():
 		var img := new_img(96, 96)
-		_demon_bust(img, m)
+		_demon_bust(img, m, o)
 		return blit(img, size))
 
 

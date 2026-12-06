@@ -33,7 +33,7 @@ Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfika
 - Konduktor: 32 lata, pamięta życie jako pasażer; rozbita rodzina, matka zmarła, gdy miał 19 lat; kasjer zwolniony przez nieporozumienie, potem barman („barmańskie oko” przy gapowiczach). Julia: dzień przed pociągiem on zagadał pierwszy. Demon znał go wcześniej. Omdlenie przy przenoszeniu jest tajemnicą.
 - Kartki poprzedniego konduktora: pierwsza w pokoju, druga na 3. przystanku (pies Coco, babcia, zegar to jego). Kolejne kartki konduktorów leżą wszędzie.
 - Naukowiec na 22. przystanku: „Tylko w tobie jest nadzieja.”, gasną światła, znika; potem karteczka z instrukcją wybuchu, z tyłu „Szukaj więcej notek.”
-- Demon losu opowiada swoją historię w tematach; finał części I to gra o Ładunek.
+- Demon losu (Prompt 9 i 15): czarny cień w ciemnofioletowym garniturze, głównie się śmieje, mówi tylko kwestie autorki w scenach 1–8 (bez wyborów odpowiedzi), do gracza mówi „G117”, od sceny 3 każe mówić do siebie „Unmei”. Ma 1000 życia i nie umiera nigdy. Sens gry tłumaczą kartki poprzednich konduktorów i historie zdrajców, nie demon. Finał części I to gra o Ładunek; przy ucieczce z pociągu demon odchodzi przez portal.
 
 ## Rozgrywka: co już działa
 
@@ -66,7 +66,7 @@ Klawisze: LPM (to, co się pojawia, okno), Spacja (skasuj bilet), Q/E (wagony), 
 
 Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z syntezatora (`autoload/audio.gd`). Paleta: szarości, biel, czerń, fiolet; złoto tylko w drzewku, czerwień tylko w drobiazgach (pomidor, pasek). Fonty OFL: Grenze Gotisch, Courier Prime, Jersey 10. Nagranie `godot/audio/demon_wake.ogg` zastąpi syntetyczny głos.
 
-## Specyfikacja autora: Prompty 1–7
+## Specyfikacja autora: Prompty 1–9 i 15
 
 | Prompt | Temat | W grze |
 | --- | --- | --- |
@@ -77,9 +77,10 @@ Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z synte
 | 5 | Czas, bilety, klikanie | Bilety jako energia, klik tylko w to, co się pojawia, „!” i Pomoc, pech za ptaka, autokliker po 5. demonie. |
 | 6 | Omdlenia, choroby, leki | Objaw przed omdleniem, przycisk/litera/strzałka, liść → krople z kwiatu (lekarz albo biochemik, fiolka), utrata sekund, starsza pani z maścią na 2. przystanku, kwiat na peronach, test choroby co kilka cykli. |
 | 7 | Pasażerowie | 40 na start, limit 200, numery zamiast imion, 9 stylów ubrań (gotyk, barok, punk, lata 50./70./90., dziwna przyszłość, dziwne), dziennik „Pasażerowie” zamiast listy, notes (kłamca, zdrajca, przydatny) i wyrzucanie, danina tylko z wyboru gracza z filtrami i gwiazdką, kłamcy potrzeb według fachu i pochodzenia, maks. 6 zdrajców, dioda kasownika, gapowicze i układ z demonem, mężczyzna w niedźwiedzim polarze na 17. przystanku (zegarek, handel), mięso ×10; dioda bez losowania (dojazdy tam i z powrotem). |
+| 9 + 15 | Demon i sceny z demonem | Cień bez rogów w fioletowym garniturze (golf, hawajski), kwestie tylko ze scen autorki, dolny pasek z imieniem mówiącego, życie 1000 (od gry w karty; leczy się sekundami i ludźmi, zjada kartę przy rzucie, przy zerze wraca), bez nagrody, sceny 1–8 z odstępami i progami drzewka, „Unmei” od sceny 3, autokliker po scenie 5, komentarze w tle (scena 6), wspomnienia (scena 8), „Opisy demona” i „Zapisz w notatniku” w dzienniku, tematy o świecie w kartkach konduktorów, finał z portalem. |
 | 8 | Podróżnik i zdrajcy | Pierwszy demon w nowym zapisie jako test na ślepo (lekarz z walizką, śmiech demona, śmierć w wagonie), podróżnik (plecak, zamówienia za towar albo na kredyt, wyprawy, kara: liczba na dwie kości albo zabrana rzecz), zdrajcy (pierwszy sam, kolejni z zaniedbań, maks. 6; kradzież sekund, sabotaż kasownika lub okna, zabicie zwierzaka). |
 
-Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci. Prompt 7: wszystkie ilości mięsa ×10 (100 kawałków ≈ 1 dziecko), wagon mieści 44, a widać 40 osób, dioda kasownika w kolorach czerwonym, zielonym i żółtym (wyjątek od palety), gapowicz przyjęty bez mięsa blokuje zbieranie na 60 s, nagroda gapowicza po przegranej: +10 Ech z szansą 8%, rzadki przedmiot 25%, komunikaty w pasku pod sceną zamiast na niej. Prompt 8: po teście z lekarzem gra toczy się dalej; „kolejna tura” liczby podróżnika = następny przystanek; części zapasowe i protezy jako zapłata dopiero po węzłach `v_machines` i `v_limbs`; liczby podróżnika i zdrajców w `v2_rules.traveler` i `v2_rules.traitors`.
+Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci. Prompt 7: wszystkie ilości mięsa ×10 (100 kawałków ≈ 1 dziecko), wagon mieści 44, a widać 40 osób, dioda kasownika w kolorach czerwonym, zielonym i żółtym (wyjątek od palety), gapowicz przyjęty bez mięsa blokuje zbieranie na 60 s, nagroda gapowicza po przegranej: +10 Ech z szansą 8%, rzadki przedmiot 25%, komunikaty w pasku pod sceną zamiast na niej. Prompt 8: po teście z lekarzem gra toczy się dalej; „kolejna tura” liczby podróżnika = następny przystanek; części zapasowe i protezy jako zapłata dopiero po węzłach `v_machines` i `v_limbs`; liczby podróżnika i zdrajców w `v2_rules.traveler` i `v2_rules.traitors`. Prompt 9 i 15: demon przy zerze życia rozpada się w dym i składa z powrotem (danina z wizyty przepada); dawne fragmenty przeszłości demona usunięte, ich ulepszenia dają sceny i trzy zapisane śmiechy; tematy o świecie (wybraniec, nauka, tunel) to nowe kartki konduktorów, zdrajcy z przesłuchań; scena 2 „od 10. przystanku” (z 3 spotkaniami odstępu po scenie 1); „Niemły” w scenie 3 poprawione na „Niemiły”; liczby w `v2_rules.demon`.
 
 ## Budowa kodu
 

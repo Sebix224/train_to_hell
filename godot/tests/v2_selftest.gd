@@ -608,10 +608,10 @@ func _run_all() -> void:
 	Game.meta = Game.new_meta()
 	Game.meta.echoes = 100
 	ok(not Prog.can_buy("v_auto").ok, "autokliker zablokowany przed demonem")
-	Game.meta.stats.demonVisits = 4
-	ok(not Prog.can_buy("v_auto").ok, "autokliker jeszcze zablokowany po 4. scenie z demonem")
 	Game.meta.stats.demonVisits = 5
-	ok(Prog.can_buy("v_auto").ok, "autokliker po 5. scenie z demonem")
+	ok(not Prog.can_buy("v_auto").ok, "P15: autokliker zablokowany mimo 5 spotkań, dopóki nie było sceny 5")
+	Demon.st().scenes["s5"] = true
+	ok(Prog.can_buy("v_auto").ok, "P15: autokliker po scenie 5 z demonem")
 	var hidden_ok := true
 	for n in Prog.nodes():
 		if String(n.id) in ["m_offline", "a_loot", "v_auto_tickets", "v_auto_kids"]:
@@ -657,6 +657,7 @@ func _run_all() -> void:
 	Settings.reset_keys()
 	ok(Settings.key_text("turbo") == old_key, "reset klawiszy")
 	_prompt8()
+	_prompt9()
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -893,7 +894,12 @@ func _prompt8() -> void:
 	ok(String(d.stage) == "laugh" and bool(Game.meta.v2.get("firstTestDone", false)), "P8: demon wybucha śmiechem i nic nie mówi")
 	ok(String(r.v2.ft.stage) == "given" and int(r.v2.ft.doc.look.get("suitcase", 0)) == 1, "P8: jeden z oddanych był lekarzem z walizką")
 	Game.demon_act("continue")
-	ok(r.demon == null and not Cond.first_test(), "P8: demon odchodzi, test się nie powtarza")
+	ok(String(d.stage) == "scene" and String(d.scene) == "s1", "P15: po śmiechu przy pierwszej transakcji scena 1")
+	ok(String(Demon.pages("s1")[0].text) == "Wiesz, że śmiejesz się nieszczerze?" and String(Demon.pages("s1")[0].who) == "player", "P15: scena 1 zaczyna gracz")
+	while int(d.get("scenePage", 0)) < Demon.pages("s1").size() - 1:
+		Game.demon_act("next")
+	Game.demon_act("continue")
+	ok(r.demon == null and not Cond.first_test() and Demon.seen("s1"), "P8: demon odchodzi, test się nie powtarza")
 	Cond._ft_arrive()
 	Cond._ft_depart()
 	var woman := _pax_by("ftWoman", true)
@@ -955,6 +961,7 @@ func _prompt8() -> void:
 	res = Cond.dialog_choose(pid, "tv_pay_zloto")
 	ok(bool(res.close) and float(r.items.zloto) < z0 and bool(tv.get("tvKeep", false)), "P8: zapłata towarem, podróżnik bierze zlecenie")
 	var o1: Dictionary = Cond.tv_orders().back()
+	have0 = Cond.tv_have(String(e0.item))
 	Cond._tv_stop()
 	ok(not r.passengers.has(tv) and String(o1.stage) == "away", "P8: wysiada i idzie w nieznane")
 	r.stats.stations = int(o1.back)
@@ -1085,3 +1092,217 @@ func _prompt8() -> void:
 	ok(not bool(r.over), "P8: gra toczy się dalej bez zwierzaka")
 	for k in keep2.keys():
 		TR[k] = keep2[k]
+
+
+# ---------------------------------------------------------------- Prompt 9 i 15: demon
+
+var _said: Array = []
+
+
+func _on_said(kind: String, info: Dictionary) -> void:
+	if kind == "demon_say":
+		_said.append(info)
+
+
+func _prompt9() -> void:
+	# --- teksty: demon nie opowiada fragmentów, gracz nie wybiera odpowiedzi
+	var only_prison := true
+	for f in Data.story.fragments:
+		if String(f.get("source", "")) != "prison" or f.has("reply"):
+			only_prison = false
+	ok(only_prison, "P9: zostały tylko historie zdrajców, bez wyborów odpowiedzi")
+	var quiet := true
+	for k in Data.story.lines.keys():
+		for l in Data.story.lines[k]:
+			if String(l).find("Siedemnast") >= 0 or String(l).find("I tak nie wiesz") >= 0:
+				quiet = false
+	ok(quiet, "P9: przy stole tylko narracja (bez dawnych kwestii demona)")
+	ok(String(Demon.pages("s3")[2].text) == "Nie mam imienia, ale możesz mówić do mnie Unmei.", "P15: scena 3 słowo w słowo")
+	ok(Demon.pages("s7").size() >= 5 and String(Demon.pages("s7")[0].text).begins_with("Unmei, tyle gadasz"), "P15: scena 7 przy rzucie kośćmi")
+
+	# --- zwykłe spotkanie: bez nagrody, demon się śmieje i odchodzi
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.firstTestDone = true
+	Demon.st().scenes["s1"] = true
+	Game.meta.knowledge.clear()
+	r.station = 5
+	Game.enter_demon()
+	var d: Dictionary = r.demon
+	ok(String(d.outfit) in ["suit", "golf", "hawaii"], "P9: demon w garniturze, stroju do golfa albo hawajskim")
+	Game.demon_act("continue")
+	ok(String(d.stage) == "roll", "P9: rzut kośćmi")
+	Game.demon_act("roll")
+	if String(d.mode) == "game":
+		d.mode = "tribute"
+		d.meat = {"accepted": false, "per": 50}
+	Game.demon_act("continue")
+	var odd := float(r.items.osobliwosci)
+	var ids := []
+	for i in int(d.need):
+		ids.append(r.passengers[i].id)
+	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
+	ok(String(d.stage) == "farewell" and float(r.items.osobliwosci) == odd, "P9: po daninie demon odchodzi i niczego nie daje")
+	Game.demon_act("continue")
+	ok(r.demon == null, "P9: pożegnanie kończy spotkanie")
+
+	# --- życie: widać dopiero przy grze w karty, leczy się sekundami i ludźmi
+	_fresh()
+	r = Game.run
+	ok(not Demon.hp_visible(), "P9: przed grą w karty nie widać życia demona")
+	Demon.on_cards_seen()
+	ok(Demon.hp_visible() and int(Demon.hp()) == 1000, "P9: demon ma 1000 życia")
+	Demon.st().hp = 500.0
+	Cond.add_energy(60)
+	ok(absf(Demon.hp() - 600.0) < 0.5, "P9: minuta sekund leczy 100 pkt (%s)" % str(Demon.hp()))
+	Game.meta.upgrades["v_dm_heal"] = 2
+	Demon.st().hp = 500.0
+	Cond.add_energy(60)
+	ok(absf(Demon.hp() - 580.0) < 0.5, "P9: drzewko zmniejsza leczenie o 10%% na poziom (%s)" % str(Demon.hp()))
+	Game.meta.upgrades.erase("v_dm_heal")
+	Game.meta.x.deck = []
+	var two: Array = r.passengers.slice(0, 2)
+	Ext.to_cards(two)
+	Demon.st().hp = 950.0
+	var ea: Dictionary = Demon.eat_card()
+	ok(Ext.deck().size() == 1 and int(ea.get("heal", 0)) == 120 and Demon.hp() > 1000.0, "P9: faza 1: zjada jedną postać i dodaje sobie życia ponad 1000")
+	ok(Demon.on_tribute(two) > 0, "P9: oddani ludzie też go leczą")
+	Demon.st().hp = 5.0
+	var hit: Dictionary = Demon.card_hit(100000.0, 1500.0)
+	ok(bool(hit.reform) and Demon.hp() > 0.0, "P9: przy zerze rozpada się w dym i wraca (nie umiera)")
+	Ext.to_cards(two)
+	Game.meta.v2.firstTestDone = true
+	Game.enter_demon()
+	Game.demon_act("continue")
+	if String(r.demon.stage) == "betrayal":
+		Game.demon_act("continue")
+	Game.demon_act("roll")
+	ok(not r.demon.eaten.is_empty() or Ext.deck().is_empty(), "P9: przy rzucie demon zjada kartę z talii")
+
+	# --- sceny: kolejność, odstępy, poziomy drzewka
+	_fresh()
+	r = Game.run
+	Game.meta.v2.dm = {}
+	var dm: Dictionary = Demon.st()
+	Game.meta.v2.firstTestDone = true
+	r.station = 5
+	Game.enter_demon()
+	ok(Demon.scene_due("after") == "s1", "P15: scena 1 po pierwszej transakcji")
+	Demon.finish("s1")
+	ok(Demon.phase() == 1 and Demon.speaker() == "Demon losu", "P15: po scenie 1 emocje, imię jeszcze nieznane")
+	r.demon = null
+	dm.since = 3
+	r.station = 5
+	Game.enter_demon()
+	ok(Demon.scene_due("after") == "", "P15: scena 2 dopiero od 10. przystanku")
+	r.station = 10
+	dm.since = 2
+	ok(Demon.scene_due("after") == "", "P15: między scenami co najmniej 3 spotkania")
+	dm.since = 3
+	ok(Demon.scene_due("after") == "s2", "P15: scena 2 na 10. przystanku")
+	Demon.finish("s2")
+	ok(Game.known("przeszlosc"), "P15: scena 2 odblokowuje temat")
+	r.demon.sceneDone = ""
+	dm.since = 5
+	ok(Demon.scene_due("after") == "", "P15: scena 3 czeka na 25 poziomów drzewka")
+	Game.meta.upgrades["v_cards_dmg"] = 6
+	Game.meta.upgrades["v_dice"] = 5
+	Game.meta.upgrades["v_d9"] = 5
+	Game.meta.upgrades["v_pech"] = 4
+	Game.meta.upgrades["v_meat"] = 3
+	Game.meta.upgrades["v_cards_hand"] = 2
+	ok(Demon.tree_levels() >= 25 and Demon.scene_due("after") == "s3", "P15: scena 3 po ok. 25 poziomach (%d)" % Demon.tree_levels())
+	Demon.finish("s3")
+	ok(Game.known("ukochana") and Demon.speaker() == "Unmei", "P15: po scenie 3 demon to Unmei")
+	r.demon.sceneDone = ""
+	Game.meta.upgrades["v_dm_heal"] = 5
+	Game.meta.upgrades["m_boon"] = 5
+	dm.since = 3
+	ok(Demon.tree_levels() >= 35 and Demon.scene_due("after") == "s4", "P15: scena 4 po ok. 35 poziomach")
+	Demon.finish("s4")
+	r.demon.sceneDone = ""
+	for id in ["m_click", "m_crit", "m_items", "m_film", "m_pass"]:
+		Game.meta.upgrades[id] = 3
+	dm.since = 3
+	ok(Demon.tree_levels() >= 45 and Demon.scene_due("after") == "", "P15: scena 5 dopiero w następnej grze")
+	Game.meta.loops = int(Game.meta.loops) + 1
+	ok(Demon.scene_due("after") == "s5", "P15: scena 5 w następnej grze")
+	ok(not Prog.can_buy("v_auto").ok or Demon.seen("s5"), "P15: autokliker przed sceną 5 zablokowany")
+	Demon.finish("s5")
+	ok(Game.known("demon") and int(dm.s6Left) == 4, "P15: po scenie 5 temat i 4 przystanki komentarzy")
+	Game.meta.echoes = 1000
+	ok(Prog.can_buy("v_auto").ok, "P15: po scenie 5 autokliker do kupienia")
+	r.demon = null
+
+	# --- scena 6: komentarze w tle na 4 kolejnych przystankach
+	_said.clear()
+	Bus.v2_event.connect(_on_said)
+	Cond.journal_unlocked()
+	Game.meta.v2.journalOpen = true
+	for i in 4:
+		Demon.on_arrive("safe")
+		ok(bool(dm.s6Now), "P15: scena 6 trwa na przystanku %d" % (i + 1))
+		r.phase = "travel"
+		Demon.on_notebook()
+		Demon.on_notebook()
+	var nb := 0
+	for e in _said:
+		if Data.story.demon.s6.notebook.has(String(e.text)):
+			nb += 1
+	ok(nb == 4, "P15: komentarz o notatniku raz na przystanek, tylko przy używaniu notesu (%d)" % nb)
+	Demon.on_arrive("safe")
+	ok(not bool(dm.s6Now), "P15: po 4 przystankach komentarze się kończą")
+	_said.clear()
+	Demon.on_notebook()
+	ok(_said.is_empty(), "P15: poza sceną 6 nie ma komentarza o notatniku")
+	Bus.v2_event.disconnect(_on_said)
+
+	# --- scena 6a i 7
+	r.station = 15
+	Game.enter_demon()
+	dm.since = 3
+	for id in ["m_meat", "m_loyal", "v_wagons"]:
+		Game.meta.upgrades[id] = 3
+	Game.meta.upgrades["m_pet"] = 3
+	ok(Demon.tree_levels() >= 60 and Demon.scene_due("after") == "s6a", "P15: scena 6a po ok. 60 poziomach")
+	Demon.finish("s6a")
+	r.demon.sceneDone = ""
+	dm.since = 3
+	dm.since5 = 5
+	for n in Data.meta_upgrades:
+		if not bool(n.get("hidden", false)):
+			Game.meta.upgrades[n.id] = int(n.max)
+	ok(Demon.scene_due("roll") == "", "P15: między scenami 5 i 7 co najmniej 6 spotkań")
+	dm.since5 = 6
+	ok(Demon.scene_due("roll") == "s7", "P15: scena 7 przy rzucie, po ok. 80 poziomach")
+	Demon.finish("s7")
+	r.demon = null
+	Game.enter_demon()
+	ok(String(r.demon.memory) != "" and Demon.phase() == 2, "P15: po scenie 7 demon wspomina przeszłość (scena 8)")
+
+	# --- notatnik: trzy zapisane śmiechy to temat „Śmiech”; opisy demona w dzienniku
+	_fresh()
+	Game.meta.v2.journalOpen = true
+	Game.meta.knowledge.erase("dziecinstwo")
+	Demon.st().laughs = 0
+	r = Game.run
+	for i in 3:
+		r.station = 6 + i
+		Demon.save_note(Demon.laugh_text(), "laugh")
+	ok(Game.known("dziecinstwo") and Demon.saved().size() == 3, "P9: trzy zapisane śmiechy odblokowują temat")
+	Game.meta.stats.demonVisits = 1
+	ok(Demon.observations().size() >= 4, "P9: opisy demona w dzienniku")
+
+	# --- kartki: wybraniec po scenie 2, komplet kartek to temat
+	_fresh()
+	Game.meta.v2.dm = {}
+	for n in Data.story.conductorNotes:
+		if not String(n.get("topic", "")) in ["wybraniec"]:
+			Game.meta.v2.found[String(n.id)] = true
+	ok(Cond._next_cnote() == "", "P9: kartki wybrańca czekają na scenę 2")
+	Demon.st().scenes["s2"] = true
+	ok(Cond._next_cnote().begins_with("kn_wy"), "P9: po scenie 2 są kartki wybrańca")
+	for i in 5:
+		Cond._collect_note("wagon")
+	ok(Game.known("wybraniec"), "P9: komplet kartek wybrańca to temat")
+

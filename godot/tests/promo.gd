@@ -182,7 +182,7 @@ func _promo() -> void:
 	await press("Usiądź")
 	if Game.run.demon.stage == "betrayal":
 		await press("Dalej")
-	await press("Rzuć kośćmi")
+	await press("Niech rzuca")
 	await _wait(0.9)
 	if Game.run.demon.mode == "game":
 		Game.run.demon.mode = "tribute"

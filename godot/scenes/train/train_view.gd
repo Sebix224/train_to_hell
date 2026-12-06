@@ -862,7 +862,10 @@ func _draw_top(ci: CanvasItem) -> void:
 	if demon_amt >= 0.01 and loc == "wagon":
 		var tension := float(v.get("tension", 0.0))
 		var mood := "angry" if tension > 0.8 else ("grin" if tension > 0.45 else "calm")
-		var spr: Texture2D = S.demon_full(mood)
+		var outfit := "suit"
+		if Game.run != null and Game.run.get("demon") != null:
+			outfit = str(Game.run.demon.get("outfit", "suit"))
+		var spr: Texture2D = S.demon_full(mood, outfit)
 		var slide := roundi((1.0 - demon_amt) * 24.0)
 		var a := demon_amt if reduced else ceilf(demon_amt * 5.0) / 5.0
 		ci.draw_texture(art.shadow_l, Vector2(DEMON_POS.x - 18, DEMON_POS.y - 3), Color(1, 1, 1, a))

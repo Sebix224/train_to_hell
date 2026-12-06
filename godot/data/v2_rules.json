@@ -107,5 +107,12 @@
   "firstAt": 8, "neglectChat": 0.25, "neglectKids": 0.4, "clue": 0.3,
   "attack": {"steal": 0.5, "sabotage": 0.35, "pet": 0.15}, "petAfter": 2,
   "steal": [2, 5], "sabotage": 45.0, "punchSlow": 1.8
+ },
+ "demon": {
+  "hpMax": 1000, "hpOver": 1500, "hpPerMinute": 100, "healCut": 0.1,
+  "eatHeal": 120, "paxHeal": 60, "cardHp": 100, "reformHp": 400, "reformEat": 3, "reformEnergy": 60,
+  "scenes": {"s3": 25, "s4": 35, "s5": 45, "s6a": 60, "s7": 80}, "gap": 3, "gap57": 6, "s6Stops": 4,
+  "bgLaugh": 0.18, "s6Clothes": 0.6, "saveLaugh": 0.5, "laughTopic": 3,
+  "outfits": {"golf": 0.12, "hawaii": 0.12}
  }
 }

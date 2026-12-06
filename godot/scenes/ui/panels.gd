@@ -546,24 +546,70 @@ func _log() -> Array:
 	_pax_journal(out)
 	out.append(_section("n_t", "Kartki z kieszeni"))
 	out.append({"key": "j_notes", "sig": str(S2.notes_list().size()), "make": func(): return S2.notes()})
-	out.append(_section("s_t", "Co opowiedział demon"))
-	var seen: Dictionary = Game.meta.story.seen
+	_demon_journal(out)
+	out.append(_section("s_t", "Wiedza"))
 	for topic in Data.story.topics:
 		var tid: String = topic.id
-		var frs: Array = []
-		for f in Data.story.fragments:
-			if f.topic == tid:
-				frs.append(f)
-		frs.sort_custom(func(a, b): return float(a.order) < float(b.order))
-		var got: Array = []
-		for f in frs:
-			if seen.get(f.id, false):
-				got.append(f)
+		var prog := _topic_progress(tid)
 		var is_known: bool = Game.known(tid)
 		var is_open: bool = open_topics.get(tid, false)
-		var sig := "%s|%d|%s|%s" % [tid, got.size(), str(is_known), str(is_open)]
-		out.append({"key": "tp_" + tid, "sig": sig, "make": func(): return _topic_row(topic, frs, got, is_known, is_open)})
+		var sig := "%s|%s|%s|%s" % [tid, str(prog), str(is_known), str(is_open)]
+		out.append({"key": "tp_" + tid, "sig": sig, "make": func(): return _topic_row(topic, prog, is_known, is_open)})
 	return out
+
+
+## Prompt 9: kategoria „Opisy demona” (obserwacje i wpisy „Zapisz w notatniku”).
+func _demon_journal(out: Array) -> void:
+	var jt: Dictionary = Data.story.get("demon", {}).get("journal", {})
+	out.append(_section("dj_t", str(jt.get("title", "Opisy demona"))))
+	var obs: Array = Demon.observations()
+	var saved: Array = Demon.saved()
+	if obs.is_empty() and saved.is_empty():
+		out.append(_note("dj_none", str(jt.get("none", "Jeszcze nic o nim nie wiesz."))))
+		return
+	var sig := "%d|%d" % [obs.size(), saved.size()]
+	out.append({"key": "dj_list", "sig": sig, "make": func(): return _demon_notes(obs, saved, str(jt.get("savedTitle", "Zapisane w notatniku")))})
+
+
+func _demon_notes(obs: Array, saved: Array, saved_title: String) -> Control:
+	var t := K.ticket()
+	var col := K.vbox(4)
+	t.add_child(col)
+	for o in obs:
+		col.add_child(K.lbl("• " + str(o), 13, Pal.TUSZ, "maszyna", true))
+	if not saved.is_empty():
+		col.add_child(K.sep_line())
+		col.add_child(K.head(saved_title, 13))
+		var kinds: Dictionary = Data.story.get("demon", {}).get("savedKinds", {})
+		for e in saved:
+			var k := str(kinds.get(str(e.get("kind", "")), ""))
+			col.add_child(K.lbl("„%s” · %s, stacja %d" % [str(e.get("text", "")), k, int(e.get("station", 0))], 12, Pal.TUSZ_2, "maszyna", true))
+	return t
+
+
+## Postęp tematu: [znalezione, wszystkie] dla tematów z kartek i przesłuchań, [] dla tematów demona.
+func _topic_progress(tid: String) -> Array:
+	if tid == "zdrajcy":
+		var got := 0
+		var all := 0
+		for f in Data.story.fragments:
+			if str(f.get("topic", "")) == tid:
+				all += 1
+				if Game.meta.story.seen.get(f.id, false):
+					got += 1
+		return [got, all]
+	var n := 0
+	var have := 0
+	for c in Data.story.get("conductorNotes", []):
+		if str(c.get("topic", "")) == tid:
+			n += 1
+			if bool(Game.meta.get("v2", {}).get("found", {}).get(str(c.id), false)):
+				have += 1
+	if n > 0:
+		return [have, n]
+	if tid == "dziecinstwo":
+		return [mini(int(Demon.st().laughs), 3), 3]
+	return []
 
 
 ## Prompt 7: dziennik → Pasażerowie. Wpis pojawia się po kliknięciu wykrzyknika; w notesie można
@@ -682,9 +728,9 @@ func _kv_ticket(lines: Array) -> Control:
 	return t
 
 
-func _topic_row(topic: Dictionary, frs: Array, got: Array, is_known: bool, is_open: bool) -> Control:
+func _topic_row(topic: Dictionary, prog: Array, is_known: bool, is_open: bool) -> Control:
 	var tid: String = topic.id
-	var locked := got.is_empty()
+	var started := is_known or (not prog.is_empty() and int(prog[0]) > 0)
 	var t := K.ticket()
 	var col := K.vbox(4)
 	t.add_child(col)
@@ -692,7 +738,8 @@ func _topic_row(topic: Dictionary, frs: Array, got: Array, is_known: bool, is_op
 	head.theme_type_variation = "BtnGhost"
 	head.flat = true
 	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	head.text = ("▾ " if is_open else "▸ ") + ("???" if locked else topic.name) + "    %d/%d" % [got.size(), frs.size()]
+	var count := ("    %d/%d" % [int(prog[0]), int(prog[1])]) if not prog.is_empty() else ""
+	head.text = ("▾ " if is_open else "▸ ") + (str(topic.name) if started else "???") + count
 	head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	head.focus_mode = Control.FOCUS_NONE
 	head.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
@@ -700,23 +747,20 @@ func _topic_row(topic: Dictionary, frs: Array, got: Array, is_known: bool, is_op
 	head.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 	head.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
 	head.add_theme_color_override("font_disabled_color", Pal.TUSZ_2)
-	head.disabled = locked
+	head.disabled = not started
 	head.pressed.connect(func():
 		open_topics[tid] = not open_topics.get(tid, false)
 		ui.refresh_panel(true))
 	col.add_child(head)
-	if is_open and not locked:
+	if is_open and started:
 		if str(topic.get("perkName", "")) != "":
 			var perk := K.hbox(6)
 			if is_known:
 				perk.add_child(K.stamp("Wiedza"))
 			perk.add_child(K.ink(("" if is_known else "Po poznaniu całości: ") + "%s. %s" % [topic.perkName, topic.perkDesc]))
 			col.add_child(perk)
-		for i in got.size():
-			if i > 0:
-				col.add_child(K.sep_line())
-			for line in got[i].lines:
-				col.add_child(K.lbl(line, 13, Pal.TUSZ, "maszyna", true))
+		if str(topic.get("how", "")) != "" and not is_known:
+			col.add_child(K.lbl(str(topic.how), 12, Pal.TUSZ_2, "maszyna", true))
 	return t
 
 

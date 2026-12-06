@@ -1019,6 +1019,8 @@ func interrogate(id) -> Dictionary:
 			if not frags.is_empty():
 				Game.meta.story.seen[frags[0].id] = true
 				res.frag = frags[0].id
+				if frags.size() == 1:
+					Demon.learn(String(frags[0].topic))
 				_ev("lore", {"topic": frags[0].topic, "frag": frags[0].id})
 		_ev("interrogate", res)
 		return res
@@ -1579,6 +1581,11 @@ func play_card(cid) -> Dictionary:
 	var need_before := int(d.need)
 	x.cardPool = maxf(0.0, float(x.cardPool) - dmg)
 	var need_after := mini(need_before, int(ceil(float(x.cardPool) / _value() - 0.0001)))
+	# Prompt 9: karta rani też demona. Przy zerze rozpada się w dym i składa z powrotem, a danina przepada.
+	var hit: Dictionary = Demon.card_hit(float(dmg), _value())
+	if bool(hit.get("reform", false)):
+		need_after = 0
+		x.cardPool = 0.0
 	d.need = need_after
 	x.cardsPlayed = int(x.cardsPlayed) + 1
 	x.hand.erase(cid)
@@ -1595,12 +1602,15 @@ func play_card(cid) -> Dictionary:
 	if died:
 		lines.append(why)
 	lines.append("Danina: %d → %d." % [need_before, need_after])
+	if int(hit.get("hp", 0)) > 0:
+		lines.append(Demon.hp_text("hit", "Życie demona −{n}.").replace("{n}", str(int(hit.hp))))
 	var res := {
 		"cid": cid, "name": card.name, "faction": fac, "ability": Data.x.abilities.get(fac, {}),
 		"d6": d6, "d6Raw": raw, "d9": d9, "fate": fate,
 		"small": [{"color": "red", "val": red, "dist": dist_r}, {"color": "blue", "val": blue, "dist": dist_b}],
 		"first": first, "ageBefore": age_before, "ageAfter": int(card.age), "pt": pt, "mult": mult, "dmg": dmg,
 		"needBefore": need_before, "needAfter": need_after, "died": died, "why": why, "extra": fate.id == "echo", "lines": lines,
+		"hpDmg": int(hit.get("hp", 0)), "reform": bool(hit.get("reform", false)), "reformEaten": hit.get("eaten", []),
 	}
 	_ev("card", res)
 	Bus.sfx.emit("dice")

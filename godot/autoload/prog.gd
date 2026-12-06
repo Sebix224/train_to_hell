@@ -65,6 +65,9 @@ func _why_locked(d: Dictionary) -> String:
 	if u.has("demonVisits") and int(st.get("demonVisits", 0)) < int(u.demonVisits):
 		var need := int(u.demonVisits)
 		return "Odblokuje się po pierwszym spotkaniu z demonem" if need <= 1 else "Odblokuje się po %d. spotkaniu z demonem (masz %d)" % [need, int(st.get("demonVisits", 0))]
+	# Prompt 15: autokliker dopiero po scenie 5 z demonem (bez zdradzania treści sceny)
+	if u.has("scene") and not Demon.seen(String(u.scene)):
+		return "Odblokuje się po jednej z rozmów z demonem"
 	if u.has("loops") and int(Game.meta.get("loops", 0)) < int(u.loops) and int(Game.meta.get("bestStation", 0)) < 30:
 		return "Odblokuje się w kolejnej pętli albo po dotarciu do stacji 30"
 	if u.has("station") and int(Game.meta.get("bestStation", 0)) < int(u.station):

@@ -32,7 +32,7 @@ func _short(c: Dictionary) -> String:
 
 
 func _start_pick() -> void:
-	say("Wybierz kartę, od której zaczniemy. Tyle wolności ci daję.")
+	say("Wybierz kartę, od której zaczniecie.")
 	set_status("Wybierz kartę startową.")
 	var first = null
 	var parts := []
@@ -92,7 +92,7 @@ func _peek() -> void:
 	var info: Dictionary = model.use_peek()
 	var text := ("Figura" if info.figure else "Nie figura") + ", kolor " + ("czerwony" if info.red else "czarny") + "."
 	note.text = "Podgląd: " + text
-	say("Podglądasz. Nie gniewam się. Lubię, gdy się starasz.")
+	say("Podglądasz kartę. Demon się śmieje.")
 	_ask_guess()
 
 
@@ -110,17 +110,17 @@ func _guess(dir: String) -> void:
 	if r.done:
 		var line := "Wypadła karta: " + M.card_name(r.next) + "."
 		if r.win:
-			say("Trzy razy z rzędu. Talia cię lubi. Talia jest głupia.")
+			say("Trzy razy z rzędu. Demon prycha.")
 			end(true, line)
 		else:
-			say("Równa wartość. To u mnie znaczy: moje." if r.tie else "Błąd. Wystarczy jeden.")
+			say("Równa wartość. Remis liczy się na korzyść demona." if r.tie else "Błąd. Wystarczy jeden. Demon się śmieje.")
 			end(false, line)
 		return
 	sfx("thunk")
 	if r.res == "saved":
-		say("Zła odpowiedź, a ja nie mogę jej zaliczyć. Ktoś tu majstruje przy moim losie.")
+		say("Zła odpowiedź, a jednak się liczy. Demon nieruchomieje.")
 	else:
-		say("Jeszcze jedna i pójdziesz wolno. Na razie." if model.streak == model.need - 1 else "Trafione. Zdarza się.")
+		say("Trafione. Jeszcze jedna." if model.streak == model.need - 1 else "Trafione.")
 	await wait(320)
 	if not alive():
 		return

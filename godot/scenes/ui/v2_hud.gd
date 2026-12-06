@@ -928,8 +928,12 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				_pending_note = info
 			else:
 				show_note(info)
+		"demon_say":
+			# Prompt 9: kto mówi, pojawia się na dole ekranu (imię i tekst), nigdy na całym ekranie
+			if ui != null and ui.has_method("show_speech"):
+				ui.show_speech(info)
 		_:
-			if txt != "" and kind not in ["trade", "autoclick", "turbo", "location", "unlock", "worker_stop", "room_locked"]:
+			if txt != "" and kind not in ["trade", "autoclick", "turbo", "location", "unlock", "worker_stop", "room_locked", "demon_scene", "demon_saved"]:
 				_toast(txt)
 	if not _modal.is_empty():
 		_refresh_modal(false)

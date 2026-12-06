@@ -14,11 +14,11 @@ func _start() -> void:
 		tickets.append(t)
 	if model.peeked >= 0:
 		_paint(model.peeked)
-		say("Jeden jest pusty i już o tym wiesz. Ciekawe, co z tą wiedzą zrobisz.")
+		say("Jeden bilet jest pusty i już o tym wiesz. Demon czeka, co zrobisz.")
 		# Odsłonięty bilet nadal można wybrać: to jedna z dróg do rachunku.
 		set_odds("Wybierz odsłonięty pusty i zamień: wygrana 100%. Inny wybór: 50% bez względu na zamianę.")
 	else:
-		say("Trzy bilety, jeden ważny. Wybieraj.")
+		say("Trzy bilety, jeden ważny. Wybierz.")
 		set_odds("Zostając przy pierwszym wyborze: 33,3%. Zamieniając: 66,7%.")
 	set_status("Wybierz bilet.")
 	tickets[0].call_deferred("grab_focus")
@@ -46,7 +46,7 @@ func _choose(i: int) -> void:
 	if not alive():
 		return
 	_paint(model.shown)
-	say("Ten był pusty. Chcesz się zamienić? Ludzie policzyli to na kartce, narysowali tabelki, a potem i tak się kłócili.")
+	say("Demon odkrywa pusty bilet. Możesz zostać przy swoim albo się zamienić.")
 	set_status("Zostajesz przy swoim czy bierzesz drugi zakryty?")
 	if model.peeked >= 0:
 		if model.picked == model.peeked:
@@ -67,9 +67,9 @@ func _settle(swap: bool) -> void:
 	if swap:
 		tickets[model.picked].set_picked(false)
 		tickets[model.final_pick].set_picked(true)
-		say("Zamieniasz. Ktoś cię nauczył liczyć.")
+		say("Zamieniasz bilet. Demon się śmieje.")
 	else:
-		say("Wierność. Rachunek prawdopodobieństwa was za to nie lubi.")
+		say("Zostajesz przy swoim. Demon się śmieje.")
 	set_status("Demon odwraca wszystkie.")
 	await wait(620)
 	if not alive():
@@ -81,12 +81,12 @@ func _settle(swap: bool) -> void:
 	if not alive():
 		return
 	if r.flipped:
-		say("Bilet był pusty. Teraz nie jest. Nie patrz tak na mnie, to nie moja sprawka.")
+		say("Bilet był pusty. Teraz nie jest. Demon przestaje się śmiać.")
 		tickets[model.final_pick].open_as(true)
 		end(true, "Pusty bilet przepisał się w ostatniej chwili.")
 		return
 	if r.win:
-		say("Ważny. Powinienem był spalić ten podręcznik.")
+		say("Bilet jest ważny. Demon prycha.")
 	else:
-		say("Dwa na trzy to nie jest pewność. Nikt wam tego nie powiedział?" if swap else "Pusty. Mówiłem, że rachunek was nie lubi.")
+		say("Pusty. Zamiana tym razem nie pomogła. Demon się śmieje." if swap else "Pusty. Demon się śmieje.")
 	end(r.win, "Bilet po zamianie." if swap else "Twój pierwszy wybór.")

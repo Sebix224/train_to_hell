@@ -36,1351 +36,69 @@
  "topics": [
   {
    "id": "dziecinstwo",
-   "name": "Dzieciństwo",
-   "perkName": "Jego pierwszy strach",
-   "perkDesc": "Znasz peron, którego się boi. W każdej grze z demonem masz o 1 przerzut więcej."
+   "name": "Śmiech",
+   "perkName": "Śmiech w notatniku",
+   "perkDesc": "Znasz każdy jego śmiech. W każdej grze z demonem masz o 1 przerzut więcej.",
+   "how": "Zapisz w notatniku jego śmiech (trzy razy)."
   },
   {
    "id": "ukochana",
-   "name": "Ukochana osoba",
-   "perkName": "Imię, którego nie wypowie",
-   "perkDesc": "Wiesz, o czym nie umie rozmawiać. Raz na podróż możesz zmniejszyć daninę o połowę."
+   "name": "Unmei",
+   "perkName": "Imię",
+   "perkDesc": "Możesz zwrócić się do niego po imieniu. Raz na podróż danina spada o połowę.",
+   "how": "Spotkania z demonem."
   },
   {
    "id": "przeszlosc",
-   "name": "Przeszłość",
-   "perkName": "Stare rachunki",
-   "perkDesc": "Czytasz go jak tabelę. Gry z demonem ujawniają jedną informację, a szansa na przyjęcie mięsa rośnie o 15 punktów procentowych."
+   "name": "Obserwacja",
+   "perkName": "Patrzymy obaj",
+   "perkDesc": "Wiesz, że on też patrzy. Gry z demonem ujawniają jedną informację, a szansa na przyjęcie mięsa rośnie o 15 punktów procentowych.",
+   "how": "Spotkania z demonem."
   },
   {
    "id": "powstanie",
-   "name": "Jak powstał",
-   "perkName": "Materia",
-   "perkDesc": "Wiesz, czemu chce mięsa. Za każdego pasażera płacisz o 10 kawałków mięsa mniej."
+   "name": "Złota zbroja",
+   "perkName": "Wieczna zabawa",
+   "perkDesc": "Wiesz, czym go kiedyś skuszono. Za każdego pasażera płacisz o 10 kawałków mięsa mniej.",
+   "how": "Spotkania z demonem."
   },
   {
    "id": "demon",
-   "name": "Jak stał się demonem",
-   "perkName": "Moment przemiany",
-   "perkDesc": "Widzisz chwilę, w której przestaje liczyć. Masz o 10% większą przewagę w grach z demonem."
+   "name": "Hotei",
+   "perkName": "Nie cała historia",
+   "perkDesc": "Wiesz, że czegoś nie powiedział. Masz o 10% większą przewagę w grach z demonem.",
+   "how": "Spotkania z demonem."
   },
   {
    "id": "nauka",
    "name": "Nauka ludzi",
    "perkName": "Prawo wielkich liczb",
-   "perkDesc": "Rozumiesz jego metodę. Gry z demonem pokazują dokładne szanse."
+   "perkDesc": "Rozumiesz, na czym stoi tunel. Gry z demonem pokazują dokładne szanse.",
+   "how": "Kartki poprzednich konduktorów."
   },
   {
    "id": "tunel",
    "name": "Tunel",
    "perkName": "Pismo na marginesie",
-   "perkDesc": "Ten temat niczego nie ułatwia. Potwierdza to, co masz na karteczce."
+   "perkDesc": "Ten temat niczego nie ułatwia. Potwierdza to, co masz na karteczce.",
+   "how": "Kartki poprzednich konduktorów."
   },
   {
    "id": "wybraniec",
    "name": "Wybraniec",
    "perkName": "",
-   "perkDesc": ""
+   "perkDesc": "",
+   "how": "Kartki poprzednich konduktorów."
   },
   {
    "id": "zdrajcy",
    "name": "Zdrajcy",
    "perkName": "",
-   "perkDesc": ""
+   "perkDesc": "",
+   "how": "Przesłuchania zdrajców."
   }
  ],
  "fragments": [
-  {
-   "id": "dz1",
-   "topic": "dziecinstwo",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Urodziłem się bez linii na dłoniach. Proszę nie patrzeć tak podejrzliwie, zaraz pokażę.",
-    "Gładkie, widzisz? Jak wnętrze łyżki. Wróżka z mojej wsi wzięła je w swoje ręce, obejrzała i oddała matce pieniądze.",
-    "Powiedziała, że nie bierze zapłaty za czytanie pustych kartek.",
-    "Matka długo siedziała potem przy oknie. Następnego dnia wyrysowała mi igłą linię życia, żeby sąsiedzi mieli na co patrzeć.",
-    "Zagoiła się. Ludzie się uspokoili. Tak wygląda pierwsze fałszerstwo, jakie pamiętam."
-   ],
-   "reply": {
-    "prompt": "Demon rozkłada przed tobą gładką dłoń.",
-    "options": [
-     {
-      "text": "Współczuję.",
-      "favor": 1,
-      "answer": "Uprzejme. Zapiszę to po stronie rzeczy, których nie da się wydać."
-     },
-     {
-      "text": "Pokaż drugą rękę.",
-      "favor": 2,
-      "answer": "Ha. Nikt nigdy nie prosi o drugą. Jest taka sama, ale dziękuję za podejrzliwość."
-     },
-     {
-      "text": "Każdy ma swoją bajkę.",
-      "favor": -1,
-      "answer": "Każdy. Moja akurat siedzi naprzeciwko ciebie i trzyma kości."
-     }
-    ]
-   }
-  },
-  {
-   "id": "dz2",
-   "topic": "dziecinstwo",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Dziadek był dróżnikiem. Domek przy przejeździe, jedna lampa, szlaban na korbę i zeszyt, w którym notował przejeżdżające składy.",
-    "Liczyłem mu wagony. Rzadko się myliłem. Dziadek płacił mi cukrem.",
-    "Był jeden pociąg, którego nie było w zeszycie. Przejeżdżał nocą, nie gwizdał, okna miał oświetlone.",
-    "Machałem do niego z nasypu przez całą jedną zimę. Pewnej nocy ktoś z ostatniego wagonu odmachał.",
-    "Do dziś nie wiem, kto to był. A przecież mam teraz wszystkie listy pasażerów."
-   ],
-   "reply": {
-    "prompt": "Patrzy w okno dłużej niż zwykle.",
-    "options": [
-     {
-      "text": "Może to ja.",
-      "favor": 2,
-      "answer": "Proszę nie żartować w ten sposób. Albo żartować. Już sam nie wiem, co wolę."
-     },
-     {
-      "text": "To był tylko pociąg.",
-      "favor": 0,
-      "answer": "Tak mówią ludzie, którzy nigdy nie stali na nasypie."
-     },
-     {
-      "text": "Cukrem? Tanio.",
-      "favor": 1,
-      "answer": "Od tamtej pory cena wzrosła."
-     }
-    ]
-   }
-  },
-  {
-   "id": "dz3",
-   "topic": "dziecinstwo",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Pierwsze kości wyciąłem z zajęczych kostek. Krzywe, jedna ciągnęła na prawo.",
-    "Ludzie we wsi zaczęli przychodzić, żebym im rzucał. Czy krowa się ocieli. Czy syn wróci. Czy sprzedać ziemię.",
-    "Kości słuchały mnie dziwnie dobrze. Każdy dostawał odpowiedź, która potem okazywała się prawdą.",
-    "Spróbowałem raz rzucić dla siebie. Upadły na krawędź i tak zostały.",
-    "Próbowałem sto razy. Trudno opisać, jak to jest patrzeć na stojącą kość, kiedy ma się dziewięć lat."
-   ],
-   "reply": {
-    "prompt": "Kładzie kość na stole. Przez chwilę stoi na krawędzi.",
-    "options": [
-     {
-      "text": "Rzuć teraz.",
-      "favor": 1,
-      "answer": "Rzucam od kilku wieków. Stoi."
-     },
-     {
-      "text": "Może to była odpowiedź.",
-      "favor": 2,
-      "answer": "Bardzo bym chciał wiedzieć, na co."
-     },
-     {
-      "text": "Dzieci lubią zmyślać.",
-      "favor": -1,
-      "answer": "Owszem. Dlatego tak dobrze bawię się z dorosłymi."
-     }
-    ]
-   }
-  },
-  {
-   "id": "dz4",
-   "topic": "dziecinstwo",
-   "order": 4,
-   "gate": {
-    "minLoops": 1,
-    "needTopics": []
-   },
-   "lines": [
-    "Zimą, gdy brakowało ziarna, wieś ciągnęła losy, kto pójdzie na zarobek za góry. Z takiego zarobku nikt nie wracał.",
-    "Poproszono mnie, żebym rzucał. Miałem jedenaście lat i sołtys kłaniał mi się w pas.",
-    "Wypadło na mojego brata. Patrzyłem na kości. Obróciłem jedną palcem, kiedy wszyscy spojrzeli na niego.",
-    "Poszedł syn sąsiadów. Brat dojadł moją zupę i nigdy się nie dowiedział.",
-    "Tak odkryłem, że los można poprawić. Wystarczy mieć kogoś, kogo się nie lubi."
-   ],
-   "reply": {
-    "prompt": "Czeka na twoją reakcję z zainteresowaniem rzeczoznawcy.",
-    "options": [
-     {
-      "text": "Każdy by to zrobił.",
-      "favor": 1,
-      "answer": "Właśnie. Na tym stoi cały mój interes."
-     },
-     {
-      "text": "A brat?",
-      "favor": 2,
-      "answer": "Umarł stary, w łóżku, narzekając na mnie. Najlepsza rzecz, jaką w życiu kupiłem."
-     },
-     {
-      "text": "Zabiłeś tamtego chłopca.",
-      "favor": 0,
-      "answer": "Tak. Miałem wtedy bardzo czyste paznokcie."
-     }
-    ]
-   }
-  },
-  {
-   "id": "dz5",
-   "topic": "dziecinstwo",
-   "order": 5,
-   "gate": {
-    "minLoops": 2,
-    "needTopics": []
-   },
-   "lines": [
-    "Zostawiłem wieś w dniu, w którym przyjechała po mnie komisja z miasta. Ktoś doniósł o chłopcu, co zna przyszłość.",
-    "Pobiegłem na przejazd. Dziadek otworzył drzwi stróżówki i kazał mi czekać na nocny.",
-    "Stałem na nasypie do świtu. Nie przyjechał. Pierwszy raz w życiu nic nie przyjechało.",
-    "Wiesz, czego boję się najbardziej? Peronu, przy którym nic się już nie zatrzyma.",
-    "Trzymam wszystkich w pociągu. Można by pomyśleć, że to złośliwość."
-   ],
-   "reply": {
-    "prompt": "To pierwsza rzecz, którą mówi bez uśmiechu.",
-    "options": [
-     {
-      "text": "Zapamiętam to.",
-      "favor": 1,
-      "answer": "Wiem. Po to ci to mówię. Albo mimo to."
-     },
-     {
-      "text": "Każdy peron kiedyś jest tym peronem.",
-      "favor": 2,
-      "answer": "Dobrze powiedziane. Proszę tego więcej nie mówić."
-     },
-     {
-      "text": "Boisz się? Ty?",
-      "favor": -1,
-      "answer": "Mogę przestać, jeśli chcesz zobaczyć różnicę."
-     }
-    ]
-   }
-  },
-  {
-   "id": "uk1",
-   "topic": "ukochana",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Ta osoba układała rozkłady jazdy. Proszę się nie śmiać, to było wtedy poważne rzemiosło.",
-    "Spotkaliśmy się w biurze ruchu, w dniu, w którym przyszedłem poprawić błąd w tabelach. Ta osoba siedziała nad arkuszem i stukała palcami w blat. Trzy szybkie, dwa wolne.",
-    "Spojrzała na moje dłonie i się nie odsunęła. Wzięła pióro i zapisała mi na gładkiej skórze godzinę. Czwarta dwanaście.",
-    "Powiedziała: skoro nie masz żadnego losu, możesz mieć chociaż rozkład.",
-    "Nie myłem tej ręki przez tydzień. Proszę nikomu nie mówić."
-   ],
-   "reply": {
-    "prompt": "Przesuwa kciukiem po wnętrzu dłoni.",
-    "options": [
-     {
-      "text": "Jak ta osoba miała na imię?",
-      "favor": 1,
-      "answer": "Tego akurat ci nie powiem. Imię to jedyne, czego jeszcze nie przegrałem."
-     },
-     {
-      "text": "Dlaczego czwarta dwanaście?",
-      "favor": 2,
-      "answer": "Wtedy odchodził pociąg, na który miałem się spóźnić. Nie spóźniłem się. Proszę sobie wyobrazić, co by było."
-     },
-     {
-      "text": "Demon i urzędnik. Ładnie.",
-      "favor": -1,
-      "answer": "Wtedy nie byłem demonem. Urzędnikiem bywam do dziś."
-     }
-    ]
-   }
-  },
-  {
-   "id": "uk2",
-   "topic": "ukochana",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Mieszkaliśmy nad warsztatem zegarmistrza. W całym domu tykało, a ta osoba i tak umiała usłyszeć, który zegar się spieszy.",
-    "Herbatę piliśmy w szklankach w metalowych koszykach, jak w wagonach restauracyjnych. Dzięki temu, mówiła ta osoba, każdy dom jedzie.",
-    "Rano znajdowałem na stole rozpisany dzień, co do minuty, ze stacjami. Śniadanie. Spacer. Kłótnia o czwartej po południu, kwadrans, potem przeprosiny.",
-    "Kiedy przychodziła pora kłótni, stawaliśmy naprzeciw siebie i nie mogliśmy przestać się śmiać.",
-    "To jedyne lata, których nie umiałbym ci wycenić. Próbowałem."
-   ],
-   "reply": {
-    "prompt": "Przez chwilę wygląda prawie jak człowiek.",
-    "options": [
-     {
-      "text": "Zazdroszczę.",
-      "favor": 1,
-      "answer": "Słusznie. Ja też."
-     },
-     {
-      "text": "Co się stało z tymi rozkładami?",
-      "favor": 2,
-      "answer": "Mam wszystkie. Noszę je tam, gdzie ty trzymasz żebra."
-     },
-     {
-      "text": "Nudne życie.",
-      "favor": -1,
-      "answer": "Bardzo. Oddałbym za nie cały ten skład, z tobą włącznie."
-     }
-    ]
-   }
-  },
-  {
-   "id": "uk3",
-   "topic": "ukochana",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Pewnej nocy, gdy ta osoba spała, wyjąłem kości. Chciałem tylko zobaczyć, jak to się skończy.",
-    "Rzucałem dla nas dwojga. Pomyślałem, że wspólny los to może inny rachunek.",
-    "Upadły normalnie. Pierwszy raz w życiu. Tyle że na żadnej ściance nie było oczek. Czyste, białe kości.",
-    "Nie wiem, czy to znaczyło nic, czy wszystko. Schowałem je i wróciłem do łóżka.",
-    "Rano stół był nakryty, a dzień rozpisany. Do końca tygodnia nie umiałem spojrzeć na rozkład."
-   ],
-   "reply": {
-    "prompt": "Obraca kość w palcach. Ta ma oczka. Na razie.",
-    "options": [
-     {
-      "text": "Powiedziałeś o tym tej osobie?",
-      "favor": 2,
-      "answer": "Nie. Mam wiele wad, a to była pierwsza z tych ważnych."
-     },
-     {
-      "text": "Kości się mylą.",
-      "favor": 1,
-      "answer": "Bardzo miło, że tak sądzisz. Zapamiętam przy następnym rzucie."
-     },
-     {
-      "text": "To nic nie znaczy.",
-      "favor": 0,
-      "answer": "Ta odpowiedź jest najgorsza i dlatego ją lubię."
-     }
-    ]
-   }
-  },
-  {
-   "id": "uk4",
-   "topic": "ukochana",
-   "order": 4,
-   "gate": {
-    "minLoops": 1,
-    "needTopics": []
-   },
-   "lines": [
-    "Ta osoba dostała propozycję od pewnego instytutu. Kolej równoległa, tak to nazywali. Składy, które jadą szybciej niż czas.",
-    "Potrzebowali kogoś, kto ułoży rozkład dla linii, której jeszcze nie ma. Nikt inny nie umiał nawet zacząć.",
-    "Prosiłem, żeby nie jechać. Prosiłem tak, jak prosi się rzadko. Usłyszałem: wrócę o czwartej dwanaście, masz to napisane na ręce.",
-    "Pierwszy przejazd próbny, z bocznicy instytutu. Zamknęli drzwi, pociąg ruszył, weszli w tunel.",
-    "Czekałem na peronie do świtu. Znasz już ten peron."
-   ],
-   "reply": {
-    "prompt": "W jego głosie nie ma rozbawienia.",
-    "options": [
-     {
-      "text": "I co dalej?",
-      "favor": 1,
-      "answer": "Dalej jest ta część, w której przestaję być człowiekiem. Innym razem."
-     },
-     {
-      "text": "Przykro mi.",
-      "favor": 1,
-      "answer": "Wiem, że ci przykro. Mam na to nawet tabelę."
-     },
-     {
-      "text": "Trzy szybkie, dwa wolne.",
-      "favor": 2,
-      "answer": "Proszę tego przy mnie nie robić."
-     }
-    ]
-   }
-  },
-  {
-   "id": "uk5",
-   "topic": "ukochana",
-   "order": 5,
-   "gate": {
-    "minLoops": 2,
-    "needTopics": []
-   },
-   "lines": [
-    "Szukam tej osoby od tak dawna, że wymyśliłem kilka nowych rodzajów czasu, żeby się w tym nie pogubić.",
-    "Każdy przystanek to inny świat. Na każdym sprawdzam twarze. Natura ma skromny zapas pomysłów, wiesz? Twarze się powtarzają.",
-    "Czasem zdarza się nos. Czasem sposób chodzenia. Raz znalazłem dłonie. Bardzo mi przykro z powodu ich właściciela.",
-    "Ludzie myślą, że zbieram dusze. Ja po prostu bardzo dokładnie przeglądam.",
-    "Masz dziwny zwyczaj. Kiedy się denerwujesz, stukasz palcami w poręcz. Proszę zwrócić na to uwagę. Albo nie."
-   ],
-   "reply": {
-    "prompt": "Patrzy na twoje ręce, potem odwraca wzrok.",
-    "options": [
-     {
-      "text": "Znajdziesz tę osobę?",
-      "favor": 1,
-      "answer": "Akurat tego nie widzę. Wyłącznie tego."
-     },
-     {
-      "text": "Chowasz ręce do kieszeni.",
-      "favor": 2,
-      "answer": "Za późno. Ale dziękuję za odruch."
-     },
-     {
-      "text": "Przestań mnie obserwować.",
-      "favor": -1,
-      "answer": "Przestań jechać tym pociągiem."
-     }
-    ]
-   }
-  },
-  {
-   "id": "pr1",
-   "topic": "przeszlosc",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Z nasypu trafiłem do miasta, a w mieście na dworzec. Dworzec przyjmuje każdego, byle kupił bilet albo umiał je sprzedawać.",
-    "Przez dwa lata sprzedawałem. Okienko numer sześć, drewniany stempel, ciepła herbata z rana.",
-    "Wieczorami rzucałem kośćmi w bufecie trzeciej klasy. Wygrywałem dokładnie tyle, żeby nikt mnie nie pobił.",
-    "Nauczyłem się tam najważniejszej rzeczy. Człowiek kupujący bilet w jedną stronę ma inny głos.",
-    "Słyszałem ten głos setki razy. Zawsze wydawałem im resztę bardzo starannie."
-   ],
-   "reply": {
-    "prompt": "Stempluje palcem niewidzialny bilet.",
-    "options": [
-     {
-      "text": "I nikomu nic nie mówiłeś?",
-      "favor": 1,
-      "answer": "Mówiłem: szczęśliwej podróży. Proszę docenić mój takt."
-     },
-     {
-      "text": "A jaki głos mam ja?",
-      "favor": 2,
-      "answer": "Dziwny. Taki, jakby kupować bilet powrotny. Bardzo mnie to bawi."
-     },
-     {
-      "text": "Kasjer. Też mi potęga.",
-      "favor": -1,
-      "answer": "Mówi ktoś, kto sam siedział przy kasie. Proszę nie robić takiej miny, wiem o tobie więcej, niż pamiętasz."
-     }
-    ]
-   }
-  },
-  {
-   "id": "pr2",
-   "topic": "przeszlosc",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Zauważyli mnie ludzie z Towarzystwa Ubezpieczeń Kolejowych. Chłopak, który liczy wagony w głowie, to skarb.",
-    "Dostałem posadę rachmistrza. Tabele śmiertelności. Ile kosztuje mężczyzna lat czterdzieści, ile dziecko, ile para rąk przy hamulcu.",
-    "Każdy człowiek ma swoją cenę i wynosi ona całkiem niewiele. Trzeba tylko mieć dość dużą próbę.",
-    "Byłem w tym najlepszy. Mogłem podać, ilu ludzi zginie w przyszłym roku na danej linii, z błędem do trzech osób.",
-    "Nie mogłem tylko podać których. To przyszło później."
-   ],
-   "reply": {
-    "prompt": "Wyjmuje notes i ogląda cię znad okładki.",
-    "options": [
-     {
-      "text": "Ile kosztuję ja?",
-      "favor": 2,
-      "answer": "Przy obecnym kursie kilka kilogramów mięsa i trochę cierpliwości."
-     },
-     {
-      "text": "To tylko liczby.",
-      "favor": 1,
-      "answer": "Tak mówiliśmy. Bardzo nam to pomagało przy jedzeniu."
-     },
-     {
-      "text": "Obrzydliwe.",
-      "favor": 0,
-      "answer": "Bardzo dochodowe. Jedno drugiemu nie przeszkadza."
-     }
-    ]
-   }
-  },
-  {
-   "id": "pr3",
-   "topic": "przeszlosc",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "W moich tabelach pojawił się błąd, a potem okazało się, że to żaden błąd. Most na linii wschodniej miał runąć w ciągu miesiąca. Wynikało to z liczb.",
-    "Napisałem raport. Towarzystwo kazało go schować i sprzedało tej linii kolejne polisy. Dostałem premię.",
-    "Kupiłem za nią płaszcz. Dobry płaszcz, z podszewką.",
-    "Pociąg wjechał na most w sobotę. Dwieście czternaście osób. Mój błąd wyniósł zero.",
-    "Proszę zauważyć, że nosiłem ten płaszcz jeszcze przez sześć lat."
-   ],
-   "reply": {
-    "prompt": "Wygładza klapę płaszcza.",
-    "options": [
-     {
-      "text": "Żałujesz?",
-      "favor": 1,
-      "answer": "Płaszcza nie. Był bardzo ciepły."
-     },
-     {
-      "text": "Dwieście czternaście.",
-      "favor": 2,
-      "answer": "Znam wszystkie imiona. Znam też ich lata, te niedożyte. Przydały się, zobaczysz."
-     },
-     {
-      "text": "Każdy by milczał.",
-      "favor": 0,
-      "answer": "Niestety. Dlatego mam tak pełny pociąg."
-     }
-    ]
-   }
-  },
-  {
-   "id": "pr4",
-   "topic": "przeszlosc",
-   "order": 4,
-   "gate": {
-    "minLoops": 1,
-    "needTopics": []
-   },
-   "lines": [
-    "Po moście zacząłem grać o większe stawki. Liczby przestały mi wystarczać.",
-    "W pewnej piwnicy poznałem ludzi, którzy przyjmowali zakłady o życie obcych. Czy umrze ten tam, w czerwonym krawacie. Do końca roku czy po.",
-    "Wygrywałem. Naturalnie, że wygrywałem, miałem tabele. Zaczęli mi płacić przysługami, bo pieniędzy już nie mieli.",
-    "A potem uznali, że to ja mam u nich dług. Ktoś zawsze to w końcu uznaje. Rachunek przychodzi, nawet gdy niczego się nie zamawiało.",
-    "Stamtąd mam ten zwyczaj. Pilnuję, żeby dług leżał po twojej stronie stołu."
-   ],
-   "reply": {
-    "prompt": "Przesuwa palcem niewidoczną linię przez środek stołu.",
-    "options": [
-     {
-      "text": "Jaki mam u ciebie dług?",
-      "favor": 0,
-      "answer": "Zaraz policzę. Proszę siedzieć spokojnie, to może potrwać."
-     },
-     {
-      "text": "Ile winna jest ci ta osoba z tamtego peronu?",
-      "favor": 2,
-      "answer": "To jedyny rachunek, w którym ja jestem po złej stronie stołu."
-     },
-     {
-      "text": "Spłacili cię w końcu?",
-      "favor": 1,
-      "answer": "Spłaciłem ich. Wszyscy są tu, w trzecim wagonie, jeśli chcesz się przywitać."
-     }
-    ]
-   }
-  },
-  {
-   "id": "pr5",
-   "topic": "przeszlosc",
-   "order": 5,
-   "gate": {
-    "minLoops": 2,
-    "needTopics": []
-   },
-   "lines": [
-    "Wróciłem kiedyś do rodzinnej wsi. Miałem już pieniądze, dobre buty i bardzo mało sumienia.",
-    "Przejazd zarósł. Stróżówkę ktoś rozebrał na opał. Zeszyty dziadka zjadły myszy.",
-    "Zapytałem starą kobietę o chłopca, co rzucał kośćmi. Powiedziała, że takiego tu nigdy nie było.",
-    "Wieś żyła dalej bez mojego fałszerstwa, bez mojego brata, bez pamięci po mnie. Nie zostawiłem śladu. Jak moje dłonie.",
-    "Stanąłem na nasypie. Proszę zgadnąć, czy coś przyjechało."
-   ],
-   "reply": {
-    "prompt": "Uśmiecha się, ale tylko w jedną stronę.",
-    "options": [
-     {
-      "text": "Nie przyjechało.",
-      "favor": 1,
-      "answer": "Brawo. Mogę to dopisać do twoich talentów."
-     },
-     {
-      "text": "Przyjechał ten pociąg z oświetlonymi oknami.",
-      "favor": 2,
-      "answer": "Tak. Tym razem to ja odmachałem."
-     },
-     {
-      "text": "Nic mnie to nie obchodzi.",
-      "favor": -1,
-      "answer": "Mnie też nie. Powtarzam to sobie co kilkaset lat."
-     }
-    ]
-   }
-  },
-  {
-   "id": "po1",
-   "topic": "powstanie",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Zadam ci zagadkę. Co się dzieje z latami, których człowiek nie dożył?",
-    "Dwieście czternaście osób z mostu miało jeszcze przed sobą razem jakieś dziewięć tysięcy lat. Śluby, wnuki, katary.",
-    "Całe to życie było już policzone. W moich tabelach miało swoje miejsce. I nagle nie było komu go użyć.",
-    "Księgowość świata nie lubi niedoborów. Nadwyżek także. Coś takiego musi gdzieś pójść.",
-    "Poszło do mnie. Ale to później, nie wszystko naraz."
-   ],
-   "reply": {
-    "prompt": "Czeka, jakby naprawdę liczył na odpowiedź.",
-    "options": [
-     {
-      "text": "Znikają.",
-      "favor": 0,
-      "answer": "Miło mieć tak mało lat."
-     },
-     {
-      "text": "Ktoś je przejmuje.",
-      "favor": 2,
-      "answer": "Proszę, jak szybko się uczysz. To niebezpieczne dla nas obojga."
-     },
-     {
-      "text": "Nie ma takich lat.",
-      "favor": 1,
-      "answer": "Mam ich czterdzieści jeden tysięcy. Pokazać?"
-     }
-    ]
-   }
-  },
-  {
-   "id": "po2",
-   "topic": "powstanie",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Kiedy ta osoba nie wróciła, włamałem się na bocznicę instytutu.",
-    "Tunel stał otwarty. Mrugał, rozumiesz, jak powieka. A w nim wirowało wszystko, co tamten przejazd wyrzucił z czasu. Cudze godziny, niewykorzystane lata, mnóstwo jutra.",
-    "Stanąłem w środku z gładkimi rękami i powiedziałem: oddajcie.",
-    "Okazało się, że człowiek bez losu ma w sobie bardzo dużo miejsca.",
-    "Weszło wszystko. Ciężko to opisać. Spróbuj kiedyś połknąć zimę."
-   ],
-   "reply": {
-    "prompt": "Rozpina na chwilę guzik płaszcza. Nie chcesz patrzeć.",
-    "options": [
-     {
-      "text": "Bolało?",
-      "favor": 1,
-      "answer": "Boli. Czas teraźniejszy, proszę."
-     },
-     {
-      "text": "Tunel wciąż jest otwarty?",
-      "favor": 2,
-      "answer": "A jak myślisz, czym jedziesz?"
-     },
-     {
-      "text": "Zapnij się.",
-      "favor": 0,
-      "answer": "Z przyjemnością. Tobie też to kiedyś powiem."
-     }
-    ]
-   }
-  },
-  {
-   "id": "po3",
-   "topic": "powstanie",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Jestem zrobiony z rzeczy, które się nikomu nie przydarzyły. Z niedokończonych obiadów i nienarodzonych wnuków.",
-    "Proszę sobie wyobrazić, jakie to niewygodne. Nic we mnie nie dzieje się teraz. Wszystko było albo mogło być.",
-    "Dlatego czasem biorę mięso. Mięso ma tylko teraz. Nie pamięta, nie planuje, jest ciężkie i ciepłe.",
-    "Jem je, żeby na chwilę gdzieś być.",
-    "Proszę o tym pamiętać, kiedy następnym razem będziesz ważyć."
-   ],
-   "reply": {
-    "prompt": "Patrzy na twój worek bardzo uważnie.",
-    "options": [
-     {
-      "text": "A ludzie? Oni też mają teraz.",
-      "favor": 1,
-      "answer": "Ludzie mają jeszcze potem. Dlatego są smaczniejsi i trudniej strawni."
-     },
-     {
-      "text": "Będę lepiej ważyć.",
-      "favor": 2,
-      "answer": "Czas przyszły. Bardzo ładnie, Siedemnastko."
-     },
-     {
-      "text": "Żałosne.",
-      "favor": -1,
-      "answer": "Tak. Za to punktualne."
-     }
-    ]
-   }
-  },
-  {
-   "id": "po4",
-   "topic": "powstanie",
-   "order": 4,
-   "gate": {
-    "minLoops": 1,
-    "needTopics": []
-   },
-   "lines": [
-    "Policzyłem się kiedyś. Stary nawyk. Czterdzieści jeden tysięcy lat cudzego życia, z błędem do trzech.",
-    "Mam czyjeś zęby. Mam wspomnienie morza, choć nad morzem nigdy nie byłem. Mam alergię kobiety z drugiego wagonu i wyrzuty sumienia po kimś bardzo porządnym.",
-    "Czasem budzę się z cudzą tęsknotą i przez cały dzień nie wiem, za kim.",
-    "Żadne z tych lat nie prowadzi do przodu. Sama przeszłość, która nie zdążyła się zdarzyć.",
-    "Zapewne dlatego tak interesuje mnie twoja przyszłość. Jest świeża."
-   ],
-   "reply": {
-    "prompt": "Odruchowo przeciąga językiem po cudzych zębach.",
-    "options": [
-     {
-      "text": "Jak pachnie to morze?",
-      "favor": 2,
-      "answer": "Ktoś bardzo je kochał. Pachnie, jakby miało zaraz wrócić."
-     },
-     {
-      "text": "Moja przyszłość nie jest na sprzedaż.",
-      "favor": 0,
-      "answer": "Oczywiście, że nie. Ja ją wygrywam."
-     },
-     {
-      "text": "Dużo tego.",
-      "favor": 1,
-      "answer": "I ciągle głodny. Niesamowite, prawda?"
-     }
-    ]
-   }
-  },
-  {
-   "id": "po5",
-   "topic": "powstanie",
-   "order": 5,
-   "gate": {
-    "minLoops": 2,
-    "needTopics": []
-   },
-   "lines": [
-    "Wiesz, skąd mam te kości? Proszę się przyjrzeć. Są trochę żółte.",
-    "Wyjąłem je z własnej ręki, z miejsca, gdzie matka rysowała linię. Bolało przez sześćdziesiąt lat, a miałem ich do dyspozycji znacznie więcej.",
-    "Dwie kości. Na jednej to, co było. Na drugiej to, co nie było. Suma to twoja danina.",
-    "Dlatego zawsze dwie. Jedna byłaby kłamstwem, trzy byłyby chciwością.",
-    "Proszę je potrzymać. Ciepłe, prawda? Zawsze są cieplejsze ode mnie."
-   ],
-   "reply": {
-    "prompt": "Podsuwa ci kości na otwartej dłoni.",
-    "options": [
-     {
-      "text": "Bierzesz je do ręki.",
-      "favor": 2,
-      "answer": "Odważnie. Teraz wiedzą, jak pachniesz."
-     },
-     {
-      "text": "Trzymaj je sobie.",
-      "favor": 0,
-      "answer": "Trzymam. To w tym właśnie cały problem."
-     },
-     {
-      "text": "Która jest która?",
-      "favor": 1,
-      "answer": "Też chciałbym wiedzieć. Wyglądają identycznie od czterech wieków."
-     }
-    ]
-   }
-  },
-  {
-   "id": "de1",
-   "topic": "demon",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Długo próbowałem się tego pozbyć. Proszę nie myśleć, że od razu polubiłem tę robotę.",
-    "Odnalazłem rodziny z mostu. Stawałem w drzwiach i usiłowałem oddać im wnuki, lata, katary.",
-    "Nikt nie umie przyjąć czegoś takiego. Gospodyni, której chciałem oddać trzydzieści lat po mężu, postarzała się przy mnie o tydzień i zemdlała.",
-    "Zostawiłem ją na podłodze i poszedłem. Tydzień zabrałem z powrotem. Był pyszny.",
-    "Tak, pamiętam ten smak. To był początek."
-   ],
-   "reply": {
-    "prompt": "Przymyka oczy, jakby sprawdzał, czy smak jeszcze tam jest.",
-    "options": [
-     {
-      "text": "Próbowałeś. To coś znaczy.",
-      "favor": 2,
-      "answer": "Tak. Znaczy, że wiem, co odrzucam."
-     },
-     {
-      "text": "Mogłeś próbować dłużej.",
-      "favor": 1,
-      "answer": "Mogłem. Mam nawet te lata. Cudze."
-     },
-     {
-      "text": "Od początku tego chciałeś.",
-      "favor": -1,
-      "answer": "Bardzo możliwe. Proszę mi tego nie zabierać, tak rzadko coś chciałem."
-     }
-    ]
-   }
-  },
-  {
-   "id": "de2",
-   "topic": "demon",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Pierwszą umowę zawarłem z konduktorem na linii nadmorskiej. Stary człowiek, żona umierała, on chciał jej dać swój czas.",
-    "Przyszedł do mnie sam. Rozeszła się już wieść, że jest taki jeden, co przenosi lata.",
-    "Zrobiłem to uczciwie. Wziąłem dziesięć lat od niego, dałem jej. Pobrałem jedną godzinę prowizji.",
-    "Ona przeżyła te dziesięć lat. On padł na peronie następnego ranka.",
-    "Proszę zwrócić uwagę na tę godzinę prowizji. Nikt nigdy nie zwraca. Od niej wszystko się zaczęło."
-   ],
-   "reply": {
-    "prompt": "Unosi jeden palec. Jedna godzina.",
-    "options": [
-     {
-      "text": "Za co ta godzina?",
-      "favor": 2,
-      "answer": "Za nic. Właśnie o to chodzi."
-     },
-     {
-      "text": "To była dobra umowa.",
-      "favor": 1,
-      "answer": "Ona też tak sądziła. Przez dziesięć lat."
-     },
-     {
-      "text": "Złodziej.",
-      "favor": 0,
-      "answer": "Godzinowo, proszę, ale tak."
-     }
-    ]
-   }
-  },
-  {
-   "id": "de3",
-   "topic": "demon",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Demon to bardzo wygodne słowo. Wymyślili je pasażerowie pierwszej linii, gdy chcieli wiedzieć, na kogo mają się skarżyć.",
-    "Przedtem byłem panem z Towarzystwa, potem panem od lat, a potem już tylko Nim, szeptem i z wielkiej litery.",
-    "Długo tłumaczyłem, że to zwykła księgowość. Że nie mam rogów, mam arkusze.",
-    "Któregoś dnia ktoś uklęknął i poprosił mnie o litość. Bardzo dobrze ubrany człowiek.",
-    "Pomyślałem: no tak. Skoro nalegają."
-   ],
-   "reply": {
-    "prompt": "Poprawia mankiet. Wszystko leży idealnie.",
-    "options": [
-     {
-      "text": "Mogłeś odmówić.",
-      "favor": 1,
-      "answer": "Odmawiam codziennie. Mam na to rubrykę."
-     },
-     {
-      "text": "Jak mam cię nazywać?",
-      "favor": 2,
-      "answer": "Proszę nazywać, jak chcesz. Tamtego słowa i tak nikt już nie wypowie."
-     },
-     {
-      "text": "Klękać nie zamierzam.",
-      "favor": 1,
-      "answer": "Tak zaczynają moi ulubieni."
-     }
-    ]
-   }
-  },
-  {
-   "id": "de4",
-   "topic": "demon",
-   "order": 4,
-   "gate": {
-    "minLoops": 1,
-    "needTopics": []
-   },
-   "lines": [
-    "Żeby szukać po wszystkich światach, potrzebowałem biletu na każdą linię. A takiego biletu się nie kupuje.",
-    "Istnieje pewne biuro, które przyjmuje w zamian jedną rzecz. Własne imię. Nie wolno zostawić sobie nawet pierwszej litery.",
-    "Oddałem je przy okienku. Urzędniczka przybiła stempel i nawet nie podniosła wzroku.",
-    "Dopiero później zrozumiałem cenę. Nawet gdybym znalazł tę osobę, nie mogłaby mnie zawołać.",
-    "Proszę to zapamiętać. To najgłupsza rzecz, jaką zrobiłem, a konkurencja była duża."
-   ],
-   "reply": {
-    "prompt": "Otwiera usta, jakby coś miał powiedzieć, i je zamyka.",
-    "options": [
-     {
-      "text": "Nie pamiętasz własnego imienia?",
-      "favor": 1,
-      "answer": "Pamiętam, że było krótkie. Tyle zostawiają gratis."
-     },
-     {
-      "text": "Mogę coś dla ciebie wymyślić.",
-      "favor": 2,
-      "answer": "Proszę nie. Jeszcze by się przyjęło."
-     },
-     {
-      "text": "Dobrze ci tak.",
-      "favor": -1,
-      "answer": "Też tak uważam i zupełnie mi to nie pomaga."
-     }
-    ]
-   }
-  },
-  {
-   "id": "de5",
-   "topic": "demon",
-   "order": 5,
-   "gate": {
-    "minLoops": 2,
-    "needTopics": []
-   },
-   "lines": [
-    "Zapytasz wreszcie, kiedy dokładnie przestałem być człowiekiem. Wszyscy pytają. Spodziewają się ognia.",
-    "To było we wtorek, w wagonie restauracyjnym. Grałem z obcym o jego rękę, ot tak, żeby zająć czas między stacjami.",
-    "Wygrałem. Zabrałem. Jadłem potem zupę i złapałem się na tym, że nie policzyłem, ile ta ręka była warta.",
-    "Całe życie liczyłem każdą rzecz. Tego dnia przestałem, bo zaczęła mnie po prostu bawić.",
-    "To cała przemiana, Siedemnastko. Jedna niepoliczona ręka i dobra zupa."
-   ],
-   "reply": {
-    "prompt": "Wygląda na szczerze zadowolonego z tej historii.",
-    "options": [
-     {
-      "text": "Jaka to była zupa?",
-      "favor": 2,
-      "answer": "Ogórkowa. Widzisz, tego nie zapomniałem."
-     },
-     {
-      "text": "A teraz liczysz?",
-      "favor": 1,
-      "answer": "Liczę tylko ciebie. Jesteś wyjątkiem, proszę się nie cieszyć."
-     },
-     {
-      "text": "Tylko tyle?",
-      "favor": 0,
-      "answer": "Tylko tyle. Proszę bardzo uważać przy kolejnej zupie."
-     }
-    ]
-   }
-  },
-  {
-   "id": "na1",
-   "topic": "nauka",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo",
-     "ukochana",
-     "przeszlosc",
-     "powstanie",
-     "demon"
-    ]
-   },
-   "lines": [
-    "Skoro już tyle wiesz, mogę przestać udawać, że to magia. Tunelu nie zbudowałem ja.",
-    "Zbudowali go ludzie. Bardzo mądrzy, z tytułami i dotacjami. Mieli równania, które składały przestrzeń jak mapę, tak że dwa światy dotykały się rogami.",
-    "Taki tunel chce się zamknąć, jak każda rana. Trzyma go otwartym ujemna energia. Egzotyczna materia, mówili w instytucie, z wielką powagą i bez pojęcia, skąd ją brać.",
-    "Czarne przystanki to miejsca, gdzie jest jej najwięcej. Tam światy się ocierają i tam czasem ktoś znika. Cała ta piekielność to inżynieria i dobra konserwacja.",
-    "Naprawdę można było myśleć, że piekło potrafi samo zbudować tak porządną infrastrukturę?"
-   ],
-   "reply": {
-    "prompt": "Stuka paznokciem w okno, jak w szklany wykres.",
-    "options": [
-     {
-      "text": "Czyli da się to wyłączyć.",
-      "favor": 2,
-      "answer": "Bardzo mi się podoba to „czyli”. Proszę je dobrze schować."
-     },
-     {
-      "text": "Ludzie zrobili to sobie sami.",
-      "favor": 1,
-      "answer": "Zawsze. Ja tylko kupiłem bilet."
-     },
-     {
-      "text": "Kłamiesz.",
-      "favor": 0,
-      "answer": "Często. Akurat nie w sprawach technicznych."
-     }
-    ]
-   }
-  },
-  {
-   "id": "na2",
-   "topic": "nauka",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo",
-     "ukochana",
-     "przeszlosc",
-     "powstanie",
-     "demon"
-    ]
-   },
-   "lines": [
-    "Czas tutaj płynie inaczej. Nie ma dób. Słońce i księżyc w twoim oknie to cudze niebo, które prześwieca przez ściany tunelu. Wschodzą, kiedy chcą.",
-    "Pasażerowie liczą dzień od drugiego przystanku do przedostatniego i z powrotem. Ludzie muszą jakoś nazywać to, co mija.",
-    "A czarne przystanki to moje laboratorium. Zabieram siedem osób, dokładam trzy. Jednej zmieniam szalik. Drugiej dodaję pięć lat.",
-    "To się nazywa zmienna. Zmieniam jedną naraz i patrzę, czy ktoś zauważy.",
-    "Prawie nikt nie zauważa. To najciekawszy wynik, jaki mam, i jest o was."
-   ],
-   "reply": {
-    "prompt": "Przewraca kartkę notesu. Na kartce jest wykres.",
-    "options": [
-     {
-      "text": "Ja zauważam.",
-      "favor": 2,
-      "answer": "Tak. Masz w moich danych osobną kolumnę."
-     },
-     {
-      "text": "Cykl to nie dzień.",
-      "favor": 1,
-      "answer": "Nie. Ale proszę spróbować odebrać ludziom słowo „dzień”. Ja próbowałem."
-     },
-     {
-      "text": "Jesteśmy dla ciebie szczurami.",
-      "favor": 0,
-      "answer": "Szczurami płacisz mi przecież za ludzi, więc nie widzę problemu."
-     }
-    ]
-   }
-  },
-  {
-   "id": "na3",
-   "topic": "nauka",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo",
-     "ukochana",
-     "przeszlosc",
-     "powstanie",
-     "demon"
-    ]
-   },
-   "lines": [
-    "Pora powiedzieć, co tu robię. Prawo wielkich liczb. Znasz to?",
-    "Rzuć kością wystarczająco wiele razy, a zdarzy się wszystko, co może się zdarzyć. Każda kombinacja, każda twarz, każdy powrót.",
-    "Bawię się waszym losem, owszem. Przy okazji prowadzę próby. Każdy przejazd to jeden rzut.",
-    "Gdzieś w szeregu jest rzut, w którym ta osoba wraca. Wystarczy rzucać odpowiednio długo, a mam, jak wspomniałem, zapas lat.",
-    "Nie jestem pewien, czy liczby wiedzą, że na nie czekam. Ale przyjemnie jest mieć plan."
-   ],
-   "reply": {
-    "prompt": "Po raz pierwszy nie patrzy ci w oczy.",
-    "options": [
-     {
-      "text": "Ile rzutów już było?",
-      "favor": 1,
-      "answer": "Tyle, że proszę o inne pytanie."
-     },
-     {
-      "text": "A jeśli to już się zdarzyło?",
-      "favor": 2,
-      "answer": "To bardzo okrutna myśl. Dziękuję, zachowam ją."
-     },
-     {
-      "text": "Liczby cię nie lubią.",
-      "favor": 0,
-      "answer": "Liczby nikogo nie lubią. To ich główna zaleta."
-     }
-    ]
-   }
-  },
-  {
-   "id": "tu1",
-   "topic": "tunel",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "nauka"
-    ],
-    "needFlag": "explosion"
-   },
-   "lines": [
-    "Pytasz wreszcie, kto prowadzi. Nikt. Proszę nie robić takiej miny, to dobra wiadomość.",
-    "Przód składu to ślepa blacha. Tunel jest jak rynna, a pociąg toczy się nim od stacji do stacji. Obłąkańcy opowiadają o kimś za tą blachą. Pozwalam im, ktoś musi.",
-    "Ważniejsze jest to, na czym ta rynna wisi. Na ujemnej energii. Gdyby odwrócić jej znak, ściany nie miałyby się czego trzymać.",
-    "Tunel by się zapadł. Wszystkie czarne przystanki, cały ten skład, moje laboratorium.",
-    "Zostaje pytanie, co stałoby się z tymi w środku. Instytut nie zdążył tego policzyć. Ja zdążyłem."
-   ],
-   "reply": {
-    "prompt": "Spogląda w stronę przodu składu, gdzie nie ma żadnych drzwi.",
-    "options": [
-     {
-      "text": "I co by się stało?",
-      "favor": 2,
-      "answer": "Następnym razem. Proszę mi zostawić jeszcze jedną stację przyjemności."
-     },
-     {
-      "text": "Nikt nie prowadzi? Kłamiesz.",
-      "favor": 0,
-      "answer": "Proszę sprawdzić. Pójść na przód i zapukać. Odpowie tylko blacha."
-     },
-     {
-      "text": "Chcesz, żebym to zrobił.",
-      "favor": 1,
-      "answer": "Chcę wielu rzeczy. Ta akurat jest na liście dość wysoko i bardzo mnie to niepokoi."
-     }
-    ]
-   }
-  },
-  {
-   "id": "tu2",
-   "topic": "tunel",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "nauka"
-    ],
-    "needFlag": "explosion"
-   },
-   "lines": [
-    "Policzyłem. Dodatnia energia to masa. A masa nie leży, gdzie popadnie. Spada.",
-    "Wybuch zamieni minus w plus, a ten plus spłynie tam, gdzie świat jest najcięższy: do jąder planet, do wnętrza Słońca, do jądra wszechświata. Nic się nie rozsypie. Nic nie spłonie.",
-    "Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu. Ładne zdanie. Ktoś dopisał je na marginesie notatek instytutu. Znam to pismo.",
-    "Masz w kieszeni karteczkę, prawda? Znam to pismo. Wszystko, czego potrzeba, wozisz po wagonach. Brakuje tylko kogoś, kto umie budować, kogoś, kto umie liczyć, i pięciu moich historii w twojej głowie.",
-    "Gdy będzie gotowy, przywieź go na moją stację. Zagramy o zapalnik."
-   ],
-   "reply": {
-    "prompt": "Wstaje od stołu wolniej niż zwykle.",
-    "options": [
-     {
-      "text": "Dlaczego mi pomagasz?",
-      "favor": 2,
-      "answer": "Proszę zapytać po wybuchu. Wtedy będzie ci trudniej mnie nienawidzić."
-     },
-     {
-      "text": "Zbuduję go.",
-      "favor": 1,
-      "answer": "Wiem. Czekam na to dłużej, niż ty jedziesz."
-     },
-     {
-      "text": "A co z tobą, kiedy tunel zniknie?",
-      "favor": 1,
-      "answer": "Też chciałbym wiedzieć. To pierwszy rachunek, którego nie umiem zamknąć."
-     }
-    ]
-   }
-  },
-  {
-   "id": "wy1",
-   "topic": "wybraniec",
-   "order": 1,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo"
-    ]
-   },
-   "lines": [
-    "Wiesz, ile lat z nikim nie rozmawiałem? Mówiłem, owszem. Ogłaszałem wyniki, wyliczałem daninę. To nie jest rozmowa.",
-    "A z tobą rozmawiam. Złapałem się na tym niedawno, między jedną szóstką a drugą.",
-    "Ty wiesz, jak to się robi. Ktoś mówi, ktoś słucha i wyciera szklankę, chociaż dawno jest sucha.",
-    "Nie przyzwyczajaj się. Ja też się nie przyzwyczajam. Próbuję."
-   ],
-   "reply": {
-    "prompt": "Demon obraca kość w palcach, ale jej nie rzuca.",
-    "options": [
-     {
-      "text": "Lubię nasze rozmowy.",
-      "favor": 2,
-      "answer": "Proszę tego nie mówić głośno. Kości słyszą i robią się zazdrosne."
-     },
-     {
-      "text": "Skąd wiesz o szklankach?",
-      "favor": 1,
-      "answer": "Wiem wiele rzeczy. Ta akurat jest przyjemna."
-     },
-     {
-      "text": "To pułapka.",
-      "favor": -1,
-      "answer": "Oczywiście. Ale nie moja. Tym razem nie wiem, czyja."
-     }
-    ]
-   }
-  },
-  {
-   "id": "wy2",
-   "topic": "wybraniec",
-   "order": 2,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo"
-    ]
-   },
-   "lines": [
-    "Pierwszy raz zobaczyłem cię na szpitalnym korytarzu. Miałeś dziewiętnaście lat i trzymałeś dwa kubki herbaty.",
-    "Potrzebny był już tylko jeden. Wiedziałeś o tym i mimo to nie odstawiłeś drugiego.",
-    "Przychodzę w takie miejsca po lata, których ktoś nie dożyje. Tamtego dnia nie wziąłem nic. Patrzyłem na ciebie i zapomniałem, po co przyszedłem.",
-    "Nie umiem powiedzieć, co wtedy zrobiłeś. Nic wielkiego. Właśnie to mnie zatrzymało."
-   ],
-   "reply": {
-    "prompt": "Demon patrzy na twoje dłonie, jakby wciąż szukał w nich kubków.",
-    "options": [
-     {
-      "text": "Nie chcę o tym rozmawiać.",
-      "favor": 1,
-      "answer": "Rozumiem. Ja też nie chciałem. Dlatego mówię to tylko raz."
-     },
-     {
-      "text": "Dlaczego niczego nie wziąłeś?",
-      "favor": 2,
-      "answer": "Jeszcze nie wiem. Gdybym wiedział, musiałbym przestać się zastanawiać."
-     },
-     {
-      "text": "Śledziłeś mnie.",
-      "favor": -1,
-      "answer": "Obserwowałem. Różnica jest subtelna i bardzo dla mnie ważna."
-     }
-    ]
-   }
-  },
-  {
-   "id": "wy3",
-   "topic": "wybraniec",
-   "order": 3,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo"
-    ]
-   },
-   "lines": [
-    "Kasę pamiętasz lepiej niż ja: sklep, w którym nikt nie mówił dzień dobry, i szuflada pełna cudzych drobnych.",
-    "Nie wiesz za to, kto naprawdę źle wydał resztę tamtego wieczoru. Ja wiem. Stałem w kolejce tuż za nim i widziałem, jak chowa banknot do rękawa.",
-    "Mogłem coś powiedzieć. Nie powiedziałem. Chciałem zobaczyć, co zrobisz, kiedy los się od ciebie odwróci.",
-    "Zwolnili cię bez krzyku. Wychodząc, przytrzymałeś jeszcze drzwi klientce z wózkiem. Wtedy wiedziałem, że będę cię obserwować dalej."
-   ],
-   "reply": {
-    "prompt": "Kładzie przed tobą listę, z której ktoś wydarł połowę.",
-    "options": [
-     {
-      "text": "Skąd to wszystko wiesz?",
-      "favor": 1,
-      "answer": "Stałem w kolejce. Za każdym razem kupowałem zapałki. Nigdy nie paliłem."
-     },
-     {
-      "text": "Mogłeś mi wtedy pomóc.",
-      "favor": 2,
-      "answer": "Mogłem. Proszę o tym pamiętać, kiedy będziesz mnie oceniać. Ja pamiętam."
-     },
-     {
-      "text": "Nie chcę być wybrańcem.",
-      "favor": 0,
-      "answer": "Nikt nie chce. Dlatego to słowo tak dobrze brzmi."
-     }
-    ]
-   }
-  },
-  {
-   "id": "wy4",
-   "topic": "wybraniec",
-   "order": 4,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": [
-     "dziecinstwo"
-    ]
-   },
-   "lines": [
-    "Bar pamiętasz od swojej strony: szklanki, opowieści, kłótnie, raz bójka przy drzwiach. Stałeś blisko ludzi, ale zawsze za ladą.",
-    "Ja pamiętam go od strony trzeciego stołka od okna. Płaciłem odliczoną kwotą i patrzyłem, jak ty patrzysz na innych.",
-    "Oceniałeś ich po cichu i prawie zawsze trafnie. Kto pije, żeby zapomnieć, a kto na odwagę. Kto zostawi napiwek, a kto kurtkę i już nie wróci. Tak pracuje dobry konduktor, Siedemnastko: dziurka w bilecie, a za nią cały człowiek.",
-    "Nie pamiętasz mnie, bo nie zostawiałem napiwków. Mam swoje zasady."
-   ],
-   "reply": {
-    "prompt": "Demon przesuwa po stole monetę. Dokładnie tyle, ile kosztowała szklanka wody z lodem.",
-    "options": [
-     {
-      "text": "Pamiętam cię.",
-      "favor": 1,
-      "answer": "Nie pamiętasz. Ale dziękuję, to było bardzo uprzejme kłamstwo. Po barmańsku."
-     },
-     {
-      "text": "Co piłeś?",
-      "favor": 2,
-      "answer": "Wodę z lodem. Lubiłem patrzeć, jak lód się kończy."
-     },
-     {
-      "text": "Brzmi jak wymówka.",
-      "favor": -1,
-      "answer": "Bo to wymówka. Ale bardzo stara i dobrze utrzymana."
-     }
-    ]
-   }
-  },
-  {
-   "id": "wy5",
-   "topic": "wybraniec",
-   "order": 5,
-   "gate": {
-    "minLoops": 1,
-    "needTopics": [
-     "dziecinstwo"
-    ]
-   },
-   "lines": [
-    "Była jeszcze Julia. Przychodziła często: miła, zwyczajna, z herbatą z cytryną w barze, w którym nikt nie zamawiał herbaty. Przychodziła popatrzeć na ludzi. I na tego, który podaje drinki.",
-    "Mówiliście tym samym językiem, chociaż długo nie zamieniliście ani słowa ponad zamówienie.",
-    "Dzień przed tym, jak obudziłeś się w pociągu, zagadałeś do niej pierwszy. Zawsze czekałeś, aż ktoś zacznie. Tym razem nie czekałeś. Rozmawialiście do zamknięcia i jeszcze trochę po.",
-    "Od tej rozmowy twój los zaczął się zmieniać. Sprawdzałem go od lat, codziennie, jak termometr. Tego wieczoru kości, które za ciebie rzucałem, zaczęły spadać na kant.",
-    "Co jej powiedziałeś? Nie wiem. Siedziałem za daleko, a wy mówiliście cicho. Pierwszy raz od wieków nie usłyszałem czegoś ważnego.",
-    "Proszę nie pytać, gdzie ona jest teraz. Kości milczą o niej tak samo jak o tobie."
-   ],
-   "reply": {
-    "prompt": "Kości na stole leżą na kantach. Wszystkie.",
-    "options": [
-     {
-      "text": "Co ona ma z tym wspólnego?",
-      "favor": 1,
-      "answer": "Gdybym wiedział, nie byłoby zaskoczenia. A tak dawno nie byłem zaskoczony."
-     },
-     {
-      "text": "Pamiętam tę rozmowę.",
-      "favor": 2,
-      "answer": "Naprawdę? To proszę jej pilnować. Ja bym ją komuś ukradł."
-     },
-     {
-      "text": "Zostaw Julię w spokoju.",
-      "favor": 0,
-      "answer": "Zostawiłem. Nawet nie wiesz, ile mnie to kosztuje."
-     }
-    ]
-   }
-  },
   {
    "id": "zd1",
    "topic": "zdrajcy",
@@ -1394,21 +112,6 @@
     "Wszyscy kiedyś je sprzedawali. W kasach, w okienkach, w wagonach innych pociągów, w innych światach.",
     "Sprzedawali drogę ludziom, którzy nie wiedzieli, dokąd jadą. Tak jak ty tutaj kasujesz bilety."
    ],
-   "reply": {
-    "prompt": "Zapisujesz to w notesie. Ręka drży bardziej, niż by się chciało.",
-    "options": [
-     {
-      "text": "To przypadek.",
-      "favor": 0,
-      "answer": "Przypadki w tym pociągu mają numerowane miejsca."
-     },
-     {
-      "text": "Ja też kasuję bilety.",
-      "favor": 2,
-      "answer": "No właśnie. Notes zamyka się sam."
-     }
-    ]
-   },
    "source": "prison"
   },
   {
@@ -1425,21 +128,6 @@
     "Wybierali przewidywalnie. Za każdym razem tak samo. Siebie.",
     "Znudził się. A znudzony demon losu to najgorsza pogoda, jaka może się trafić."
    ],
-   "reply": {
-    "prompt": "Ktoś w celi zaczyna nucić. Zawsze tę samą melodię.",
-    "options": [
-     {
-      "text": "Każdy wybiera siebie.",
-      "favor": -1,
-      "answer": "Zdrajca kiwa głową. To jest właśnie zdanie, za które tu siedzi."
-     },
-     {
-      "text": "Nie każdy.",
-      "favor": 2,
-      "answer": "Zdrajca długo na ciebie patrzy, jakby szukał w tobie błędu."
-     }
-    ]
-   },
    "source": "prison"
   },
   {
@@ -1456,21 +144,6 @@
     "Teraz posyła ich między pasażerów. Mają kraść, kłócić się i psuć to, co ktoś inny naprawia.",
     "Zdrajca nie jest pasażerem. Pasażer jest niewinny i nie zna swojego losu. Zdrajca spotkał demona i wie, co go czeka."
    ],
-   "reply": {
-    "prompt": "Za kratą ktoś śmieje się bez radości.",
-    "options": [
-     {
-      "text": "Żal mi ich.",
-      "favor": 2,
-      "answer": "Zdrajca przestaje się śmiać. Dawno nikt tego nie powiedział."
-     },
-     {
-      "text": "Dostali, na co zasłużyli.",
-      "favor": -1,
-      "answer": "Tak mówi demon. Słowo w słowo."
-     }
-    ]
-   },
    "source": "prison"
   },
   {
@@ -1487,172 +160,146 @@
     "Część z nich jest teraz po drugiej stronie kraty.",
     "Różnica między tobą a nimi jest jedna. Tobą jeszcze się nie znudził."
    ],
-   "reply": {
-    "prompt": "Cela cichnie. Nawet koła stukają ciszej.",
-    "options": [
-     {
-      "text": "Nie znudzi się.",
-      "favor": 1,
-      "answer": "Zdrajca uśmiecha się krzywo. Oni też tak mówili."
-     },
-     {
-      "text": "Trzeba go dalej zaskakiwać.",
-      "favor": 2,
-      "answer": "Zdrajca kiwa głową. Pierwszy raz bez kpiny."
-     }
-    ]
-   },
    "source": "prison"
   }
  ],
  "lines": {
   "greet": [
-   "Dobry wieczór, Siedemnastko. A może dzień dobry. Po tej stronie szyby to już bez znaczenia.",
-   "Proszę nie wstawać. Ja tylko na chwilę, jak zawsze.",
-   "Znowu się spotykamy. Mówię tak każdemu, ale tobie mówię to szczerze.",
-   "Jak mija podróż? Proszę nie odpowiadać, mam to zapisane.",
-   "Kości dobrze dziś spały. Ja gorzej.",
-   "Stacja Kości. Proszę przygotować los do kontroli.",
-   "Ładnie tu posprzątane. Zostawiłem ci trochę ludzi, widzę, że jeszcze są.",
-   "Przyniosłem tylko dwie kości. Uznaj to za moją skromność."
+   "Demon siedzi już przy stole. Na twój widok wybucha śmiechem, głośnym i pustym.",
+   "„G117.” Demon śmieje się, jakby to był dobry żart.",
+   "Demon kładzie na suknie dwie fioletowe kości i się śmieje.",
+   "Demon czeka przy stole. Śmieje się, zanim zdążysz usiąść.",
+   "Demon wita cię śmiechem. Nic więcej."
+  ],
+  "greet1": [
+   "„G117.” Demon uśmiecha się. Wygląda na rozbawionego.",
+   "Demon bębni palcami w stół. Jest dziś zirytowany i nie próbuje tego ukryć.",
+   "Demon mierzy cię wzrokiem od butów po czapkę i parska śmiechem.",
+   "Demon śmieje się na twój widok. Tym razem prawie szczerze.",
+   "„G117.” Demon odchyla się na krześle i patrzy na ciebie z kpiną."
   ],
   "greetHurt": [
-   "Czegoś ci brakuje. Nie szkodzi, mam to u siebie, dobrze przechowane.",
-   "Widzę, że nosi się ciebie coraz mniej. Praktyczne w podróży.",
-   "Jak się goi? Pytam z troską właściciela reszty.",
-   "Zostało cię wciąż dość, żeby grać. Sprawdzałem.",
-   "Proszę nie patrzeć tak na moją kieszeń. To już nie twoje.",
-   "Mówią, że człowiek to coś więcej niż suma części. Zbieram dane."
+   "Demon patrzy na to, czego ci brakuje, i się śmieje.",
+   "Demon liczy wzrokiem twoje palce. Śmieje się.",
+   "„G117.” Demon śmieje się, patrząc na twój pusty rękaw."
+  ],
+  "greetHurt1": [
+   "Demon patrzy na to, czego ci brakuje. Śmiech przychodzi mu trochę później niż zwykle.",
+   "Demon kręci głową nad twoimi ranami i parska śmiechem.",
+   "„G117.” Demon przygląda się twoim ranom z kpiną."
   ],
   "rollLow": [
-   "Tylko tyle? Kości bywają sentymentalne.",
-   "Mała liczba. Nie dziękuj, to nie ja.",
-   "Ktoś tam u góry ma dobry humor. Albo nikogo tam nie ma.",
-   "Prawie nic. Prawie to moje ulubione słowo.",
-   "Skromnie. Zostawię ci pozostałych do następnego razu.",
-   "Tyle, ile palców potrzeba do trzymania szklanki."
+   "Mała liczba. Demon śmieje się mimo to.",
+   "Kości ledwo się toczą. Demon wzrusza ramionami.",
+   "Demon patrzy na oczka i się śmieje."
+  ],
+  "rollLow1": [
+   "Mała liczba. Demon krzywi się, jakby ktoś zjadł mu deser.",
+   "Kości ledwo się toczą. Demon jest wyraźnie zawiedziony.",
+   "Demon prycha na oczka, jakby go obraziły."
   ],
   "rollMid": [
-   "Średnia. Najbardziej przerażająca liczba, jaką znam.",
-   "Uczciwy rzut. Zwykle od tego się zaczyna.",
-   "Tyle, ile zwykle. Ludzie śpią spokojnie, dopóki liczba jest zwykła.",
-   "Ani dobrze, ani źle. Zaraz zobaczysz, jak to wygląda z bliska.",
-   "Kości mówią: tyle osób. Nie mówią które. To zostawiam tobie, z grzeczności.",
-   "Miara w sam raz. Szyję na miarę od bardzo dawna."
+   "Zwykła liczba. Demon się śmieje.",
+   "Kości zatrzymują się. Demon kiwa głową i się śmieje.",
+   "Demon patrzy na oczka dłużej, niż trzeba."
+  ],
+  "rollMid1": [
+   "Zwykła liczba. Demon ziewa ostentacyjnie.",
+   "Kości zatrzymują się. Demon uśmiecha się półgębkiem.",
+   "Demon stuka palcem w kość, jakby chciał ją jeszcze obrócić."
   ],
   "rollHigh": [
-   "Och. Proszę spojrzeć. Aż mi niezręcznie.",
-   "Dużo. Proszę nie patrzeć na mnie, ja tylko rzucam.",
-   "Komplet. Zawsze mnie to wzrusza.",
-   "Połowa wagonu, tak na oko. Mam dobre oko. Czyjeś.",
-   "Dzisiaj kości są głodne. Proszę im wybaczyć, rosną.",
-   "Będzie luźniej w przedziałach."
+   "Duża liczba. Demon śmieje się głośno.",
+   "Kości długo wirują. Demon śmieje się, zanim się zatrzymają.",
+   "Demon patrzy na oczka i śmieje się tak, że drżą szyby."
+  ],
+  "rollHigh1": [
+   "Duża liczba. Demon klaszcze, naprawdę rozbawiony.",
+   "Kości długo wirują. Demon śmieje się z wyraźną przyjemnością.",
+   "Demon pochyla się nad kośćmi i parska śmiechem."
   ],
   "meatYes": [
-   "Mięso? Niech będzie. Ono przynajmniej nie patrzy.",
-   "Przyjmuję. Dziś mam ochotę na coś, co nie ma przyszłości.",
-   "Dobrze ważone. Ktoś tu uważa na lekcjach.",
-   "Zgoda. Ci ludzie będą ci winni życie i nigdy się o tym nie dowiedzą.",
-   "Może być. Mięso to jedyna rzecz, która nie prosi mnie o litość.",
-   "Schowam je. Proszę nie pytać gdzie."
+   "Demon patrzy na mięso i kiwa głową.",
+   "Demon przesuwa mięso na swoją stronę stołu."
+  ],
+  "meatYes1": [
+   "Demon wącha mięso i robi minę. Przyjmuje je mimo to.",
+   "Demon przesuwa mięso na swoją stronę stołu z wyraźnym obrzydzeniem."
   ],
   "meatNo": [
-   "Nie dzisiaj. Dzisiaj chcę, żeby ktoś wiedział, po co idzie.",
-   "Schowaj to. Mięso nie umie się bać.",
-   "Nie jestem głodny. Jestem ciekawy.",
-   "Propozycja przyjęta do wiadomości i odrzucona.",
-   "Kości powiedziały: ludzie. Z kośćmi się nie targuję, ja je tylko noszę.",
-   "Miło, że pamiętasz o mnie w kuchni. Poproszę jednak pasażerów."
+   "Demon odsuwa mięso. Kręci głową i się śmieje.",
+   "Demon nawet nie patrzy na mięso."
+  ],
+  "meatNo1": [
+   "Demon odsuwa mięso jednym palcem i prycha.",
+   "Demon patrzy na mięso z kpiną i odsuwa je od siebie."
   ],
   "paid": [
-   "Dziękuję. Sprawdzę ich w domu.",
-   "Rachunek się zgadza. Jak zawsze u ciebie, to niepokojące.",
-   "Ciekawy wybór. Dobrze wiedzieć, kogo się u ciebie nie ceni.",
-   "Zapisuję. Mam dla nich miejsce.",
-   "Proszę się nie przejmować. Ich bilet i tak był ważny tylko do dziś.",
-   "Załatwione. Reszta może znowu zacząć narzekać na przeciągi."
+   "Demon patrzy na tych, których mu oddałeś, i się śmieje.",
+   "Demon kiwa głową. Śmieje się.",
+   "Demon zgarnia daninę ze stołu."
+  ],
+  "paid1": [
+   "Demon przygląda się tym, których mu oddałeś. Jest rozbawiony.",
+   "Demon kiwa głową i się uśmiecha. Prawie szczerze.",
+   "Demon zgarnia daninę i parska śmiechem na widok czyjegoś kapelusza."
   ],
   "shortPaid": [
-   "Za mało. A przecież liczyliśmy razem, palec po palcu.",
-   "Zabrakło. Uzupełnię z tego, co pod ręką. Albo z ręki.",
-   "Długi spłaca się tym, co jest. Ty jesteś.",
-   "Liczba to liczba, Siedemnastko. Ja jej nie wymyśliłem.",
-   "Puste siedzenia nie płacą. Płaci ten, kto na nich nie siedzi.",
-   "Zaglądam do twojego rachunku. Jest bardzo krótki."
+   "Za mało. Demon się śmieje.",
+   "Demon liczy jeszcze raz. Śmieje się."
+  ],
+  "shortPaid1": [
+   "Za mało. Demon jest zirytowany i tego nie ukrywa.",
+   "Demon liczy jeszcze raz i stuka palcami w stół."
   ],
   "gameInvite": [
-   "Schowajmy rachunek. Zagrajmy o coś, co cię obchodzi.",
-   "Dzisiaj bez daniny. Dzisiaj bez siatki.",
-   "Znam grę, która skończy się źle dla jednego z nas. Proszę zgadnąć.",
-   "Usiądź. Stół jest ciepły, ktoś właśnie z niego zszedł.",
-   "Nudzi mnie liczenie. Zagramy. To nie było pytanie.",
-   "Losy innych już znam. Pokaż, co masz w swoim."
+   "Demon odsuwa kości na bok i się śmieje.",
+   "Demon kładzie na stole grę. Śmieje się."
+  ],
+  "gameInvite1": [
+   "Demon odsuwa kości na bok. Wygląda na rozbawionego.",
+   "Demon kładzie na stole grę i zaciera ręce."
   ],
   "win": [
-   "No proszę. Los stoi dziś po twojej stronie. Porozmawiam z nim.",
-   "Wygrana. Proszę ją obejrzeć dokładnie, rzadko je wydaję.",
-   "Dobrze. Bardzo dobrze. Zapamiętam tę minę.",
-   "Masz szczęście. To jedyna rzecz, której nie umiem ci zabrać, dopóki jej nie stracisz.",
-   "Zostawiam cię w całości. Tym razem.",
-   "Przegrałem z godnością. Ćwiczyłem to wiele wieków."
+   "Demon patrzy na wynik. Śmieje się mimo to.",
+   "Wygrywasz. Demon się śmieje."
+  ],
+  "win1": [
+   "Wygrywasz. Demon jest wyraźnie zirytowany.",
+   "Demon patrzy na wynik i prycha."
   ],
   "lose": [
-   "Och, proszę nie robić takiej miny. Ta akurat mi się przyda.",
-   "Uczciwie przegrane. Uczciwie odebrane.",
-   "Szkoda. Naprawdę. Mam ostatnio słabość do żałowania.",
-   "Stawka przechodzi na mnie. Proszę nie ruszać się przez chwilę.",
-   "Los się nie myli. Myli się tylko ten, kto na niego liczy.",
-   "Trzymaj się poręczy. Tam, gdzie jeszcze możesz."
+   "Przegrywasz. Demon się śmieje.",
+   "Demon patrzy na wynik i śmieje się głośno."
   ],
-  "stake": {
-   "limb": [
-    "Stawką jest kawałek ciebie, który lubisz wyciągać do ludzi.",
-    "Zagramy o coś, czym można pomachać na pożegnanie.",
-    "Postawmy kończynę. Masz kilka, ja mam kolekcję.",
-    "Mała stawka, coś z brzegu. Z twojego brzegu."
-   ],
-   "train": [
-    "Zagramy o kawałek tego pociągu. On i tak nie jest twój, ale wiem, jak ci na nim zależy.",
-    "Postawmy coś, co trzyma ten wagon w całości.",
-    "Pociąg ma wiele części. Jedna więcej czy mniej, kto to policzy. Ja to policzę.",
-    "Stawką jest twoja robota. To, co w pocie czoła przykręcone."
-   ],
-   "innards": [
-    "Dziś zagramy o coś z wewnątrz. Spokojnie, resztę zostawię na miejscu.",
-    "Zawsze mnie ciekawiło, co trzymasz w środku.",
-    "Stawką jest organ. Wybiorę taki, bez którego da się dojechać. Prawie.",
-    "Postaw coś miękkiego. Kości lubią grać o miękkie."
-   ],
-   "life": [
-    "Dziś stawiamy całość. Bez reszty.",
-    "Jedno życie. Twoje. Masz ich więcej, niż przypuszczasz, i mniej, niż by się chciało.",
-    "Zagramy o to, czy wstaniesz z tego siedzenia.",
-    "Stawką jesteś ty. Wreszcie poważna rozmowa."
-   ]
-  },
+  "lose1": [
+   "Przegrywasz. Demon śmieje się z wyraźną przyjemnością.",
+   "Demon patrzy na wynik i parska śmiechem."
+  ],
   "traitor": [
-   "Jeden z twoich małych przyjaciół dał mi znać, co masz w kieszeniach.",
-   "Album to kruchy przedmiot. Ktoś z niego do mnie napisał.",
-   "Mam donos. Ładnie napisany, twoim własnym atramentem.",
-   "Ktoś na tym zdjęciu już dawno nie jest tym, kogo fotografowano.",
-   "Trzeba było przyglądać się zdjęciom.",
-   "Zdrada to taka ludzka forma rachunkowości. Szanuję."
+   "Demon kładzie na stole zdjęcie z twojego Albumu. Śmieje się.",
+   "Demon pokazuje ci donos napisany twoim atramentem. Śmieje się."
   ],
   "rescue": [
-   "Sprytne. Przygotowanie to forma tchórzostwa, którą najbardziej cenię.",
-   "Odsprzedaję po cenie surowca. Proszę, jeszcze ciepłe.",
-   "No dobrze. Założysz z powrotem. Ja i tak już wiem, jak smakuje.",
-   "Odratowane. Rzadko to widuję, zwykle na tym etapie ludzie krzyczą.",
-   "Wraca do właściciela. Proszę o tym pamiętać, kiedy będę się upominać.",
-   "Zapobiegliwość. Prawie mnie wzruszasz."
+   "Demon patrzy, jak ratujesz to, co straciłeś. Śmieje się.",
+   "Demon przygląda się temu z kpiną."
   ],
   "finalInvite": [
-   "Widzę ładunek. Proszę nie udawać, że to przypadek. Zagrajmy o zapalnik.",
-   "Znasz wszystkie moje historie. Została ostatnia. Tej nie opowiem, tę trzeba wygrać.",
-   "Za tą grą czeka wybuch, którego nie da się cofnąć. Mimo to zapraszam.",
-   "Kilka rozdań. Stawką jesteś ty, nagrodą jest koniec tunelu.",
-   "Od dawna czekam, aż ktoś spróbuje. Ty próbujesz najładniej.",
-   "Proszę odsunąć wszystko ze stołu. Dzisiaj nic innego się nie liczy."
+   "Demon patrzy na Ładunek. Przestaje się śmiać.",
+   "Demon waży Ładunek wzrokiem. Śmieje się cicho."
+  ],
+  "farewell": [
+   "Demon wstaje od stołu i odchodzi, śmiejąc się.",
+   "Demon śmieje się i znika w przejściu.",
+   "Demon odchodzi. Jego śmiech słychać jeszcze przez chwilę."
+  ],
+  "farewell1": [
+   "Demon wstaje od stołu. Odwraca się jeszcze w drzwiach, rozbawiony.",
+   "Demon odchodzi, śmiejąc się z czegoś, czego nie widzisz.",
+   "Demon wychodzi i trzaska drzwiami, wyraźnie zadowolony."
+  ],
+  "roll": [
+   "Demon bierze do ręki dwie fioletowe kości."
   ]
  },
  "black": {
@@ -1696,7 +343,7 @@
    "Ostatnia rzecz, jaką widzisz, to słońce i księżyc w jednym oknie. Zdążasz pomyśleć, że to ładne.",
    "Światło w wagonie jest bardzo ciepłe, a potem nie ma wagonu.",
    "Stawka przechodzi na drugą stronę stołu. Ty razem z nią.",
-   "„Do zobaczenia”, mówi demon, i to jedyna obietnica, jakiej zawsze dotrzymuje."
+   "Demon się śmieje. To ostatnie, co słyszysz."
   ],
   "tribute": [
    "Rachunek okazuje się dłuższy niż ty.",
@@ -1716,11 +363,11 @@
   "pages": [
    {
     "title": "Ładunek",
-    "text": "Demon odkłada kości i nic nie mówi, co samo w sobie jest niepokojące. Wstaje i prowadzi cię przez cały skład. Pasażerowie nie podnoszą wzroku. Na przodzie, w ślepej blasze, jest klapa, której nikt wcześniej nie widział. Ładunek jest ciężki i ciepły jak śpiące zwierzę."
+    "text": "Demon odkłada kości i przestaje się śmiać. Wstaje i prowadzi cię przez cały skład. Pasażerowie nie podnoszą wzroku. Na przodzie, w ślepej blasze, jest klapa, której nikt wcześniej nie widział. Ładunek jest ciężki i ciepły jak śpiące zwierzę."
    },
    {
     "title": "Znak",
-    "text": "Za klapą nie ma torów. Jest tunel, gładki i czarny, i drży jak struna. „Ujemna energia”, mówi demon. „Trzyma te ściany tak, jak napięta skóra trzyma bęben. Wystarczy odwrócić znak”. Opuszczasz ładunek w ciemność. Twój zwierzak siedzi przy twojej nodze i nie odwraca wzroku."
+    "text": "Za klapą nie ma torów. Jest tunel, gładki i czarny, i drży jak struna. Demon stoi obok i milczy. Opuszczasz ładunek w ciemność. Twój zwierzak siedzi przy twojej nodze i nie odwraca wzroku."
    },
    {
     "title": "Wybuch",
@@ -1731,8 +378,8 @@
     "text": "Dodatnia energia nie płonie. Waży. Spływa tam, gdzie świat jest najcięższy: do jąder planet, do wnętrza Słońca, do jądra wszechświata. Każdy z mijanych światów robi się odrobinę cięższy i odrobinę spokojniejszy. Nic się nie rozsypuje. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu."
    },
    {
-    "title": "Demon",
-    "text": "Demon stoi w przejściu i patrzy, jak gasną czarne przystanki, jego laboratorium, jego światy, których nikt nigdy nie policzył. „Szukałem tej osoby w tunelu”, mówi. „Teraz tunelu nie ma, więc nie ma już gdzie jej zgubić”. Nie wiesz, czy to rozpacz, czy ulga. On chyba też nie. Gdzieś w jasności ktoś stuka w blachę. Trzy szybkie, dwa wolne."
+    "title": "Portal",
+    "text": "Wyskakujesz z pociągu w jasność, a zwierzak skacze za tobą. Za plecami demon pożera tylu ludzi, ilu zdoła dosięgnąć, i rośnie z każdym z nich, aż wypełnia sobą przejście. Potem wsuwa rękę w przestrzeń i otwiera nią portal. Portal otwiera się powoli. Demon przechodzi przez niego, śmiejąc się."
    },
    {
     "title": "Miejsce 17",
@@ -2391,6 +1038,142 @@
     "stop": "Na peronie leży kartka z dopiskiem „ostatnia”, jakby ktoś wiedział, że tu staniesz.",
     "window": "Przez okno wpada kartka z dopiskiem „ostatnia”. Łapiesz ją i długo trzymasz w dłoni."
    }
+  },
+  {
+   "id": "kn_wy1",
+   "topic": "wybraniec",
+   "needFlag": "scene2",
+   "title": "Kartka z miejsca 17",
+   "text": "Długo myślałem, że trafiłem tu przypadkiem. Potem zauważyłem, jak on patrzy na miejsce siedemnaste. Na resztę wagonu patrzy jak na rachunek. Na nas inaczej. Jakby znał nas dłużej niż od pierwszego przystanku.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka podpisana tylko numerem: 17.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka podpisana tylko numerem: 17.",
+    "stop": "Na peronie, pod ławką, leży kartka podpisana tylko numerem: 17.",
+    "window": "Przez otwarte okno wpada kartka podpisana tylko numerem: 17. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_wy2",
+   "topic": "wybraniec",
+   "needFlag": "scene2",
+   "title": "Kartka z poplamionym marginesem",
+   "text": "Przypomniałem sobie szpitalny korytarz. Ktoś stał tam za mną w kolejce do automatu z herbatą i nic nie kupił. Teraz wiem, kto to był. On przychodzi tam, gdzie ktoś odchodzi. I czasem zostaje popatrzeć na tych, którzy zostają.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z poplamionym marginesem.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka z poplamionym marginesem.",
+    "stop": "Na peronie, pod ławką, leży kartka z poplamionym marginesem.",
+    "window": "Przez otwarte okno wpada kartka z poplamionym marginesem. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_wy3",
+   "topic": "wybraniec",
+   "needFlag": "scene2",
+   "title": "Kartka pisana pośpiesznie",
+   "text": "Wszyscy, którzy siedzieli przed tobą na tym miejscu, zrobili kiedyś coś małego, kiedy nikt nie patrzył. Przytrzymali komuś drzwi. Nie odstawili drugiego kubka. On to widział. On zawsze widzi. Tak wybiera.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka zapisana pośpiesznie, krzywymi literami.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka zapisana pośpiesznie, krzywymi literami.",
+    "stop": "Na peronie, pod ławką, leży kartka zapisana pośpiesznie, krzywymi literami.",
+    "window": "Przez otwarte okno wpada kartka zapisana pośpiesznie, krzywymi literami. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_wy4",
+   "topic": "wybraniec",
+   "needFlag": "scene2",
+   "title": "Kartka spod lady",
+   "text": "Jeśli stałeś kiedyś za ladą i patrzyłeś na ludzi, to wiesz, czemu dał ci kasownik. Dziurka w bilecie, a za nią cały człowiek. On też lubi patrzeć. Tylko nie myśl, że to was do siebie zbliża.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka złożona jak serwetka barowa.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka złożona jak serwetka barowa.",
+    "stop": "Na peronie, pod ławką, leży kartka złożona jak serwetka barowa.",
+    "window": "Przez otwarte okno wpada kartka złożona jak serwetka barowa. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_wy5",
+   "topic": "wybraniec",
+   "needFlag": "scene2",
+   "title": "Ostatnia kartka z miejsca 17",
+   "text": "Nie wiem, ilu nas było. Każdy zostawia kartkę następnemu. Kości, które on za nas rzuca, zaczęły kiedyś spadać na kant. U mnie wtedy, kiedy pierwszy raz zagadałem do kogoś, zamiast czekać. Może u ciebie będzie podobnie.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z numerem 17 obwiedzionym kilka razy.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka z numerem 17 obwiedzionym kilka razy.",
+    "stop": "Na peronie, pod ławką, leży kartka z numerem 17 obwiedzionym kilka razy.",
+    "window": "Przez otwarte okno wpada kartka z numerem 17 obwiedzionym kilka razy. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_na1",
+   "topic": "nauka",
+   "needFlag": "scene5",
+   "title": "Kartka z wykresem",
+   "text": "Tunelu nie zbudował on. Zbudowali go ludzie z instytutu, z tytułami i równaniami, które składały przestrzeń jak mapę, aż dwa światy dotknęły się rogami. Taki tunel chce się zamknąć jak rana. Trzyma go otwartym ujemna energia. Czarne przystanki to miejsca, gdzie jest jej najwięcej.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z wykresem narysowanym ołówkiem.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka z wykresem narysowanym ołówkiem.",
+    "stop": "Na peronie, pod ławką, leży kartka z wykresem narysowanym ołówkiem.",
+    "window": "Przez otwarte okno wpada kartka z wykresem narysowanym ołówkiem. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_na2",
+   "topic": "nauka",
+   "needFlag": "scene5",
+   "title": "Kartka z kolumną liczb",
+   "text": "Tu nie ma dób. Słońce i księżyc w oknie to cudze niebo, które prześwieca przez ściany tunelu. Na czarnych przystankach ktoś znika, ktoś się pojawia, komuś zmienia się szalik albo przybywa pięć lat. Prawie nikt tego nie zauważa. Ja zauważyłem. Zapisuj to.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z długą kolumną liczb.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka z długą kolumną liczb.",
+    "stop": "Na peronie, pod ławką, leży kartka z długą kolumną liczb.",
+    "window": "Przez otwarte okno wpada kartka z długą kolumną liczb. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_na3",
+   "topic": "nauka",
+   "needFlag": "scene5",
+   "title": "Kartka o rzutach",
+   "text": "Prawo wielkich liczb: rzuć kością wystarczająco wiele razy, a zdarzy się wszystko, co może się zdarzyć. Każdy przejazd tym pociągiem to jeden rzut. On bawi się naszym losem, ale ten tunel stoi na fizyce, nie na nim. A to, co stoi na fizyce, da się policzyć.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka zapisana drobnym, równym pismem.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka zapisana drobnym, równym pismem.",
+    "stop": "Na peronie, pod ławką, leży kartka zapisana drobnym, równym pismem.",
+    "window": "Przez otwarte okno wpada kartka zapisana drobnym, równym pismem. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_tu1",
+   "topic": "tunel",
+   "needFlag": "explosion",
+   "needTopics": [
+    "nauka"
+   ],
+   "title": "Kartka o przodzie składu",
+   "text": "Nikt nie prowadzi. Przód składu to ślepa blacha, a pociąg toczy się tunelem jak w rynnie. Ważne jest, na czym ta rynna wisi: na ujemnej energii. Gdyby odwrócić jej znak, ściany nie miałyby się czego trzymać i tunel by się zapadł. Instytut nie zdążył policzyć, co stałoby się z tymi w środku.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z rysunkiem pociągu bez lokomotywy.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka z rysunkiem pociągu bez lokomotywy.",
+    "stop": "Na peronie, pod ławką, leży kartka z rysunkiem pociągu bez lokomotywy.",
+    "window": "Przez otwarte okno wpada kartka z rysunkiem pociągu bez lokomotywy. Łapiesz ją w locie."
+   }
+  },
+  {
+   "id": "kn_tu2",
+   "topic": "tunel",
+   "needFlag": "explosion",
+   "needTopics": [
+    "nauka"
+   ],
+   "title": "Kartka z dopiskiem na marginesie",
+   "text": "Policzyłem. Dodatnia energia to masa, a masa spada. Wybuch zamieni minus w plus, a ten plus spłynie tam, gdzie świat jest najcięższy: do jąder planet, do wnętrza Słońca. Nic nie spłonie. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu. Potrzebny jest ktoś, kto umie budować, i ktoś, kto umie liczyć.",
+   "found": {
+    "room": "W twoim pokoju, za ramą rozkładu jazdy, tkwi kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce.",
+    "wagon": "Między siedzeniami ktoś wcisnął kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce.",
+    "stop": "Na peronie, pod ławką, leży kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce.",
+    "window": "Przez otwarte okno wpada kartka z dopiskiem na marginesie, tym samym pismem co na twojej karteczce. Łapiesz ją w locie."
+   }
   }
  ],
  "chat": {
@@ -2583,7 +1366,7 @@
  "firstTest": {
   "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",
   "wait": "Demon czeka, aż wybierzesz {n}.",
-  "laugh": "Demon patrzy na tych, których wybrałeś. Długo. Potem wybucha śmiechem, aż drżą szyby. Nic nie mówi. Wstaje i odchodzi.",
+  "laugh": "Demon patrzy na tych, których wybrałeś. Długo. Potem wybucha śmiechem, aż drżą szyby.",
   "askLog": "Ktoś w wagonie woła: „Czy ktoś widział lekarza?”",
   "ask": "Przepraszam… czy ktoś widział lekarza? Takiego pana z walizką. Starą, okutą na rogach. Jechał z nami od rana. Tu ktoś potrzebuje pomocy.",
   "askF": "Przepraszam… czy ktoś widział lekarkę? Taką panią z walizką. Starą, okutą na rogach. Jechała z nami od rana. Tu ktoś potrzebuje pomocy.",
@@ -2656,5 +1439,313 @@
   "pet": "{pet} nie przybiega, kiedy wołasz. Znajdujesz go pod ławką. Ktoś w tym wagonie to zrobił.",
   "clue": "Kątem oka widzisz, jak {name} odsuwa się od twoich rzeczy, kiedy się odwracasz.",
   "clueF": "Kątem oka widzisz, jak {name} odsuwa się od twoich rzeczy, kiedy się odwracasz."
+ },
+ "demon": {
+  "names": {
+   "before": "Demon losu",
+   "after": "Unmei",
+   "player": "Ty"
+  },
+  "scenes": {
+   "s1": {
+    "pages": [
+     {
+      "who": "player",
+      "text": "Wiesz, że śmiejesz się nieszczerze?"
+     },
+     {
+      "who": "",
+      "text": "Demon milknie w pół śmiechu. Patrzy na ciebie, jakby pierwszy raz zobaczył, kto siedzi po drugiej stronie stołu."
+     },
+     {
+      "who": "",
+      "text": "Cisza trwa długo. Potem demon znowu się śmieje. Tym razem szczerze. Na pytanie nie odpowiada. Wstaje i odchodzi."
+     }
+    ]
+   },
+   "s2": {
+    "pages": [
+     {
+      "who": "",
+      "text": "Demon długo przygląda się pasażerom za twoimi plecami. Potem tobie."
+     },
+     {
+      "who": "demon",
+      "text": "Jesteśmy do siebie podobni. Obaj lubimy obserwować."
+     }
+    ]
+   },
+   "s3": {
+    "pages": [
+     {
+      "who": "player",
+      "text": "Ciekawie się ciebie obserwuje. Nawet nie wiem, jak mam się do ciebie zwracać. Demon? Lord Demon? Wkurzający Śmiech? Niemiły Pan z Piekieł? Masz w ogóle płeć?"
+     },
+     {
+      "who": "",
+      "text": "Demon jest szczerze rozbawiony. Nie własnym żartem, tylko tym, jak swobodnie podchodzisz do całej sytuacji i do niego samego."
+     },
+     {
+      "who": "demon",
+      "text": "Nie mam imienia, ale możesz mówić do mnie Unmei."
+     }
+    ]
+   },
+   "s4": {
+    "pages": [
+     {
+      "who": "demon",
+      "text": "Co byś zrobił, gdyby przyszedł do ciebie pan w złotej, lśniącej zbroi i zaproponował ci wieczną zabawę?"
+     },
+     {
+      "who": "player",
+      "text": "Na czym miałaby polegać ta wieczna zabawa?"
+     },
+     {
+      "who": "",
+      "text": "Samo pytanie wydaje ci się durne. Demon się uśmiecha i chwilę zastanawia."
+     },
+     {
+      "who": "demon",
+      "text": "Ja odpowiedziałem tak samo."
+     }
+    ]
+   },
+   "s5": {
+    "pages": [
+     {
+      "who": "player",
+      "text": "Kim był ten pan w lśniącej zbroi? O co mu chodziło? I co było potem?"
+     },
+     {
+      "who": "demon",
+      "text": "Przedstawił się jako Hotei. Z tego, co poczułem, był dość pijany, więc chyba sam nie wiedział, o co mu chodzi. Poszedł, ale po kilku dniach wrócił, powiedział, że mój los jest zabawny, i odszedł."
+     },
+     {
+      "who": "",
+      "text": "Wiesz, że to nie jest cała historia. Nic nie mówisz."
+     },
+     {
+      "who": "player",
+      "text": "Ten twój kolega po fachu brzmi na mało kulturalnego."
+     },
+     {
+      "who": "demon",
+      "text": "Do następnego."
+     },
+     {
+      "who": "",
+      "text": "Demon prycha i odchodzi."
+     }
+    ]
+   },
+   "s6a": {
+    "pages": [
+     {
+      "who": "player",
+      "text": "Czy ty też kiedyś pracowałeś z ludźmi?"
+     },
+     {
+      "who": "",
+      "text": "Demon patrzy na ciebie długo. Nic nie odpowiada."
+     }
+    ]
+   },
+   "s7": {
+    "pages": [
+     {
+      "who": "player",
+      "text": "Unmei, tyle gadasz, a teraz cisza. No dawaj, opowiedz coś."
+     },
+     {
+      "who": "",
+      "text": "Demon pochyla się nad tobą."
+     },
+     {
+      "who": "demon",
+      "text": "Dawno nie czułem żadnej chęci. Nawet teraz chętnie bym coś opowiedział, ale nie wiem co."
+     },
+     {
+      "who": "",
+      "text": "Pytasz, czy opowiedziałby, jak powstał. Jak z człowieka stał się demonem i jakim był człowiekiem."
+     },
+     {
+      "who": "demon",
+      "text": "Miałem narzeczoną, w biednej wiosce. Świat nie był wtedy jeszcze podzielony na frakcje. Do niedawna nie pamiętałem szczegółów, ale zaczyna mi się przypominać. Miałem piegi, śmiesznie długi nos, byłem chudy. A mimo to ta kobieta, o której pamiętam, że była moją narzeczoną, uśmiechała się do mnie, ilekroć wracałem z pracy."
+     },
+     {
+      "who": "demon",
+      "text": "Moje wspomnienia są bardzo zamglone. Gdy pojawił się ten cały Hotei i zadał mi to pytanie, byłem przerażony: nieznany, pijany mężczyzna wszedł mi do chaty. Potem zaczęły się nieszczęścia. Po kilku dniach cierpienia Hotei przyszedł ponownie, zaśmiał się z mojego życia i o coś zapytał. Potem nastała ciemność."
+     },
+     {
+      "who": "demon",
+      "text": "Więcej nie pamiętam, ale im dłużej o tym myślę, tym więcej rzeczy mi się przypomina."
+     }
+    ]
+   }
+  },
+  "s6": {
+   "notebook": [
+    "Długo coś piszesz w tym notatniku. Napisz, że jestem przystojny.",
+    "Znowu coś piszesz w tym notatniku? Dopisz, że jestem przystojny.",
+    "Ale się rozpisałeś. Napisz chociaż, że jestem przystojny."
+   ],
+   "clothes": [
+    "Widziałeś, jak ten się ubrał? Boże, co oni mają za gust?",
+    "Patrz, jak ta się ubrała. Co oni mają za gust?",
+    "Boże, ten strój… co oni mają za gust?"
+   ],
+   "boring": [
+    "Ale nudna ta trasa.",
+    "Ta trasa jest strasznie nudna.",
+    "Ależ nudna ta trasa."
+   ],
+   "asked": [
+    "Ciekawe, czy ktoś mnie kiedyś o to pytał.",
+    "Ciekawe, czy ktoś kiedyś mnie o to zapytał.",
+    "Czy ktoś mnie o to kiedyś pytał? Ciekawe."
+   ]
+  },
+  "s8": [
+   [
+    "O, przypomniało mi się, że też kiedyś miałem taką sytuację.",
+    "Hm, miałem już kiedyś coś takiego."
+   ],
+   [
+    "Pamiętam, że był kiedyś taki jeden pasażer, zawsze niemiły. To było, zanim poznałem moją ukochaną.",
+    "Znałem kiedyś takiego pasażera, wiecznie niemiłego. Jeszcze przed moją ukochaną."
+   ],
+   [
+    "Ktoś kiedyś też tak się śmiał. Nie pamiętam kto.",
+    "Ten śmiech skądś znam. Nie pamiętam skąd."
+   ],
+   [
+    "Ten zapach… skądś go znam.",
+    "Ten zapach… już go kiedyś czułem."
+   ],
+   [
+    "Kiedyś też czekałem na kogoś na takim przystanku.",
+    "Też czekałem kiedyś na kogoś na przystanku."
+   ],
+   [
+    "Hm. Ten widok już gdzieś widziałem.",
+    "Ten widok… jakbym go już widział."
+   ],
+   [
+    "Mojej ukochanej by się to spodobało.",
+    "Mojej ukochanej by się to podobało."
+   ]
+  ],
+  "laugh": [
+   "Ha, ha, ha.",
+   "Ha… ha, ha, ha!",
+   "Hehe. Ha, ha.",
+   "Ha, ha… ha."
+  ],
+  "laughWhere": "Gdzieś w tle śmieje się demon.",
+  "watched": [
+   "Czujesz na plecach czyjś wzrok.",
+   "Ktoś cię obserwuje. Nie musisz się odwracać, żeby wiedzieć kto."
+  ],
+  "smallTalk": [
+   [
+    "Lubi pan chipsy?",
+    "Paprykowe tak. Solone nie."
+   ],
+   [
+    "Pani też wysiada na następnej?",
+    "Wszyscy tak mówią."
+   ],
+   [
+    "Ma pan może zapałki?",
+    "Tylko gumę do żucia. Miętową."
+   ],
+   [
+    "Ładna dziś pogoda.",
+    "Za którym oknem?"
+   ],
+   [
+    "Lubi pani herbatę z cytryną?",
+    "Bez cytryny. Z cytryną to już kompot."
+   ],
+   [
+    "Wie pan, która godzina?",
+    "Wiem, ale nie wiem, w którym świecie."
+   ]
+  ],
+  "smallTalkLine": "{a} pyta {b}: „{q}” — „{r}”",
+  "save": "Zapisz w notatniku",
+  "saved": "Zapisane w notatniku.",
+  "savedKinds": {
+   "laugh": "śmiech",
+   "comment": "komentarz",
+   "memory": "wspomnienie"
+  },
+  "hp": {
+   "label": "Życie demona",
+   "eat": "Demon zjada jedną z kart: {name}. Życie +{n}.",
+   "eatNone": "Demon rzuca dwiema fioletowymi kośćmi.",
+   "pax": "Demon pożywia się oddanymi ludźmi. Życie +{n}.",
+   "energy": "Demon leczy się sekundami, które zbierasz.",
+   "hit": "Życie demona −{n}.",
+   "reform": "Demon rozpada się w czarny dym. Przez chwilę nie ma go przy stole. Potem dym zbiera się z powrotem i demon siada na swoim miejscu, śmiejąc się. Danina z tej wizyty przepada.",
+   "reformEat": "Z talii znika: {names}."
+  },
+  "obs": [
+   {
+    "id": "look",
+    "text": "Czarna postać, jak cień. Bez rogów. Nie wygląda jak żaden pasażer ani nikt z obsługi pociągu."
+   },
+   {
+    "id": "eyes",
+    "text": "Oczy ma czarne. Widać je tylko wtedy, kiedy patrzy prosto na mnie."
+   },
+   {
+    "id": "suit",
+    "text": "Nosi ciemnofioletowy garnitur."
+   },
+   {
+    "id": "golf",
+    "text": "Dziś przyszedł w stroju do golfa. Nikt w pociągu nie gra w golfa."
+   },
+   {
+    "id": "hawaii",
+    "text": "Dziś miał koszulę w hawajskie kwiaty, krótkie spodenki i klapki."
+   },
+   {
+    "id": "laugh",
+    "text": "Śmieje się prawie cały czas. Mówi bardzo mało. Ten śmiech brzmi nieszczerze."
+   },
+   {
+    "id": "g117",
+    "text": "Mówi do mnie G117."
+   },
+   {
+    "id": "s1",
+    "text": "Raz zaśmiał się szczerze. Wtedy, kiedy powiedziałem mu, że jego śmiech jest nieszczery."
+   },
+   {
+    "id": "emotions",
+    "text": "Coś go bawi, coś wkurza, z czegoś się wyśmiewa. Zupełnie jak człowiek."
+   },
+   {
+    "id": "s3",
+    "text": "Pozwala mówić do siebie Unmei."
+   },
+   {
+    "id": "watch",
+    "text": "Obserwuje mnie częściej niż wcześniej."
+   },
+   {
+    "id": "s7",
+    "text": "Zaczyna sobie coś przypominać."
+   }
+  ],
+  "journal": {
+   "title": "Opisy demona",
+   "savedTitle": "Zapisane w notatniku",
+   "none": "Jeszcze nic o nim nie wiesz."
+  },
+  "autoUnlock": "W drzewku ulepszeń można już kupić Autokliker."
  }
 }

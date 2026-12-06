@@ -179,7 +179,7 @@ func _tour() -> void:
 	if Game.run.demon.stage == "betrayal":
 		await shot("demon_betrayal")
 		await press("Dalej")
-	await press("Rzuć kośćmi")
+	await press("Niech rzuca")
 	await _wait(1.0)
 	await shot("demon_rolled")
 	await press("Dalej")
@@ -192,17 +192,12 @@ func _tour() -> void:
 	await shot("demon_tribute_wybrani")
 	await press("Oddaj")
 	await _wait(0.2)
-	for i in 10:
-		if _find_button(main, "Słuchaj dalej") != null:
-			await press("Słuchaj dalej")
-	await shot("demon_story")
-	var choice := _find_choice()
-	if choice != null:
-		choice.emit_signal("pressed")
-		await _wait(0.2)
-	await shot("demon_answer")
-	await press("Dalej")
-	await shot("demon_reward")
+	# Prompt 15: po pierwszej transakcji scena 1 (bez wyborów odpowiedzi), potem demon odchodzi
+	await shot("demon_scene1")
+	for i in 6:
+		if _find_button(main, "Dalej") != null:
+			await press("Dalej")
+	await shot("demon_scene1_end")
 	await press("Wracaj do wagonu")
 	await _wait(0.5)
 
@@ -215,7 +210,7 @@ func _tour() -> void:
 	await press("Usiądź")
 	if Game.run.demon.stage == "betrayal":
 		await press("Dalej")
-	await press("Rzuć kośćmi")
+	await press("Niech rzuca")
 	await _wait(0.9)
 	await press("Dalej")
 	await shot("demon_game_offer")
@@ -228,14 +223,7 @@ func _tour() -> void:
 	await shot("demon_rescue")
 	await press("Odratuj")
 	await press("Dalej")
-	for i in 10:
-		if _find_button(main, "Słuchaj dalej") != null:
-			await press("Słuchaj dalej")
-	choice = _find_choice()
-	if choice != null:
-		choice.emit_signal("pressed")
-		await _wait(0.2)
-	await press("Dalej")
+	await shot("demon_farewell")
 	r.cycles = r.journeyCycles
 	await press("Wracaj do wagonu")
 	await _wait(1.3)
@@ -587,7 +575,7 @@ func _xtour() -> void:
 	await press("Usiądź")
 	if Game.run.demon.stage == "betrayal":
 		await press("Dalej")
-	await press("Rzuć kośćmi")
+	await press("Niech rzuca")
 	await _wait(0.9)
 	await press("Dalej")
 	await _wait(0.3)
@@ -1179,8 +1167,14 @@ func _pick_tribute() -> void:
 	var dt = main.demon
 	var d: Dictionary = Game.run.demon
 	var need_p := int(d.need) - int(dt.tribute_meat) - int(floor(int(dt.tribute_bound) * 0.5))
-	for p in Game.run.passengers:
-		if dt.tribute_sel.size() >= need_p:
-			break
-		dt.tribute_sel[int(p.id)] = true
+	# zdrajca liczy się za pół osoby (Ext.traitor_value), więc test bierze najpierw zwykłych pasażerów
+	var got := 0.0
+	for pass_traitors in [false, true]:
+		for p in Game.run.passengers:
+			if got >= float(need_p):
+				break
+			if bool(p.get("traitor", false)) != pass_traitors or dt.tribute_sel.has(int(p.id)):
+				continue
+			dt.tribute_sel[int(p.id)] = true
+			got += Ext.traitor_value(p)
 	dt.render()

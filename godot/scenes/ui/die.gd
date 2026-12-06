@@ -10,6 +10,13 @@ var anim := 1.0:
 		queue_redraw()
 
 var _box: StyleBoxFlat
+## Prompt 9: kości demona są fioletowe (białe oczka).
+var purple := false:
+	set(v):
+		purple = v
+		_box.bg_color = Pal.FIOLET if v else Pal.KARTON_3
+		_box.border_color = Pal.FIOLET_2 if v else Pal.KARTON_2
+		queue_redraw()
 
 
 func _init() -> void:
@@ -51,5 +58,5 @@ func _draw() -> void:
 		var i: int = int(pi)
 		var cx: float = -s.x * 0.5 + pad + cell * (i % 3) + cell * 0.5
 		var cy: float = -s.y * 0.5 + pad + cell * (i / 3) + cell * 0.5 - 2.0
-		draw_circle(Vector2(cx, cy), pr, Pal.KREW)
+		draw_circle(Vector2(cx, cy), pr, Pal.KARTON_3 if purple else Pal.KREW)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

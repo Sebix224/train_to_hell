@@ -33,6 +33,7 @@ Ext="*res://autoload/ext.gd"
 Settings="*res://autoload/settings.gd"
 Prog="*res://autoload/prog.gd"
 Cond="*res://autoload/cond.gd"
+Demon="*res://autoload/demon.gd"
 
 [display]
 

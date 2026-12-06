@@ -35,6 +35,10 @@ func _ready() -> void:
 
 func _on_v2(kind: String, info: Dictionary) -> void:
 	match kind:
+		"demon_say":
+			# gracz zapisuje w notatniku śmiech demona, gdy może (Prompt 15: trzy zapisane śmiechy to temat)
+			if bool(info.get("save", false)) and String(info.get("kind", "")) == "laugh":
+				Demon.save_note(String(info.get("text", "")), "laugh")
 		"faint":
 			if info.get("state") == "fainted":
 				v2s.faints += 1
@@ -286,8 +290,10 @@ func bot_demon() -> void:
 			Game.demon_act("result", {"win": Rng.chance(base)})
 		"rescue":
 			Game.demon_act("use")
-		"story":
-			Game.demon_act("reply", {"i": 0})
+		"farewell":
+			if String(d.get("laughText", "")) != "":
+				Demon.save_note(String(d.laughText), "laugh")
+			Game.demon_act("continue")
 		_:
 			Game.demon_act("continue")
 

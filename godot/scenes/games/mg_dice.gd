@@ -22,7 +22,7 @@ func _start() -> void:
 	d_me = me.dice
 	sum_me = me.sum
 
-	say("Dwie kości dla ciebie, dwie dla mnie. Uczciwiej nie będzie.")
+	say("Dwie kości dla ciebie, dwie dla demona. Wyższa suma wygrywa.")
 	set_status("Rzucacie jednocześnie.")
 	_odds_fresh()
 	set_actions([{"label": "Rzuć kośćmi", "fn": _throw_round}])
@@ -90,7 +90,7 @@ func _throw_round() -> void:
 
 func _reroll() -> void:
 	sfx("dice")
-	say("Przerzucasz. Myślisz, że kość pamięta poprzedni rzut?")
+	say("Przerzucasz. Demon patrzy z kpiną.")
 	set_odds("")
 	model.reroll()
 	sum_me.text = "–"
@@ -130,14 +130,14 @@ func _settle() -> void:
 	set_odds("")
 	var o: String = model.outcome()
 	if o == "tie":
-		say("Remis. Los nie umie się zdecydować, więc zapytamy go jeszcze raz.")
+		say("Remis. Rzucacie jeszcze raz.")
 		set_status(_describe() + " Dogrywka.")
 		_odds_fresh()
 		set_actions([{"label": "Rzuć jeszcze raz", "fn": _throw_round}])
 		return
 	var score := str(model.me_sum()) + " kontra " + str(model.demon_sum()) + "."
 	if o == "win":
-		say("Kości mówią, że dziś nie jesteś mój. Kości czasem kłamią.")
+		say("Twoja suma jest wyższa. Demon przestaje się śmiać.")
 	else:
-		say("Wyższa suma. Prosta arytmetyka, a boli jak nóż.")
+		say("Suma demona jest wyższa. Demon się śmieje.")
 	end(o == "win", "Wynik: " + score)

@@ -10,7 +10,6 @@ const V = preload("res://scenes/ui/v2_kit.gd")
 var ui
 var tribute_sel := {}
 var tribute_meat := 0
-var story_page := 0
 var _tribute_key := ""
 var _last_stage := ""
 var tribute_bound := 0
@@ -24,11 +23,18 @@ var _busy_until := 0
 var _blind := false
 
 var _margin: MarginContainer
+var _sc: ScrollContainer
 var _img: TextureRect
 var _meta: Label
-var _say: Label
+var _hp_box: VBoxContainer
 var _body: VBoxContainer
 var _actions: HBoxContainer
+## Prompt 9: kto mówi, pojawia się w dolnej części ekranu (imię i tekst), nigdy na całym ekranie.
+var _bar: PanelContainer
+var _bar_who: Label
+var _bar_text: Label
+var _bar_save: Button
+var _saved_key := ""
 
 
 func _ready() -> void:
@@ -58,6 +64,7 @@ func _ready() -> void:
 	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(sc)
+	_sc = sc
 	_margin = MarginContainer.new()
 	_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -75,8 +82,8 @@ func _ready() -> void:
 	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_meta = K.lbl("", 12, Pal.LAMPA)
 	hv.add_child(_meta)
-	_say = K.lbl("", 26, Pal.KARTON_3, "gotyk", true)
-	hv.add_child(_say)
+	_hp_box = K.vbox(3)
+	hv.add_child(_hp_box)
 	head.add_child(hv)
 	wrap.add_child(head)
 	_body = K.vbox(12)
@@ -84,18 +91,82 @@ func _ready() -> void:
 	_actions = K.hbox(8)
 	_actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	wrap.add_child(_actions)
+	_build_bar()
 	resized.connect(_fit)
 	_fit()
+
+
+func _build_bar() -> void:
+	_bar = K.panel(Color(0.03, 0.02, 0.05, 0.92), 18, 10, 1, Pal.FIOLET_2)
+	_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_bar.offset_top = -112
+	_bar.offset_bottom = -10
+	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	var v := K.vbox(4)
+	_bar.add_child(v)
+	var top := K.hbox(10)
+	_bar_who = K.lbl("", 14, Pal.LAMPA, "maszyna_b")
+	_bar_who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_bar_who)
+	_bar_save = K.btn("Zapisz w notatniku", "ghost_light", Callable())
+	_bar_save.visible = false
+	top.add_child(_bar_save)
+	v.add_child(top)
+	_bar_text = K.lbl("", 18, Pal.KARTON_3, "maszyna", true)
+	v.add_child(_bar_text)
+	_bar.visible = false
+	add_child(_bar)
 
 
 func _fit() -> void:
 	var side := maxf(16.0, (size.x - 840.0) * 0.5)
 	_margin.add_theme_constant_override("margin_left", int(side))
 	_margin.add_theme_constant_override("margin_right", int(side))
+	if _bar != null:
+		_bar.offset_left = side
+		_bar.offset_right = -side
 
 
+## Dolny pasek: who = imię mówiącego ("" = narracja, kursywą i szarzej). save = rodzaj wpisu do notatnika.
+func _show_bar(who: String, text: String, save: String = "") -> void:
+	_bar.visible = text != ""
+	# treść stołu kończy się nad paskiem, żeby nic nie chowało się pod nim
+	_sc.offset_bottom = -(absf(_bar.offset_top) + 8.0) if text != "" else 0.0
+	_bar_who.text = who
+	_bar_who.visible = who != ""
+	_bar_text.text = text if who == "" else "„%s”" % text
+	_bar_text.add_theme_color_override("font_color", Pal.KARTON_3 if who != "" else Pal.KARTON_2)
+	var key := "%s|%s" % [save, text]
+	_bar_save.visible = save != "" and Cond.journal_unlocked() and _saved_key != key
+	for c in _bar_save.pressed.get_connections():
+		_bar_save.pressed.disconnect(c.callable)
+	if _bar_save.visible:
+		_bar_save.pressed.connect(func():
+			if Demon.save_note(text, save):
+				_saved_key = key
+				_bar_save.visible = false
+				Audio.sfx("card"))
+
+
+## Minigry opisują przebieg gry w dolnym pasku (narracja, bez imienia).
 func set_say(text: String) -> void:
-	_say.text = text
+	_show_bar("", text)
+
+
+## Życie demona: widoczne dopiero, gdy pojawiła się gra w karty.
+func _render_hp() -> void:
+	for c in _hp_box.get_children():
+		_hp_box.remove_child(c)
+		c.queue_free()
+	if not Demon.hp_visible():
+		return
+	var hp := Demon.hp()
+	var mx := Demon.hp_max()
+	_hp_box.add_child(K.lbl("%s: %d / %d" % [Demon.hp_text("label", "Życie demona"), int(round(hp)), int(mx)], 13, Pal.KARTON_2, "dane"))
+	var m := K.meter(clampf(hp / maxf(1.0, mx), 0.0, 1.0), Pal.FIOLET)
+	m.custom_minimum_size = Vector2(220, 8)
+	m.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_hp_box.add_child(m)
 
 
 func clear() -> void:
@@ -116,8 +187,6 @@ func on_changed(d: Dictionary) -> void:
 			tribute_sel = {}
 			tribute_meat = 0
 			tribute_bound = 0
-	if d.get("stage") == "story" and _last_stage != "story":
-		story_page = 0
 	if d.get("stage") == "cards" and _last_stage != "cards":
 		_card_res = {}
 		_card_say = ""
@@ -329,10 +398,18 @@ func render() -> void:
 	clear()
 	var mood := "calm"
 	var say := str(d.get("line", ""))
+	var who := ""
+	var save := ""
 	var stage: String = d.stage
 
 	match stage:
 		"greet":
+			# Scena 8: po scenie 7 demon wspomina coś ze swojej przeszłości (jedno naraz)
+			if str(d.get("memory", "")) != "":
+				_body.add_child(_text(say, 15, Pal.KARTON_2, true))
+				say = str(d.memory)
+				who = Demon.speaker()
+				save = "memory"
 			_act("Usiądź", "lamp_big", _da("continue"))
 			if d.get("canFinal", false):
 				_act("Pokaż Ładunek", "ghost_big", _da("final"))
@@ -349,14 +426,16 @@ func render() -> void:
 			_body.add_child(_box([_text("Podmieniec zniknął z Albumu i zabrał ze sobą część zapasów. Rzut demona urośnie o %d." % (d.traitors.size() * 2)), lost]))
 			_act("Dalej", "lamp_big", _da("continue"))
 		"roll":
-			say = "Kości nie kłamią. Kłamią tylko ci, którzy je rzucają."
-			_act("Rzuć kośćmi", "lamp_big", _da("roll"))
+			if say == "":
+				say = Game.say("roll")
+			_act("Niech rzuca", "lamp_big", _da("roll"))
 		"rolled":
 			var dice := K.hbox(18)
 			dice.alignment = BoxContainer.ALIGNMENT_CENTER
 			var i := 0
 			for v in d.dice:
 				var die = DieScript.new()
+				die.purple = true
 				dice.add_child(die)
 				die.roll(int(v), i * 0.08 if _last_stage != "rolled" else 0.0)
 				if _last_stage == "rolled":
@@ -370,6 +449,10 @@ func render() -> void:
 			if float(d.get("hunger", 1.0)) > 1.0:
 				_body.add_child(_text("Oczka: %d. Głód demona: ×%s" % [int(d.sum), str(snappedf(float(d.hunger), 0.1)).replace(".", ",")], 14, Pal.KARTON_2, true))
 			_body.add_child(_text("Dziś daniną nie będą ludzie. Dziś zagrasz." if d.mode == "game" else "Tylu pasażerów chce demon.", 15, Pal.KARTON_3, true))
+			# Faza 1: demon zjada jedną losową postać z talii
+			var ea: Dictionary = d.get("eaten", {})
+			if not ea.is_empty():
+				_body.add_child(_text(Demon.hp_text("eat", "Demon zjada jedną z kart: {name}. Życie +{n}.").replace("{name}", str(ea.get("name", ""))).replace("{n}", str(int(ea.get("heal", 0)))), 14, Pal.LAMPA, true))
 			_luck_notes(d)
 			if int(d.need) >= 9:
 				mood = "grin"
@@ -412,7 +495,7 @@ func render() -> void:
 			stake_row.add_child(_inline("Stawka:"))
 			var tg := K.tag(str(d.stake.label), "warn")
 			stake_row.add_child(tg)
-			_body.add_child(_box([K.title(str(g.get("name", "")), 21), _text(str(g.get("desc", ""))), stake_row, _text("Wygrana znosi daninę i daje Osobliwość. " + " · ".join(pt), 12, Pal.KARTON_2)]))
+			_body.add_child(_box([K.title(str(g.get("name", "")), 21), _text(str(g.get("desc", ""))), stake_row, _text("Wygrana znosi daninę. " + " · ".join(pt), 12, Pal.KARTON_2)]))
 			_act("Zagraj", "lamp_big", _da("continue"))
 		"game", "final_game":
 			mood = "grin"
@@ -425,7 +508,7 @@ func render() -> void:
 			_mount_game(d)
 		"game_win":
 			mood = "angry"
-			_body.add_child(_text("Danina zniesiona. Na stole zostaje Osobliwość.", 15, Pal.KARTON_3, true))
+			_body.add_child(_text("Danina zniesiona.", 15, Pal.KARTON_3, true))
 			_act("Dalej", "lamp_big", _da("continue"))
 		"game_lost":
 			mood = "grin"
@@ -447,45 +530,34 @@ func render() -> void:
 			_body.add_child(_box([line]))
 			_act("Odratuj", "lamp_big", _da("use"))
 			_act("Zostaw", "ghost_big", _da("decline"))
-		"story":
-			var fr: Dictionary = Data.find_by_id(Data.story.fragments, str(d.story))
-			var topic: Dictionary = Data.find_by_id(Data.story.topics, str(fr.topic))
-			var total := 0
-			for x in Data.story.fragments:
-				if x.topic == fr.topic:
-					total += 1
-			story_page = clampi(story_page, 0, fr.lines.size() - 1)
-			say = fr.lines[story_page]
-			var meta_l := K.lbl("%s · %d z %d" % [topic.get("name", ""), int(fr.order), total], 12, Pal.LAMPA)
-			meta_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_body.add_child(meta_l)
-			if story_page >= fr.lines.size() - 1:
-				var opts := K.vbox(8)
-				for i in fr.reply.options.size():
-					var o: Dictionary = fr.reply.options[i]
-					var b := K.btn(o.text, "choice_demon", _da("reply", {"i": i}))
-					opts.add_child(b)
-				_body.add_child(_box([_text(fr.reply.prompt), opts]))
-			else:
-				_act("Słuchaj dalej", "lamp_big", func():
-					story_page += 1
-					render())
-		"story_answer":
-			_act("Dalej", "lamp_big", _da("continue"))
 		"laugh":
 			mood = "grin"
-			say = ""
-			_body.add_child(_box([_text(str(Data.story.get("firstTest", {}).get("laugh", "Demon wybucha śmiechem i odchodzi.")), 15, Pal.KARTON_3, true)]))
-			_act("Wracaj do wagonu", "lamp_big", _da("continue"))
-		"reward":
-			say = "Weź to. I tak nie wiesz, co to jest."
-			var rw: Dictionary = d.reward
-			var ic := K.icon("osobliwosci", 32)
-			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			var names := []
-			for n in rw.names:
-				names.append(str(n))
-			_body.add_child(_box([ic, _text("Osobliwości +%d" % int(rw.n), 15, Pal.KARTON_3, true), _text(", ".join(names), 13, Pal.KARTON_2, true)]))
+			say = str(Data.story.get("firstTest", {}).get("laugh", "Demon wybucha śmiechem."))
+			_act("Dalej" if Demon.scene_due("after") != "" else "Wracaj do wagonu", "lamp_big", _da("continue"))
+		"scene":
+			# Prompt 15: sceny bez wyborów; kto mówi, ten jest w dolnym pasku
+			var pg: Array = Demon.pages(str(d.get("scene", "")))
+			var i := clampi(int(d.get("scenePage", 0)), 0, maxi(0, pg.size() - 1))
+			var page: Dictionary = pg[i] if not pg.is_empty() else {}
+			var w := str(page.get("who", ""))
+			say = str(page.get("text", ""))
+			who = Demon.speaker() if w == "demon" else (Demon.player_name() if w == "player" else "")
+			mood = "grin" if w == "demon" else "calm"
+			var dots := K.lbl("%d / %d" % [i + 1, maxi(1, pg.size())], 12, Pal.KARTON_2, "dane")
+			dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_body.add_child(dots)
+			if i < pg.size() - 1:
+				_act("Dalej", "lamp_big", _da("next"))
+			else:
+				_act("Dalej" if str(d.get("sceneAfter", "")) == "roll" else "Wracaj do wagonu", "lamp_big", _da("continue"))
+		"farewell":
+			mood = "grin"
+			# Śmiech demona można czasem zapisać w notatniku (trzy zapisy to temat „Śmiech”)
+			if str(d.get("laughText", "")) != "":
+				_body.add_child(_text(say, 15, Pal.KARTON_2, true))
+				say = str(d.laughText)
+				who = Demon.speaker()
+				save = "laugh"
 			_act("Wracaj do wagonu", "lamp_big", _da("continue"))
 		"final_offer":
 			mood = "angry"
@@ -494,11 +566,11 @@ func render() -> void:
 			_act("Jeszcze nie", "ghost_big", _da("decline"))
 		"final_between":
 			var f2: Dictionary = d.final
-			say = say if say != "" else "Jeszcze raz."
+			say = say if say != "" else "Kolejna runda."
 			_body.add_child(_total("%d : %d" % [int(f2.wins), int(f2.losses)]))
 			_act("Następna runda", "lamp_big", _da("continue"))
 		"victory":
-			say = "Odpal go. Wiem, co się stanie. Ty jeszcze nie."
+			say = "Demon oddaje ci Ładunek. Nie śmieje się."
 			mood = "angry"
 			_act("Odpal Ładunek", "lamp_big", func():
 				ui.ov.ending_page = 0
@@ -506,9 +578,10 @@ func render() -> void:
 		_:
 			pass
 
-	_img.texture = Sprites.demon(264, mood)
-	_meta.text = "Stacja %d · Demon losu" % int(r.station)
-	_say.text = say
+	_img.texture = Sprites.demon(264, mood, str(d.get("outfit", "suit")))
+	_meta.text = "Stacja %d · %s" % [int(r.station), Demon.speaker()]
+	_render_hp()
+	_show_bar(who, say, save)
 	_last_stage = stage
 
 
@@ -573,7 +646,7 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 		_body.add_child(_box([_text("Dziś demon nie chce mięsa.")]))
 	if Game.known("ukochana") and not r.get("usedHalve", false):
 		var hr := K.hbox(10)
-		hr.add_child(_text("Możesz wypowiedzieć jej imię. Raz na podróż danina spada o połowę."))
+		hr.add_child(_text("Możesz zwrócić się do niego po imieniu. Raz na podróż danina spada o połowę."))
 		var hb := K.btn("Wypowiedz", "lamp_dark", _da("halve"))
 		hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hr.add_child(hb)
@@ -675,12 +748,14 @@ func _play_card(cid) -> void:
 	_card_fresh = true
 	_busy_until = Time.get_ticks_msec() + (150 if Game.reduced_motion else 1000)
 	var fid := str(res.get("fate", {}).get("id", ""))
-	if res.get("died", false):
+	if bool(res.get("reform", false)):
+		_card_say = Demon.hp_text("reform", "Demon rozpada się w czarny dym, a potem składa z powrotem, śmiejąc się.")
+	elif res.get("died", false):
 		_card_say = _cline("death", "Ta karta już nie wróci do talii.")
 	elif fid in ["szczescie", "wielki_los"]:
-		_card_say = _cline("luck", "Los ci sprzyja. Nie przyzwyczajaj się.")
+		_card_say = _cline("luck", "Dobry rzut. Demon przestaje się śmiać.")
 	else:
-		_card_say = _cline("hit", "Liczę. Zawsze liczę.")
+		_card_say = _cline("hit", "Karta trafia. Demon prycha.")
 	render()
 
 
@@ -737,6 +812,10 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 		var lines := K.vbox(3)
 		for l in res.get("lines", []):
 			lines.add_child(_text(str(l), 14))
+		if bool(res.get("reform", false)):
+			var en: Array = res.get("reformEaten", [])
+			if not en.is_empty():
+				lines.add_child(_text(Demon.hp_text("reformEat", "Z talii znika: {names}.").replace("{names}", ", ".join(PackedStringArray(en))), 14, Pal.LAMPA))
 		var box := _box([head, lines])
 		_body.add_child(box)
 		if _card_fresh:
@@ -758,7 +837,7 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 	_act("Wróć do daniny" if need_now > 0 else "Danina spłacona, dalej", "lamp_big", _da("done"))
 	if _card_say != "":
 		return _card_say
-	return _cline("invite", "Pokaż, kogo mi kiedyś oddałeś. Zobaczymy, ile są warci teraz.")
+	return _cline("invite", "Demon tasuje talię tych, których mu oddałeś.")
 
 
 # ================================================================ WERSJA 0.2: efekty drzewka przy stole

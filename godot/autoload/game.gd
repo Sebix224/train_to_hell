@@ -760,7 +760,7 @@ func part_block(def: Dictionary) -> String:
 	if def.get("final", false):
 		for t in BASE_TOPICS:
 			if not known(t):
-				return "Musisz poznać pięć opowieści demona"
+				return "Musisz lepiej poznać demona"
 		var ok := false
 		for w in run.workers:
 			if w.job == "inzynier" and int(w.level) >= 2:
@@ -1416,11 +1416,10 @@ func pick_stake() -> Dictionary:
 	return {"kind": o.kind, "id": bid, "label": Data.body_parts[bid].name}
 
 
+## Prompt 9: demon mówi tylko kwestie autorki ze scen. Tu jest wyłącznie narracja (śmiech, gesty),
+## po scenie 1 w wersji z emocjami (Demon.line).
 func say(list_name: String) -> String:
-	var l = Data.story.lines.get(list_name)
-	if l == null or l.is_empty():
-		return ""
-	return Rng.pick(l)
+	return Demon.line(list_name)
 
 
 func _all_known() -> bool:
@@ -1441,7 +1440,8 @@ func enter_demon() -> void:
 		if s == "lost":
 			hurt = true
 	var can_final: bool = r.train.has("klucz") and int(r.train.klucz.level) > 0 and _all_known()
-	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "story": null, "short": 0, "rescue": null, "reward": null, "traitors": [], "final": null, "canFinal": can_final}
+	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "short": 0, "rescue": null, "traitors": [], "final": null, "canFinal": can_final, "scene": "", "sceneAfter": "", "sceneDone": "", "eaten": {}, "paxHeal": 0}
+	Demon.on_meet(r.demon)
 
 
 func game_perks() -> Dictionary:
@@ -1500,6 +1500,8 @@ func roll_dice() -> void:
 		d.stake = pick_stake()
 		d.gameId = Rng.pick(Minigames.list).id
 	d.line = say("rollLow" if sum <= 5 else ("rollMid" if sum <= 9 else "rollHigh"))
+	# Prompt 9: w fazie 1 demon zjada jedną losową otrzymaną postać (leczy się albo dodaje sobie życia)
+	d.eaten = {} if bool(d.get("test", false)) else Demon.eat_card()
 	d.stage = "rolled"
 	Bus.sfx.emit("dice")
 
@@ -1537,6 +1539,7 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 	# Prompt 7: demon nie dobiera ludzi sam. Brakujących nie losuje; brak rozlicza się w „shortage”.
 	Ext.to_cards(given)
 	Cond.on_tribute_given(given)
+	d.paxHeal = Demon.on_tribute(given)
 	var need := maxi(0, int(ceil(need_f - 0.001)))
 	r.stats.tributePaid += int(d.need) - need
 	meta.stats.tribute += int(d.need) - need
@@ -1553,7 +1556,7 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 	if need > 0:
 		resolve_shortage()
 	else:
-		to_story()
+		after_deal()
 
 
 ## Automat daniny płaci tylko mięsem. Ludzi zawsze wybiera gracz (Prompt 7): jeśli mięsa nie starczy,
@@ -1582,7 +1585,7 @@ func resolve_shortage() -> void:
 	var r = run
 	var d: Dictionary = r.demon
 	if int(d.short) <= 0:
-		to_story()
+		after_deal()
 		return
 	if r.workers.is_empty() and float(r.items.osobliwosci) < 1.0 and body_left().is_empty() and not Ext.can_give_train():
 		die("tribute")
@@ -1620,101 +1623,51 @@ func apply_stake_loss() -> void:
 	calc()
 
 
-func next_fragment():
-	var seen: Dictionary = meta.story.seen
-	var eligible := []
-	for f in Data.story.fragments:
-		if seen.get(f.id, false) or f.get("source", "") == "prison":
-			continue
-		var gate: Dictionary = f.get("gate", {})
-		if int(gate.get("minLoops", 0)) * 2 > int(meta.loops):
-			continue
-		if gate.has("needFlag") and not Cond.flag(String(gate.needFlag)):
-			continue
-		var blocked := false
-		for t in gate.get("needTopics", []):
-			if not known(t):
-				blocked = true
-		if blocked:
-			continue
-		var earlier := false
-		for o in Data.story.fragments:
-			if o.topic == f.topic and int(o.order) < int(f.order) and not seen.get(o.id, false):
-				earlier = true
-				break
-		if not earlier:
-			eligible.append(f)
-	if eligible.is_empty():
-		return null
-	var min_order := 999
-	for f in eligible:
-		min_order = mini(min_order, int(f.order))
-	var best := []
-	for f in eligible:
-		if int(f.order) == min_order:
-			best.append(f)
-	return Rng.pick(best)
-
-
-func current_fragment() -> Dictionary:
-	if run == null or run.demon == null or run.demon.story == null:
-		return {}
-	for f in Data.story.fragments:
-		if f.id == run.demon.story:
-			return f
-	return {}
-
-
-func to_story() -> void:
+## Po transakcji (danina albo gra): scena z Promptu 15, jeśli wypada, inaczej demon się śmieje i odchodzi.
+## Prompt 9: demon niczego nie daje i nie opowiada już fragmentów przeszłości.
+func after_deal() -> void:
 	if run == null or run.demon == null:
 		return
-	var f = next_fragment()
-	if f == null:
-		to_reward()
+	var d: Dictionary = run.demon
+	var sc := Demon.scene_due("after")
+	if sc != "":
+		start_scene(sc, "leave")
 		return
-	run.demon.story = f.id
-	run.demon.stage = "story"
+	d.line = say("farewell")
+	# Czasem śmiech demona da się zapisać w notatniku (Prompt 9)
+	d.laughText = Demon.laugh_text() if Cond.journal_unlocked() and Rng.chance(float(Data.v2.get("demon", {}).get("saveLaugh", 0.5))) else ""
+	d.stage = "farewell"
 
 
-func finish_fragment(opt_index: int) -> void:
-	var r = run
-	var d: Dictionary = r.demon
-	var f := current_fragment()
-	if f.is_empty():
-		to_reward()
+## Stary punkt wejścia (testy, rozbudowa): to samo co after_deal.
+func to_story() -> void:
+	after_deal()
+
+
+func start_scene(id: String, after: String) -> void:
+	var d: Dictionary = run.demon
+	d.scene = id
+	d.sceneAfter = after
+	d.scenePage = 0
+	d.line = ""
+	d.stage = "scene"
+
+
+## Przejście do rzutu kośćmi; scena 7 dzieje się właśnie przy rzucie.
+func to_roll() -> void:
+	var d: Dictionary = run.demon
+	var sc := Demon.scene_due("roll")
+	if sc != "":
+		start_scene(sc, "roll")
 		return
-	meta.story.seen[f.id] = true
-	var opts: Array = f.reply.options
-	var opt: Dictionary = opts[opt_index] if opt_index >= 0 and opt_index < opts.size() else opts[0]
-	r.favor = clampi(int(r.favor) + int(opt.get("favor", 0)) + (1 if has_job("uczony") else 0), -5, 5)
-	var all_seen := true
-	for x in Data.story.fragments:
-		if x.topic == f.topic and not meta.story.seen.get(x.id, false):
-			all_seen = false
-	if all_seen and not known(f.topic):
-		meta.knowledge[f.topic] = true
-		for t in Data.story.topics:
-			if t.id == f.topic:
-				Bus.knowledge.emit(t)
-	calc()
-	d.line = opt.answer
-	d.stage = "story_answer"
-
-
-func to_reward() -> void:
-	var r = run
-	var d: Dictionary = r.demon
-	var n := 1 + (1 if int(r.station) % 15 == 0 else 0) + (1 if Rng.chance(0.25) else 0)
-	add("osobliwosci", n)
-	var names := []
-	for i in n:
-		names.append(Rng.pick(Data.odd_names))
-	d.reward = {"n": n, "names": names}
-	d.stage = "reward"
+	d.line = say("roll")
+	d.stage = "roll"
 
 
 func leave_demon() -> void:
 	var r = run
+	if r.demon != null:
+		Demon.on_leave(r.demon)
 	Ext.on_leave_demon()
 	Cond.on_leave_demon()
 	r.demon = null
@@ -1868,7 +1821,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				d.line = say("traitor")
 				d.stage = "betrayal"
 			else:
-				d.stage = "roll"
+				to_roll()
 		"greet:final":
 			d.line = say("finalInvite")
 			d.stage = "final_offer"
@@ -1877,9 +1830,9 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			d.stake = {"kind": "life", "label": "Życie"}
 			next_final_game()
 		"final_offer:decline":
-			d.stage = "roll"
+			to_roll()
 		"betrayal:continue":
-			d.stage = "roll"
+			to_roll()
 		"roll:roll":
 			roll_dice()
 		"rolled:continue":
@@ -1894,6 +1847,9 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				else:
 					d.line = say("meatYes" if d.meat != null and d.meat.accepted else "meatNo")
 					d.stage = "tribute"
+					# Prompt 9: życie demona widać dopiero od pojawienia się gry w karty
+					if not bool(d.get("test", false)) and not Ext.deck().is_empty():
+						Demon.on_cards_seen()
 			else:
 				d.line = say("gameInvite")
 				d.stage = "game_offer"
@@ -1912,7 +1868,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			Ext.end_cards()
 			if int(d.need) <= 0:
 				d.line = say("paid")
-				to_story()
+				after_deal()
 			else:
 				d.stage = "tribute"
 		"shortage:train":
@@ -1956,7 +1912,6 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			if p.get("win", false):
 				r.stats.gamesWon += 1
 				meta.stats.gamesWon += 1
-				add("osobliwosci", 1)
 				d.line = say("win")
 				d.stage = "game_win"
 			else:
@@ -1965,7 +1920,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				d.line = say("lose")
 				apply_stake_loss()
 		"game_win:continue", "game_lost:continue":
-			to_story()
+			after_deal()
 		"rescue:use":
 			var res: Dictionary = d.rescue
 			add(res.item, -1)
@@ -1986,12 +1941,30 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				die("life")
 			else:
 				d.stage = "game_lost"
-		"story:reply":
-			finish_fragment(int(p.get("i", 0)))
-		"story_answer:continue":
-			to_reward()
-		"reward:continue", "laugh:continue":
+		"scene:next":
+			var pg: Array = Demon.pages(String(d.scene))
+			d.scenePage = mini(int(d.get("scenePage", 0)) + 1, maxi(0, pg.size() - 1))
+		"scene:continue":
+			var sid := String(d.scene)
+			Demon.finish(sid)
+			d.scene = ""
+			if String(d.sceneAfter) == "roll":
+				d.line = say("roll")
+				d.stage = "roll"
+			else:
+				leave_demon()
+				return
+		"laugh:continue":
+			# Pierwsze spotkanie (test): śmiech, a po nim scena 1
+			var sc := Demon.scene_due("after")
+			if sc != "":
+				start_scene(sc, "leave")
+			else:
+				leave_demon()
+				return
+		"farewell:continue":
 			leave_demon()
+			return
 		"final_game:result":
 			if p.get("win", false):
 				d.final.wins = int(d.final.wins) + 1
@@ -2015,6 +1988,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			next_final_game()
 		"victory:continue":
 			leave_demon()
+			return
 		_:
 			pass
 	Bus.demon_changed.emit(d)

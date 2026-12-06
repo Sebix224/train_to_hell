@@ -52,7 +52,7 @@ func _add_mine(c: Dictionary) -> void:
 
 
 func _deal() -> void:
-	say("Oczko. Ludzie wymyślili je, żeby liczyć do dwudziestu jeden i przegrywać.")
+	say("Oczko. Kto bliżej dwudziestu jeden, nie przekraczając, wygrywa.")
 	set_status("Rozdanie.")
 	_add_mine(model.me[0])
 	sfx("card")
@@ -115,7 +115,7 @@ func _remove_last() -> void:
 func _discard() -> void:
 	set_odds("")
 	var c: Dictionary = model.discard()
-	say("Wyrzucasz kartę, jakby to była decyzja. Niech ci będzie.")
+	say("Wyrzucasz kartę. Demon się śmieje.")
 	set_status("Odrzucono: " + M.card_name(c) + ".")
 	_remove_last()
 	_paint_totals(perks.peek)
@@ -137,7 +137,7 @@ func _hit() -> void:
 	if not alive():
 		return
 	if r.get("undone", false):
-		say("Karta cofnęła się sama. Nie podoba mi się to.")
+		say("Karta cofnęła się sama. Demon nieruchomieje.")
 		set_status("Przebicie cofnięte: " + M.card_name(r.card) + " wraca do talii losu.")
 		_remove_last()
 		_paint_totals(perks.peek)
@@ -163,17 +163,17 @@ func _hit() -> void:
 			return
 		_demon_turn()
 		return
-	say(pick_line(["Jeszcze jedna?", "Odwaga czy rachunek? U was to wygląda tak samo.", "Karty ciężkie, prawda?"]))
+	say(pick_line(["Jeszcze jedna?", "Dobierasz albo pasujesz.", "Demon czeka."]))
 	_turn()
 
 
 func _lost_bust() -> void:
-	say("Za dużo. Zawsze chcecie za dużo.")
+	say("Za dużo. Demon się śmieje.")
 	end(false, "Przebicie: %d." % M.hand_total(model.me))
 
 
 func _stand() -> void:
-	say("Pas. Moja kolej.")
+	say("Pas. Kolej demona.")
 	_demon_turn()
 
 
@@ -203,9 +203,9 @@ func _demon_turn() -> void:
 	var b := M.hand_total(model.demon)
 	var win: bool = model.win()
 	if b > 21:
-		say("Przebiłem. To się zdarza nawet mnie. Rzadziej niż myślisz.")
+		say("Demon przebił. Śmieje się mimo to.")
 	elif a == b:
-		say("Remis należy do mnie. Takie są zasady, a zasady są moje.")
+		say("Remis liczy się na korzyść demona.")
 	else:
-		say("Masz więcej. Zapamiętam to." if win else "Mam więcej. Zawsze miałem więcej.")
+		say("Masz więcej. Demon przestaje się śmiać." if win else "Demon ma więcej. Śmieje się.")
 	end(win, "Ty %d, demon %d%s." % [a, b, " (przebicie)" if b > 21 else ""])

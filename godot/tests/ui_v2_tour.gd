@@ -650,6 +650,7 @@ func _main_tour() -> void:
 	await shot("main_dziennik")
 	await _p7_tour(main)
 	await _p8_tour(main)
+	await _p9_tour(main)
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -868,6 +869,23 @@ func _p8_tour(main) -> void:
 	await _wait(0.3)
 	await shot("p8_demon_smiech")
 	check(r.demon != null and String(r.demon.stage) == "laugh", "demon wybucha śmiechem i nic nie mówi")
+	# Prompt 15: po śmiechu scena 1 (gracz pyta o nieszczery śmiech, demon nie odpowiada)
+	var nx := _btn(main.demon, "Dalej")
+	if nx != null:
+		nx.emit_signal("pressed")
+	await _wait(0.3)
+	main.demon.on_changed(r.demon)
+	await _wait(0.2)
+	await shot("p15_scena1_gracz")
+	check(r.demon != null and String(r.demon.stage) == "scene" and _has_text(main.demon, "nieszczerze"), "scena 1: gracz pyta o nieszczery śmiech")
+	for i in 4:
+		nx = _btn(main.demon, "Dalej")
+		if nx == null:
+			break
+		nx.emit_signal("pressed")
+		await _wait(0.2)
+		main.demon.on_changed(r.demon)
+	await shot("p15_scena1_koniec")
 	var back := _btn(main.demon, "Wracaj do wagonu")
 	if back != null:
 		back.emit_signal("pressed")
@@ -1005,3 +1023,123 @@ func _p8_tour(main) -> void:
 	await shot("p8_zdrajca_zwierzak")
 	for k in keep2.keys():
 		TR[k] = keep2[k]
+
+
+# ---------------------------------------------------------------- Prompt 9 i 15: demon
+
+func _find_label(node: Node, txt: String) -> Control:
+	for c in node.get_children():
+		if c is Label and String(c.text).find(txt) >= 0:
+			return c
+		var f = _find_label(c, txt)
+		if f != null:
+			return f
+	return null
+
+
+func _p9_tour(main) -> void:
+	var r = Game.run
+	main.close_dialog()
+	main.clear_log()
+	Game.meta.v2.firstTestDone = true
+	Game.meta.v2.journalOpen = true
+	var dm: Dictionary = Demon.st()
+	# --- galeria: cień bez rogów, czarne oczy; garnitur, golf, hawajski
+	var gal := Control.new()
+	gal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Pal.SUKNO
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gal.add_child(bg)
+	var x := 20
+	for o in ["suit", "golf", "hawaii"]:
+		var y := 20
+		for m in ["calm", "grin", "angry"]:
+			var t := TextureRect.new()
+			t.texture = Sprites.demon(132, m, o)
+			t.position = Vector2(x, y)
+			gal.add_child(t)
+			y += 140
+		var full := TextureRect.new()
+		full.texture = Sprites.demon_full("calm", o)
+		full.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		full.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		full.size = Vector2(76 * 2.4, 178 * 2.4)
+		full.position = Vector2(x + 140, 20)
+		gal.add_child(full)
+		x += 400
+	main.add_child(gal)
+	await _wait(0.3)
+	await shot("p9_demon_wyglad")
+	gal.queue_free()
+	await _wait(0.1)
+
+	# --- stół: rzut fioletowymi kośćmi, demon zjada kartę, życie widać od gry w karty
+	Demon.on_cards_seen()
+	dm.hp = 640.0
+	r.phase = "demon"
+	r.demon = {"stage": "rolled", "dice": [5, 2], "sum": 7, "need": 7, "hunger": 1.0, "mode": "tribute", "line": Demon.line("rollMid"), "luck": [], "outfit": "suit", "eaten": {"name": "Pasażerka nr 31", "heal": 120}}
+	main.show_demon()
+	main.demon.on_changed(r.demon)
+	await _wait(0.9)
+	await shot("p9_demon_kosci_zycie")
+	check(_has_text(main.demon, "Życie demona") and _has_text(main.demon, "zjada"), "życie demona i zjedzona karta przy rzucie")
+
+	# --- scena 3: kto mówi, ten jest w dolnym pasku (imię i tekst)
+	r.demon = {"stage": "scene", "scene": "s3", "scenePage": 2, "sceneAfter": "leave", "line": "", "outfit": "golf", "dice": [1, 1], "need": 0}
+	main.demon.on_changed(r.demon)
+	await _wait(0.3)
+	await shot("p15_scena3_unmei")
+	check(_has_text(main.demon, "Unmei") and _has_text(main.demon, "Demon losu"), "scena 3: imię mówiącego na dole")
+	r.demon.scene = "s7"
+	r.demon.scenePage = 4
+	r.demon.sceneAfter = "roll"
+	dm.scenes["s3"] = true
+	main.demon.on_changed(r.demon)
+	await _wait(0.3)
+	await shot("p15_scena7")
+
+	# --- pożegnanie: śmiech do zapisania w notatniku
+	r.demon = {"stage": "farewell", "line": Demon.line("farewell"), "laughText": "Ha, ha, ha.", "outfit": "hawaii", "dice": [1, 1], "need": 0}
+	main.demon.on_changed(r.demon)
+	await _wait(0.3)
+	await shot("p9_pozegnanie_zapisz")
+	check(_btn(main.demon, "Zapisz w notatniku") != null, "przycisk „Zapisz w notatniku” przy śmiechu")
+	var sv := _btn(main.demon, "Zapisz w notatniku")
+	if sv != null:
+		sv.emit_signal("pressed")
+	await _wait(0.2)
+	check(Demon.saved().size() >= 1, "śmiech zapisany w notatniku")
+	main.hide_demon()
+	r.demon = null
+	r.phase = "travel"
+
+	# --- komentarz w tle (scena 6) w dolnym pasku, bez zmiany tła
+	dm.scenes["s5"] = true
+	dm.s6Left = 4
+	dm.meet = maxi(1, int(dm.meet))  # komentarze w tle są dopiero po spotkaniach z demonem
+	Demon.on_arrive("safe")
+	r.phase = "travel"
+	Demon.on_notebook()
+	await _wait(0.4)
+	await shot("p15_komentarz_w_tle")
+	check(main._speech != null and main._speech.visible, "komentarz demona na dole ekranu")
+
+	# --- dziennik: opisy demona i wiedza
+	main.set_tab("log")
+	await _wait(0.5)
+	var lab = _find_label(main, "Opisy demona")
+	if lab != null:
+		main._scroll.ensure_control_visible(lab)
+	await _wait(0.3)
+	await shot("p9_dziennik_opisy_demona")
+	check(lab != null, "dziennik: kategoria „Opisy demona”")
+
+	# --- finał: portal
+	main.ov.ending_page = 4
+	main.ov.show_ending()
+	await _wait(0.4)
+	await shot("p9_final_portal")
+	check(_has_text(main._overlay, "portal"), "finał: demon otwiera portal")
+	main._overlay.visible = false
+

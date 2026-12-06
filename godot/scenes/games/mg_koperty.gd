@@ -19,7 +19,7 @@ func _start() -> void:
 		e.pressed.connect(func(): _my_open(i))
 		grid.add_child(e)
 		envs.append(e)
-	say("W jednej jest twoje imię. Znam je lepiej niż ty.")
+	say("W jednej kopercie jest twoje imię. Otwieracie je na zmianę.")
 	_my_turn()
 
 
@@ -63,16 +63,16 @@ func _my_open(i: int) -> void:
 		return
 	if res == "fatal":
 		_paint_open(i, "fatal", "ty")
-		say("Twoje imię, twoja ręka. Nie mogło być piękniej.")
+		say("Twoje imię w twojej ręce. Demon się śmieje.")
 		end(false, "Otwarto kopertę z twoim imieniem.")
 		return
 	_paint_open(i, "empty", "ty")
 	if res == "dodged":
-		say("Była twoja. Już nie jest. Ktoś tu oszukuje i tym razem to nie ja.")
+		say("Koperta była twoja. Już nie jest. Demon przestaje się śmiać.")
 		set_status("Imię zniknęło z koperty. Przewędrowało do innej.")
 		sfx("good")
 	else:
-		say(pick_line(["Pusta. Moja kolej.", "Jeszcze żyjesz. Moja kolej.", "Papier i powietrze."]))
+		say(pick_line(["Pusta. Kolej demona.", "Pusta. Demon sięga po następną.", "Papier i powietrze."]))
 	await wait(620)
 	if not alive():
 		return
@@ -83,7 +83,7 @@ func _pass() -> void:
 	_lock_all()
 	set_odds("")
 	model.passes -= 1
-	say("Oddajesz mi swój ruch? Dobrze. Otworzę za ciebie, a potem za siebie.")
+	say("Oddajesz ruch. Demon otwiera kopertę za ciebie, a potem za siebie.")
 	_demon_turn(2)
 
 
@@ -101,7 +101,7 @@ func _demon_turn(count: int) -> void:
 		var res: String = model.open(i, "demon")
 		if res == "fatal":
 			_paint_open(i, "fatal", "demon")
-			say("Twoje imię w mojej ręce. Według zasad przegrałem. Nienawidzę zasad.")
+			say("Twoje imię w ręce demona. Według zasad przegrał. Demon prycha.")
 			end(true, "Demon otworzył kopertę z twoim imieniem.")
 			return
 		_paint_open(i, "empty", "demon")

@@ -54,6 +54,11 @@ var _depart: Button
 var _hover_lbl: PanelContainer
 var _shelf_vals := {}
 var _ticker: VBoxContainer
+var _speech: PanelContainer
+var _speech_who: Label
+var _speech_text: Label
+var _speech_save: Button
+var _speech_t := 0.0
 var _tab_btns := {}
 var _lists := {}
 var _scroll: ScrollContainer
@@ -379,6 +384,9 @@ func _build_left() -> Control:
 		else:
 			hud = null
 
+	# Prompt 9: dolny pasek wypowiedzi (komentarze demona w tle), bez zmiany całego tła
+	_build_speech()
+
 	# podpowiedź nad pasażerem
 	_hover_lbl = K.panel(Color(Pal.CZERN, 0.88), 7, 3, 1, Pal.KARTON_2)
 	_hover_lbl.add_child(K.lbl("", 12, Pal.KARTON_3))
@@ -522,6 +530,7 @@ func _on_arrived(e: Dictionary) -> void:
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1)
 	var r = Game.run
+	_tick_speech(dt)
 	if mode == "game" and not pause.visible and api_ready and r != null and not r.over:
 		Game.tick(dt)
 		_update_hud()
@@ -643,6 +652,9 @@ func set_tab(id: String) -> void:
 	if id != "wagon" and not _tab_visible(id):
 		return
 	tab = id
+	# Prompt 15, scena 6: demon komentuje, kiedy gracz zagląda do notesu
+	if id == "log":
+		Demon.on_notebook()
 	for k in _tab_btns.keys():
 		var b: Button = _tab_btns[k]
 		b.theme_type_variation = "TabOn" if k == id else "Tab"
@@ -681,6 +693,70 @@ func refresh_panel(_force: bool = false) -> void:
 func clear_panels() -> void:
 	for k in _lists.keys():
 		_lists[k].clear_all()
+
+
+# ---------------------------------------------------------------- dolny pasek wypowiedzi (Prompt 9)
+
+func _build_speech() -> void:
+	_speech = K.panel(Color(0.03, 0.02, 0.05, 0.88), 14, 8, 1, Pal.FIOLET_2)
+	_speech.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_speech.offset_left = 60
+	_speech.offset_right = -60
+	_speech.offset_top = -78
+	_speech.offset_bottom = -10
+	_speech.mouse_filter = Control.MOUSE_FILTER_STOP
+	var v := K.vbox(2)
+	_speech.add_child(v)
+	var top := K.hbox(8)
+	_speech_who = K.lbl("", 13, Pal.LAMPA, "maszyna_b")
+	_speech_who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_speech_who)
+	_speech_save = K.btn("Zapisz w notatniku", "ghost_light", Callable())
+	top.add_child(_speech_save)
+	v.add_child(top)
+	_speech_text = K.lbl("", 16, Pal.KARTON_3, "maszyna", true)
+	v.add_child(_speech_text)
+	_speech.visible = false
+	_stage_wrap.add_child(_speech)
+
+
+## info: {who, text, kind, save}. Znika sam po kilku sekundach (dłużej, gdy można zapisać).
+func show_speech(info: Dictionary) -> void:
+	if _speech == null:
+		return
+	var text := str(info.get("text", ""))
+	if text == "":
+		return
+	var who := str(info.get("who", ""))
+	_speech_who.text = who
+	_speech_who.visible = who != ""
+	_speech_text.text = "„%s”" % text if who != "" else text
+	var can := bool(info.get("save", false))
+	var kind := str(info.get("kind", "comment"))
+	_speech_save.visible = can
+	_speech_save.disabled = false
+	_speech_save.text = str(Data.story.get("demon", {}).get("save", "Zapisz w notatniku"))
+	for c in _speech_save.pressed.get_connections():
+		_speech_save.pressed.disconnect(c.callable)
+	if can:
+		_speech_save.pressed.connect(func():
+			if Demon.save_note(text, kind):
+				_speech_save.disabled = true
+				_speech_save.text = str(Data.story.get("demon", {}).get("saved", "Zapisane w notatniku."))
+				_speech_t = minf(_speech_t, 2.0)
+				Audio.sfx("card")
+				refresh_panel(true))
+	_speech.visible = true
+	_speech_t = 12.0 if can else 7.0
+	add_log("%s: „%s”" % [who, text] if who != "" else text, "info")
+
+
+func _tick_speech(delta: float) -> void:
+	if _speech == null or not _speech.visible:
+		return
+	_speech_t -= delta
+	if _speech_t <= 0.0:
+		_speech.visible = false
 
 
 # ---------------------------------------------------------------- ticker, tosty, baner

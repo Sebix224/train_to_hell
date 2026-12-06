@@ -181,12 +181,12 @@
    "id": "v_auto",
    "branch": "automaty",
    "name": "Autokliker",
-   "desc": "Uspokaja biegające dzieci i kasuje bilety, 1 kliknięcie na sekundę. Odblokowuje się po 5. spotkaniu z demonem.",
+   "desc": "Uspokaja biegające dzieci i kasuje bilety, 1 kliknięcie na sekundę. Odblokowuje się po jednej z rozmów z demonem.",
    "base": 5,
    "growth": 1,
    "max": 1,
    "unlock": {
-    "demonVisits": 5
+    "scene": "s5"
    },
    "gold": true
   },
@@ -504,6 +504,18 @@
    "base": 15,
    "growth": 2.2,
    "max": 3
+  },
+  {
+   "id": "v_dm_heal",
+   "branch": "los",
+   "name": "Oszczędne sekundy",
+   "desc": "Demon leczy się zebranymi sekundami o 10% słabiej na poziom.",
+   "base": 12,
+   "growth": 1.8,
+   "max": 5,
+   "unlock": {
+    "demonVisits": 2
+   }
   },
   {
    "id": "v_pet_base",

@@ -1497,6 +1497,8 @@ func on_arrive(kind: String) -> void:
 		return
 	var n := int(r.station)
 	v.punching.clear()
+	# Prompt 9 i 15: demon komentuje w tle (śmiech, a w scenie 6 krótkie komentarze)
+	Demon.on_arrive(kind)
 	# Prompt 8: liczba podróżnika rozstrzyga się na następnym przystanku
 	_tv_roll()
 	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
@@ -1686,6 +1688,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_sci()
 	_tick_lady(dt)
 	_tick_pax(dt)
+	Demon.tick(dt)
 	_tick_sabotage(dt)
 	_tick_room()
 	_tick_pickups(dt)
@@ -1922,6 +1925,9 @@ func flag(name: String) -> bool:
 	match name:
 		"explosion":
 			return explosion_known()
+	# Prompt 15: kartki odblokowane scenami z demonem (scene2, scene5…)
+	if name.begins_with("scene"):
+		return Demon.seen("s" + name.substr(5))
 	return false
 
 
@@ -2000,6 +2006,12 @@ func _next_cnote() -> String:
 			continue
 		var nf := String(d.get("needFlag", ""))
 		if nf != "" and not flag(nf):
+			continue
+		var blocked := false
+		for tp in d.get("needTopics", []):
+			if not Game.known(String(tp)):
+				blocked = true
+		if blocked:
 			continue
 		return String(d.id)
 	return ""
@@ -2104,6 +2116,19 @@ func _collect_note(where: String) -> bool:
 	_ev("note", {"id": nid, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": false, "where": where})
 	_log(d.found, "info")
 	Bus.sfx.emit("card")
+	# Tematy o świecie (nauka, tunel, wybraniec) znasz, gdy masz wszystkie ich kartki
+	var tp := ""
+	for c in _cnotes():
+		if String(c.id) == nid:
+			tp = String(c.get("topic", ""))
+	if tp != "":
+		var all_found := true
+		for c in _cnotes():
+			if String(c.get("topic", "")) == tp and not bool(Game.meta.v2.found.get(String(c.id), false)):
+				all_found = false
+		if all_found:
+			Demon.learn(tp)
+	Demon.on_notebook()
 	return true
 
 
@@ -2133,6 +2158,8 @@ func add_energy(n: int) -> void:
 	if v == null:
 		return
 	v.energy = int(v.get("energy", 0)) + n
+	# Prompt 9: demon leczy się sekundami, które zbiera gracz
+	Demon.on_energy(n)
 
 
 ## Echa z zebranej energii przy śmierci: 1 Echo za każde 25 sekund.
@@ -3315,6 +3342,7 @@ func pax_note(p: Dictionary, fact: String = "") -> void:
 	v.paxLog[key] = e
 	if fresh:
 		_ev("paxlog", {"pid": int(p.id)})
+	Demon.on_notebook()
 
 
 ## Wpisy do zakładki Dziennik → Pasażerowie, najnowsze na górze.
@@ -3368,6 +3396,7 @@ func pax_mark(pid, mark: String) -> bool:
 	var p := _passenger(pid)
 	if p.is_empty() or not MARKS.has(mark):
 		return false
+	Demon.on_notebook()
 	if not p.has("marks") or typeof(p.marks) != TYPE_DICTIONARY:
 		p.marks = {}
 	p.marks[mark] = not bool(p.marks.get(mark, false))

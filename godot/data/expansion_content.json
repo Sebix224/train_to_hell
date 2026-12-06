@@ -2126,44 +2126,34 @@
  },
  "cards": {
   "invite": [
-   "Karty? Pokaż. Lubię patrzeć, jak ludzie wracają do mnie w nowej postaci.",
-   "Zagrajmy losem tych, których mi oddano. Uczciwiej już nie będzie.",
-   "Karty pachną jeszcze ich domami. Wybieraj.",
-   "Rzucaj, Siedemnastko. Kości nie gryzą. Zwykle.",
-   "Każda karta to czyjaś historia. Ciekawe, która dziś się skończy.",
-   "Talia urosła. Ty też, trochę."
+   "Demon tasuje talię tych, których mu oddałeś, i się śmieje.",
+   "Demon rozkłada karty na suknie. Z każdej patrzy czyjaś twarz.",
+   "Demon czeka, aż wybierzesz kartę.",
+   "Karty leżą na stole. Demon się śmieje."
   ],
   "hit": [
-   "Ała. Prawie poczułem.",
-   "Dobrze rzucone. Głód trochę maleje.",
-   "Karta trafia. Demon zapisuje coś w notesie.",
-   "To zabolało bardziej mnie niż kartę. Kłamię, ale miło było powiedzieć.",
-   "Celnie. Tej osoby nie było mi żal, a teraz trochę jest.",
-   "Ha. Los zawsze ma poczucie humoru."
+   "Karta trafia. Demon się krzywi, a potem śmieje.",
+   "Celnie. Demon cofa się o pół kroku.",
+   "Trafiona. Śmiech demona na chwilę się urywa.",
+   "Karta trafia. Demon prycha."
   ],
   "death": [
    "Karta czernieje i rozsypuje się w popiół.",
-   "Szóstka. Ta historia właśnie się skończyła.",
-   "Śmierć jest na każdej kostce. Tutaj po prostu wypadła.",
-   "Ta karta już nie wróci do talii. Ani nigdzie.",
-   "Szkoda. Miała ładną twarz.",
-   "Karta umiera, a demon kłania się jej z szacunkiem."
+   "Ta karta już nie wróci do talii.",
+   "Karta gaśnie. Demon się śmieje.",
+   "Z karty zostaje popiół."
   ],
   "luck": [
-   "Siódemka. Szczęście lubi tych, którzy się go nie spodziewają.",
-   "Los się uśmiecha. Rzadko mu się to zdarza.",
-   "Szczęście. Proszę go nie przyzwyczajać.",
-   "Dobra karta, dobry rzut. Demon gwiżdże z podziwem.",
-   "Wielki los. Przez chwilę to ty rzucasz kośćmi.",
-   "Tego się nie spodziewałem. Zapomniałem już, jakie to miłe uczucie."
+   "Dobry rzut. Demon przestaje się śmiać.",
+   "Szczęście. Demon patrzy na kości bardzo uważnie.",
+   "Wielki los. Demon nieruchomieje.",
+   "Dobra karta, dobry rzut. Demon gwiżdże."
   ],
   "end": [
-   "Wystarczy kart. Policzmy, co zostało z mojego głodu.",
-   "Talia wraca do kieszeni. Ja wracam do liczenia.",
-   "Dobra gra. Następnym razem przyniosę lepsze kości.",
+   "Demon zbiera karty ze stołu.",
+   "Talia wraca do kieszeni demona.",
    "Koniec rozdania. Reszta daniny czeka.",
-   "Odkładam karty. Każda coś mi przypomniała.",
-   "Starczy. Ludzie wracają do kart, karty wracają do ludzi."
+   "Demon odkłada karty i się śmieje."
   ]
  },
  "story": {
