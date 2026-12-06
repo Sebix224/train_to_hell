@@ -1266,9 +1266,25 @@ const ICONS := {
 }
 
 
+## Prompt 18: nowe przedmioty bez własnego rysunku biorą najbliższą istniejącą ikonę.
+const ICON_ALIAS := {
+	"nic": "sznur", "tkanina": "ubrania", "klej": "fiolka", "miazga": "kartki", "tusz": "fiolka", "alkohol": "butelka",
+	"stal": "plyty", "smar": "fiolka", "sadza": "osobliwosci", "olej": "butelka", "woda": "butelka", "sloik": "fiolka",
+	"okladka": "ksiazka", "prasa": "plyty", "sol": "kanapka", "pieprz": "kanapka", "ryz": "kanapka", "makaron": "kanapka",
+	"warzywa": "lisc", "owoce": "lisc", "bandaz": "oklad", "igla": "gwozdzie", "odkazacz": "fiolka", "druk": "ksiazka",
+	"wyciag": "krople", "tabl_glowa": "tabl_usp", "tabl_cykl": "tabl_gor",
+	"czytnik": "czesci", "modul": "kable", "glowica": "czesci", "podajnik": "sprezyny", "noz": "plyty", "zasilacz": "kable", "obudowa": "plyty",
+	"rdzen": "osobliwosci", "kondensator": "czesci", "rezonator": "osobliwosci", "soczewki": "szklo", "cewki": "kable", "stabilizator": "czesci",
+	"przewody_wn": "kable", "oslona": "plyty", "detonator": "czesci",
+	"rama": "plyty", "silowniki": "sprezyny", "przewody": "kable", "bateria": "czesci", "sruby": "gwozdzie", "zlacze": "czesci",
+	"kola": "czesci", "lozyska": "czesci", "tloki": "czesci", "uszczelki": "czesci", "chlodziwo": "butelka",
+}
+
+
 func icon_base(id: String) -> Image:
 	var img := new_img(16, 16)
-	G(img, ICONS_X[id] if ICONS_X.has(id) else ICONS.get(id, ICONS["nieznane"]), ICON_PAL)
+	var k: String = ICON_ALIAS.get(id, id)
+	G(img, ICONS_X[k] if ICONS_X.has(k) else ICONS.get(k, ICONS["nieznane"]), ICON_PAL)
 	return img
 
 

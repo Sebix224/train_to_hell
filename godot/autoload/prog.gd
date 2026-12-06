@@ -1,6 +1,6 @@
 extends Node
 ## Drzewko ulepszeń (wersja 0.2). Węzły = Data.meta_upgrades z gałęzią, wymaganiami i warunkiem odblokowania
-## (data/tree.json). Punkty to Echa: po śmierci oraz za przeżyte wizyty u demona (Cond.demon_echoes).
+## (data/tree.json). Punkty (w zapisie: echoes) liczy Cond.run_points() po przegranej (Prompt 20).
 
 
 ## Węzły drzewka (bez ukrytych: m_offline, a_loot, v_auto_tickets, v_auto_kids po Prompcie 5).
@@ -83,7 +83,7 @@ func can_buy(id: String) -> Dictionary:
 	if Game.mu(id) >= int(d.max):
 		return {"ok": false, "why": "Maksymalny poziom"}
 	if int(Game.meta.echoes) < cost(id):
-		return {"ok": false, "why": "Za mało Ech"}
+		return {"ok": false, "why": "Za mało punktów"}
 	return {"ok": true, "why": ""}
 
 

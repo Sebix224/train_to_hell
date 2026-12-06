@@ -363,7 +363,7 @@ func _build_left() -> Control:
 	_stage_wrap.add_child(_banner)
 
 	# odjazd
-	_depart = K.btn("Odjazd  [D]", "lamp_dark", func(): Game.depart_now(), "Odjedź wcześniej. Znaleziska z peronu przepadną.")
+	_depart = K.btn("Odjazd  [D]", "lamp_dark", func(): Game.depart_now(), "Odjazd")
 	_depart.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_depart.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_depart.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -599,15 +599,8 @@ func _update_hud() -> void:
 	_leg.set_data(label, "Tunel" if tunnel else st.name, "" if tunnel else KIND_LABEL[kind], "safe" if (kind == "safe" or tunnel) else kind, frac)
 	_depart.visible = r.phase == "stop"
 
+	# Autorka: bez podpowiedzi na scenie (zadania są w zakładce Zadania)
 	var tip := ""
-	if not r.quests.is_empty():
-		var q: Dictionary = r.quests[0]
-		if q.get("tutorial", false):
-			var p := float(Game.quest_progress(q))
-			if p < float(q.target):
-				tip = "%s (%d/%d)" % [q.text, int(p), int(q.target)]
-			else:
-				tip = "Zadanie wykonane. Odbierz nagrodę w Zadaniach."
 	if _tip.text != tip:
 		_tip.text = tip
 		_tip_panel.visible = tip != ""
@@ -1146,7 +1139,7 @@ func claim_daily() -> void:
 
 
 func ask_abandon() -> void:
-	ov.show_confirm("Zakończyć pętlę?", "Stracisz pasażerów, pracowników i zapasy z tej pętli. Echa, opowieści i Wiedza zostają.", "Zostań", func(): hide_overlay(), "Zakończ", func():
+	ov.show_confirm("Zakończyć pętlę?", "Zaczniesz od nowa.", "Zostań", func(): hide_overlay(), "Zakończ", func():
 		hide_overlay()
 		hide_demon()
 		Game.die("tribute"))
@@ -1210,10 +1203,9 @@ func _door(hit: Dictionary, d: int) -> void:
 
 func _toggle_turbo() -> void:
 	if not Cond.turbo_unlocked():
-		toast("Turbo odblokuje się w kolejnej pętli albo na stacji 30.")
 		return
 	Cond.toggle_turbo()
-	toast("Turbo ×3 włączone." if Cond.turbo() else "Turbo wyłączone.")
+	toast(("Przyspieszenie ×%s." % Pal.fmt(Cond.turbo_mul())) if Cond.turbo() else "Bez przyspieszenia.")
 
 
 func _hud_open(what: String) -> void:
@@ -1367,13 +1359,13 @@ func _build_xbar() -> void:
 	_xbar.offset_left = 12
 	_xbar.offset_top = 100
 	_xbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_win_btn = K.btn("Otwórz okno  [W]", "lamp_dark", func(): Ext.toggle_window(-1), "Otwarte okno wpuszcza ptaki i liście. I zagrożenia.")
+	_win_btn = K.btn("Otwórz okno  [W]", "lamp_dark", func(): Ext.toggle_window(-1), "Okno")
 	_win_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_xbar.add_child(_win_btn)
 	_threat_box = K.panel(Color(Pal.CZERN, 0.8), 8, 4)
 	_threat_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_threat_box.mouse_filter = Control.MOUSE_FILTER_STOP
-	_threat_box.tooltip_text = "Zagrożenie. Przy otwartym oknie wejdzie do wagonu."
+	_threat_box.tooltip_text = "Zagrożenie"
 	var tv := K.vbox(2)
 	_threat_lbl = K.lbl("Za oknem spokojnie", 11, Pal.KARTON_2)
 	tv.add_child(_threat_lbl)
@@ -1393,7 +1385,7 @@ func _build_xbar() -> void:
 	_tempo_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var tp := K.panel(Color(Pal.CZERN, 0.8), 8, 4)
 	tp.mouse_filter = Control.MOUSE_FILTER_STOP
-	tp.tooltip_text = "Tempo: wolniej to więcej klikania, szybciej to więcej stacji."
+	tp.tooltip_text = "Tempo"
 	var th := K.hbox(6)
 	_tempo_lbl = K.lbl("Tempo ×1,00", 11, Pal.KARTON_2)
 	_tempo_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1442,8 +1434,6 @@ func _update_xbar() -> void:
 	elif open:
 		lt = "Okno otwarte"
 		col = Pal.SNIEDZ
-	elif travel:
-		lt = "Kliknij okno, żeby je otworzyć (ryzykowne)"
 	if _threat_lbl.text != lt:
 		_threat_lbl.text = lt
 	_threat_lbl.add_theme_color_override("font_color", col)
@@ -1519,7 +1509,7 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 				toast("Odblokowano: %s" % str(info.get("what", "")))
 			refresh_panel(true)
 		"stow":
-			toast("W wagonie jest gapowicz. Kliknij „?” nad głową albo zajrzyj do Wagonu.")
+			toast("W wagonie jest gapowicz.")
 		"talk":
 			var nm := str(info.get("name", ""))
 			var line := "%s: „%s”" % [nm, str(info.get("text", ""))]
@@ -1551,7 +1541,7 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 			add_log(str(info.get("text", "")), "good" if info.get("honest", true) else "info")
 		"lore":
 			var tp: Dictionary = Data.find_by_id(Data.story.topics, str(info.get("topic", "")))
-			toast("Nowy fragment opowieści: %s. Zajrzyj do Dziennika." % str(tp.get("name", "")))
+			toast("Nowy fragment: %s." % str(tp.get("name", "")))
 		"interrogate":
 			add_log(str(info.get("text", "")), "info")
 

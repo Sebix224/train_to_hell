@@ -54,12 +54,13 @@ func ensure() -> void:
 		"faint": {"state": "none", "t": 0.0, "need": 12, "done": 0, "time": 4.0, "cd": 30.0},
 		"illness": {}, "meds": {}, "auto": {"on": true, "acc": 0.0}, "turbo": false,
 		"drone": {"cd": 0.0, "anim": 0.0, "scan": {}}, "plan": {}, "trade": {"station": -1, "offers": []},
-		"machines": {"piec": [], "lab": []}, "cycle": 0, "pech": {"t": 0.0, "s": 0.0},
+		"machines": {"piec": [], "lab": []}, "built": {}, "cycle": 0, "pech": {"t": 0.0, "s": 0.0},
 		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
 		"petT": 60.0, "oid": 1,
 		"sci": {"stage": "none", "t": 0.0, "pid": 0},
 		"pickups": [], "pickT": 45.0, "energy": 0, "chatT": 20.0, "winT": 1.0,
 		"lady": {"stage": "none", "t": 0.0, "pid": 0}, "scratch": false, "illNext": 0,
+		"passed": 0, "storyPts": 0.0, "bestAtStart": int(Game.meta.get("bestStation", 0)),
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -382,6 +383,8 @@ func faint_med() -> String:
 	var v = _v()
 	if v != null and int(v.meds.get("krople", 0)) >= 1:
 		return "krople"
+	if v != null and int(v.meds.get("wyciag", 0)) >= 1:
+		return "wyciag"
 	if Ext.inv_count("lisc") >= 1.0:
 		return "lisc"
 	return ""
@@ -409,7 +412,7 @@ func _start_warning() -> void:
 	var time := float(_rule(["stamina", "qteTime"], 4.0)) + mu("v_reaction")
 	var med := faint_med()
 	match med:
-		"krople":
+		"krople", "wyciag":
 			need = maxi(3, int(ceil(float(need) * float(_rule(["faint", "dropsNeed"], 0.5)))))
 		"":
 			need = int(ceil(float(need) * float(_rule(["faint", "bareNeed"], 1.5))))
@@ -462,9 +465,10 @@ func _faint_saved() -> void:
 	var power := 1.0 + 0.25 * mu("v_medpower")
 	var st := float(_rule(["stamina", "saved"], 40.0)) * power
 	match String(v.faint.get("med", "")):
-		"krople":
-			if int(v.meds.get("krople", 0)) >= 1:
-				v.meds["krople"] = int(v.meds["krople"]) - 1
+		"krople", "wyciag":
+			var mk := String(v.faint.get("med", ""))
+			if int(v.meds.get(mk, 0)) >= 1:
+				v.meds[mk] = int(v.meds[mk]) - 1
 				st += 40.0 * power
 		"lisc":
 			if Ext.inv_count("lisc") >= 1.0:
@@ -668,7 +672,7 @@ func use_med(id: String) -> bool:
 		return false
 	v.meds[id] = int(v.meds[id]) - 1
 	var ill_id := String(v.illness.id)
-	if String(def.get("illness", "")) != ill_id:
+	if String(def.get("illness", "")) != ill_id and not bool(def.get("any", false)):
 		_ev("med", {"id": id, "ok": false, "text": "%s nie pomaga. To nie ta choroba." % String(def.name)})
 		Bus.sfx.emit("bad")
 		return true
@@ -690,7 +694,7 @@ func meds() -> Array:
 	var defs: Dictionary = _rule(["meds"], {})
 	for id in defs.keys():
 		var d: Dictionary = defs[id]
-		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or String(id) == "masc_kwiat"
+		var known: bool = known_cure(String(d.get("illness", ""))) or bool(d.get("faint", false)) or bool(d.get("any", false)) or String(id) == "masc_kwiat"
 		out.append({"id": id, "name": d.name, "have": int(v.meds.get(id, 0)) if v != null else 0, "known": known, "cures": String(d.get("illness", "")), "faint": bool(d.get("faint", false))})
 	return out
 
@@ -790,8 +794,20 @@ func _gain_here(res: Dictionary, u: float, v: float, source: String) -> void:
 	Bus.gain.emit(g)
 
 
+## Odpowiedź autorki: T przyspiesza dopiero od 25. przystanku (delikatnie), mocniej od 40.;
+## siłę podnoszą poziomy kupione za punkty po grze.
 func turbo_unlocked() -> bool:
-	return mu("x_turbo") > 0
+	var r = Game.run
+	return mu("x_turbo") > 0 and r != null and int(r.station) >= int(_rule(["turbo", "from"], 25))
+
+
+func turbo_mul() -> float:
+	var r = Game.run
+	var lv := mu("x_turbo")
+	if r == null or lv <= 0:
+		return 1.0
+	var k := 1.0 if int(r.station) >= int(_rule(["turbo", "full"], 40)) else float(_rule(["turbo", "early"], 0.5))
+	return 1.0 + float(_rule(["turbo", "step"], 0.3)) * lv * k
 
 
 func turbo() -> bool:
@@ -813,7 +829,7 @@ func time_scale() -> float:
 	if r == null or not turbo() or not can_act():
 		return 1.0
 	if r.phase == "travel" or r.phase == "stop" or r.phase == "black":
-		return 3.0
+		return turbo_mul()
 	return 1.0
 
 
@@ -1108,8 +1124,8 @@ func item_name(id: String) -> String:
 func lab_ok() -> Dictionary:
 	if Game.run == null:
 		return {"ok": false, "why": ""}
-	if not Game.has_job("biochemik") and not Game.has_job("lekarz"):
-		return {"ok": false, "why": "Laboratorium prowadzi biochemik albo lekarz. Zrób zdjęcie któremuś z nich do Albumu."}
+	if not Game.has_job("biochemik") and not Game.has_job("lekarz") and not Game.has_job("chemik"):
+		return {"ok": false, "why": "Potrzebny lekarz albo chemik."}
 	return {"ok": true, "why": ""}
 
 
@@ -1128,8 +1144,14 @@ func machine_recipes(machine: String) -> Array:
 	var q: Array = v.machines.get(machine, [])
 	for def in _rule(["machines", machine], []):
 		var why := ""
-		if machine == "lab" and not lab_ok().ok:
+		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
+			continue
+		if not machine_ready(machine):
+			why = machine_why(machine)
+		elif machine == "lab" and not lab_ok().ok:
 			why = lab_ok().why
+		elif def.has("machine") and not machine_built(String(def.machine)):
+			why = "Potrzebny: " + machine_name(String(def.machine))
 		elif def.has("illness") and not known_cure(String(def.illness)):
 			why = "Nikt jeszcze nie zdradził, jak to zrobić. Rozmawiaj z pasażerami."
 		elif q.size() >= QUEUE_MAX:
@@ -1146,11 +1168,157 @@ func machine_start(machine: String, rid: String) -> bool:
 		if String(e.def.id) != rid or not e.ok:
 			continue
 		Ext._pay(e.def["in"])
+		if not v.machines.has(machine):
+			v.machines[machine] = []
 		v.machines[machine].append({"rid": rid, "t": 0.0, "dur": float(e.time)})
 		_ev("machine", {"machine": machine, "rid": rid, "done": false})
 		Bus.sfx.emit("build")
 		return true
 	return false
+
+
+# =====================================================================
+# Prompt 19: maszyny małe i przenośne, odkrywane po kolei od pasażerów
+# =====================================================================
+
+func machine_defs() -> Array:
+	return _rule(["machineList"], [])
+
+
+func machine_def(id: String) -> Dictionary:
+	for d in machine_defs():
+		if String(d.id) == id:
+			return d
+	return {}
+
+
+func machine_name(id: String) -> String:
+	if id == "lab":
+		return "Laboratorium"
+	return String(machine_def(id).get("name", id))
+
+
+func machine_known(id: String) -> bool:
+	_ensure_meta()
+	var k = Game.meta.v2.get("mKnown")
+	return typeof(k) == TYPE_DICTIONARY and bool(k.get(id, false))
+
+
+func machine_built(id: String) -> bool:
+	var v = _v()
+	return v != null and bool(v.get("built", {}).get(id, false))
+
+
+func _any_job(jobs: Array) -> bool:
+	if Game.run == null:
+		return false
+	for j in jobs:
+		if Game.has_job(String(j)):
+			return true
+	return false
+
+
+## Maszyna pracuje, gdy jest zbudowana. Metal przetapia też pasażer spawacz albo kowal.
+func machine_ready(id: String) -> bool:
+	if id == "lab" or machine_built(id):
+		return true
+	if id == "piec":
+		return _any_job(machine_def("piec").get("from", []))
+	return false
+
+
+func machine_why(id: String) -> String:
+	if id == "piec":
+		return "Potrzebny spawacz albo kowal."
+	return "Maszyna nie jest zbudowana."
+
+
+func _machine_trigger(d: Dictionary) -> bool:
+	for f in d.get("from", []):
+		if String(f) == "ebook":
+			if bool(Game.meta.v2.get("ebookSeen", false)):
+				return true
+		elif Game.run != null and Game.has_job(String(f)):
+			return true
+	return false
+
+
+## Jedna nowa maszyna naraz, w kolejności z listy.
+func machine_discover() -> bool:
+	var v = _v()
+	if v == null or int(v.get("mFoundAt", -1)) == int(Game.run.station):
+		return false
+	for d in machine_defs():
+		if machine_known(String(d.id)) or not _machine_trigger(d):
+			continue
+		_ensure_meta()
+		if typeof(Game.meta.v2.get("mKnown")) != TYPE_DICTIONARY:
+			Game.meta.v2.mKnown = {}
+		Game.meta.v2.mKnown[String(d.id)] = true
+		v.mFoundAt = int(Game.run.station)
+		var text := "Brawo, odkryłeś %s." % String(d.get("achv", d.name))
+		_log(text, "good")
+		_ev("machine_found", {"id": d.id, "text": text})
+		Bus.sfx.emit("good")
+		return true
+	return false
+
+
+## Odkryte maszyny: {id, name, known, built, ready, cost, ok, why}
+func machines_list() -> Array:
+	var out := []
+	for d in machine_defs():
+		var id := String(d.id)
+		if not machine_known(id):
+			continue
+		var built := machine_built(id)
+		var why := ""
+		if built:
+			why = "Zbudowana"
+		elif not Ext._have(d.get("cost", {})):
+			why = "Brakuje części"
+		out.append({"id": id, "name": String(d.name), "built": built, "ready": machine_ready(id), "cost": d.get("cost", {}), "ok": why == "", "why": why})
+	return out
+
+
+func machine_build(id: String) -> bool:
+	var v = _v()
+	var d := machine_def(id)
+	if v == null or d.is_empty() or not machine_known(id) or machine_built(id) or not Ext._have(d.get("cost", {})):
+		return false
+	Ext._pay(d.get("cost", {}))
+	v.built[id] = true
+	if not v.machines.has(id):
+		v.machines[id] = []
+	_ev("machine", {"machine": id, "built": true})
+	Bus.sfx.emit("build")
+	return true
+
+
+## Przepisy na leki i urządzenia z wymiany za przełożoną książkę.
+func recipe_known(id: String) -> bool:
+	_ensure_meta()
+	var k = Game.meta.v2.get("recipes")
+	return typeof(k) == TYPE_DICTIONARY and bool(k.get(id, false))
+
+
+func learn_recipe() -> String:
+	_ensure_meta()
+	if typeof(Game.meta.v2.get("recipes")) != TYPE_DICTIONARY:
+		Game.meta.v2.recipes = {}
+	var locked := []
+	for def in Data.x.get("recipes", []):
+		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
+			locked.append([String(def.id), String(def.name)])
+	for mid in _rule(["machines"], {}).keys():
+		for def in _rule(["machines", mid], []):
+			if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
+				locked.append([String(def.id), String(def.name)])
+	if locked.is_empty():
+		return ""
+	var pick: Array = Rng.pick(locked)
+	Game.meta.v2.recipes[pick[0]] = true
+	return pick[1]
 
 
 func machine_queue(machine: String) -> Array:
@@ -1186,6 +1354,9 @@ func _tick_machines(dt: float) -> void:
 		var def := _recipe(machine, String(e.rid))
 		var ok := true
 		var mult := 2.0 if Rng.chance(0.08 * mu("v_machines")) else 1.0
+		# Prompt 19: własny piec tworzy bardzo dużo rzeczy
+		if machine == "piec" and machine_built("piec"):
+			mult *= float(_rule(["machineBuiltMul"], 3.0))
 		for k in def.get("out", {}).keys():
 			if not _give(k, float(def.out[k]) * mult):
 				ok = false
@@ -1197,7 +1368,7 @@ func _tick_machines(dt: float) -> void:
 		q.remove_at(0)
 		_ev("machine", {"machine": machine, "rid": e.rid, "done": true})
 		journal_made(String(e.rid))
-		_log("%s: gotowe — %s." % ["Piec" if machine == "piec" else "Laboratorium", String(def.get("name", e.rid))], "good")
+		_log("%s: gotowe — %s." % [machine_name(machine), String(def.get("name", e.rid))], "good")
 		Bus.sfx.emit("good")
 
 
@@ -1310,10 +1481,12 @@ func journal_sewn() -> int:
 
 
 ## Nowa strona z papieru (kartek): koszt rośnie z każdą doszytą stroną.
+## Odpowiedź autorki: stronę doszywa się nićmi (kartka papieru to sama strona).
 func journal_sew_cost() -> Dictionary:
-	var base := int(_rule(["journal", "sewCost"], 4))
-	var grow := int(_rule(["journal", "sewGrow"], 2))
-	return {"kartki": base + grow * journal_sewn()}
+	var paper := int(_rule(["journal", "sewPaper"], 1))
+	var base := int(_rule(["journal", "sewThread"], 2))
+	var grow := int(_rule(["journal", "sewGrow"], 1))
+	return {"kartki": paper, "nic": base + grow * journal_sewn()}
 
 
 func journal_can_sew() -> bool:
@@ -1378,8 +1551,13 @@ func journal_factions() -> Array:
 	return out
 
 
+## Odpowiedź autorki: frakcje zapisuje się dopiero po pierwszej grze w karty z demonem.
+func factions_open() -> bool:
+	return journal_unlocked() and bool(Game.meta.v2.get("facOpen", false))
+
+
 func _fac_note(p: Dictionary) -> void:
-	if not journal_unlocked():
+	if not factions_open():
 		return
 	var pl := _place_info(String(p.get("home", "")))
 	var fid := String(pl.get("faction", ""))
@@ -1397,7 +1575,7 @@ func _fac_note(p: Dictionary) -> void:
 
 ## Złapany zdrajca: jego frakcja (jeśli z nim rozmawiano) dostaje kreskę w „Frakcjach”.
 func journal_traitor(p: Dictionary) -> void:
-	if not journal_unlocked() or not faction_known(p):
+	if not factions_open() or not faction_known(p):
 		return
 	_fac_note(p)
 	var fid := pax_faction(p)
@@ -1415,17 +1593,20 @@ func journal_made(id: String) -> void:
 	m.made[id] = true
 
 
-## Maszyny i przepisy, które gracz już zrobił: nazwa, z czego, gdzie. Składniki, które też trzeba zrobić, mają swoje źródło.
+## Prompt 19: odkryte maszyny i jak je zbudować (z jakich rzeczy, które też trzeba stworzyć),
+## potem przepisy, które gracz już zrobił.
 func journal_machines() -> Array:
 	_ensure_meta()
 	var out := []
 	var made: Dictionary = Game.meta.v2.get("made", {})
-	if made.is_empty() or not journal_unlocked():
+	if not journal_unlocked():
 		return out
 	var src := {}
-	for mid in ["piec", "lab"]:
+	for mid in _rule(["machines"], {}).keys():
 		for rc in _rule(["machines", mid], []):
-			src[String(rc.out.keys()[0])] = "Piec" if mid == "piec" else "Laboratorium"
+			src[String(rc.out.keys()[0])] = machine_name(String(mid))
+	for rc in Data.x.get("recipes", []):
+		src[String(rc.out.keys()[0])] = "Łączenie"
 	for c in Data.crafts:
 		src[String(c.id)] = "Warsztat"
 	var add := func(id: String, name: String, need: Dictionary, where: String):
@@ -1435,10 +1616,16 @@ func journal_machines() -> Array:
 			var from := String(src.get(String(k), ""))
 			parts.append(("%s ×%d" % [it, int(need[k])]) + ((" (%s)" % from) if from != "" else ""))
 		out.append({"id": id, "name": name, "where": where, "need": ", ".join(parts)})
-	for mid in ["piec", "lab"]:
+	for d in machine_defs():
+		if machine_known(String(d.id)):
+			add.call("m_" + String(d.id), String(d.name), d.get("cost", {}), "Maszyna")
+	for mid in _rule(["machines"], {}).keys():
 		for rc in _rule(["machines", mid], []):
 			if bool(made.get(String(rc.id), false)):
-				add.call(String(rc.id), String(rc.name), rc.get("in", {}), "Piec" if mid == "piec" else "Laboratorium")
+				add.call(String(rc.id), String(rc.name), rc.get("in", {}), machine_name(String(mid)))
+	for rc in Data.x.get("recipes", []):
+		if bool(made.get(String(rc.id), false)):
+			add.call(String(rc.id), String(rc.name), rc.get("in", {}), "Łączenie")
 	for c in Data.crafts:
 		if bool(made.get(String(c.id), false)):
 			add.call(String(c.id), String(c.name), Game.craft_cost(c), "Warsztat")
@@ -1662,6 +1849,8 @@ func find_note(id: String) -> void:
 		v.notesRun[id] = true
 	var again := bool(Game.meta.v2.found.get(id, false))
 	Game.meta.v2.found[id] = true
+	if not again:
+		story_point(false)
 	var again_line := _say(["notesAgain"], "Ta sama kartka. To samo pismo. Jakbyś już ją kiedyś czytał.").replace("{title}", d.title)
 	_ev("note", {"id": id, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": again, "againText": again_line})
 	_log(again_line if again else d.found, "info")
@@ -2277,6 +2466,10 @@ func on_arrive(kind: String) -> void:
 		_cycle_aging()
 	elif not v.illness.is_empty():
 		v.illness.severity = minf(1.0, float(v.illness.severity) + 0.08 * maxf(0.2, 1.0 - 0.15 * mu("v_immunity")))
+	# Prompt 20: punkt za każdy przejechany przystanek
+	v.passed = int(v.get("passed", 0)) + 1
+	# Prompt 19: maszyny odkrywa się po kolei, od pasażerów
+	machine_discover()
 	if kind == "safe":
 		_commute(n)
 	if n == 2:
@@ -2398,12 +2591,30 @@ func demon_echoes() -> int:
 
 
 func on_leave_demon() -> void:
-	var m: Dictionary = Game.meta
-	var n := demon_echoes()
-	m.echoes = int(m.echoes) + n
-	m.totalEchoes = int(m.totalEchoes) + n
-	# Prompt 24: punkty liczą się w tle, bez żadnego komunikatu w trakcie gry
+	# Prompt 20 i 24: punkty tylko z listy autorki (przystanki, rekord, części fabularne, gapowicz)
 	maybe_banknote("kosci", 4.0)
+
+
+## Część fabularna: 1 punkt, mniejsza część pół punktu (Prompt 20). Liczone w tle.
+func story_point(big: bool) -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.storyPts = float(v.get("storyPts", 0.0)) + (1.0 if big else 0.5)
+
+
+## Punkty biegu: przystanki, +50% przy rekordzie, części fabularne, nagroda od gapowicza.
+func run_points() -> Dictionary:
+	var r = Game.run
+	var v = _v()
+	if r == null or v == null:
+		return {"stations": 0, "record": 0.0, "story": 0.0, "bonus": 0, "total": 0.0}
+	var st := float(v.get("passed", 0))
+	var best0 := int(v.get("bestAtStart", 0))
+	var rec := st * float(_rule(["points", "record"], 0.5)) if best0 > 0 and int(r.station) >= best0 else 0.0
+	var story := float(v.get("storyPts", 0.0))
+	var bonus := int(r.get("echoBonus", 0))
+	return {"stations": int(st), "record": rec, "story": story, "bonus": bonus, "total": st + rec + story + bonus}
 
 
 func night() -> bool:
@@ -2515,7 +2726,7 @@ func view_v2() -> Dictionary:
 		"petFind": pet_find_state(), "petNameOpen": pet_needs_name(), "petSkills": pet_skills_open(),
 		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
-		"turbo": {"on": turbo(), "unlocked": turbo_unlocked()},
+		"turbo": {"on": turbo(), "unlocked": turbo_unlocked(), "mul": turbo_mul()},
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "pechRolls": int(v.pech.get("rolls", 0)), "journal": journal_unlocked(),
 		"energy": int(v.get("energy", 0)),
 		"scene": scene(),
@@ -2894,7 +3105,7 @@ func _collect_note(where: String) -> bool:
 	_ev("note", {"id": nid, "title": d.title, "front": d.text, "back": "", "found": d.found, "pocket": d.found, "again": false, "where": where})
 	_log(d.found, "info")
 	Bus.sfx.emit("card")
-	# Tematy o świecie (nauka, tunel, wybraniec) znasz, gdy masz wszystkie ich kartki
+	# Tematy o świecie (nauka, tunel) znasz, gdy masz wszystkie ich kartki
 	var tp := ""
 	for c in _cnotes():
 		if String(c.id) == nid:
@@ -3085,7 +3296,7 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 	if opt.begins_with("tv_"):
 		return _tv_choose(p, opt)
 	match opt:
-		"sell_meat", "sell_sandwich", "buy":
+		"sell_meat", "sell_sandwich", "buy", "sell_food", "sell_paper", "ebook_give":
 			if p.need == null:
 				return {"text": "", "close": true}
 			return _trade_do(p, opt)
@@ -4324,7 +4535,14 @@ func make_traitor(p: Dictionary, why: String) -> bool:
 func _tr_first() -> void:
 	var v = _v()
 	var r = Game.run
-	if bool(v.get("trFirst", false)) or int(r.station) < int(tr_rule("firstAt", 8)):
+	if bool(v.get("trFirst", false)):
+		return
+	# Odpowiedź autorki: w pierwszej grze na 8. przystanku, w kolejnych nie ten sam (inny przystanek i inny sposób)
+	if not v.has("trFirstAt"):
+		var fa := int(tr_rule("firstAt", 8))
+		var spread: Array = tr_rule("firstSpread", [0, 3])
+		v.trFirstAt = fa if int(Game.meta.loops) == 0 else fa + Rng.irange(int(spread[0]), int(spread[1]))
+	if int(r.station) < int(v.trFirstAt):
 		return
 	v.trFirst = true
 	if traitor_count() > 0:
@@ -4337,7 +4555,13 @@ func _tr_first() -> void:
 		return
 	var t: Dictionary = Rng.pick(pool)
 	if make_traitor(t, "first"):
-		_log(_tr_say("first", "Ktoś w wagonie zaczyna cię obserwować."), "bad")
+		# bez zapowiedzi; sposób przeszkadzania inny niż w poprzedniej grze
+		var kinds := ["steal", "punch", "window"]
+		var last := String(Game.meta.v2.get("trFirstLast", ""))
+		if kinds.has(last) and kinds.size() > 1:
+			kinds.erase(last)
+		t.trKind = String(Rng.pick(kinds))
+		Game.meta.v2.trFirstLast = t.trKind
 
 
 ## Zignorowana rozmowa: czasem ten, kto czekał, przechodzi na drugą stronę.
@@ -4367,6 +4591,8 @@ func on_kids_ignored() -> void:
 func traitor_attack(t: Dictionary) -> String:
 	var v = _v()
 	var r = Game.run
+	if t.is_empty() or r == null:
+		return ""
 	var A: Dictionary = tr_rule("attack", {})
 	var kinds := ["steal", "sabotage"]
 	var weights := [float(A.get("steal", 0.5)), float(A.get("sabotage", 0.35))]
@@ -4374,6 +4600,10 @@ func traitor_attack(t: Dictionary) -> String:
 		kinds.append("pet")
 		weights.append(float(A.get("pet", 0.15)))
 	var kind := String(kinds[int(Rng.weighted(range(kinds.size()), func(i): return float(weights[i])))])
+	# pierwszy zdrajca przeszkadza dyskretnie, zawsze w swój jeden sposób i bez śladów w pasku
+	var quiet := String(t.get("trWhy", "")) == "first" and t.has("trKind")
+	if quiet:
+		kind = "steal" if String(t.trKind) == "steal" else "sabotage"
 	var vig := maxf(0.25, 1.0 - 0.15 * mu("v_traitors"))
 	var steal: Array = tr_rule("steal", [2, 5])
 	var n := mini(energy(), maxi(1, int(round(Rng.irange(int(steal[0]), int(steal[1])) * vig))))
@@ -4383,20 +4613,28 @@ func traitor_attack(t: Dictionary) -> String:
 	match kind:
 		"steal":
 			add_energy(-n)
-			_log(_tr_say("steal", "Brakuje {n} s życia z biletów.").replace("{n}", str(n)), "bad")
+			if not quiet:
+				_log(_tr_say("steal", "Brakuje {n} s życia z biletów.").replace("{n}", str(n)), "bad")
 			out = "steal"
 		"sabotage":
 			var dur := float(tr_rule("sabotage", 45.0)) * vig
-			if Rng.chance(0.5):
+			var on_punch := Rng.chance(0.5) if not quiet else String(t.trKind) == "punch"
+			if on_punch:
 				v.sabPunch = dur
-				_log(_tr_say("sabPunch", "Ktoś wsypał piasek do kasownika."), "bad")
+				if quiet:
+					v.sabQuiet = true
+				else:
+					_log(_tr_say("sabPunch", "Ktoś wsypał piasek do kasownika."), "bad")
 				out = "punch"
 			else:
 				var w: Dictionary = r.x.window
 				w.jamT = dur
 				if bool(w.get("open", false)):
 					w.open = false
-				_log(_tr_say("sabWindow", "Ktoś wbił klin w zawias okna."), "bad")
+				if quiet:
+					w.jamQuiet = true
+				else:
+					_log(_tr_say("sabWindow", "Ktoś wbił klin w zawias okna."), "bad")
 				out = "window"
 		"pet":
 			var pn := pet_name()
@@ -4411,7 +4649,7 @@ func traitor_attack(t: Dictionary) -> String:
 	t.trActs = int(t.get("trActs", 0)) + 1
 	_ev("traitor_attack", {"pid": int(t.id), "kind": out})
 	# czasem zdrajca zostawia ślad
-	if not bool(t.get("traitorHint", false)) and Rng.chance(float(tr_rule("clue", 0.3))):
+	if not quiet and not bool(t.get("traitorHint", false)) and Rng.chance(float(tr_rule("clue", 0.3))):
 		t.traitorHint = true
 		_log(_tr_say("clueF" if _fem(t) else "clue", "Widzisz, jak {name} odsuwa się od twoich rzeczy.").replace("{name}", String(t.name)), "bad")
 	return out
@@ -4433,14 +4671,18 @@ func _tick_sabotage(dt: float) -> void:
 		v.sabPunch = float(v.sabPunch) - dt
 		if float(v.sabPunch) <= 0.0:
 			v.sabPunch = 0.0
-			_log(_tr_say("punchFree", "Kasownik znowu chodzi gładko."), "good")
+			if not bool(v.get("sabQuiet", false)):
+				_log(_tr_say("punchFree", "Kasownik znowu chodzi gładko."), "good")
+			v.sabQuiet = false
 	if typeof(Game.run.get("x")) == TYPE_DICTIONARY:
 		var w: Dictionary = Game.run.x.window
 		if float(w.get("jamT", 0.0)) > 0.0:
 			w.jamT = float(w.jamT) - dt
 			if float(w.jamT) <= 0.0:
 				w.jamT = 0.0
-				_log(_tr_say("windowFree", "Okno znowu się otwiera."), "good")
+				if not bool(w.get("jamQuiet", false)):
+					_log(_tr_say("windowFree", "Okno znowu się otwiera."), "good")
+				w.jamQuiet = false
 
 
 # ---------------------------------------------------------------- gapowicze i demon
@@ -4557,6 +4799,14 @@ func trade_need(p: Dictionary) -> bool:
 		p.need = {"kind": "food", "item": "mieso", "n": Rng.irange(int(fn[0]), int(fn[1])), "t": 45.0}
 		p.needLine = String(Rng.pick(lines.get("foodF" if _fem(p) else "food", ["Zjadłbym coś."])))
 		return true
+	# Prompt 18: rzadko ktoś chce przełożenia z elektronicznej książki na papierową
+	if Rng.chance(float(T.get("ebook", 0.03))) and not _ebook_open():
+		p.need = {"kind": "ebook", "item": "druk", "n": 1, "t": float(T.get("ebookT", 900))}
+		p.needLine = String(_pax_say(["trade", "ebook"], "Chcę przełożenia z elektronicznej książki na papierową."))
+		_ensure_meta()
+		Game.meta.v2.ebookSeen = true
+		machine_discover()
+		return true
 	if roll < float(T.get("food", 0.35)) + float(T.get("sell", 0.25)):
 		var offers: Array = T.get("offers", [])
 		if offers.is_empty():
@@ -4567,7 +4817,76 @@ func trade_need(p: Dictionary) -> bool:
 		p.need = {"kind": "sell", "item": String(o.item), "n": n, "price": price, "t": 45.0}
 		p.needLine = String(Rng.pick(lines.get("sell", ["Mam coś na sprzedaż."])))
 		return true
+	# Prompt 18: papier służy głównie do handlu z pasażerami
+	if roll < float(T.get("food", 0.35)) + float(T.get("sell", 0.25)) + float(T.get("paper", 0.2)):
+		var wants: Array = T.get("paperWants", [])
+		if wants.is_empty():
+			return false
+		var w: Dictionary = Rng.pick(wants)
+		var pn := Rng.irange(int(w.n[0]), int(w.n[1]))
+		var pay := maxi(1, int(round(float(w.price) * pn * pax_price_mul(true))))
+		p.need = {"kind": "paper", "item": String(w.item), "n": pn, "price": pay, "t": 45.0}
+		p.needLine = String(_pax_say(["trade", "paper"], "Kupię papier."))
+		return true
 	return false
+
+
+const FOODS := ["ryz", "makaron", "warzywa", "owoce"]
+const BLAST_PARTS := ["rdzen", "kondensator", "zasilacz", "rezonator", "soczewki", "cewki", "stabilizator", "przewody_wn", "oslona", "detonator"]
+
+
+func _ebook_open() -> bool:
+	for q in Game.run.passengers:
+		if q.need != null and String(q.need.get("kind", "")) == "ebook":
+			return true
+	return false
+
+
+## Jedzenie, które gracz ma, inne niż mięso (najwięcej sztuk).
+func _food_have() -> String:
+	var best := ""
+	for f in FOODS:
+		if float(Game.run.items.get(f, 0)) >= 1.0 and (best == "" or float(Game.run.items.get(f, 0)) > float(Game.run.items.get(best, 0))):
+			best = f
+	return best
+
+
+## Wymiana za przełożoną książkę: duża i rzadka. Zwraca tekst.
+func _ebook_reward(p: Dictionary) -> String:
+	var T: Dictionary = pax_rule("trade", {})
+	var kinds: Array = T.get("ebookRewards", ["part"])
+	var kind := String(Rng.pick(kinds))
+	if kind == "recipe":
+		var rn := learn_recipe()
+		if rn != "":
+			return "Przepis: %s." % rn
+		kind = "part"
+	match kind:
+		"rare":
+			var rare := ["zloto", "film", "osobliwosci"]
+			var it := String(Rng.pick(rare))
+			var n := 2 if it == "osobliwosci" else 1
+			Game.add(it, n)
+			return "Daje ci: %s ×%d." % [Data.item_name(it), n]
+		"specialist":
+			var jobs: Array = T.get("ebookJobs", ["inzynier"])
+			var job := String(Rng.pick(jobs))
+			var q := Game.make_passenger(job)
+			Game.run.passengers.append(q)
+			Game.photo_free(q.id)
+			Game.calc()
+			return "%s dołącza na stałe." % job_name(job, true)
+		"info":
+			var n2 := int(Game.run.station) + Rng.irange(1, 5)
+			_journal_add(String(Data.station_at(n2).world))
+			return "Opowiada o przystanku."
+	var part := String(Rng.pick(BLAST_PARTS))
+	Game.add(part, 1)
+	return "Daje ci: %s." % Data.item_name(part)
+
+
+func _food_item_price() -> int:
+	return maxi(1, int(round(float(pax_rule("trade", {}).get("foodItemPrice", 4)) * pax_price_mul(true) * pet_trade_mul())))
 
 
 func food_price(p: Dictionary, sandwich: bool) -> int:
@@ -4584,6 +4903,15 @@ func _trade_options(p: Dictionary, out: Dictionary) -> void:
 		out.options.append({"id": "sell_meat", "label": "Mięso ×%d (+%s)" % [n, Pal.fmt(food_price(p, false))], "ok": float(Game.run.items.get("mieso", 0)) >= float(n)})
 		if Ext.inv_count("kanapka") >= 1.0:
 			out.options.append({"id": "sell_sandwich", "label": "Kanapka (+%s)" % Pal.fmt(food_price(p, true)), "ok": true})
+		var fh := _food_have()
+		if fh != "":
+			out.options.append({"id": "sell_food", "label": "%s (+%s)" % [Data.item_name(fh), Pal.fmt(_food_item_price())], "ok": true})
+	elif kind == "paper":
+		var it := String(p.need.item)
+		var have: float = float(Game.run.items.get(it, 0)) if Data.items.has(it) else Ext.inv_count(it)
+		out.options.append({"id": "sell_paper", "label": "%s ×%d (+%s)" % [Data.item_name(it), int(p.need.n), Pal.fmt(int(p.need.price))], "ok": have >= float(p.need.n)})
+	elif kind == "ebook":
+		out.options.append({"id": "ebook_give", "label": "Daj: %s" % Data.item_name("druk"), "ok": float(Game.run.items.get("druk", 0)) >= 1.0})
 	elif kind == "sell":
 		out.options.append({"id": "buy", "label": "Kup: %s ×%d za %s" % [Data.item_name(String(p.need.item)), int(p.need.n), Pal.fmt(int(p.need.price))], "ok": float(Game.run.items.get("pieniadze", 0)) >= float(p.need.price)})
 	out.options.append({"id": "refuse", "label": "Nie teraz", "ok": true})
@@ -4613,6 +4941,37 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 			Ext._respect(1.5)
 			Bus.sfx.emit("coin")
 			return {"text": _say(lines + ["ateSandwich"], "Płaci więcej: +{money}.").replace("{money}", Pal.fmt(money2)), "close": true}
+		"sell_food":
+			var fh := _food_have()
+			if fh == "":
+				return {"text": "Nie masz jedzenia.", "close": false}
+			var money3 := _food_item_price()
+			Game.add(fh, -1)
+			Game.add("pieniadze", money3)
+			p.need = null
+			Ext._respect(0.5)
+			Bus.sfx.emit("coin")
+			return {"text": "+%s." % Pal.fmt(money3), "close": true}
+		"sell_paper":
+			var it := String(p.need.item)
+			var n4 := float(p.need.n)
+			var have: float = float(Game.run.items.get(it, 0)) if Data.items.has(it) else Ext.inv_count(it)
+			if have < n4:
+				return {"text": "Nie masz tyle.", "close": false}
+			var money4 := int(p.need.price)
+			Ext._pay({it: n4})
+			Game.add("pieniadze", money4)
+			p.need = null
+			Bus.sfx.emit("coin")
+			return {"text": "+%s." % Pal.fmt(money4), "close": true}
+		"ebook_give":
+			if float(Game.run.items.get("druk", 0)) < 1.0:
+				return {"text": "Nie masz przełożonej książki.", "close": false}
+			Game.add("druk", -1)
+			p.need = null
+			Ext._respect(2.0)
+			Bus.sfx.emit("good")
+			return {"text": _ebook_reward(p), "close": true}
 		"buy":
 			var price := float(p.need.price)
 			if float(Game.run.items.get("pieniadze", 0)) < price:

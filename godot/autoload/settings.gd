@@ -10,7 +10,7 @@ const LABELS := {
 	"dzwiek": "Dźwięk włącz/wyłącz",
 	"pelny_ekran": "Pełny ekran",
 	"pauza": "Pauza",
-	"turbo": "Turbo ×3",
+	"turbo": "Przyspieszenie",
 	"zapisz": "Zapisz grę",
 	"wagon_lewo": "Poprzedni wagon",
 	"wagon_prawo": "Następny wagon",

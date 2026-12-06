@@ -126,7 +126,7 @@ static func amounts(cost: Dictionary, check: bool, light: bool = false) -> HFlow
 		h.mouse_filter = Control.MOUSE_FILTER_STOP
 		h.add_child(K.icon(str(k), 16))
 		var ok := not check or count(str(k)) >= float(cost[k])
-		var col := (Pal.KARTON_3 if light else Pal.TUSZ) if ok else (Pal.ZLE if light else Pal.KREW)
+		var col := (Pal.KARTON_3 if light else Pal.INK) if ok else Pal.ZLE
 		h.add_child(K.data_lbl(Pal.fmt(cost[k]), 17, col))
 		f.add_child(h)
 	return f

@@ -71,7 +71,7 @@ static func build_theme() -> Theme:
 	# przyciski na kartonie
 	_button(t, "Button", Pal.TUSZ, Pal.SUKNO, Pal.SUKNO_2, Pal.KARTON_3, Pal.KARTON_3, Pal.TUSZ_2)
 	_button(t, "BtnLamp", Pal.LAMPA, Pal.KARTON_3, Pal.KARTON_2, Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2)
-	_button(t, "BtnGhost", clear, dim, Color(0, 0, 0, 0.35), Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2, Pal.TUSZ)
+	_button(t, "BtnGhost", clear, Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.1), Pal.INK, Pal.BIEL, Pal.INK_2, Pal.INK_2)
 	# przyciski na ciemnym tle
 	_button(t, "BtnDark", Pal.TUSZ, Pal.SUKNO, Pal.SUKNO_2, Pal.KARTON_3, Pal.KARTON_3, light_dis)
 	_button(t, "BtnLampDark", Pal.LAMPA, Pal.KARTON_3, Pal.KARTON_2, Pal.TUSZ, Pal.TUSZ, light_dis)
@@ -89,10 +89,10 @@ static func build_theme() -> Theme:
 	_button(t, "BtnLampBig", Pal.LAMPA, Pal.KARTON_3, Pal.KARTON_2, Pal.TUSZ, Pal.TUSZ, light_dis, clear, 20, 9, 16)
 	_button(t, "BtnGhostBig", clear, Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.1), Pal.KARTON, Pal.KARTON_3, light_dis, Pal.KARTON_2, 20, 9, 16)
 	# wybory w nakładkach
-	_button(t, "Choice", Pal.KARTON_2, Pal.KARTON_3, Pal.KARTON, Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2, clear, 12, 9, 14)
+	_button(t, "Choice", Pal.PAPIER_3, Pal.PAPIER_HOVER, Pal.PAPIER_2, Pal.INK, Pal.BIEL, Pal.INK_2, clear, 12, 9, 14)
 	_button(t, "ChoiceDark", Pal.SCIANA, Pal.SCIANA_3, Pal.SCIANA_2, Pal.KARTON, Pal.KARTON_3, light_dis, clear, 12, 9, 14)
 	_button(t, "ChoiceDemon", Color(0, 0, 0, 0.25), Color(0, 0, 0, 0.4), Color(0, 0, 0, 0.5), Pal.KARTON_3, Pal.LAMPA, light_dis, clear, 12, 9, 14)
-	_button(t, "ChoiceOn", Pal.KARTON_3, Pal.KARTON_3, Pal.KARTON, Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2, Pal.TUSZ, 12, 9, 14)
+	_button(t, "ChoiceOn", Pal.FIOLET_2, Pal.FIOLET_2, Pal.FIOLET, Pal.BIEL, Pal.BIEL, Pal.INK_2, Pal.LAMPA, 12, 9, 14)
 	# zakładki
 	_button(t, "Tab", Pal.CZERN, Pal.SCIANA_2, Pal.SCIANA, Pal.KARTON_2, Pal.KARTON_3, light_dis, clear, 4, 7, 11)
 	var on := flat(Pal.SCIANA, 0, clear, 4, 7)
@@ -106,8 +106,8 @@ static func build_theme() -> Theme:
 	t.set_font("font", "TabOn", Pal.font("maszyna_b"))
 	t.set_font_size("font_size", "TabOn", 11)
 	# portrety do wyboru (danina, pracownicy)
-	_button(t, "Person", Pal.KARTON_2, Pal.KARTON_3, Pal.KARTON, Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2, Pal.KARTON_2, 4, 4, 11)
-	_button(t, "PersonOn", Pal.KARTON_3, Pal.KARTON_3, Pal.KARTON, Pal.TUSZ, Pal.TUSZ, Pal.TUSZ_2, Pal.KREW_2, 4, 4, 11)
+	_button(t, "Person", Pal.PAPIER_3, Pal.PAPIER_HOVER, Pal.PAPIER_2, Pal.INK, Pal.BIEL, Pal.INK_2, Pal.PAPIER_3, 4, 4, 11)
+	_button(t, "PersonOn", Pal.FIOLET_2, Pal.FIOLET_2, Pal.FIOLET, Pal.BIEL, Pal.BIEL, Pal.INK_2, Pal.LAMPA, 4, 4, 11)
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:
 		var sb: StyleBoxFlat = t.get_stylebox(st, "PersonOn")
 		sb.set_border_width_all(2)
@@ -192,11 +192,11 @@ static func lbl(text: String, size: int = 14, color: Color = Pal.KARTON, role: S
 
 ## Tekst na bilecie (tusz).
 static func ink(text: String, size: int = 12, bold: bool = false, wrap: bool = true) -> Label:
-	return lbl(text, size, Pal.TUSZ_2 if not bold else Pal.TUSZ, "maszyna_b" if bold else "maszyna", wrap)
+	return lbl(text, size, Pal.INK_2 if not bold else Pal.INK, "maszyna_b" if bold else "maszyna", wrap)
 
 
 static func head(text: String, size: int = 14) -> Label:
-	var l := lbl(text, size, Pal.TUSZ, "maszyna_b", true)
+	var l := lbl(text, size, Pal.INK, "maszyna_b", true)
 	return l
 
 
@@ -205,7 +205,7 @@ static func title(text: String, size: int = 21, color: Color = Pal.LAMPA) -> Lab
 	return l
 
 
-static func data_lbl(text: String, size: int = 19, color: Color = Pal.TUSZ) -> Label:
+static func data_lbl(text: String, size: int = 19, color: Color = Pal.INK) -> Label:
 	return lbl(text, size, color, "dane")
 
 
@@ -239,7 +239,7 @@ static func btn(text: String, kind: String = "", cb: Callable = Callable(), tip:
 
 static func ticket(alt: bool = false, notch: Color = Pal.SCIANA) -> PanelContainer:
 	var t = TicketScript.new()
-	t.bg = Pal.KARTON_2 if alt else Pal.KARTON
+	t.bg = Pal.PAPIER_2 if alt else Pal.PAPIER
 	t.notch = notch
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return t
@@ -306,7 +306,7 @@ static func icon(id: String, px: float = 18) -> TextureRect:
 
 
 static func portrait(look: Dictionary, px: float = 44, faded: bool = false) -> PanelContainer:
-	var p := panel(Pal.KARTON_2, 0, 0)
+	var p := panel(Pal.PAPIER_3, 0, 0)
 	p.add_child(tex(Sprites.portrait(look, 64, faded), px))
 	return p
 
@@ -349,8 +349,8 @@ static func meter(frac: float, fill: Color = Pal.TUSZ) -> Control:
 
 static func item_name(k: String) -> String:
 	if k == "echoes":
-		return "Echa"
-	return Data.items[k].name
+		return "Punkty"
+	return Cond.item_name(k)
 
 
 ## Lista kosztów; na czerwono to, czego brakuje.
@@ -363,7 +363,8 @@ static func costs(cost: Dictionary, light: bool = false) -> HFlowContainer:
 		h.tooltip_text = item_name(k)
 		h.mouse_filter = Control.MOUSE_FILTER_STOP
 		h.add_child(icon(k, 16))
-		var ok: bool = float(items.get(k, 0)) >= float(cost[k])
+		var have: float = float(items.get(k, 0)) if Data.items.has(k) else Ext.inv_count(k)
+		var ok: bool = have >= float(cost[k])
 		var col := (Pal.KARTON_3 if light else Pal.TUSZ) if ok else (Pal.ZLE if light else Pal.KREW)
 		h.add_child(data_lbl(Pal.fmt(cost[k]), 17, col))
 		f.add_child(h)

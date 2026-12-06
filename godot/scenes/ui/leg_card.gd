@@ -26,10 +26,10 @@ func set_data(label: String, nm: String, kind: String, v: String, f: float) -> v
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var bg := Pal.KARTON
-	var fg := Pal.TUSZ
-	var bar_bg := Pal.KARTON_2
-	var bar_fg := Pal.TUSZ
+	var bg := Pal.PAPIER
+	var fg := Pal.INK
+	var bar_bg := Pal.SCIANA_2
+	var bar_fg := Pal.INK
 	if variant == "black":
 		bg = Pal.CZERN
 		fg = Pal.LAMPA

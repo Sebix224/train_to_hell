@@ -3,6 +3,7 @@ extends RefCounted
 ## Ekran tytułowy zastąpiło lobby (scenes/ui/lobby.gd).
 
 const K = preload("res://scenes/ui/theme_kit.gd")
+const V = preload("res://scenes/ui/v2_kit.gd")
 const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
 const ROOM_LOOK_DEFAULT := [
 	"Wąskie łóżko, stolik przykręcony do ściany, okno, za którym nigdy nie jest tak samo.",
@@ -30,7 +31,7 @@ func _sheet(dark: bool = false, width: float = 640.0) -> Array:
 	if dark:
 		p = K.panel(Pal.CZERN, 26, 22, 1, Pal.KARTON_2)
 	else:
-		p = K.panel(Pal.KARTON, 26, 22)
+		p = K.panel(Pal.PAPIER, 26, 22, 1, Pal.SCIANA_3)
 	var vw: float = ui.get_viewport_rect().size.x
 	p.custom_minimum_size = Vector2(minf(width, vw - 32.0), 0)
 	var v := K.vbox(10)
@@ -39,12 +40,12 @@ func _sheet(dark: bool = false, width: float = 640.0) -> Array:
 
 
 func _h2(text: String, dark: bool) -> Label:
-	var l := K.title(text, 34, Pal.KARTON if dark else Pal.TUSZ)
+	var l := K.title(text, 34, Pal.KARTON if dark else Pal.INK)
 	return l
 
 
 func _p(text: String, dark: bool, size: int = 15) -> Label:
-	var l := K.lbl(text, size, Pal.KARTON if dark else Pal.TUSZ, "maszyna", true)
+	var l := K.lbl(text, size, Pal.KARTON if dark else Pal.INK, "maszyna", true)
 	l.add_theme_constant_override("line_spacing", 4)
 	return l
 
@@ -84,13 +85,6 @@ func show_room_look() -> void:
 	v.add_child(_h2("Twój pokój", true))
 	for l in lines:
 		v.add_child(_p(str(l), true))
-	var hint := K.panel(Color(Pal.SCIANA_2, 0.9), 10, 6)
-	var hsb: StyleBoxFlat = hint.get_theme_stylebox("panel")
-	hsb.border_width_left = 3
-	hsb.border_color = Pal.LAMPA
-	hint.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. Do pokoju wrócisz (%s) dopiero na dłuższym postoju dla pracowników, co 10 przystanków. %s prowadzi do toalety. Łóżko daje odpoczynek, zeszyt leży na stoliku." % [
-		Settings.key_text("wagon_prawo"), Settings.key_text("pokoj"), Settings.key_text("toaleta")], 13, Pal.KARTON_3, "maszyna", true))
-	v.add_child(hint)
 	_btns(v).add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): ui.hide_overlay()))
 	ui.show_overlay(s[0])
 
@@ -133,7 +127,7 @@ func show_loop_sheet() -> void:
 	if flags.get("noPet", false):
 		v.add_child(K.ink("To wyzwanie każe zwierzakowi zostać w pokoju. W tej pętli radzisz sobie sam.", 13))
 	if loops >= 1:
-		v.add_child(K.title("Wyzwanie (opcjonalne)", 21, Pal.TUSZ))
+		v.add_child(K.title("Wyzwanie (opcjonalne)", 21, Pal.INK))
 		var col := GridContainer.new()
 		col.columns = 2
 		col.add_theme_constant_override("h_separation", 8)
@@ -141,7 +135,7 @@ func show_loop_sheet() -> void:
 		for c in Data.challenges:
 			var cid: String = c.id
 			var done: bool = m.challengesDone.get(cid, false)
-			var sub := "%s Cel: stacja %d. Nagroda: %s, %d Ech." % [c.desc, int(c.goal), c.perkText, int(c.echoes)]
+			var sub := "%s Cel: stacja %d. Nagroda: %s, %d pkt." % [c.desc, int(c.goal), c.perkText, int(c.echoes)]
 			var b2 := _choice(c.name + ("  [ukończone]" if done else ""), sub, false, func():
 				pick_challenge = "" if pick_challenge == cid else cid
 				show_loop_sheet())
@@ -235,31 +229,27 @@ func show_death() -> void:
 	var d = Game.death
 	if d == null:
 		return
-	var m: Dictionary = Game.meta
-	var s := _sheet(true, 660)
-	var v: VBoxContainer = s[1]
-	v.add_child(_h2("Pętla się domyka", true))
-	v.add_child(_p(str(d.line), true))
-	var t := K.ticket(false, Pal.CZERN)
-	var col := K.vbox(2)
-	t.add_child(col)
-	for row in [["Dojechano do stacji", str(int(d.station))], ["Podróże", str(int(d.journey))], ["Oddani demonowi", str(int(d.tribute))]]:
-		col.add_child(K.spread(K.ink(row[0], 12, false, false), K.data_lbl(row[1])))
-	if d.has("energy"):
-		var eech := int(d.get("energyEchoes", 0))
-		col.add_child(K.spread(K.ink("Energia życiowa", 12, false, false), K.data_lbl("%d s → +%d Ech" % [int(d.energy), eech])))
-	col.add_child(K.spread(K.head("Echa zdobyte"), K.data_lbl("+" + Pal.fmt(d.gain), 28)))
-	v.add_child(t)
-	v.add_child(K.title("Pamięć · %s Ech" % Pal.fmt(m.echoes), 21))
+	# Prompt 20: prostokąt z drzewkiem ulepszeń, fioletowo-czarne tło i złote napisy
+	var gold := V.gold()
+	var p := K.panel(Pal.SUKNO_2, 26, 22, 1, Color(gold, 0.6))
+	var vw: float = ui.get_viewport_rect().size.x
+	p.custom_minimum_size = Vector2(minf(760.0, vw - 32.0), 0)
+	var v := K.vbox(10)
+	p.add_child(v)
+	var top := K.hbox(8)
+	var tl := K.title("Punkty zdobyte", 26, gold)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tl)
+	top.add_child(K.lbl("+" + Pal.fmt(d.gain), 30, gold, "dane"))
+	v.add_child(top)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var vh: float = ui.get_viewport_rect().size.y
-	sc.custom_minimum_size = Vector2(0, clampf(vh - 420.0, 160.0, 360.0))
+	sc.custom_minimum_size = Vector2(0, clampf(vh - 220.0, 220.0, 520.0))
 	var list := K.vbox(6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if ui.panels.has_method("tree_view"):
-		# drzewko ulepszeń od UI-GRA (złote napisy)
-		var tree = ui.panels.tree_view(Pal.CZERN, func(): show_death())
+		var tree = ui.panels.tree_view(Pal.SUKNO_2, func(): show_death())
 		if tree is Control:
 			tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			list.add_child(tree)
@@ -272,8 +262,20 @@ func show_death() -> void:
 	mm.add_child(list)
 	sc.add_child(mm)
 	v.add_child(sc)
-	_btns(v).add_child(K.btn("Obudź się", "lamp_big", func(): ui.start_intro_or_loop()))
-	ui.show_overlay(s[0])
+	# „wróć do lobby” w lewym dolnym rogu, „graj dalej” w prawym
+	var row := K.hbox(8)
+	var lobby_b := K.btn("Wróć do lobby", "dark", func(): ui.show_lobby())
+	lobby_b.name = "DeathLobby"
+	lobby_b.add_theme_color_override("font_color", gold)
+	row.add_child(lobby_b)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sp)
+	var play_b := K.btn("Graj dalej", "lamp_big", func(): ui.start_intro_or_loop())
+	play_b.name = "DeathPlay"
+	row.add_child(play_b)
+	v.add_child(row)
+	ui.show_overlay(p)
 
 
 # ---------------------------------------------------------------- zakończenie
@@ -353,7 +355,7 @@ func show_stow(pid: int) -> void:
 		if hunch.findn("barmańsk") < 0:
 			hunch = "Barmańskie oko: " + hunch
 		v.add_child(K.lbl(hunch, 13, Pal.KREW_2, "maszyna", true))
-	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, rzeczą niemożliwą w tym wagonie.", 12, Pal.TUSZ_2, "maszyna", true))
+	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, rzeczą niemożliwą w tym wagonie.", 12, Pal.INK_2, "maszyna", true))
 	var b := _btns(v)
 	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Demon nic za to nie chce. Trafnie: +szacunek i łup. Niesłusznie: −6 szacunku."))
 	b.add_child(K.btn("Przepuść", "lamp", func(): _judge(pid, true), "Demon żąda brakującej sekundy: 10 kawałków mięsa (zgadza się w połowie przypadków), inaczej zabiera ci czas na zbieranie. Uczciwy: +szacunek i czasem się odwdzięczy. Kłamca zostaje jako zdrajca."))
@@ -377,7 +379,7 @@ func _judge(pid: int, let_pass: bool) -> void:
 	v.add_child(_h2(title, false))
 	v.add_child(_p(str(res.get("text", "")), false))
 	if str(res.get("truth", "")) != "":
-		v.add_child(K.lbl("Prawda: " + str(res.truth), 13, Pal.TUSZ_2, "maszyna", true))
+		v.add_child(K.lbl("Prawda: " + str(res.truth), 13, Pal.INK_2, "maszyna", true))
 	_btns(v).add_child(K.btn("Dalej", "lamp", func(): ui.hide_overlay()))
 	ui.show_overlay(s[0])
 

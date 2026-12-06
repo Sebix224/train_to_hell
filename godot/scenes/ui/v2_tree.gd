@@ -1,5 +1,5 @@
 extends RefCounted
-## Drzewko ulepszeń (Echa). Gałęzie z Prog.branches(), węzły z Prog.nodes().
+## Drzewko ulepszeń (punkty). Gałęzie z Prog.branches(), węzły z Prog.nodes().
 ## Złote napisy są tylko tutaj (V2.md §1). Używają go zakładka Pamięć i ekran śmierci.
 
 const K = preload("res://scenes/ui/theme_kit.gd")
@@ -106,11 +106,10 @@ static func _fill(root: VBoxContainer, notch: Color, after: Callable) -> void:
 	var tl := K.title("Drzewko ulepszeń", 22, gold)
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hr.add_child(tl)
-	var el := K.lbl("%s Ech" % Pal.fmt(echoes), 24, gold, "dane")
+	var el := K.lbl("Punkty: %s" % Pal.fmt(echoes), 24, gold, "dane")
 	el.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hr.add_child(el)
 	hv.add_child(hr)
-	hv.add_child(K.lbl("Echa zostają po śmierci.", 11, Pal.KARTON_2, "maszyna", true))
 	root.add_child(head)
 
 	# gałęzie
@@ -212,7 +211,7 @@ static func _node_row(d: Dictionary, depth: int, notch: Color, after: Callable, 
 		m.back = Pal.SCIANA_3
 		m.custom_minimum_size = Vector2(0, 4)
 		mid.add_child(m)
-	if locked or (not at_max and why != "" and why != "Za mało Ech"):
+	if locked or (not at_max and why != "" and why != "Za mało punktów"):
 		mid.add_child(K.lbl(("Zamknięte: " if locked else "") + why, 11, Pal.KARTON_3 if not locked else Pal.KARTON_2, "maszyna", true))
 	h.add_child(mid)
 
@@ -225,7 +224,7 @@ static func _node_row(d: Dictionary, depth: int, notch: Color, after: Callable, 
 			_after(root, notch, after))
 	elif not at_max:
 		var cost := Prog.cost(id)
-		b = K.btn("%s Ech" % Pal.fmt(cost), "dark", func():
+		b = K.btn("%s pkt" % Pal.fmt(cost), "dark", func():
 			if Prog.buy(id):
 				_after(root, notch, after))
 		b.add_theme_color_override("font_color", gold)
@@ -233,7 +232,7 @@ static func _node_row(d: Dictionary, depth: int, notch: Color, after: Callable, 
 		b.add_theme_color_override("font_pressed_color", gold)
 		b.add_theme_color_override("font_disabled_color", Color(gold, 0.35))
 		b.disabled = not cb.get("ok", false)
-		b.tooltip_text = "Kup za %s Ech" % Pal.fmt(cost) if cb.get("ok", false) else why
+		b.tooltip_text = "Kup za %s pkt" % Pal.fmt(cost) if cb.get("ok", false) else why
 	else:
 		var mk := K.lbl("Maks.", 12, Color(gold, 0.7), "maszyna_b")
 		mk.size_flags_vertical = Control.SIZE_SHRINK_CENTER

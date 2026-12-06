@@ -2,8 +2,8 @@ extends Control
 ## Pasek postępu (lojalność, zadania).
 
 var frac := 0.0
-var fill: Color = Pal.TUSZ
-var back: Color = Pal.KARTON_2
+var fill: Color = Pal.INK
+var back: Color = Pal.SCIANA_2
 
 
 func _init() -> void:

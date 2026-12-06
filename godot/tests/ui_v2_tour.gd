@@ -167,7 +167,7 @@ func _tour() -> void:
 	await _wait(0.3)
 	await shot("hud_drzewko")
 	check(hud._auto_btn.visible, "autoklik widoczny")
-	check(hud._turbo_btn.visible, "turbo widoczne")
+	check(hud._turbo_btn.visible == Cond.turbo_unlocked(), "turbo widoczne dopiero od 25. przystanku")
 	check(hud._prev.visible and hud._next.visible, "strzałki wagonów")
 	check(hud._ill_btn.visible, "choroba w HUD")
 	check(hud._punch_slots.get_child_count() == 2, "2 sloty kasownika, jest %d" % hud._punch_slots.get_child_count())
@@ -177,13 +177,13 @@ func _tour() -> void:
 	await _wait(0.1)
 	var before := Prog.level("k_speed")
 	var echo0 := int(Game.meta.echoes)
-	var buy := _btn(host, "%s Ech" % Pal.fmt(Prog.cost("k_speed")))
+	var buy := _btn(host, "%s pkt" % Pal.fmt(Prog.cost("k_speed")))
 	check(buy != null, "przycisk zakupu k_speed")
 	if buy != null:
 		buy.emit_signal("pressed")
 		await _wait(0.1)
 		check(Prog.level("k_speed") == before + 1, "k_speed kupiony")
-		check(int(Game.meta.echoes) < echo0, "Echa zeszły")
+		check(int(Game.meta.echoes) < echo0, "punkty zeszły")
 	T.branch = "automaty"
 	host.set_tab("mem")
 	await _wait(0.2)
@@ -322,7 +322,7 @@ func _tour() -> void:
 
 	# ekran śmierci: drzewko w ciemnym arkuszu
 	var sh := V.sheet("Pętla się domyka", 660, 1280)
-	sh.body.add_child(K.title("Pamięć · %s Ech" % Pal.fmt(Game.meta.echoes), 21))
+	sh.body.add_child(K.title("Punkty: %s" % Pal.fmt(Game.meta.echoes), 21))
 	var list := K.vbox(6)
 	for row in host.panels.memory_rows(Pal.CZERN, func(): pass):
 		list.add_child(row)
@@ -398,7 +398,7 @@ func _room_tour(hud) -> void:
 	check(not Cond.room_open(), "w trakcie jazdy pokój zamknięty")
 	check(hud._room_btn.icon != null and String(hud._room_btn.text).find("K") >= 0, "ikonka pokoju z klawiszem K: " + String(hud._room_btn.text))
 	check(hud._room_btn.modulate.a < 0.7, "ikonka pokoju przygaszona poza postojem")
-	check(String(hud._room_btn.tooltip_text).findn("postoju dla pracowników") >= 0, "podpowiedź o postoju dla pracowników")
+	check(String(hud._room_btn.tooltip_text) == "Pokój zamknięty", "krótka podpowiedź: pokój zamknięty")
 	Cond.go("pokoj")
 	await _wait(0.2)
 	check(Cond.location() == "wagon", "zamknięty pokój nie wpuszcza")
@@ -897,13 +897,23 @@ func _p16_tour(main) -> void:
 	check(_has_text(main._overlay, "Sprawdzałem kilka razy: nie ma kierowcy"), "P17: kartki dosłownie w fabule")
 	await shot("p17_kartki_w_fabule")
 	hud.close()
-	# frakcje poznane w rozmowie
+	# frakcje poznane w rozmowie (dopiero po pierwszej grze w karty)
 	var px: Dictionary = r.passengers[3]
 	Cond.speak(px.id)
+	check(Cond.journal_factions().is_empty(), "Autorka: frakcji nie zapisuje się przed pierwszą grą w karty")
 	main.close_dialog()
-	# maszyny: zrobione przepisy z tym, z czego są
+	Game.meta.v2.facOpen = true
+	px.spoke = false
+	Cond.speak(px.id)
+	main.close_dialog()
+	# maszyny: odkryte od pasażerów (Prompt 19) i zrobione przepisy z tym, z czego są
 	Cond.journal_made("czesci")
 	Cond.journal_made("proteza")
+	Game.meta.v2.mKnown = {}
+	r.v2.erase("mFoundAt")
+	r.workers.append(Game._new_worker(Game.make_passenger("kucharz")))
+	check(Cond.machine_discover() and Cond.machine_known("sol"), "P19: kucharz uczy maszyny do soli")
+	await _wait(0.2)
 	await _key_press(KEY_U)
 	await _wait(0.4)
 	check(hud.is_modal_open() and hud.jcat == "maszyny", "P16: U otwiera opis kraftingu (Maszyny)")
@@ -914,6 +924,9 @@ func _p16_tour(main) -> void:
 	check(_find_text(main._overlay, "Frakcje") != null, "P16: kategoria Frakcje po rozmowie")
 	await shot("p16_frakcje")
 	r.items.kartki = 60.0
+	r.items.nic = 30.0
+	hud.open_journal("frakcje")
+	await _wait(0.2)
 	var sew = main._overlay.find_child("JournalSew", true, false)
 	check(sew != null and not sew.disabled, "P16: można doszyć stronę z papieru")
 	if sew != null:
@@ -923,6 +936,23 @@ func _p16_tour(main) -> void:
 	hud.close()
 	await _key_press(KEY_I)
 	check(main.tab == "inv", "P16: I otwiera ekwipunek")
+	# Prompt 18: zapasy i łączenie w ekwipunku
+	r.x.invOpen = true
+	r.items.ubrania = 6.0
+	r.items.ryz = 2.0
+	r.items.olej = 1.0
+	r.items.sadza = 1.0
+	main.set_tab("wagon")
+	await _wait(0.1)
+	main.set_tab("inv")
+	await _wait(0.4)
+	check(_has_text(main, "Zapasy") and _has_text(main, "Nić z ubrań"), "P18: zapasy i przepisy w ekwipunku")
+	await shot("p18_ekwipunek")
+	# Prompt 19: maszyna do zbudowania w Warsztacie
+	main.set_tab("work")
+	await _wait(0.4)
+	check(_has_text(main, "Maszyna do soli"), "P19: maszyna w Warsztacie")
+	await shot("p19_warsztat_maszyna")
 	main.set_tab("wagon")
 	Game.meta.v2.found.merge(bk_found)
 	await _wait(0.3)
@@ -1094,6 +1124,7 @@ func _p8_tour(main) -> void:
 	for q in r.passengers:
 		q.traitor = false
 	r.v2.trFirst = false
+	r.v2.trFirstAt = 8
 	r.station = 8
 	main.clear_log()
 	Cond._tr_first()
@@ -1102,6 +1133,8 @@ func _p8_tour(main) -> void:
 		if bool(q.get("traitor", false)):
 			t1 = q
 	check(not t1.is_empty(), "pierwszy zdrajca pojawia się sam")
+	# dalej pokaz ataków głośnego zdrajcy (pierwszy przeszkadza po cichu)
+	t1.erase("trKind")
 	r.v2.energy = 40
 	TR.attack = {"steal": 1.0, "sabotage": 0.0, "pet": 0.0}
 	Cond.traitor_attack(t1)

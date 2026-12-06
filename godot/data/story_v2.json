@@ -84,13 +84,6 @@
    "how": "Kartki poprzednich konduktorów."
   },
   {
-   "id": "wybraniec",
-   "name": "Wybraniec",
-   "perkName": "",
-   "perkDesc": "",
-   "how": "Kartki poprzednich konduktorów."
-  },
-  {
    "id": "zdrajcy",
    "name": "Zdrajcy",
    "perkName": "",
@@ -395,13 +388,6 @@
  },
  "wake": {
   "voice": "Wake up, wake up, time to surrender to fate.",
-  "howto": [
-   "Kasuj bilety. Bilet to sekunda życia pasażera.",
-   "Klikaj to, co się pojawia: znaleziska, zwierzęta, dzieci, ptaki, kartki, wykrzykniki.",
-   "Co pięć stacji przychodzi demon po daninę.",
-   "Siły wracają, gdy nie klikasz. Leki są w toalecie. Gdy mdlejesz, klikaj szybko.",
-   "Po śmierci zaczynasz od nowa."
-  ],
   "roomLook": [
    "Budzisz się w małym pokoju w pociągu, w mundurze konduktora.",
    "Nie wiesz, gdzie jesteś ani jak tu trafiłeś.",
@@ -909,27 +895,6 @@
    "text": "Dodatnia energia spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca. Pęknie tylko tunel."
   },
   {
-   "id": "kn_wy1",
-   "topic": "wybraniec",
-   "needFlag": "scene2",
-   "title": "Kartka",
-   "text": "Długo myślałem, że trafiłem tu przypadkiem. Potem zauważyłem, jak on patrzy na miejsce siedemnaste. Na resztę wagonu patrzy jak na rachunek."
-  },
-  {
-   "id": "kn_wy2",
-   "topic": "wybraniec",
-   "needFlag": "scene2",
-   "title": "Kartka",
-   "text": "Przypomniałem sobie szpitalny korytarz. Ktoś stał za mną w kolejce do automatu i nic nie kupił. Teraz wiem, kto to był."
-  },
-  {
-   "id": "kn_wy5",
-   "topic": "wybraniec",
-   "needFlag": "scene2",
-   "title": "Kartka",
-   "text": "Nie wiem, ilu nas było. Kości, które on za nas rzuca, zaczęły kiedyś spadać na kant. U mnie wtedy, kiedy pierwszy raz zagadałem do kogoś."
-  },
-  {
    "id": "kn_na1",
    "topic": "nauka",
    "needFlag": "scene5",
@@ -1082,7 +1047,7 @@
    "w średnim wieku",
    "stara"
   ],
-  "logIntro": "Kliknij wykrzyknik nad czyjąś głową, a to, czego się dowiesz, trafi tutaj.",
+  "logIntro": "Pusto.",
   "liarHint": [
    "Ktoś z tyłu kręci głową. „On tak mówi na każdej stacji”.",
    "Starsza kobieta obok przewraca oczami. Słyszała już tę prośbę.",
@@ -1147,7 +1112,7 @@
    "sandwichFound": "Łowca wraca z peronu. Oprócz mięsa przynosi kanapkę z rozbitej piekarni innego świata.",
    "hunter": "Łowca wychodzi na perony po mięso. Czasem wraca z czymś z rozbitych sklepów, nawet z kanapką."
   },
-  "ledRed": "Dioda kasownika świeci na czerwono: {name} nie oddaje sekundy życia. Kliknij „?” i wysłuchaj.",
+  "ledRed": "{name} nie oddaje sekundy życia.",
   "ledYellow": "Dioda świeci na żółto: {name} wraca do domu. Wysiądzie na najbliższym przystanku.",
   "facts": {
    "thrown": "Wyrzucono z pociągu.",

@@ -28,6 +28,13 @@ const SREBRO := Color("#c4cad8")
 const POPIEL := Color("#7c7887")
 const GRANAT := Color("#1d2547")
 const BIEL := Color("#f2f0f6")
+# Odpowiedź autorki: pola z tekstem ciemne (gra w nocy), napisy jasne
+const PAPIER := Color("#2a2535")     # tło biletów i kart
+const PAPIER_2 := Color("#231f2d")
+const PAPIER_3 := Color("#363045")   # przyciski wyboru, komórki, portrety
+const PAPIER_HOVER := Color("#433c55")
+const INK := Color("#d6d2dc")        # napis na ciemnym bilecie
+const INK_2 := Color("#a9a3b5")
 ## Złoto: wyłącznie napisy w drzewku ulepszeń
 const ZLOTO := Color("#d9b45a")
 const ZLOTO_2 := Color("#a8862f")

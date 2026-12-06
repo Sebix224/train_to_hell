@@ -349,7 +349,7 @@ func scaled(def: Dictionary, level: int, discount: float = 1.0) -> Dictionary:
 func reward_text(rw: Dictionary) -> String:
 	var parts := []
 	for k in rw.keys():
-		var name: String = "Echa" if k == "echoes" else Data.items[k].name
+		var name: String = "Punkty" if k == "echoes" else Data.items[k].name
 		parts.append(name + " +" + Pal.fmt(rw[k]))
 	return ", ".join(parts)
 
@@ -1041,8 +1041,11 @@ func update_needs(dt: float) -> void:
 				var roll := Rng.next()
 				if roll < 0.5:
 					p.need = {"item": "pieniadze", "n": Rng.irange(10, 24), "t": 40.0}
-				elif roll < 0.88:
+				elif roll < 0.8:
 					p.need = {"item": "ubrania", "n": Rng.irange(2, 4), "t": 40.0}
+				elif roll < 0.88:
+					# Prompt 18: bandaże i inne potrzebne rzeczy
+					p.need = {"item": "bandaz", "n": 1, "t": 40.0}
 				else:
 					p.need = {"item": "zloto", "n": 1, "t": 40.0}
 				p.needLine = Rng.pick(Data.people.needLines)
@@ -1772,7 +1775,6 @@ func enter_tunnel() -> void:
 	for b in Rng.shuffle(Data.boons).slice(0, count):
 		choices.append(b.id)
 	r.tunnel = {"choices": choices, "line": Rng.pick(Data.story.tunnel)}
-	r.echoBonus = int(r.echoBonus) + 10 + int(r.journey) * 4
 	meta.bestJourney = maxi(int(meta.bestJourney), int(r.journey))
 	Bus.tunnel.emit(r.tunnel)
 
@@ -1813,12 +1815,11 @@ func die(reason: String) -> void:
 	if r == null or r.over:
 		return
 	r.over = true
-	var raw: float = float(r.station) * 0.8 + (int(r.journey) - 1) * 12 + int(r.demonVisits) * 2 + int(r.stats.gamesWon) * 4 + int(r.stats.photos) * 1.5 + int(r.echoBonus)
-	var gain := maxi(1, int(round(raw * float(S.echoMul))))
-	# Zebrana energia życiowa (sekundy z biletów) zostaje jako Echa
+	# Prompt 20 i 24: punkty biegu, liczone w tle i widoczne dopiero po przegranej
+	var pts := Cond.run_points()
+	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul))))
 	var energy := Cond.energy()
-	var energy_echoes := Cond.energy_echoes()
-	gain += energy_echoes
+	var energy_echoes := 0
 	meta.echoes += gain
 	meta.totalEchoes += gain
 	meta.loops = int(meta.loops) + 1
@@ -1834,7 +1835,7 @@ func die(reason: String) -> void:
 		keep_out.append(c)
 	meta.keptWorkers = keep_out
 	death = {
-		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey, "energy": energy, "energyEchoes": energy_echoes,
+		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey, "energy": energy, "energyEchoes": energy_echoes, "points": pts,
 		"kills": r.stats.kills, "photos": r.stats.photos, "tribute": r.stats.tributePaid,
 		"line": Rng.pick(Data.story.death[reason if Data.story.death.has(reason) else "tribute"]),
 	}
@@ -1951,6 +1952,9 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				d.stage = "cards"
 		"cards:done":
 			Ext.end_cards()
+			# Odpowiedź autorki: po pierwszej grze w karty gracz zaczyna zapisywać frakcje
+			if typeof(meta.get("v2")) == TYPE_DICTIONARY:
+				meta.v2.facOpen = true
 			if int(d.need) <= 0:
 				d.line = say("paid")
 				after_deal()

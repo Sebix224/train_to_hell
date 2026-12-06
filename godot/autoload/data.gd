@@ -100,6 +100,9 @@ func _load_expansion() -> void:
 		train_parts.append(tp)
 	for k in rules.jobs.keys():
 		jobs[k] = rules.jobs[k]
+	# Prompt 18: materiały, jedzenie i części leżą na półce (bez miejsc w ekwipunku)
+	for k in rules.get("materials", {}).keys():
+		items[k] = rules.materials[k]
 	var st = x.c.get("story", {})
 	for t in st.get("topics", []):
 		story.topics.append(t)

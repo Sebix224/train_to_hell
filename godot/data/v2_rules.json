@@ -1,13 +1,15 @@
 {
  "pax": {
   "start": 40, "limit": 200, "wagonCap": 44, "visible": 40, "fare": 0.4, "maxTraitors": 6, "ride": 5, "homeFrom": 2, "stowBoard": 0.08,
-  "useful": ["inzynier", "mechanik", "lekarz", "biochemik", "historyk", "podroznik", "lowca", "fotograf"],
+  "useful": ["inzynier", "mechanik", "lekarz", "biochemik", "historyk", "podroznik", "lowca", "fotograf", "kucharz", "spawacz", "kowal", "chemik"],
   "liars": {"base": 0.06, "jobs": {"kieszonkowiec": 0.55, "hazardzista": 0.4, "pomocnik": 0.12, "zlotnik": 0.2}, "factions": {"lawa": 0.3, "blyskawica": 0.2}},
   "respectHigh": 60, "respectLow": 25, "traitorLowMul": 1.8, "traitorHighMul": 0.5,
   "throwInnocent": -5.0, "throwGuilty": -1.0, "ignoreNeed": -1.0, "ignoreChat": -0.5,
   "chatEvery": [45, 90], "chatOpen": 1,
-  "stow": {"meatPerSec": 10, "accept": 0.5, "noCollect": 60.0, "rare": 0.25, "echo": 0.08, "echoN": 10},
-  "trade": {"station": 17, "food": 0.35, "sell": 0.25, "foodN": [10, 30], "foodPrice": 0.25, "sandwichPrice": 9, "sandwichFind": 0.3,
+  "stow": {"meatPerSec": 10, "accept": 0.5, "noCollect": 60.0, "rare": 0.25, "echo": 0.08, "echoN": 1},
+  "trade": {"station": 17, "food": 0.35, "sell": 0.25, "paper": 0.2, "ebook": 0.03, "ebookT": 900, "foodN": [10, 30], "foodPrice": 0.25, "foodItemPrice": 4, "sandwichPrice": 9, "sandwichFind": 0.3,
+   "paperWants": [{"item": "kartki", "n": [6, 12], "price": 0.6}, {"item": "notes", "n": [1, 1], "price": 6}, {"item": "ksiazka", "n": [1, 1], "price": 60}],
+   "ebookRewards": ["rare", "part", "recipe", "specialist", "info"], "ebookRare": [5, 10, 15], "ebookJobs": ["inzynier", "lekarz", "biochemik", "mechanik"],
    "offers": [{"item": "sprezyny", "n": [3, 6], "price": 1.2}, {"item": "kable", "n": [2, 5], "price": 1.4}, {"item": "film", "n": [1, 1], "price": 14}, {"item": "ubrania", "n": [1, 3], "price": 2.5}]}
  },
  "punch": {"base": 3.0, "step": 0.2, "min": 1.0, "stamina": 1.2},
@@ -36,24 +38,56 @@
   "oklad": {"name": "Okłady", "price": 6, "illness": "goraczka"},
   "tabl_mdl": {"name": "Tabletki na mdłości", "price": 12, "illness": "mdlosci"},
   "masc_kwiat": {"name": "Maść z kwiatem", "price": 0, "illness": "oparzenia", "power": 0.5},
-  "krople": {"name": "Krople z kwiatu", "price": 10, "faint": true}
+  "krople": {"name": "Krople z kwiatu", "price": 10, "faint": true},
+  "wyciag": {"name": "Wyciąg z liści", "price": 12, "faint": true},
+  "tabl_glowa": {"name": "Tabletki na ból głowy", "price": 12, "illness": "mdlosci"},
+  "tabl_cykl": {"name": "Tabletki na skutki zmian cykli", "price": 20, "any": true}
  },
  "machines": {
   "piec": [
    {"id": "czesci", "name": "Przetop na części", "in": {"gwozdzie": 20, "sprezyny": 6}, "out": {"czesci": 1}, "time": 20},
    {"id": "plyty", "name": "Płyty z gwoździ", "in": {"gwozdzie": 30}, "out": {"plyty": 2}, "time": 15},
    {"id": "szklo", "name": "Przetop butelek", "in": {"butelka": 2}, "out": {"szklo": 2}, "time": 10},
-   {"id": "proteza", "name": "Proteza", "in": {"plyty": 3, "sprezyny": 4, "czesci": 1}, "out": {"proteza": 1}, "time": 40}
+   {"id": "proteza", "name": "Proteza", "in": {"plyty": 3, "sprezyny": 4, "czesci": 1}, "out": {"proteza": 1}, "time": 40},
+   {"id": "stal", "name": "Stal ze złomu", "in": {"gwozdzie": 15, "plyty": 1}, "out": {"stal": 2}, "time": 15},
+   {"id": "sruby", "name": "Śruby", "in": {"gwozdzie": 10}, "out": {"sruby": 6}, "time": 10},
+   {"id": "rama", "name": "Rama ze stopu", "in": {"stal": 3}, "out": {"rama": 1}, "time": 30},
+   {"id": "kola", "name": "Koła zębate", "in": {"stal": 2}, "out": {"kola": 1}, "time": 25},
+   {"id": "tloki", "name": "Tłoki", "in": {"stal": 2}, "out": {"tloki": 1}, "time": 25},
+   {"id": "lozyska", "name": "Łożyska", "in": {"stal": 1, "smar": 1}, "out": {"lozyska": 1}, "time": 20},
+   {"id": "noz", "name": "Nóż do cięcia", "in": {"stal": 1}, "out": {"noz": 1}, "time": 12},
+   {"id": "obudowa", "name": "Obudowa", "in": {"plyty": 3, "sruby": 2}, "out": {"obudowa": 1}, "time": 20},
+   {"id": "oslona", "name": "Ołowiana osłona", "in": {"stal": 2, "plyty": 2}, "out": {"oslona": 1}, "time": 30}
   ],
   "lab": [
-   {"id": "masc", "name": "Maść na oparzenia", "in": {"lisc": 4, "ubrania": 1}, "out": {"masc": 1}, "time": 25, "illness": "oparzenia"},
+   {"id": "masc", "name": "Maść na oparzenia", "in": {"lisc": 4, "alkohol": 1, "sloik": 1}, "out": {"masc": 1}, "time": 25, "illness": "oparzenia", "machine": "destylator"},
+   {"id": "wyciag", "name": "Wyciąg z liści", "in": {"lisc": 4, "alkohol": 1, "fiolka": 1}, "out": {"wyciag": 2}, "time": 25, "machine": "destylator"},
+   {"id": "tabl_glowa", "name": "Tabletki na ból głowy", "in": {"lisc": 2, "szklo": 1}, "out": {"tabl_glowa": 1}, "time": 20, "illness": "mdlosci"},
+   {"id": "tabl_cykl", "name": "Tabletki na skutki zmian cykli", "in": {"lisc": 3, "alkohol": 1, "szklo": 1}, "out": {"tabl_cykl": 1}, "time": 30, "przepis": true},
    {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "szklo": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},
    {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
    {"id": "oklad", "name": "Okłady", "in": {"ubrania": 2, "lisc": 2}, "out": {"oklad": 2}, "time": 12, "illness": "goraczka"},
    {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 30}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"},
    {"id": "krople", "name": "Krople z kwiatu (na omdlenia)", "in": {"lisc": 4, "fiolka": 1}, "out": {"krople": 2}, "time": 30}
+  ],
+  "sol": [
+   {"id": "sol", "name": "Sól z odparowanej wody", "in": {"woda": 2}, "out": {"sol": 1}, "time": 20}
+  ],
+  "destylator": [
+   {"id": "alkohol_o", "name": "Alkohol z owoców", "in": {"owoce": 3}, "out": {"alkohol": 1}, "time": 30},
+   {"id": "alkohol_r", "name": "Alkohol z ryżu", "in": {"ryz": 2}, "out": {"alkohol": 1}, "time": 30}
+  ],
+  "drukarka": [
+   {"id": "druk", "name": "Przełożona książka", "in": {"kartki": 48, "tusz": 1, "nic": 1, "klej": 1}, "out": {"druk": 1}, "time": 60}
   ]
  },
+ "machineList": [
+  {"id": "sol", "name": "Maszyna do soli", "achv": "maszynę do soli", "from": ["kucharz"], "cost": {"plyty": 3, "kable": 2, "szklo": 2}},
+  {"id": "destylator", "name": "Destylator", "achv": "destylator", "from": ["lekarz", "chemik"], "cost": {"szklo": 4, "kable": 2, "plyty": 2, "fiolka": 1}},
+  {"id": "piec", "name": "Piec", "achv": "maszynę, która spala i topi", "from": ["spawacz", "kowal"], "cost": {"plyty": 20, "stal": 6, "sruby": 12, "kable": 4}},
+  {"id": "drukarka", "name": "Maszyna do przekładania książek", "achv": "maszynę do przekładania książek", "from": ["ebook"], "cost": {"czytnik": 1, "modul": 1, "glowica": 1, "tusz": 1, "podajnik": 1, "noz": 1, "nic": 1, "klej": 1, "zasilacz": 1, "obudowa": 1}}
+ ],
+ "machineBuiltMul": 3,
  "trade": {
   "chance": 0.6,
   "stock": [
@@ -75,6 +109,8 @@
  "banknotes": {"chance": 0.025, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
  "pech": {"dur": 40, "power": 0.3},
+ "points": {"record": 0.5},
+ "turbo": {"from": 25, "full": 40, "step": 0.3, "early": 0.5},
  "auto": {"base": 1.0, "step": 1.0, "power": 0.6},
  "petFind": {"base": 60, "step": 8},
  "sky": {"min": 12, "max": 40},
@@ -82,9 +118,12 @@
   "biochemik": {"name": "Biochemik", "weight": 4, "desc": "Prowadzi laboratorium leków. Każdy poziom przyspiesza laboratorium o 25%."},
   "historyk": {"name": "Historyk", "weight": 4, "desc": "Skleja fragmenty o przystankach w dzienniku: dodatkowy fragment co stację."},
   "podroznik": {"name": "Podróżnik", "weight": 4, "desc": "Zna kości demona. Szansa, że najwyższa kość daniny zostanie przerzucona."},
-  "lowca": {"name": "Łowca", "weight": 4, "desc": "+15% mięsa na poziom i sam poluje na zwierzęta w wagonie."}
+  "lowca": {"name": "Łowca", "weight": 4, "desc": "+15% mięsa na poziom i sam poluje na zwierzęta w wagonie."},
+  "spawacz": {"name": "Spawacz", "weight": 3, "desc": "Przetapia i obrabia metal."},
+  "kowal": {"name": "Kowal", "weight": 3, "desc": "Przetapia i obrabia metal."},
+  "chemik": {"name": "Chemik", "weight": 3, "desc": "Maść i wyciąg."}
  },
- "specialJobs": ["inzynier", "biochemik", "historyk", "lekarz", "podroznik", "lowca"],
+ "specialJobs": ["inzynier", "biochemik", "historyk", "lekarz", "podroznik", "lowca", "spawacz", "kowal", "chemik"],
  "traveler": {
   "firstStation": 15, "appear": 0.22, "barter": 0.35, "chatT": 150, "stockN": [2, 3],
   "stock": [
@@ -104,11 +143,11 @@
   "curse": {"min": 2, "max": 12, "step": 0.35, "delay": 2.5}
  },
  "traitors": {
-  "firstAt": 8, "neglectChat": 0.25, "neglectKids": 0.4, "clue": 0.3,
+  "firstAt": 8, "firstSpread": [0, 3], "neglectChat": 0.25, "neglectKids": 0.4, "clue": 0.3,
   "attack": {"steal": 0.5, "sabotage": 0.35, "pet": 0.15}, "petAfter": 2,
   "steal": [2, 5], "sabotage": 45.0, "punchSlow": 1.8
  },
- "journal": {"station": 6, "sewCost": 4, "sewGrow": 2, "sewMax": 8},
+ "journal": {"station": 6, "sewPaper": 1, "sewThread": 2, "sewGrow": 1, "sewMax": 8},
  "demon": {
   "hpMax": 1000, "hpOver": 1500, "hpPerMinute": 100, "healCut": 0.1,
   "eatHeal": 120, "paxHeal": 60, "cardHp": 100, "reformHp": 400, "reformEat": 3, "reformEnergy": 60,

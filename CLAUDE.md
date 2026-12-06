@@ -4,10 +4,11 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 
 ## Jak pracujemy
 
-- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–17, 23, 24 częściowo, 25). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
+- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–20, 23–25). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
 - Prompt 23: po każdym nowym lub zmienionym prompcie sprawdź całość (spójność progów, kolejności i numerów przystanków, etapy gry, tempo, ilość informacji naraz, sens i cel gry, demon dokładnie jak w Prompcie 9). Nic nie dodawaj od siebie i nie zmieniaj zdań autorki; luki zgłaszaj, nie wypełniaj (wyjątek: minimalna łata, żeby gra się nie zepsuła, i wtedy powiedz, co i dlaczego). Odpowiedź krótka: jedno zdanie, gdy wszystko gra, inaczej „Sprzeczności”, „Luki”, „Zmiany zrobione bez twojej zgody” (tylko jeśli były).
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
 - Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
+- Na później: scena 7 do przerobienia (demon budowany powoli); kartki o nauce, tunelu i wybuchu przepisuje autorka na samym końcu, wtedy zadać jej pytania (szczegóły w `PRZEKAZANIE.md`, „Otwarte sprawy”).
 - Nowe wydanie (tag `v0.2.x`) tylko za zgodą autora. Na itch.io nic nie publikujemy bez jego zgody.
 
 ## Zasady kodu

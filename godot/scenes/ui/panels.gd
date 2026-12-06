@@ -100,7 +100,8 @@ static func upgrade_row(name: String, lvl: int, mx: int, desc: String, cost_node
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var lv := K.data_lbl("" if mx == 1 else "%d/%d" % [lvl, mx], 19)
 	mid.add_child(K.spread(K.head(name), lv))
-	mid.add_child(K.ink(desc))
+	if desc != "":
+		mid.add_child(K.ink(desc))
 	if cost_node != null:
 		mid.add_child(cost_node)
 	for e in extras:
@@ -132,10 +133,10 @@ func _wagon() -> Array:
 	var nw := maxi(1, int(V.c("wagons", [], 1)))
 	var where := "W pociągu" if nw > 1 else "W wagonie"
 	# Prompt 7: pasażerowie nie są wypisani obok gry. Wiesz o nich tyle, ile powiedzą pod wykrzyknikiem.
-	out.append(_note("w_note", "%s %d z %d osób (pociąg mieści najwyżej %d). Wykrzyknik nad głową otwiera rozmowę. Zdjęcie kosztuje kliszę. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, int(V.c("pax_rule", ["limit", 200], 200)), Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
+	out.append(_note("w_note", "%s %d z %d osób. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
 	var left := float(V.c("collect_left", [], 0.0))
 	if left > 0.0:
-		out.append(_note("w_block", "Demon zabrał ci czas: jeszcze %s możesz tylko kasować bilety." % V.sec(left)))
+		out.append(_note("w_block", "Tylko bilety: jeszcze %s." % V.sec(left)))
 	var tr_on: bool = bool(V.c("trade_unlocked", [], false))
 	out.append(_note("w_ptrade", "Handel z pasażerami: %s" % ("otwarty. Głodni kupią mięso i kanapki." if tr_on else "jeszcze nie. Ludzie nie ufają konduktorowi.")))
 	if r.passengers.is_empty():
@@ -151,10 +152,10 @@ func _album() -> Array:
 	var out := []
 	_album_x(out)
 	if r.workers.is_empty():
-		out.append(_note("a_empty", "Album jest pusty. Zdjęcie zrobisz w rozmowie."))
+		out.append(_note("a_empty", "Album jest pusty."))
 		_album_x_after(out)
 		return out
-	out.append(_note("a_note", "Porównaj zdjęcie z wyglądem. Po czarnej stacji pracownik może być Podmieńcem. Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
+	out.append(_note("a_note", "Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
 	for w in r.workers:
 		var wid := int(w.id)
 		var c: Dictionary = Game.level_cost(w)
@@ -207,7 +208,7 @@ func _worker_row(w: Dictionary) -> Control:
 	var g2 := K.btn("1 złoto", "ghost", _do(func(): Game.gift_worker(wid, "zloto")), "+30 lojalności")
 	g2.disabled = _cnt("zloto") < 1
 	bottom.add_child(g2)
-	bottom.add_child(K.btn("Zdemaskuj", "ghost", _do(func(): Game.expose(wid)), "Trafna demaskacja daje nagrodę, błędna kosztuje lojalność"))
+	bottom.add_child(K.btn("Zdemaskuj", "ghost", _do(func(): Game.expose(wid))))
 	col.add_child(bottom)
 	_worker_x(col, w)
 	var cost_row := K.hbox(6)
@@ -400,7 +401,7 @@ func _pet_head_update(node: Control) -> void:
 		return
 	var bond: Label = node.find_child("Bond", true, false)
 	if bond != null:
-		var txt := "Klikaj, żeby głaskać. Więź: %s" % Pal.fmt(r.pet.bond)
+		var txt := "Więź: %s" % Pal.fmt(r.pet.bond)
 		if bond.text != txt:
 			bond.text = txt
 	var feeds: Node = node.find_child("Feeds", true, false)
@@ -448,13 +449,29 @@ func _work() -> Array:
 
 func _work_v2(out: Array) -> void:
 	var rf := func(): ui.refresh_panel(true)
-	for spec in [["piec", "Piec"], ["lab", "Laboratorium"]]:
-		var mid: String = spec[0]
-		out.append(_section("t_" + mid, spec[1]))
+	# Prompt 19: maszyny odkryte od pasażerów; zbudowana pokazuje swoje przepisy
+	var shown := ["lab"]
+	for m in V.ca("machines_list"):
+		var mid := str(m.get("id", ""))
+		if bool(m.get("built", false)) or bool(m.get("ready", false)):
+			shown.append(mid)
+		if not bool(m.get("built", false)):
+			out.append({"key": "mb_" + mid, "sig": "%s|%s|%s" % [mid, str(m.get("ok", false)), X.cost_sig(m.get("cost", {}))], "make": func(): return _machine_build_row(m)})
+	if not shown.has("piec") and bool(V.c("machine_ready", ["piec"], false)):
+		shown.append("piec")
+	for mid in shown:
+		out.append(_section("t_" + mid, str(V.c("machine_name", [mid], mid))))
 		out.append({"key": "v2_" + mid, "sig": S2.machine_sig(mid), "make": func(): return S2.machine(mid, rf), "update": func(node): S2.machine_update(node, mid)})
 	if V.cb("drone_unlocked"):
 		out.append(_section("t_drone", "Dron"))
 		out.append({"key": "v2_drone", "sig": S2.drone_sig(), "make": func(): return S2.drone(rf)})
+
+
+func _machine_build_row(m: Dictionary) -> Control:
+	var mid := str(m.get("id", ""))
+	var b := K.btn("Zbuduj", "", _do(func(): V.c("machine_build", [mid])))
+	b.disabled = not bool(m.get("ok", false))
+	return upgrade_row(str(m.get("name", mid)), 0, 1, "", K.costs(m.get("cost", {})), b)
 
 
 func _gear_row(d: Dictionary, lvl: int, at_max: bool, c: Dictionary) -> Control:
@@ -629,7 +646,7 @@ func _text_ticket(h: String, text: String, alt: bool) -> Control:
 func _log() -> Array:
 	var out := []
 	if not V.cb("journal_unlocked", [], true):
-		out.append(_note("j_lock", "Dziennik leży w twoim pokoju. Pierwsze strony zapełnią się na stacji 6."))
+		out.append(_note("j_lock", "Pusto."))
 		return out
 	out.append(_section("j_t", "Przystanki"))
 	out.append({"key": "j_list", "sig": S2.journal_sig(), "make": func(): return S2.journal()})
@@ -681,14 +698,14 @@ func _demon_notes(obs: Array, saved: Array, saved_title: String) -> Control:
 	var col := K.vbox(4)
 	t.add_child(col)
 	for o in obs:
-		col.add_child(K.lbl("• " + str(o), 13, Pal.TUSZ, "maszyna", true))
+		col.add_child(K.lbl("• " + str(o), 13, Pal.INK, "maszyna", true))
 	if not saved.is_empty():
 		col.add_child(K.sep_line())
 		col.add_child(K.head(saved_title, 13))
 		var kinds: Dictionary = Data.story.get("demon", {}).get("savedKinds", {})
 		for e in saved:
 			var k := str(kinds.get(str(e.get("kind", "")), ""))
-			col.add_child(K.lbl("„%s” · %s, stacja %d" % [str(e.get("text", "")), k, int(e.get("station", 0))], 12, Pal.TUSZ_2, "maszyna", true))
+			col.add_child(K.lbl("„%s” · %s, stacja %d" % [str(e.get("text", "")), k, int(e.get("station", 0))], 12, Pal.INK_2, "maszyna", true))
 	return t
 
 
@@ -726,7 +743,7 @@ func _pax_journal(out: Array) -> void:
 	if pat != "":
 		out.append(_note("jp_pat", pat))
 	if entries.is_empty():
-		out.append(_note("jp_none", str(Data.story.get("pax", {}).get("logIntro", "Kliknij wykrzyknik nad czyjąś głową."))))
+		out.append(_note("jp_none", str(Data.story.get("pax", {}).get("logIntro", "Pusto."))))
 		return
 	var shown := 0
 	for e in entries:
@@ -774,12 +791,12 @@ func _pax_entry(e: Dictionary) -> Control:
 			var on: bool = bool(marks.get(mk, false))
 			fl.add_child(K.btn(("[x] " if on else "[ ] ") + str(spec[1]), "lamp_dark" if on else "ghost", _do(func(): V.c("pax_mark", [pid, mk])), "Oznaczenie w notesie"))
 		if bool(e.get("canThrow", false)):
-			fl.add_child(K.btn("Wyrzuć z pociągu", "lamp", _do(func(): V.c("throw_off", [pid])), "Tylko kłamców i zdrajców. Za niewinnego szacunek mocno spada."))
+			fl.add_child(K.btn("Wyrzuć z pociągu", "lamp", _do(func(): V.c("throw_off", [pid])), "Wyrzuć z pociągu"))
 		var p := _pax_by_id(pid)
 		if not p.is_empty() and bool(V.c("photo_ok", [p], false)):
-			fl.add_child(K.btn("Zdjęcie", "ghost", _do(func(): Game.photo(pid)), "1 klisza. Osoba trafia do Albumu jako mały pracownik."))
+			fl.add_child(K.btn("Zdjęcie", "ghost", _do(func(): Game.photo(pid)), "1 klisza"))
 		if not p.is_empty() and not bool(p.get("bear", false)):
-			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Trafne oskarżenie łapie zdrajcę. Chybione kosztuje 8 szacunku."))
+			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarż"))
 		col.add_child(fl)
 	return t
 
@@ -851,7 +868,7 @@ func _topic_row(topic: Dictionary, prog: Array, is_known: bool, is_open: bool) -
 	head.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 	head.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 	head.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
-	head.add_theme_color_override("font_disabled_color", Pal.TUSZ_2)
+	head.add_theme_color_override("font_disabled_color", Pal.INK_2)
 	head.disabled = not started
 	head.pressed.connect(func():
 		open_topics[tid] = not open_topics.get(tid, false)
@@ -865,7 +882,7 @@ func _topic_row(topic: Dictionary, prog: Array, is_known: bool, is_open: bool) -
 			perk.add_child(K.ink(("" if is_known else "Po poznaniu całości: ") + "%s. %s" % [topic.perkName, topic.perkDesc]))
 			col.add_child(perk)
 		if str(topic.get("how", "")) != "" and not is_known:
-			col.add_child(K.lbl(str(topic.how), 12, Pal.TUSZ_2, "maszyna", true))
+			col.add_child(K.lbl(str(topic.how), 12, Pal.INK_2, "maszyna", true))
 	return t
 
 
@@ -892,14 +909,14 @@ func _echo_ticket() -> Control:
 	var t := K.ticket(true)
 	var col := K.vbox(3)
 	t.add_child(col)
-	col.add_child(K.spread(K.head("Echa"), K.data_lbl(Pal.fmt(m.echoes), 28)))
+	col.add_child(K.spread(K.head("Punkty"), K.data_lbl(Pal.fmt(m.echoes), 28)))
 	col.add_child(K.ink("To, co zostaje po każdej pętli. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
 	return t
 
 
 func _abandon_row() -> Control:
 	var b := K.btn("Zakończ", "ghost", func(): ui.ask_abandon())
-	return upgrade_row("Przerwij pętlę", 0, 1, "Konduktor nie wysiada, ale pętlę można przerwać.", null, b)
+	return upgrade_row("Przerwij pętlę", 0, 1, "", null, b)
 
 
 # ---------------------------------------------------------------- znaczki na zakładkach
@@ -940,7 +957,7 @@ func badge(id: String) -> int:
 			if not Ext.inv_unlocked():
 				return 0
 			var n5 := 0
-			for rc in Ext.recipes():
+			for rc in Ext.recipes_shown():
 				if rc.get("ok", false):
 					n5 += 1
 			return n5
@@ -988,9 +1005,9 @@ func _respect_ticket(resp: float, ptv: int) -> Control:
 	var col := K.vbox(3)
 	t.add_child(col)
 	col.add_child(K.spread(K.head("Szacunek pasażerów"), K.data_lbl("%d/100" % int(resp), 19)))
-	var fill := Pal.SNIEDZ if resp >= 40.0 else (Pal.KREW if resp < 20.0 else Pal.TUSZ)
+	var fill := Pal.SNIEDZ if resp >= 40.0 else (Pal.ZLE if resp < 20.0 else Pal.INK)
 	var m := K.meter(resp / 100.0, fill)
-	m.tooltip_text = "Rośnie za pracę i rozmowy, spada za pomyłki."
+	m.tooltip_text = "Szacunek"
 	m.mouse_filter = Control.MOUSE_FILTER_STOP
 	col.add_child(m)
 	var perks := ["bilety ×%s" % str(snappedf(1.0 + resp / 200.0, 0.01)).replace(".", ",")]
@@ -1024,7 +1041,7 @@ func _worker_x(col: VBoxContainer, w: Dictionary) -> void:
 	rl.add_child(cap)
 	var m := K.meter(rel / 100.0, Pal.LAMPA.darkened(0.2))
 	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	m.tooltip_text = "Relacja: %d/100. Naukowcy budują zamienniki przy dobrej relacji." % int(rel)
+	m.tooltip_text = "Relacja: %d/100" % int(rel)
 	m.mouse_filter = Control.MOUSE_FILTER_STOP
 	rl.add_child(m)
 	rl.add_child(K.data_lbl(str(int(rel)), 17))
@@ -1081,13 +1098,13 @@ func _album_x_after(out: Array) -> void:
 		var names := []
 		for b in bound:
 			names.append(str(b.get("name", "")))
-		out.append({"key": "x_bound", "sig": ",".join(names), "make": func(): return _people_ticket(bound, "Związany zdrajca to pół pasażera w daninie.")})
+		out.append({"key": "x_bound", "sig": ",".join(names), "make": func(): return _people_ticket(bound, "")})
 	var cap := int(Ext.prison_cap())
 	var prison: Array = rx.get("prison", [])
 	if cap > 0 or not prison.is_empty():
 		out.append(_section("x_prison_t", "Więzienie · %d/%d" % [prison.size(), cap]))
 		if prison.is_empty():
-			out.append(_note("x_prison_empty", "Cela jest pusta. Zamkniesz tu złapanego zdrajcę."))
+			out.append(_note("x_prison_empty", "Cela jest pusta."))
 		for e in prison:
 			var eid = e.get("id")
 			var asked: bool = int(e.get("asked", -999)) == _station()
@@ -1099,7 +1116,8 @@ func _people_ticket(list: Array, note: String) -> Control:
 	var t := K.ticket()
 	var col := K.vbox(6)
 	t.add_child(col)
-	col.add_child(K.ink(note))
+	if note != "":
+		col.add_child(K.ink(note))
 	var fl := K.flow(8, 6)
 	for e in list:
 		var v := K.vbox(1)
@@ -1148,7 +1166,7 @@ func _body_x(out: Array) -> void:
 	out.append({"key": "x_heart", "sig": heart, "make": func(): return _heart_row(heart)})
 	var defs: Array = Ext.deficits()
 	if defs.is_empty():
-		out.append(_note("x_def_none", "Brak ubytków. Po stracie masz czas do następnej stacji: fiolka stazy albo zamiennik."))
+		out.append(_note("x_def_none", "Brak ubytków."))
 	for df in defs:
 		var key := str(df.get("key", ""))
 		var builds: Array = Ext.builds_for(key)
@@ -1230,7 +1248,7 @@ func _deficit_row(df: Dictionary, builds: Array) -> Control:
 		var bd: Dictionary = Data.find_by_id(X.xdata().get("builds", []), str(build.get("id", "")))
 		col.add_child(K.ink("Budowa: %s, zostało %d st." % [str(bd.get("name", build.get("id", ""))), int(build.get("left", 0))], 12, true))
 	if state == "open":
-		var sb := K.btn("Stabilizuj fiolką", "lamp", _do(func(): Ext.stabilize(key)), "Zużywa 1 fiolkę stazy. Ubytek zamarza na 6 stacji.")
+		var sb := K.btn("Stabilizuj fiolką", "lamp", _do(func(): Ext.stabilize(key)), "1 fiolka stazy")
 		sb.disabled = X.xcount("fiolka_stazy") < 1.0
 		var r1 := K.hbox(8)
 		r1.add_child(K.grow())
@@ -1273,8 +1291,16 @@ func _inv() -> Array:
 	var inv: Dictionary = rx.get("inv", {})
 	var slots := int(Ext.inv_slots())
 	out.append({"key": "inv_slots", "sig": "%s|%d" % [str(inv), slots], "make": func(): return _slots_ticket(inv, slots)})
+	# Prompt 18: materiały, jedzenie i części (bez miejsc w ekwipunku)
+	var mats := {}
+	for k in Data.x.get("materials", {}).keys():
+		if float(Game.run.items.get(k, 0)) >= 1.0:
+			mats[k] = floorf(float(Game.run.items[k]))
+	if not mats.is_empty():
+		out.append(_section("inv_mat_t", "Zapasy"))
+		out.append({"key": "inv_mats", "sig": str(mats), "make": func(): return _mats_ticket(mats)})
 	out.append(_section("inv_rc_t", "Łączenie"))
-	for rc in Ext.recipes():
+	for rc in Ext.recipes_shown():
 		var def: Dictionary = rc.get("def", {})
 		var sig := "%s|%s|%s|%s" % [str(def.get("id", "")), str(rc.get("ok", false)), str(rc.get("why", "")), X.cost_sig(def.get("in", {}))]
 		out.append({"key": "rc_" + str(def.get("id", "")), "sig": sig, "make": func(): return _recipe_row(rc)})
@@ -1304,7 +1330,7 @@ func _slots_ticket(inv: Dictionary, slots: int) -> Control:
 	for k in inv.keys():
 		if float(inv[k]) <= 0.0:
 			continue
-		var cell := K.panel(Pal.KARTON_3, 2, 2, 1, Pal.TUSZ_2)
+		var cell := K.panel(Pal.PAPIER_3, 2, 2, 1, Pal.INK_2)
 		cell.custom_minimum_size = Vector2(66, 66)
 		cell.tooltip_text = "%s\n%s" % [X.xname(k), X.xdesc(k)]
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1315,7 +1341,7 @@ func _slots_ticket(inv: Dictionary, slots: int) -> Control:
 		var n := K.data_lbl(Pal.fmt(floorf(float(inv[k]))), 17)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(n)
-		var nm := K.lbl(X.xname(k), 9, Pal.TUSZ_2)
+		var nm := K.lbl(X.xname(k), 9, Pal.INK_2)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1329,7 +1355,32 @@ func _slots_ticket(inv: Dictionary, slots: int) -> Control:
 		empty.custom_minimum_size = Vector2(66, 66)
 		grid.add_child(empty)
 	col.add_child(grid)
-	col.add_child(K.ink("Jeden rodzaj przedmiotu to jedno miejsce."))
+	return t
+
+
+func _mats_ticket(mats: Dictionary) -> Control:
+	var t := K.ticket(true)
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for k in mats.keys():
+		var cell := K.panel(Pal.PAPIER_3, 2, 2, 1, Pal.INK_2)
+		cell.custom_minimum_size = Vector2(56, 56)
+		cell.tooltip_text = X.xname(k) + ("\n" + X.xdesc(k) if X.xdesc(k) != "" else "")
+		cell.mouse_filter = Control.MOUSE_FILTER_STOP
+		var v := K.vbox(0)
+		var n := K.data_lbl(Pal.fmt(mats[k]), 16)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+		var nm := K.lbl(X.xname(k), 9, Pal.INK_2)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.custom_minimum_size.x = 52
+		v.add_child(nm)
+		cell.add_child(v)
+		grid.add_child(cell)
+	t.add_child(grid)
 	return t
 
 
@@ -1408,7 +1459,7 @@ func _atlas(known: Array) -> Control:
 		col.add_child(hd)
 		var ll: Array = lore.get(f.id, [])
 		if not ll.is_empty():
-			col.add_child(K.lbl(str(ll[0]), 12, Pal.TUSZ, "maszyna", true))
+			col.add_child(K.lbl(str(ll[0]), 12, Pal.INK, "maszyna", true))
 		for pd in mine:
 			var tp := "miasto" if str(pd.get("type", "")) == "miasto" else "wieś"
 			col.add_child(K.ink("• %s (%s): %s" % [str(pd.get("name", "")), tp, str(pd.get("where", ""))]))
@@ -1439,7 +1490,7 @@ func _helps() -> Array:
 
 func _help() -> Array:
 	var out := []
-	out.append(_note("h_intro", "Prośby pasażerów. Niektóre czekają tylko chwilę."))
+	out.append(_note("h_intro", "Prośby pasażerów."))
 	var list := _helps()
 	for h in list:
 		var pid := int(h.get("pid", 0))

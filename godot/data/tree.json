@@ -2,55 +2,57 @@
  "branches": [
   {
    "id": "kasownik",
-   "name": "Kasownik"
-  },
-  {
-   "id": "automaty",
-   "name": "Automaty"
-  },
-  {
-   "id": "pociag",
-   "name": "Pociąg"
+   "name": "Kasowanie biletów"
   },
   {
    "id": "pasazerowie",
    "name": "Pasażerowie"
   },
   {
-   "id": "cialo",
-   "name": "Ciało"
-  },
-  {
-   "id": "los",
-   "name": "Los"
+   "id": "pociag",
+   "name": "Pociąg i wagony"
   },
   {
    "id": "coco",
    "name": "Zwierzak"
   },
   {
-   "id": "pamiec",
-   "name": "Pamięć"
+   "id": "cialo",
+   "name": "Ciało i zdrowie"
+  },
+  {
+   "id": "tworzenie",
+   "name": "Tworzenie"
+  },
+  {
+   "id": "los",
+   "name": "Los"
+  },
+  {
+   "id": "automaty",
+   "name": "Autokliker"
   }
  ],
  "place": {
   "m_click": {
-   "branch": "kasownik"
+   "branch": "kasownik",
+   "max": 10
   },
   "m_crit": {
-   "branch": "los"
+   "branch": "los",
+   "max": 10
   },
   "m_items": {
-   "branch": "pamiec"
+   "branch": "tworzenie"
   },
   "m_film": {
-   "branch": "pamiec"
+   "branch": "pasazerowie"
   },
   "m_pass": {
-   "branch": "pociag"
+   "branch": "pasazerowie"
   },
   "m_meat": {
-   "branch": "pamiec"
+   "branch": "los"
   },
   "m_pet": {
    "branch": "coco",
@@ -64,17 +66,19 @@
    "branch": "los",
    "requires": [
     "v_dice"
-   ]
+   ],
+   "max": 5
   },
   "m_offline": {
-   "branch": "pamiec",
+   "branch": "automaty",
    "hidden": true
   },
   "m_keep": {
    "branch": "pasazerowie",
    "requires": [
     "m_loyal"
-   ]
+   ],
+   "max": 5
   },
   "m_ticket": {
    "branch": "cialo",
@@ -83,7 +87,8 @@
    ]
   },
   "m_boon": {
-   "branch": "los"
+   "branch": "los",
+   "max": 5
   },
   "a_loot": {
    "branch": "automaty",
@@ -134,10 +139,12 @@
    "branch": "pociag",
    "requires": [
     "x_tempo"
-   ]
+   ],
+   "max": 5
   },
   "x_tempo": {
-   "branch": "pociag"
+   "branch": "pociag",
+   "max": 5
   },
   "x_prison": {
    "branch": "pasazerowie",
@@ -163,7 +170,7 @@
    "desc": "+1 pasażer kasowany jednocześnie.",
    "base": 15,
    "growth": 2.2,
-   "max": 4,
+   "max": 5,
    "requires": [
     "k_speed"
    ]
@@ -242,7 +249,7 @@
   },
   {
    "id": "v_machines",
-   "branch": "automaty",
+   "branch": "tworzenie",
    "name": "Sprawne maszyny",
    "desc": "Maszyny (piec, laboratorium, dron, maszyna zamiast zwierzęcia) działają o 15% szybciej i wydajniej.",
    "base": 12,
@@ -251,7 +258,7 @@
   },
   {
    "id": "v_mechdog",
-   "branch": "automaty",
+   "branch": "coco",
    "name": "Maszyna zamiast zwierzęcia",
    "desc": "Brakujące zwierzę zastępuje maszyna: słabsza wersja jednej jego umiejętności (pies: czujność, kot: polowanie, królik: zbieranie). Zbudowanie wymaga części. Każdy poziom +25% siły.",
    "base": 20,
@@ -260,23 +267,23 @@
   },
   {
    "id": "v_drone",
-   "branch": "automaty",
+   "branch": "pociag",
    "name": "Dron zwiadowczy",
    "desc": "Zwiad następnych stacji: +1 stacja zasięgu i +15% dokładności za poziom.",
    "base": 18,
    "growth": 1.9,
-   "max": 4
+   "max": 5
   },
   {
    "id": "x_turbo",
    "branch": "pociag",
-   "name": "Przełącznik T",
-   "desc": "Klawisz T: przyspiesza grę ×3, żeby powtórne pętle nie dłużyły się na początku.",
+   "name": "Przyspieszenie T",
+   "desc": "Klawisz T: przyspieszenie od 25. przystanku, mocniejsze od 40.",
    "base": 15,
-   "growth": 1,
-   "max": 1,
+   "growth": 1.6,
+   "max": 5,
    "unlock": {
-    "loops": 1
+    "station": 25
    },
    "gold": true
   },
@@ -287,7 +294,7 @@
    "desc": "+1 wagon z własnymi miejscami i pasażerami.",
    "base": 20,
    "growth": 2.2,
-   "max": 4
+   "max": 5
   },
   {
    "id": "v_items",
@@ -314,7 +321,7 @@
    "desc": "Szacunek rośnie o 25% szybciej i spada o 25% wolniej.",
    "base": 10,
    "growth": 1.7,
-   "max": 4
+   "max": 5
   },
   {
    "id": "v_kids",
@@ -327,12 +334,12 @@
   },
   {
    "id": "v_window",
-   "branch": "pasazerowie",
+   "branch": "pociag",
    "name": "Czujne okno",
    "desc": "Zagrożenie za oknem widać wcześniej, a atak przy otwartym oknie jest mniej pewny.",
    "base": 10,
    "growth": 1.7,
-   "max": 4
+   "max": 5
   },
   {
    "id": "v_traitors",
@@ -345,7 +352,7 @@
   },
   {
    "id": "v_traveler",
-   "branch": "pasazerowie",
+   "branch": "los",
    "name": "Podróżnik",
    "desc": "Podróżnik w Albumie przerzuca najwyższą kość daniny (+10% za poziom), a oszukany podróżnik rzadziej mówi wysokie liczby.",
    "base": 12,
@@ -377,7 +384,7 @@
    "desc": "+1 strona na każdy przystanek w dzienniku (na start 3 z 7) i szybsze sklejanie fragmentów.",
    "base": 10,
    "growth": 1.7,
-   "max": 4
+   "max": 5
   },
   {
    "id": "v_stamina",
@@ -431,7 +438,7 @@
    "desc": "Naukowe zamienniki ciała i pociągu powstają szybciej.",
    "base": 15,
    "growth": 2,
-   "max": 3
+   "max": 5
   },
   {
    "id": "v_limbs",
@@ -440,11 +447,11 @@
    "desc": "Protezy i zamienniki działają lepiej, a każda sprawna ręka klika o 3% mocniej.",
    "base": 12,
    "growth": 1.8,
-   "max": 4
+   "max": 5
   },
   {
    "id": "v_smelt",
-   "branch": "cialo",
+   "branch": "tworzenie",
    "name": "Stapianie",
    "desc": "Piec i laboratorium pracują o 15% szybciej.",
    "base": 10,
@@ -476,7 +483,7 @@
    "desc": "+1 karta w ręce.",
    "base": 15,
    "growth": 2,
-   "max": 3
+   "max": 5
   },
   {
    "id": "v_d9",
@@ -494,7 +501,7 @@
    "desc": "Pech trwa krócej i słabiej działa.",
    "base": 8,
    "growth": 1.6,
-   "max": 4
+   "max": 5
   },
   {
    "id": "v_meat",
@@ -503,7 +510,7 @@
    "desc": "−10 kawałków mięsa potrzebnych, żeby zastąpić jedną osobę w daninie.",
    "base": 15,
    "growth": 2.2,
-   "max": 3
+   "max": 5
   },
   {
    "id": "v_dm_heal",

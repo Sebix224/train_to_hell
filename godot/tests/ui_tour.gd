@@ -301,7 +301,9 @@ func _tour() -> void:
 	await press_in(main._overlay, "Zakończ")
 	await _wait(0.3)
 	await shot("death")
-	await press("Obudź się")
+	if main._overlay.find_child("DeathLobby", true, false) == null:
+		errors.append("P20: brak „wróć do lobby” na ekranie przegranej")
+	await press("Graj dalej")
 	await _wait(0.2)
 	await shot("loop_sheet_2")
 	await press("Rusz")
@@ -825,17 +827,12 @@ func _lobby_tour() -> void:
 	await shot("wake_click_7")
 	for i in 8:
 		await press_in(main._wake, "KLIKAJ")
-	await _wait(1.3)
-	if main._wake.step != "howto":
-		errors.append("15 kliknięć nie otworzyło opisu gry (%s)" % main._wake.step)
-	await shot("wake_howto")
-	# Bez kartek z kieszeni: „Otwórz oczy” prowadzi do pokoju, którego grafikę widać
+	# Autorka: bez opisu „Jak grać” (podpowiedzi nie od niej): po kliknięciach od razu pokój
+	await _wait(3.2)
 	if _find_button(main._wake, "Sięgnij do kieszeni") != null:
 		errors.append("start ma znowu kartki z kieszeni")
-	await press_in(main._wake, "Otwórz oczy")
-	await _wait(1.9)
 	if main._wake == null or main._wake.step != "room" or main._wake._room == null:
-		errors.append("po opisie gry nie widać pokoju (%s)" % (main._wake.step if main._wake != null else "brak"))
+		errors.append("po kliknięciach nie widać pokoju (%s)" % (main._wake.step if main._wake != null else "brak"))
 	await shot("wake_room")
 	await press_in(main._wake, "Rozejrzyj się")
 	await _wait(0.8)

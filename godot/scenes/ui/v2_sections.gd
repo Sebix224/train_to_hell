@@ -8,8 +8,8 @@ const V = preload("res://scenes/ui/v2_kit.gd")
 
 const KIND := {"safe": "stacja bezpieczna", "black": "czarny przystanek", "demon": "tu czeka demon"}
 const MACHINE := {
-	"piec": ["Piec", "Stapia złom i części w czasie. Pracuje także podczas jazdy."],
-	"lab": ["Laboratorium", "Leki powstają w czasie. Bez biochemika w Albumie nic tu nie zrobisz."],
+	"piec": ["Piec", ""],
+	"lab": ["Laboratorium", ""],
 }
 
 
@@ -62,7 +62,7 @@ static func journal() -> Control:
 		var total := maxi(1, int(e.get("total", 5)))
 		var nm := str(e.get("name", "")) if frags > 0 else "???"
 		col.add_child(K.spread(K.head(nm), K.data_lbl("%d/%d" % [frags, total], 17)))
-		col.add_child(K.meter(float(frags) / float(total), Pal.TUSZ))
+		col.add_child(K.meter(float(frags) / float(total), Pal.INK))
 		var txt := str(e.get("text", ""))
 		if txt == "":
 			txt = "Nic jeszcze nie wiesz o tym miejscu." if frags == 0 else ""
@@ -70,7 +70,7 @@ static func journal() -> Control:
 			txt += ("
 " if txt != "" else "") + "Brak miejsca. Doszyj stronę."
 		if txt != "":
-			var l := K.lbl(txt, 13, Pal.TUSZ, "maszyna", true)
+			var l := K.lbl(txt, 13, Pal.INK, "maszyna", true)
 			l.add_theme_constant_override("line_spacing", 3)
 			col.add_child(l)
 		out.append(b[0])
@@ -143,13 +143,13 @@ static func _note_ticket(nt: Dictionary, i: int) -> Control:
 	var col := K.vbox(6)
 	t.add_child(col)
 	if str(nt.get("title", "")) != "":
-		col.add_child(K.title(str(nt.title), 20, Pal.TUSZ))
-	var l := K.lbl(str(nt.get("front", "")), 14, Pal.TUSZ, "maszyna", true)
+		col.add_child(K.title(str(nt.title), 20, Pal.INK))
+	var l := K.lbl(str(nt.get("front", "")), 14, Pal.INK, "maszyna", true)
 	l.add_theme_constant_override("line_spacing", 5)
 	col.add_child(l)
 	if str(nt.get("back", "")) != "":
-		col.add_child(K.lbl("Na odwrocie:", 11, Pal.TUSZ_2, "maszyna_b"))
-		col.add_child(K.lbl(str(nt.back), 17, Pal.TUSZ, "gotyk", true))
+		col.add_child(K.lbl("Na odwrocie:", 11, Pal.INK_2, "maszyna_b"))
+		col.add_child(K.lbl(str(nt.back), 17, Pal.INK, "gotyk", true))
 	return t
 
 
@@ -187,7 +187,7 @@ static func notes() -> Control:
 		var mc: VBoxContainer = b[1]
 		mc.add_child(K.head("Twoje wspomnienia"))
 		for pg in mem.pages:
-			var ml := K.lbl(str(pg), 13, Pal.TUSZ, "maszyna", true)
+			var ml := K.lbl(str(pg), 13, Pal.INK, "maszyna", true)
 			ml.add_theme_constant_override("line_spacing", 3)
 			mc.add_child(ml)
 		out.append(b[0])
@@ -241,7 +241,7 @@ static func illness_ticket(il: Dictionary) -> Control:
 			col.add_child(K.ink("Pomaga: " + ", ".join(cures) + ".", 12, true))
 		var th: Array = st.get("theory", [])
 		if not th.is_empty():
-			col.add_child(K.lbl("„%s”" % str(th[0]), 12, Pal.TUSZ_2, "maszyna", true))
+			col.add_child(K.lbl("„%s”" % str(th[0]), 12, Pal.INK_2, "maszyna", true))
 	else:
 		col.add_child(K.ink("Nie wiesz, co to jest. Pasażerowie mają teorie.", 12, true))
 	return b[0]
@@ -357,7 +357,7 @@ static func trade(refresh: Callable) -> Control:
 	var b := _box(true)
 	var col: VBoxContainer = b[1]
 	col.add_child(K.spread(K.head("Handlarz"), _money()))
-	col.add_child(K.lbl("„%s”" % V.line(["trader", "greet"], st, "Wszystko ma swoją cenę. Nawet to, czego nie ma."), 12, Pal.TUSZ, "maszyna", true))
+	col.add_child(K.lbl("„%s”" % V.line(["trader", "greet"], st, "Wszystko ma swoją cenę. Nawet to, czego nie ma."), 12, Pal.INK, "maszyna", true))
 	out.append(b[0])
 	var money := V.count("pieniadze")
 	for o in offers:
@@ -376,7 +376,7 @@ static func trade(refresh: Callable) -> Control:
 		var price := float(o.get("price", 0))
 		var pl := K.hbox(4)
 		pl.add_child(K.icon("pieniadze", 14))
-		pl.add_child(K.data_lbl(Pal.fmt(price), 16, Pal.TUSZ if money >= price else Pal.KREW))
+		pl.add_child(K.data_lbl(Pal.fmt(price), 16, Pal.INK if money >= price else Pal.ZLE))
 		if q != null:
 			pl.add_child(K.ink("  jakość: %s" % str(q), 11, false, false))
 		mid.add_child(pl)
@@ -465,12 +465,13 @@ static func _frac(e: Dictionary) -> float:
 
 static func machine(machine_id: String, refresh: Callable) -> Control:
 	var out: Array = []
-	var info: Array = MACHINE.get(machine_id, [machine_id, ""])
+	var info: Array = MACHINE.get(machine_id, [str(V.c("machine_name", [machine_id], machine_id)), ""])
 	var lab_ok := V.cd("lab_ok") if machine_id == "lab" else {"ok": true}
 	var b := _box(true)
 	var col: VBoxContainer = b[1]
 	col.add_child(K.head(info[0]))
-	col.add_child(K.ink(info[1]))
+	if str(info[1]) != "":
+		col.add_child(K.ink(info[1]))
 	if machine_id == "lab" and not lab_ok.is_empty() and not bool(lab_ok.get("ok", true)):
 		col.add_child(K.lbl(str(lab_ok.get("why", "Laboratorium nie działa.")), 12, Pal.KREW, "maszyna_b", true))
 	var queue := V.ca("machine_queue", [machine_id])
@@ -485,7 +486,7 @@ static func machine(machine_id: String, refresh: Callable) -> Control:
 		var ll := K.data_lbl(V.sec(left) if dur > 0.0 else V.pct(fr), 16)
 		ll.name = "Left_%d" % qi
 		col.add_child(K.spread(K.ink(("Teraz: " if qi == 0 else "Czeka: ") + qn, 12, qi == 0, false), ll))
-		var m = K.meter(fr, Pal.TUSZ)
+		var m = K.meter(fr, Pal.INK)
 		m.name = "Prog_%d" % qi
 		col.add_child(m)
 		qi += 1
@@ -599,7 +600,7 @@ static func drone(refresh: Callable = Callable()) -> Control:
 		var cap := K.ink("pewność", 11, false, false)
 		cap.custom_minimum_size.x = 60
 		row.add_child(cap)
-		var m = K.meter(sure, Pal.TUSZ)
+		var m = K.meter(sure, Pal.INK)
 		m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(m)
 		row.add_child(K.data_lbl(V.pct(sure), 15))

@@ -303,7 +303,7 @@ func _tick_travel(dt: float) -> void:
 			var p: Dictionary = Rng.pick(free2)
 			p.stow = Rng.pick(stories).id
 			_ev("stow", {"pid": p.id})
-			_log("%s nie ma biletu. Kliknij „?” i wysłuchaj historii." % p.name, "info")
+			_log("%s nie ma biletu." % p.name, "info")
 
 	# Incydenty
 	t.incident = float(t.incident) - dt
@@ -402,7 +402,7 @@ func toggle_window(_i: int = -1) -> void:
 	if x == null or r.phase != "travel" or r.over:
 		return
 	if not x.window.open and Cond.window_jammed():
-		_log(Cond.say_line(["traitors", "windowJam"], "Okno ani drgnie."), "bad")
+		_log("Okno ani drgnie." if bool(x.window.get("jamQuiet", false)) else Cond.say_line(["traitors", "windowJam"], "Okno ani drgnie."), "bad")
 		Bus.sfx.emit("bad")
 		return
 	x.window.open = not x.window.open
@@ -629,7 +629,7 @@ func _spawn_incident() -> void:
 			x.kids.append(kid)
 			kids.append(kid.id)
 		x.incidents.append({"id": iid2, "kind": "kids", "pids": kids, "t": 0.0, "maxT": 22.0})
-		_log(_line(["incidents", "kids"], "Dzieci biegają przejściem. Kliknij każde, żeby usiadło."), "info")
+		_log(_line(["incidents", "kids"], "Dzieci biegają przejściem."), "info")
 
 
 func _start_fight(a: Dictionary, b: Dictionary) -> void:
@@ -1019,6 +1019,7 @@ func interrogate(id) -> Dictionary:
 			frags.sort_custom(func(a, b): return int(a.order) < int(b.order))
 			if not frags.is_empty():
 				Game.meta.story.seen[frags[0].id] = true
+				Cond.story_point(false)
 				res.frag = frags[0].id
 				if frags.size() == 1:
 					Demon.learn(String(frags[0].topic))
@@ -1128,8 +1129,19 @@ func recipes() -> Array:
 		return out
 	for def in Data.x.get("recipes", []):
 		var why := ""
-		if def.has("needs") and not _rel_ok(def.needs.job, int(def.needs.rel)):
+		var up: Dictionary = def.get("needsUp", {})
+		var up_ok := true
+		for k in up.keys():
+			if Game.mu(String(k)) < int(up[k]):
+				up_ok = false
+		if bool(def.get("przepis", false)) and not Cond.recipe_known(String(def.id)):
+			continue
+		if not up_ok:
+			why = "Potrzebne ulepszenie medyczne"
+		elif def.has("needs") and not _rel_ok(def.needs.job, int(def.needs.rel)):
 			why = "Potrzebny: %s (relacja %d)" % [Data.jobs[def.needs.job].name, int(def.needs.rel)]
+		elif not _have(def.get("tools", {})):
+			why = "Potrzebna: " + ", ".join(def.get("tools", {}).keys().map(func(k): return Data.item_name(String(k))))
 		elif not _have(def.in):
 			why = "Brakuje składników"
 		else:
@@ -1137,6 +1149,22 @@ func recipes() -> Array:
 				if not Data.items.has(k) and not has_slot_for(k):
 					why = "Brak miejsca w ekwipunku"
 		out.append({"def": def, "ok": why == "", "why": why})
+	return out
+
+
+## Prompt 18: w ekwipunku tylko przepisy, do których masz choć jeden składnik (albo już je robiłeś).
+func recipes_shown() -> Array:
+	var made: Dictionary = Game.meta.v2.get("made", {}) if typeof(Game.meta.get("v2")) == TYPE_DICTIONARY else {}
+	var out := []
+	for rc in recipes():
+		var def: Dictionary = rc.def
+		var any := bool(made.get(String(def.id), false))
+		for k in def.in.keys():
+			var have: float = float(Game.run.items.get(k, 0)) if Data.items.has(k) else inv_count(k)
+			if have > 0.0:
+				any = true
+		if any:
+			out.append(rc)
 	return out
 
 
@@ -1152,6 +1180,7 @@ func combine(rid: String) -> bool:
 				Game.add(k, float(r.def.out[k]))
 			else:
 				_inv_add(k, float(r.def.out[k]))
+		Cond.journal_made(String(rid))
 		Bus.sfx.emit("build")
 		return true
 	return false
@@ -1240,6 +1269,9 @@ func builds_for(key: String) -> Array:
 	var d: Dictionary = x.deficits[key]
 	for b in Data.x.get("builds", []):
 		if b.target != d.target:
+			continue
+		# Prompt 18: ręka zastępcza tylko w miejsce ręki
+		if b.has("parts") and not Array(b.parts).has(String(d.part)):
 			continue
 		var why := ""
 		if d.build != null:
@@ -1334,14 +1366,11 @@ func _expire(d: Dictionary) -> void:
 # =====================================================================
 
 func tempo_range() -> Vector2:
-	match Game.mu("x_tempo"):
-		1:
-			return Vector2(0.8, 1.25)
-		2:
-			return Vector2(0.7, 1.35)
-		3:
-			return Vector2(0.6, 1.5)
-	return Vector2.ZERO
+	var l := Game.mu("x_tempo")
+	if l <= 0:
+		return Vector2.ZERO
+	# Prompt 20: kolejne poziomy poszerzają zakres
+	return Vector2(maxf(0.4, 0.9 - 0.1 * l), 1.1 + 0.13 * l)
 
 
 func set_tempo(v: float) -> void:

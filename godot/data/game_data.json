@@ -150,6 +150,18 @@
     "w": 0.5,
     "min": 1,
     "max": 1
+   },
+   {
+    "id": "bandaz",
+    "w": 0.8,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "igla",
+    "w": 0.5,
+    "min": 1,
+    "max": 1
    }
   ],
   "mosiadz": [
@@ -200,6 +212,42 @@
     "w": 0.8,
     "min": 1,
     "max": 1
+   },
+   {
+    "id": "olej",
+    "w": 4,
+    "min": 1,
+    "max": 2
+   },
+   {
+    "id": "sadza",
+    "w": 3,
+    "min": 1,
+    "max": 2
+   },
+   {
+    "id": "sloik",
+    "w": 2,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "okladka",
+    "w": 1.2,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "prasa",
+    "w": 0.4,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "odkazacz",
+    "w": 0.8,
+    "min": 1,
+    "max": 1
    }
   ],
   "szklo": [
@@ -244,6 +292,60 @@
     "w": 2.5,
     "min": 1,
     "max": 1
+   },
+   {
+    "id": "owoce",
+    "w": 5,
+    "min": 1,
+    "max": 3
+   },
+   {
+    "id": "warzywa",
+    "w": 5,
+    "min": 1,
+    "max": 3
+   },
+   {
+    "id": "woda",
+    "w": 4,
+    "min": 1,
+    "max": 3
+   },
+   {
+    "id": "ryz",
+    "w": 3,
+    "min": 1,
+    "max": 2
+   },
+   {
+    "id": "makaron",
+    "w": 3,
+    "min": 1,
+    "max": 2
+   },
+   {
+    "id": "pieprz",
+    "w": 1.5,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "sol",
+    "w": 1,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "bandaz",
+    "w": 1,
+    "min": 1,
+    "max": 2
+   },
+   {
+    "id": "sloik",
+    "w": 1,
+    "min": 1,
+    "max": 1
    }
   ],
   "czern": [
@@ -286,6 +388,30 @@
    {
     "id": "film",
     "w": 5,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "sadza",
+    "w": 3,
+    "min": 1,
+    "max": 2
+   },
+   {
+    "id": "olej",
+    "w": 2,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "igla",
+    "w": 1,
+    "min": 1,
+    "max": 1
+   },
+   {
+    "id": "okladka",
+    "w": 0.8,
     "min": 1,
     "max": 1
    }
@@ -730,13 +856,18 @@
   {
    "id": "klucz",
    "name": "Ładunek egzotyczny",
-   "desc": "Technika: płyty, sprężyny, części i złoto. Inżynieria: inżynier na poziomie 2. Nauka: uczony albo biochemik w Albumie i pięć opowieści demona. Odwraca znak energii tunelu. Otwiera ostatnią grę z demonem.",
+   "desc": "Otwiera ostatnią grę z demonem.",
    "base": {
-    "czesci": 4,
-    "osobliwosci": 12,
-    "plyty": 60,
-    "sprezyny": 60,
-    "zloto": 12
+    "rdzen": 1,
+    "kondensator": 1,
+    "zasilacz": 1,
+    "rezonator": 1,
+    "soczewki": 1,
+    "cewki": 1,
+    "stabilizator": 1,
+    "przewody_wn": 1,
+    "oslona": 1,
+    "detonator": 1
    },
    "growth": 1,
    "max": 1,
@@ -948,7 +1079,7 @@
   {
    "stat": "tickets",
    "n": 5,
-   "text": "Skasuj 5 biletów: kliknij pasażera z biletem nad głową",
+   "text": "Skasuj 5 biletów",
    "reward": {
     "kartki": 25,
     "gwozdzie": 25
@@ -957,7 +1088,7 @@
   {
    "stat": "kills",
    "n": 3,
-   "text": "Zabij 3 zwierzęta biegające po podłodze",
+   "text": "Zabij 3 zwierzęta",
    "reward": {
     "mieso": 80
    }
@@ -974,7 +1105,7 @@
   {
    "stat": "photos",
    "n": 1,
-   "text": "Zrób zdjęcie pasażerowi z fachem (Wagon)",
+   "text": "Zrób zdjęcie pasażerowi z fachem",
    "reward": {
     "film": 1,
     "pieniadze": 30

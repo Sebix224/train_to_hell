@@ -36,7 +36,7 @@ func _row(s: Dictionary, last: int) -> Control:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _confirm == i and not empty:
 		var v := K.vbox(6)
-		v.add_child(K.lbl("Usunąć zapis %d? Echa, opowieści i kolekcja z tego zapisu znikną na zawsze." % i, 14, Pal.KARTON_3, "maszyna", true))
+		v.add_child(K.lbl("Usunąć zapis %d? Punkty, opowieści i kolekcja z tego zapisu znikną na zawsze." % i, 14, Pal.KARTON_3, "maszyna", true))
 		var h := K.hbox(8)
 		h.alignment = BoxContainer.ALIGNMENT_END
 		h.add_child(K.btn("Zostaw", "ghost_light", func():
@@ -65,7 +65,7 @@ func _row(s: Dictionary, last: int) -> Control:
 			line1 = "Stacja %d · podróż %d · cykl %d" % [int(sm.get("station", 0)), int(sm.get("journey", 0)), int(sm.get("cycle", 0))]
 		else:
 			line1 = "Między pętlami"
-		var line2 := "Pętle: %d · najdalej: stacja %d · Echa: %s" % [int(sm.get("loops", 0)), int(sm.get("bestStation", 0)), Pal.fmt(int(sm.get("echoes", 0)))]
+		var line2 := "Pętle: %d · najdalej: stacja %d · punkty: %s" % [int(sm.get("loops", 0)), int(sm.get("bestStation", 0)), Pal.fmt(int(sm.get("echoes", 0)))]
 		if i == last:
 			line2 += " · ostatnio grany"
 		main_btn = K.btn(line1 + "\n" + line2, "choice_dark", func(): ui.lobby_load_slot(i))

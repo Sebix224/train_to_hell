@@ -8,12 +8,6 @@ const VOICE_FILE := "res://audio/demon_wake.ogg"
 const VOICE_DEFAULT := "Wake up, wake up, time to surrender to fate."
 const ROOM_PATH := "res://scenes/train/room_view.tscn"
 const NEED := 15
-const HOWTO_DEFAULT := [
-	"Jesteś konduktorem. Pociąg jedzie sam i nigdy nie zatrzymuje się na dobre.",
-	"Kasuj bilety: każdy to sekunda czyjegoś życia, bilet tam i z powrotem. Kasowanie trwa, a ulepszenia je przyspieszają.",
-	"Klikaj to, co się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, wykrzykniki nad głowami. Klikanie byle czego nic nie daje.",
-	"Co pięć stacji czeka demon. Bez ludzi i zapasów nie przetrwasz jego daniny.",
-]
 const ROOM_LOOK_DEFAULT := [
 	"Budzisz się w roboczym ubraniu konduktora, w małym pokoju z łóżkiem. Nie wiesz, co się dzieje.",
 	"Podchodzisz do okna. Za szybą przesuwa się świat, którego nie znasz, i powoli rozumiesz, że to teraz twoja rzeczywistość.",
@@ -189,7 +183,7 @@ func click() -> void:
 		_flash.color.a = 0.9
 		var tw := create_tween()
 		tw.tween_property(_flash, "color:a", 0.0, 0.2 if Game.reduced_motion else 0.9)
-		tw.tween_callback(_show_howto)
+		tw.tween_callback(show_room)
 
 
 func _update_clicker() -> void:
@@ -197,35 +191,6 @@ func _update_clicker() -> void:
 		_count_lbl.text = "%d / %d" % [clicks, NEED]
 	if _meter_fill != null:
 		_meter_fill.size = Vector2(260.0 * float(clicks) / float(NEED), 6)
-
-
-# ---------------------------------------------------------------- 3. jak grać
-
-func _show_howto() -> void:
-	step = "howto"
-	_clear()
-	_bg.color = Pal.CZERN
-	var p := K.panel(Pal.CZERN, 26, 22, 1, Pal.KARTON_2)
-	p.custom_minimum_size = Vector2(minf(640.0, get_viewport_rect().size.x - 40.0), 0)
-	var v := K.vbox(10)
-	p.add_child(v)
-	v.add_child(K.title("Jak grać", 34, Pal.KARTON))
-	var wake = Data.story.get("wake", {})
-	var lines: Array = HOWTO_DEFAULT
-	if typeof(wake) == TYPE_DICTIONARY and typeof(wake.get("howto")) == TYPE_ARRAY and not wake.howto.is_empty():
-		lines = wake.howto
-	for l in lines:
-		var lb := K.lbl("·  " + str(l), 15, Pal.KARTON, "maszyna", true)
-		lb.add_theme_constant_override("line_spacing", 4)
-		v.add_child(lb)
-	v.add_child(K.lbl("Klawisze: %s skasuj bilet · %s/%s wagony · %s pokój · %s toaleta · %s pauza" % [
-		Settings.key_text("szukaj"), Settings.key_text("wagon_lewo"), Settings.key_text("wagon_prawo"),
-		Settings.key_text("pokoj"), Settings.key_text("toaleta"), Settings.key_text("pauza")], 12, Pal.KARTON_2, "maszyna", true))
-	var h := K.hbox(8)
-	h.alignment = BoxContainer.ALIGNMENT_END
-	h.add_child(K.btn("Otwórz oczy", "lamp_dark", func(): show_room()))
-	v.add_child(h)
-	_center.add_child(p)
 
 
 # ---------------------------------------------------------------- 4. pokój: widać jego grafikę
@@ -268,8 +233,6 @@ func show_room() -> void:
 		var lb := K.lbl(str(l), 15, Pal.KARTON, "maszyna", true)
 		lb.add_theme_constant_override("line_spacing", 4)
 		v.add_child(lb)
-	v.add_child(K.lbl("Do wagonu prowadzą drzwi po prawej albo klawisz %s. Do pokoju wrócisz (%s) dopiero na dłuższym postoju dla pracowników, co 10 przystanków. %s prowadzi do toalety." % [
-		Settings.key_text("wagon_prawo"), Settings.key_text("pokoj"), Settings.key_text("toaleta")], 12, Pal.KARTON_2, "maszyna", true))
 	var h := K.hbox(8)
 	h.alignment = BoxContainer.ALIGNMENT_END
 	h.add_child(K.btn("Rozejrzyj się", "lamp_dark", func(): _finish()))
@@ -286,13 +249,13 @@ static func make_line_edit() -> LineEdit:
 	e.custom_minimum_size = Vector2(200, 36)
 	e.add_theme_font_override("font", Pal.font("maszyna_b"))
 	e.add_theme_font_size_override("font_size", 16)
-	e.add_theme_color_override("font_color", Pal.TUSZ)
-	e.add_theme_color_override("caret_color", Pal.TUSZ)
+	e.add_theme_color_override("font_color", Pal.INK)
+	e.add_theme_color_override("caret_color", Pal.INK)
 	e.add_theme_color_override("selection_color", Color(Pal.LAMPA, 0.4))
 	for st in ["normal", "focus", "read_only"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Pal.KARTON_3
-		sb.border_color = Pal.TUSZ if st == "focus" else Pal.TUSZ_2
+		sb.bg_color = Pal.PAPIER_3
+		sb.border_color = Pal.LAMPA if st == "focus" else Pal.INK_2
 		sb.set_border_width_all(2)
 		sb.content_margin_left = 10
 		sb.content_margin_right = 10

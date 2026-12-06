@@ -68,7 +68,7 @@ func _ready() -> void:
 	r.x.inv.ksiazka = 1.0
 	var b := Ext.builds_for("body:lewa_noga")
 	ok(not b.is_empty() and b[0].ok, "budowa dostępna przy relacji 60")
-	ok(Ext.start_build("body:lewa_noga", "b_limb"), "budowa rusza")
+	ok(Ext.start_build("body:lewa_noga", "b_leg"), "budowa rusza")
 	arrive_n(1)
 	ok(r.body.lewa_noga == "ok" and Ext.deficits().is_empty(), "bioniczna kończyna gotowa na następnej stacji")
 

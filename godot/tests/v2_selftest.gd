@@ -132,6 +132,7 @@ func _run_all() -> void:
 	ok(is_equal_approx(Cond.punch_dur(), 3.0), "kasowanie 3 s")
 	var p0: Dictionary = r.passengers[0]
 	var p1: Dictionary = r.passengers[1]
+	p0.gapa = false
 	p0.ticket = true
 	p1.ticket = true
 	var cash0 := float(r.items.pieniadze)
@@ -204,7 +205,7 @@ func _run_all() -> void:
 	var cure: String = ill.cure
 	ok(not Cond.use_med(cure), "bez leku nie da się leczyć")
 	var recs := Cond.machine_recipes("lab")
-	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why).find("biochemik") >= 0, "laboratorium wymaga biochemika")
+	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why).find("lekarz") >= 0, "laboratorium wymaga lekarza albo chemika")
 	Cond.learn_cure(ill.id)
 	ok(Cond.illness().known, "pasażer zdradził sposób")
 	r.v2.meds[cure] = 2
@@ -221,17 +222,92 @@ func _run_all() -> void:
 	r.workers.append(Game._new_worker(bio))
 	ok(Cond.lab_ok().ok, "biochemik w Albumie")
 	Ext._inv_add("lisc", 10)
-	r.items.ubrania = 5.0
+	r.items.alkohol = 2.0
+	r.items.sloik = 2.0
 	ok(Cond.machine_start("lab", "masc") or not Cond.known_cure("oparzenia"), "laboratorium rusza (gdy lek znany)")
 	Cond.learn_cure("oparzenia")
+	# Prompt 18: maść wymaga destylatora
+	ok(not Cond.machine_start("lab", "masc"), "maść bez destylatora się nie robi")
+	r.v2.built.destylator = true
 	ok(Cond.machine_start("lab", "masc"), "maść w laboratorium")
 	r.items.gwozdzie = 100.0
 	r.items.sprezyny = 20.0
+	# Prompt 19: metal przetapia pasażer spawacz albo kowal
+	ok(not Cond.machine_start("piec", "czesci"), "piec bez spawacza ani kowala stoi")
+	r.workers.append(Game._new_worker(Game.make_passenger("kowal")))
 	ok(Cond.machine_start("piec", "czesci"), "piec rusza")
 	var czesci0 := float(r.items.czesci)
 	_tick(40.0, 0.5)
 	ok(float(r.items.czesci) > czesci0, "piec oddał części")
 	ok(int(r.v2.meds.get("masc", 0)) >= 1, "laboratorium oddało maść")
+
+	# --- Prompt 18: tworzenie przedmiotów
+	_fresh()
+	r = Game.run
+	Cond.ensure()
+	r.items.ubrania = 4.0
+	ok(Ext.combine("nic"), "nić z rozprutych ubrań")
+	ok(float(r.items.nic) >= 3.0, "nić leży w zapasach")
+	r.items.kartki = 6.0
+	ok(Ext.combine("notes"), "notes: 6 kartek i nić")
+	ok(not Ext.combine("kartki_m") , "kartki z miazgi tylko z prasą")
+	r.items.miazga = 1.0
+	r.items.prasa = 1.0
+	ok(Ext.combine("kartki_m") and float(r.items.prasa) == 1.0, "prasa się nie zużywa")
+	ok(not Ext.combine("bandaz") or Game.mu("v_medpower") > 0, "bandaż na początku się tylko znajduje")
+	Game.meta.upgrades.v_medpower = 1
+	r.items.tkanina = 1.0
+	ok(Ext.combine("bandaz") and float(r.items.bandaz) >= 2.0, "bandaż z tkaniny po ulepszeniu medycznym")
+	var q18_shown := Ext.recipes_shown()
+	var q18_has_rdzen := false
+	for rc in q18_shown:
+		if String(rc.def.id) == "stabilizator":
+			q18_has_rdzen = true
+	ok(not q18_has_rdzen, "przepis na stabilizator dopiero z wymiany")
+	ok(Data.find_by_id(Data.x.builds, "b_limb").cost.has("zlacze"), "ręka zastępcza ze złączem do kikuta")
+	ok(Data.find_by_id(Data.x.builds, "b_train").cost.has("chlodziwo"), "silnik pociągu z chłodziwem")
+
+	# --- Prompt 19: maszyny odkrywane po kolei, od pasażerów
+	Game.meta.v2.mKnown = {}
+	r.station = 7
+	r.v2.erase("mFoundAt")
+	ok(not Cond.machine_discover(), "bez kucharza nie ma maszyny do soli")
+	r.workers.append(Game._new_worker(Game.make_passenger("kucharz")))
+	r.workers.append(Game._new_worker(Game.make_passenger("kowal")))
+	var q18_logs := []
+	var q18_mcb := func(t, _k): q18_logs.append(t)
+	Bus.log_msg.connect(q18_mcb)
+	ok(Cond.machine_discover() and Cond.machine_known("sol"), "kucharz: maszyna do soli")
+	Bus.log_msg.disconnect(q18_mcb)
+	ok(q18_logs.has("Brawo, odkryłeś maszynę do soli."), "osiągnięcie z komunikatem")
+	ok(not Cond.machine_discover() and not Cond.machine_known("piec"), "jedna maszyna na przystanek")
+	r.station = 8
+	ok(Cond.machine_discover() and Cond.machine_known("piec"), "potem piec (kowal)")
+	ok(Cond.machine_ready("piec") and not Cond.machine_built("piec"), "kowal przetapia bez własnego pieca")
+	r.items.plyty = 10.0
+	r.items.kable = 5.0
+	Ext._inv_add("szklo", 5)
+	ok(Cond.machine_build("sol") and Cond.machine_built("sol"), "maszyna do soli zbudowana")
+	r.items.woda = 4.0
+	ok(Cond.machine_start("sol", "sol"), "sól z odparowanej wody")
+	_tick(30.0, 0.5)
+	ok(float(r.items.sol) >= 1.0, "maszyna oddała sól")
+	var q18_jm := Cond.journal_machines()
+	ok(Cond.journal_unlocked() == false or q18_jm.size() >= 2, "dziennik: maszyny")
+	# Prompt 18: przełożona książka za dużą i rzadką wymianę
+	var q18_eb: Dictionary = r.passengers[2]
+	q18_eb.need = {"kind": "ebook", "item": "druk", "n": 1, "t": 900.0}
+	r.items.druk = 1.0
+	var q18_w0: int = r.workers.size()
+	var q18_parts0 := 0
+	for k in Cond.BLAST_PARTS:
+		q18_parts0 += int(r.items.get(k, 0))
+	var q18_res := Cond.dialog_choose(q18_eb.id, "ebook_give")
+	var q18_parts1 := 0
+	for k in Cond.BLAST_PARTS:
+		q18_parts1 += int(r.items.get(k, 0))
+	ok(q18_eb.need == null and String(q18_res.text) != "" and float(r.items.druk) == 0.0, "wymiana za przełożoną książkę")
+	ok(q18_parts1 > q18_parts0 or r.workers.size() > q18_w0 or String(q18_res.text).begins_with("Przepis") or String(q18_res.text).begins_with("Daje") or String(q18_res.text).begins_with("Opowiada"), "w zamian coś rzadkiego")
 
 	# --- Prompt 6: lek na omdlenie, objawy choroby, test co kilka cykli
 	_fresh()
@@ -330,12 +406,16 @@ func _run_all() -> void:
 		items_after += float(r.items[k])
 	ok(items_after <= items_before + 0.01, "autokliker nie zbiera łupu")
 	ok(Cond.time_scale() == 1.0, "turbo wyłączone")
+	var st_keep := int(r.station)
+	r.station = 41
 	Cond.toggle_turbo()
-	ok(Cond.time_scale() == 3.0, "turbo ×3")
+	var tsc := Cond.time_scale()
+	ok(tsc > 1.0 and is_equal_approx(tsc, Cond.turbo_mul()), "przyspieszenie T ×%s" % str(tsc))
 	var t0 := float(r.time)
 	Game.tick(0.1)
-	ok(is_equal_approx(float(r.time) - t0, 0.3), "czas gry ×3")
+	ok(is_equal_approx(float(r.time) - t0, 0.1 * tsc), "czas gry przyspieszony")
 	Cond.toggle_turbo()
+	r.station = st_keep
 	r.v2.drone.cd = 0.0
 	ok(Cond.drone_launch(), "dron startuje")
 	_tick(6.0)
@@ -386,11 +466,12 @@ func _run_all() -> void:
 	ok(int(r.station) == 7 and Cond.cycle() == c6 + 1, "nowy dzień na drugim przystanku cyklu (stacja 7)")
 	ok(Cond.day_half(3) == "work" and Cond.day_half(6) == "home", "do pracy i z powrotem")
 	ok(Cond.journal()[0].total == 1 and int(Cond.journal()[0].locked) >= 1, "P16: dziennik: jedna strona na przystanek na start")
-	r.items.kartki = 0.0
-	ok(not Cond.journal_sew(), "P16: bez papieru nie da się doszyć strony")
-	r.items.kartki = 100.0
-	ok(Cond.journal_sew() and Cond.journal()[0].total == 2, "P16: doszyta strona z papieru")
-	ok(int(Cond.journal_sew_cost().kartki) > 4, "P16: kolejna strona droższa")
+	r.items.kartki = 10.0
+	r.items.nic = 0.0
+	ok(not Cond.journal_sew(), "Autorka: bez nici nie da się doszyć strony")
+	r.items.nic = 20.0
+	ok(Cond.journal_sew() and Cond.journal()[0].total == 2, "P16: doszyta strona (kartka papieru i nici)")
+	ok(int(Cond.journal_sew_cost().nic) > 2 and int(Cond.journal_sew_cost().kartki) == 1, "P16: kolejna strona potrzebuje więcej nici")
 	Game.meta.upgrades.v_journal = 2
 	ok(Cond.journal()[0].total == 4, "Gruby dziennik dokłada strony")
 	var j := Cond.journal()
@@ -417,7 +498,27 @@ func _run_all() -> void:
 	r.demonVisits = 1
 	r.demon = {"stage": "reward"}
 	Game.leave_demon()
-	ok(int(Game.meta.echoes) == e0 + 5, "+5 Ech za pierwszą wizytę")
+	ok(int(Game.meta.echoes) == e0, "P20: wizyta u demona nie daje punktów sama z siebie")
+	# Prompt 20: punkty biegu
+	r.v2.passed = 10
+	r.v2.storyPts = 0.0
+	r.v2.bestAtStart = 30
+	r.station = 11
+	r.echoBonus = 0
+	ok(is_equal_approx(float(Cond.run_points().total), 10.0), "P20: punkt za każdy przejechany przystanek")
+	r.v2.bestAtStart = 11
+	ok(is_equal_approx(float(Cond.run_points().total), 15.0), "P20: +50% przy rekordzie")
+	Cond.story_point(true)
+	Cond.story_point(false)
+	ok(is_equal_approx(float(Cond.run_points().story), 1.5), "P20: 1 punkt za część fabularną, pół za mniejszą")
+	var tb: Array = Data.tree.get("branches", [])
+	ok(tb.size() == 8 and String(tb[0].name) == "Kasowanie biletów" and String(tb[7].name) == "Autokliker", "P20: osiem kategorii drzewka")
+	var bad_lv := []
+	for u in Prog.nodes():
+		var mx := int(u.get("max", 1))
+		if mx > 10 or (mx < 5 and mx > 1 and not ["v_kids", "v_clicks"].has(String(u.id))):
+			bad_lv.append(String(u.id))
+	ok(bad_lv.is_empty(), "P20: ulepszenia mają od 5 do 10 poziomów " + str(bad_lv))
 	Game.meta.upgrades.v_traveler = 5
 	Game.meta.upgrades.v_dice = 5
 	var dice := [6, 6]
@@ -438,7 +539,7 @@ func _run_all() -> void:
 	ok(Game.part_block(klucz).find("nauka") >= 0, "Ładunek wymaga nauki")
 	r.workers.append(Game._new_worker(Game.make_passenger("uczony")))
 	ok(Game.part_block(klucz) == "", "z uczonym Ładunek do zbudowania")
-	ok(klucz.base.has("czesci"), "Ładunek wymaga części")
+	ok(klucz.base.has("detonator") and klucz.base.has("rdzen") and klucz.base.size() == 10, "Ładunek: dziesięć części wybuchu (Prompt 18)")
 
 	# --- Naukowiec na 22. przystanku i karteczka
 	_fresh()
@@ -646,9 +747,18 @@ func _run_all() -> void:
 			hidden_ok = false
 	ok(hidden_ok, "bez nagród offline i bez automatu łupu w drzewku")
 	ok(Prog.buy("v_auto") and Prog.level("v_auto") == 1, "zakup autoklikera")
-	ok(not Prog.can_buy("x_turbo").ok, "turbo zablokowane w 1. pętli")
-	Game.meta.loops = 1
-	ok(Prog.can_buy("x_turbo").ok, "turbo w 2. pętli")
+	ok(not Prog.can_buy("x_turbo").ok, "Autorka: przyspieszenie T zablokowane przed 25. przystankiem")
+	Game.meta.bestStation = 25
+	ok(Prog.can_buy("x_turbo").ok, "Autorka: przyspieszenie T po dotarciu do 25. przystanku")
+	Game.meta.upgrades.x_turbo = 2
+	Game.run.station = 20
+	ok(not Cond.turbo_unlocked(), "Autorka: T nie działa przed 25. przystankiem")
+	Game.run.station = 26
+	var tm_early := Cond.turbo_mul()
+	Game.run.station = 41
+	var tm_full := Cond.turbo_mul()
+	ok(Cond.turbo_unlocked() and tm_early > 1.0 and tm_early < tm_full, "Autorka: delikatne od 25. (×%s), mocniejsze od 40. (×%s)" % [str(tm_early), str(tm_full)])
+	Game.meta.upgrades.erase("x_turbo")
 	var branches := {}
 	for b in Prog.branches():
 		branches[b.id] = true
@@ -1083,6 +1193,19 @@ func _prompt8() -> void:
 	ok(Cond.traitor_count() == 1 and not first.is_empty() and int(first.wagon) == Cond.wagon(), "P8: pierwszy zdrajca pojawia się sam, w wagonie konduktora")
 	Cond._tr_first()
 	ok(Cond.traitor_count() == 1, "P8: pierwszy pojawia się raz")
+	# Odpowiedź autorki: pierwszy zdrajca dyskretny, bez wpisów w pasku; w następnej grze inny
+	var k1 := String(first.get("trKind", ""))
+	ok(k1 in ["steal", "punch", "window"], "Autorka: pierwszy zdrajca ma jeden sposób przeszkadzania (%s)" % k1)
+	var tr_msgs := []
+	var on_tr_log := func(t, _k): tr_msgs.append(String(t))
+	Bus.log_msg.connect(on_tr_log)
+	r.v2.energy = 50
+	Cond.traitor_attack(first)
+	Bus.log_msg.disconnect(on_tr_log)
+	ok(tr_msgs.is_empty() and not bool(first.get("traitorHint", false)), "Autorka: pierwszy zdrajca nie zostawia śladów w pasku %s" % str(tr_msgs))
+	r.v2.sabPunch = 0.0
+	r.x.window.jamT = 0.0
+	ok(String(Game.meta.v2.get("trFirstLast", "")) == k1, "Autorka: zapamiętany sposób pierwszego zdrajcy")
 	TR.neglectChat = 5.0
 	var cp: Dictionary = {}
 	for p in r.passengers:
@@ -1100,7 +1223,7 @@ func _prompt8() -> void:
 	for p in r.passengers:
 		Cond.make_traitor(p, "black")
 	ok(Cond.traitor_count() == 6, "P8: najwyżej 6 zdrajców")
-	var t1 := first
+	var t1 := cp
 	r.v2.energy = 50
 	TR.attack = {"steal": 1.0, "sabotage": 0.0, "pet": 0.0}
 	ok(Cond.traitor_attack(t1) == "steal" and Cond.energy() < 50, "P8: atak 1: kradnie sekundy z biletów (%d s zostało)" % Cond.energy())
@@ -1331,18 +1454,22 @@ func _prompt9() -> void:
 	Demon.st().meet = 3
 	ok(Demon.observations().size() >= 4, "P9: opisy demona w dzienniku")
 
-	# --- kartki: wybraniec po scenie 2, komplet kartek to temat
+	# --- kartki: nauka po scenie 5, komplet kartek to temat; wybrańca nie ma (decyzja autorki)
 	_fresh()
 	Game.meta.v2.dm = {}
+	var no_wy := true
 	for n in Data.story.conductorNotes:
-		if not String(n.get("topic", "")) in ["wybraniec"]:
+		if String(n.get("topic", "")) == "wybraniec":
+			no_wy = false
+		if String(n.get("topic", "")) != "nauka":
 			Game.meta.v2.found[String(n.id)] = true
-	ok(Cond._next_cnote() == "", "P9: kartki wybrańca czekają na scenę 2")
-	Demon.st().scenes["s2"] = true
-	ok(Cond._next_cnote().begins_with("kn_wy"), "P9: po scenie 2 są kartki wybrańca")
-	for i in 5:
+	ok(no_wy, "Autorka: bez kartek o wybrańcu")
+	ok(Cond._next_cnote() == "", "P9: kartki o nauce czekają na scenę 5")
+	Demon.st().scenes["s5"] = true
+	ok(Cond._next_cnote().begins_with("kn_na"), "P9: po scenie 5 są kartki o nauce")
+	for i in 3:
 		Cond._collect_note("wagon")
-	ok(Game.known("wybraniec"), "P9: komplet kartek wybrańca to temat")
+	ok(Game.known("nauka"), "P9: komplet kartek o nauce to temat")
 
 
 # ---------------------------------------------------------------- Prompt 10: przystanki
@@ -1660,11 +1787,7 @@ func _prompt24() -> void:
 			quiet = false
 	ok(quiet and int(Game.meta.echoes) >= e0, "P24: po wizycie u demona żadnego komunikatu o punktach")
 	ok(String(Data.story.pax.stow.thanksEcho).find("Ech") < 0, "P24: wdzięczny gapowicz nie mówi o punktach")
-	var help_ok := true
-	for l in Data.story.get("wake", {}).get("howto", []):
-		if String(l).find("Echa") >= 0:
-			help_ok = false
-	ok(help_ok, "P24: pomoc nie mówi o punktach")
+	ok(not Data.story.get("wake", {}).has("howto"), "Autorka: bez opisu „Jak grać”")
 
 
 ## Spotkanie z demonem aż do rzutu (bez testu z lekarzem i bez scen).

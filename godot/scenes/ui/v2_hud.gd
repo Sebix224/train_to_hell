@@ -18,7 +18,7 @@ const TITLES := {
 }
 const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
 const ROOM_TIP_OPEN := "Twój pokój: łóżko, dziennik, twój zwierzak"
-const ROOM_TIP_LOCKED := "Pokój otwiera się na postoju dla pracowników (11, 21, 31…)"
+const ROOM_TIP_LOCKED := "Pokój zamknięty"
 
 var ui
 var _t := 0.0
@@ -149,12 +149,12 @@ func _build_status() -> Control:
 	var sr2 := K.hbox(6)
 	col.add_child(sr2)
 	_cycle_lbl = K.lbl("Koniec cyklu", 16, Pal.KARTON_3, "dane")
-	_cycle_lbl.tooltip_text = "Cykl to dzień. Nowy zaczyna się na drugim przystanku."
+	_cycle_lbl.tooltip_text = "Cykl"
 	_cycle_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cycle_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr.add_child(_cycle_lbl)
 	var st := K.hbox(4)
-	st.tooltip_text = "Siły. Nisko grozi omdlenie."
+	st.tooltip_text = "Siły"
 	st.mouse_filter = Control.MOUSE_FILTER_STOP
 	var cap := K.lbl("Siły", 11, Pal.KARTON_2)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -170,22 +170,22 @@ func _build_status() -> Control:
 	st.add_child(_stam_lbl)
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sr.add_child(st)
-	_ill_btn = V.hbtn("", func(): open("cabinet"), "Choroba. Kliknij, żeby otworzyć apteczkę.")
+	_ill_btn = V.hbtn("", func(): open("cabinet"), "Choroba")
 	_ill_btn.visible = false
 	sr2.add_child(_ill_btn)
 	_pech_lbl = K.lbl("", 11, Pal.ZLE, "maszyna_b")
 	_pech_lbl.visible = false
-	_pech_lbl.tooltip_text = "Pech: zły traf z wydarzeń i kart. Na jakiś czas słabszy łup i krytyki."
+	_pech_lbl.tooltip_text = "Pech"
 	_pech_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_pech_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_pech_lbl)
 	_energy_lbl = K.lbl("Energia 0 s", 11, Pal.LILIA, "maszyna_b")
-	_energy_lbl.tooltip_text = "Energia z biletów: sekundy życia pasażerów."
+	_energy_lbl.tooltip_text = "Energia"
 	_energy_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_energy_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_energy_lbl)
 	_turbo_tag = K.lbl("×3", 13, Pal.KARTON_3, "maszyna_b")
-	_turbo_tag.tooltip_text = "Turbo: gra płynie trzy razy szybciej [T]"
+	_turbo_tag.tooltip_text = "Przyspieszenie [T]"
 	_turbo_tag.mouse_filter = Control.MOUSE_FILTER_STOP
 	_turbo_tag.visible = false
 	_turbo_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -207,7 +207,7 @@ func _build_right() -> void:
 	# kasownik
 	_punch_chip = V.chip(7, 3)
 	_punch_chip.mouse_filter = Control.MOUSE_FILTER_STOP
-	_punch_chip.tooltip_text = "Kasownik. Kliknij pasażera z biletem."
+	_punch_chip.tooltip_text = "Kasownik"
 	var pv := K.vbox(2)
 	_punch_lbl = K.lbl("Kasownik 3,0 s", 11, Pal.KARTON_2)
 	var prow := K.hbox(5)
@@ -217,7 +217,7 @@ func _build_right() -> void:
 	_punch_led.custom_minimum_size = Vector2(7, 7)
 	_punch_led.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_punch_led.color = Pal.SCIANA_3
-	_punch_led.tooltip_text = "Dioda: zielona oddał sekundę, czerwona nie, żółta wraca do domu."
+	_punch_led.tooltip_text = "Dioda"
 	_punch_led.mouse_filter = Control.MOUSE_FILTER_PASS
 	prow.add_child(_punch_led)
 	pv.add_child(prow)
@@ -228,11 +228,11 @@ func _build_right() -> void:
 	# autokliker i turbo
 	_auto_btn = V.hbtn("Auto", func():
 		V.c("toggle_auto")
-		_update(true), "Autokliker: klika za ciebie. Ulepszenia w drzewku (Automaty).")
+		_update(true), "Autokliker")
 	_right.add_child(_auto_btn)
-	_turbo_btn = V.hbtn("Turbo ×3  [T]", func():
+	_turbo_btn = V.hbtn("Przyspieszenie  [T]", func():
 		V.c("toggle_turbo")
-		_update(true), "Przyspiesza grę trzykrotnie [T].")
+		_update(true), "Przyspieszenie [T]")
 	_right.add_child(_turbo_btn)
 	# skróty
 	_quick = K.flow(3, 3)
@@ -322,7 +322,7 @@ func _update(_force: bool) -> void:
 	_set_text(_room_btn, "[%s]" % _key("pokoj", "K"))
 	_room_btn.tooltip_text = ("%s [%s]" % [ROOM_TIP_OPEN, _key("pokoj", "K")]) if (_room_open or loc == "pokoj") else ROOM_TIP_LOCKED
 	if _worker and loc != "pokoj":
-		_room_btn.tooltip_text = "Dłuższy postój dla pracowników: pokój otwarty [%s]" % _key("pokoj", "K")
+		_room_btn.tooltip_text = "Pokój otwarty [%s]" % _key("pokoj", "K")
 	_next.tooltip_text = ("Toaleta [E]" if in_wagon and w == n - 1 else "W prawo [E]") + _side_tip(info, w + 1, n - 1)
 	if not in_wagon:
 		_prev.text = "◀"
@@ -351,7 +351,7 @@ func _update(_force: bool) -> void:
 	if not il.is_empty():
 		var nm := str(il.get("name", "Choroba")) if bool(il.get("known", false)) else "Coś ci jest"
 		_set_text(_ill_btn, nm.get_slice(" ", 0) if bool(il.get("known", false)) else nm)
-		_ill_btn.tooltip_text = "%s. Kliknij, żeby otworzyć apteczkę." % nm
+		_ill_btn.tooltip_text = "%s" % nm
 		_ill_btn.add_theme_color_override("font_color", Pal.ZLE)
 	var lk := V.cd("luck")
 	var pech := float(lk.get("pech", vv.get("pech", 0.0)))
@@ -359,7 +359,7 @@ func _update(_force: bool) -> void:
 	if pech > 0.0:
 		var pt := float(lk.get("pechT", 0.0))
 		_set_lbl(_pech_lbl, "Pech" + (" %s" % V.sec(pt) if pt > 0.0 else ""))
-		_pech_lbl.tooltip_text = "Pech: łup i krytyki słabsze o %s. Zły traf z wydarzeń i kart." % V.pct(pech)
+		_pech_lbl.tooltip_text = "Pech: −%s" % V.pct(pech)
 	_status_row2.visible = true   # energia z biletów jest zawsze widoczna
 	# kasownik
 	var slots := maxi(1, int(V.c("punch_slots", [], 1)))
@@ -390,7 +390,8 @@ func _update(_force: bool) -> void:
 	var tu := V.cb("turbo_unlocked")
 	_turbo_btn.visible = tu
 	if tu:
-		_set_text(_turbo_btn, ("Turbo ×3: wł.  [T]" if turbo else "Turbo ×3  [T]"))
+		var tm := "×" + Pal.fmt(V.cf("turbo_mul"))
+		_set_text(_turbo_btn, ("Przyspieszenie %s: wł.  [T]" % tm if turbo else "Przyspieszenie %s  [T]" % tm))
 		_mark(_turbo_btn, turbo)
 	# skróty
 	# Prompt 16: dziennik otwiera się z prawego dolnego rogu; kartki przed dziennikiem mają własny skrót
@@ -440,7 +441,7 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 			var b := V.hbtn("Wstań" if resting else "Połóż się", func():
 				V.c("rest")
 				_ctx_key = ""
-				_update(true), "Łóżko odnawia siły. Pociąg jedzie dalej.")
+				_update(true), "Odpoczynek")
 			_ctx.add_child(b)
 			if not V.cb("journal_unlocked"):
 				_ctx.add_child(V.hbtn("Kartki", func(): open("notes")))
@@ -850,13 +851,13 @@ func _note_go(step: String) -> void:
 			paper.add_child(col)
 			if step == "front":
 				if str(info.get("back", "")) != "":
-					col.add_child(K.lbl("Przód", 11, Pal.TUSZ_2, "maszyna_b"))
-				var f := K.lbl(str(info.get("front", "")), 15, Pal.TUSZ, "maszyna", true)
+					col.add_child(K.lbl("Przód", 11, Pal.INK_2, "maszyna_b"))
+				var f := K.lbl(str(info.get("front", "")), 15, Pal.INK, "maszyna", true)
 				f.add_theme_constant_override("line_spacing", 5)
 				col.add_child(f)
 			else:
-				col.add_child(K.lbl("Tył", 11, Pal.TUSZ_2, "maszyna_b"))
-				var bk := K.lbl(str(info.get("back", "")), 20, Pal.TUSZ, "gotyk", true)
+				col.add_child(K.lbl("Tył", 11, Pal.INK_2, "maszyna_b"))
+				var bk := K.lbl(str(info.get("back", "")), 20, Pal.INK, "gotyk", true)
 				bk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				col.add_child(bk)
 			paper.modulate.a = 0.0
@@ -888,7 +889,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"echoes":
 			# Prompt 24: w trakcie gry żadnych komunikatów o punktach; zwrot za ulepszenie widać tylko w drzewku
 			if str(info.get("why", "")) == "refund":
-				_toast("+%d Ech" % int(info.get("n", 0)))
+				_toast("+%d pkt" % int(info.get("n", 0)))
 		"faint":
 			var st := str(info.get("state", ""))
 			if st == "saved":
@@ -898,11 +899,11 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			elif st == "woke":
 				_toast(txt)
 		"illness":
-			_toast(txt if txt != "" else "Coś cię bierze. Zajrzyj do lustra w toalecie.")
+			_toast(txt if txt != "" else "Coś cię bierze.")
 		"med":
 			_toast(txt if txt != "" else ("Lek zadziałał." if bool(info.get("ok", true)) else "Ten lek nic nie dał."))
 		"theory":
-			_toast(txt if txt != "" else "Ktoś zdradził ci sposób na chorobę. Zajrzyj do apteczki.")
+			_toast(txt if txt != "" else "Ktoś zdradził ci sposób na chorobę.")
 		"journal":
 			var wn := _world_name(str(info.get("world", "")))
 			_toast("Nowy fragment w dzienniku" + (": " + wn if wn != "" else "."))
@@ -917,8 +918,17 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			_toast(txt if txt != "" else "Cykl %d. Pasażerowie mówią, że zaczął się nowy dzień." % int(info.get("n", 0)))
 		"machine":
 			if bool(info.get("done", false)):
-				var mn := "Piec" if str(info.get("machine", "")) == "piec" else "Laboratorium"
+				var mn := str(V.c("machine_name", [str(info.get("machine", ""))], ""))
 				_toast("%s: gotowe." % mn + (" " + txt if txt != "" else ""))
+		"machine_found":
+			# Prompt 19: osiągnięcie przy odkryciu maszyny
+			if ui != null and ui.has_method("banner") and is_inside_tree():
+				# po banerze z nazwą stacji, żeby się nie nałożyły
+				get_tree().create_timer(2.6).timeout.connect(func():
+					if ui != null and is_instance_valid(ui):
+						ui.banner("Osiągnięcie", txt))
+			else:
+				_toast(txt)
 		"drone":
 			if txt != "":
 				_toast(txt)
@@ -1031,7 +1041,7 @@ func open_pet_find() -> void:
 	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
 	var sh := V.sheet(_pet_txt("title", "Zwierzę"), 640.0, vw)
 	var body: VBoxContainer = sh.body
-	body.add_child(K.lbl(_pet_txt("call", "Wołasz. Na peronie pojawiają się zwierzęta."), 15, Pal.KARTON, "maszyna", true))
+	body.add_child(K.lbl(_pet_txt("call", "Zawołaj"), 15, Pal.KARTON, "maszyna", true))
 	var row := K.hbox(10)
 	for kind in ["dog", "cat", "rabbit"]:
 		var k: String = kind
@@ -1049,7 +1059,7 @@ func open_pet_find() -> void:
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(pic)
-		var nl := K.lbl(Cond.species_name(k), 16, Pal.TUSZ, "maszyna_b")
+		var nl := K.lbl(Cond.species_name(k), 16, Pal.INK, "maszyna_b")
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.add_child(nl)

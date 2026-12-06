@@ -338,12 +338,12 @@ func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable, 
 	var img := K.tex(Sprites.portrait(look, 64), 56)
 	img.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(img)
-	var n := K.lbl(nm, 10, Pal.TUSZ)
+	var n := K.lbl(nm, 10, Pal.INK)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.clip_text = true
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(n)
-	var j := K.lbl(job, 10, Pal.TUSZ, "maszyna_b")
+	var j := K.lbl(job, 10, Pal.INK, "maszyna_b")
 	j.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	j.clip_text = true
 	v.add_child(j)
@@ -351,7 +351,7 @@ func _person(look: Dictionary, nm: String, job: String, on: bool, cb: Callable, 
 	b.tooltip_text = "%s · %s" % [nm, job]
 	if not p.is_empty():
 		b.custom_minimum_size = Vector2(96, 120)
-		var sub := K.lbl("?" if _blind else _pax_sub(p), 9, Pal.TUSZ_2)
+		var sub := K.lbl("?" if _blind else _pax_sub(p), 9, Pal.INK_2)
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sub.clip_text = true
 		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -620,10 +620,10 @@ func _pick_row(p: Dictionary) -> Button:
 	var v := K.vbox(2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(K.lbl("%s · %s · %d l." % [String(p.get("name", "")), Cond.job_name(String(p.get("job", "")), true), int(p.get("age", 0))], 14, Pal.TUSZ, "maszyna_b"))
+	v.add_child(K.lbl("%s · %s · %d l." % [String(p.get("name", "")), Cond.job_name(String(p.get("job", "")), true), int(p.get("age", 0))], 14, Pal.INK, "maszyna_b"))
 	var pl: Dictionary = Cond._place_info(String(p.get("home", "")))
 	if not pl.is_empty():
-		var where := K.lbl("%s, %s" % [String(pl.get("name", "")), String(pl.get("where", ""))], 12, Pal.TUSZ_2, "maszyna", true)
+		var where := K.lbl("%s, %s" % [String(pl.get("name", "")), String(pl.get("where", ""))], 12, Pal.INK_2, "maszyna", true)
 		where.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(where)
 	h.add_child(v)
@@ -723,7 +723,7 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 	var all: Array = Game.run.passengers.duplicate() if _blind else _sorted_passengers()
 	var test := bool(d.get("test", false))
 	if _blind:
-		_body.add_child(_text(str(Data.story.get("firstTest", {}).get("cards", "Nic o nich nie wiesz. Wybierz, kogo oddajesz.")), 14))
+		_body.add_child(_text(str(Data.story.get("firstTest", {}).get("cards", "Wybierz, kogo oddajesz.")), 14))
 	else:
 		_body.add_child(_filters(all))
 	var shown := all if _blind else _filtered(all)
@@ -763,7 +763,7 @@ func _tribute_x(r: Dictionary, d: Dictionary) -> void:
 		var cr := K.hbox(10)
 		var ptv := int(r.get("x", {}).get("pt", 0))
 		cr.add_child(_text("Talia: %d. Karta zmniejsza daninę (k6 × %d). Zagrania: %d." % [Ext.deck().size(), ptv, Ext.cards_left()], 14))
-		var cb := K.btn("Zagraj kartami", "lamp_dark", _da("cards"), "Krótka gra losem: klikasz kartę, lecą trzy rodzaje kości.")
+		var cb := K.btn("Zagraj kartami", "lamp_dark", _da("cards"))
 		cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cr.add_child(cb)
 		_body.add_child(_box([cr]))
@@ -847,7 +847,7 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 			var cid = c.get("cid")
 			var cb: Callable = (func(): _play_card(cid)) if can else Callable()
 			fl.add_child(X.card_widget(c, cb, 96.0, not can))
-		var hl := K.lbl("Ręka · kliknij kartę, żeby rzucić kośćmi" if can else "Ręka", 12, Pal.LAMPA)
+		var hl := K.lbl("Ręka" if can else "Ręka", 12, Pal.LAMPA)
 		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_body.add_child(hl)
 		_body.add_child(fl)

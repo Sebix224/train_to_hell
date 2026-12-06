@@ -18,7 +18,7 @@ static func is_inv_item(id: String) -> bool:
 
 static func xname(id: String) -> String:
 	if id == "echoes":
-		return "Echa"
+		return "Punkty"
 	if Data.items.has(id):
 		return Data.items[id].name
 	var xi: Dictionary = xdata().get("items", {})
@@ -62,7 +62,7 @@ static func xcosts(cost: Dictionary, light: bool = false) -> HFlowContainer:
 		h.mouse_filter = Control.MOUSE_FILTER_STOP
 		h.add_child(K.icon(k, 16))
 		var ok := xcount(k) >= float(cost[k])
-		var col := (Pal.KARTON_3 if light else Pal.TUSZ) if ok else (Pal.ZLE if light else Pal.KREW)
+		var col := (Pal.KARTON_3 if light else Pal.INK) if ok else Pal.ZLE
 		h.add_child(K.data_lbl(Pal.fmt(cost[k]), 17, col))
 		f.add_child(h)
 	return f
@@ -122,9 +122,9 @@ static func card_widget(card: Dictionary, cb: Callable = Callable(), w: float = 
 	b.focus_mode = Control.FOCUS_NONE
 	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if cb.is_valid() else Control.CURSOR_ARROW
-	var normal := K.flat(Pal.KARTON_3, 3, col, 0, 0)
+	var normal := K.flat(Pal.PAPIER_3, 3, col, 0, 0)
 	normal.set_corner_radius_all(6)
-	var hover := K.flat(Pal.KARTON, 3, Pal.LAMPA, 0, 0)
+	var hover := K.flat(Pal.PAPIER_HOVER, 3, Pal.LAMPA, 0, 0)
 	hover.set_corner_radius_all(6)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover if cb.is_valid() else normal)
@@ -164,7 +164,7 @@ static func card_widget(card: Dictionary, cb: Callable = Callable(), w: float = 
 	var img := K.tex(img_tex, w * 0.56)
 	img.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(img)
-	var nm := K.lbl(str(card.get("name", "")), 11, Pal.TUSZ, "maszyna_b")
+	var nm := K.lbl(str(card.get("name", "")), 11, Pal.INK, "maszyna_b")
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -172,7 +172,7 @@ static func card_widget(card: Dictionary, cb: Callable = Callable(), w: float = 
 	var age := K.lbl("%d lat" % int(card.get("age", 0)), 16, Pal.KREW, "dane")
 	age.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(age)
-	var al := K.lbl(str(ab.get("name", "")), 10, Pal.TUSZ_2)
+	var al := K.lbl(str(ab.get("name", "")), 10, Pal.INK_2)
 	al.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	al.clip_text = true
 	v.add_child(al)

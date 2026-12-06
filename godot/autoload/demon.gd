@@ -305,6 +305,8 @@ func finish(id: String) -> void:
 		return
 	dm.scenes[id] = true
 	dm.since = 0
+	# Prompt 20: scena z demonem to część fabularna (1 punkt)
+	Cond.story_point(true)
 	var r = Game.run
 	if r != null and r.demon != null:
 		r.demon.sceneDone = id

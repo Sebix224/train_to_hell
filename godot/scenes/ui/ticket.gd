@@ -1,7 +1,7 @@
 extends PanelContainer
 ## Kartonikowy bilet z wyciętymi półkolami po bokach.
 
-var bg: Color = Pal.KARTON
+var bg: Color = Pal.PAPIER
 var notch: Color = Pal.SCIANA
 var radius := 6.0
 
