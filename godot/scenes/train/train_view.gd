@@ -1266,7 +1266,8 @@ func _pick_room(p: Vector2) -> Dictionary:
 		return pk
 	if Art.ROOM_JOURNAL.has_point(p):
 		return {"type": "journal"}
-	if Art.ROOM_PAINTING.has_point(p):
+	# odpowiedź autorki: skrytka za obrazem jest dopiero po pierwszej śmierci
+	if Art.ROOM_PAINTING.has_point(p) and Cond.stash_open():
 		return {"type": "stash"}
 	if Art.ROOM_CHEST.has_point(p):
 		return {"type": "chest"}
@@ -1336,6 +1337,10 @@ func _draw_painting(ci: CanvasItem) -> void:
 		var hx := c.position.x + 4 + i * 8
 		ci.draw_rect(Rect2(hx, c.position.y + c.size.y * 0.55 - 3 - (i % 2) * 3, 7, 4 + (i % 2) * 3), Pal.POPIEL.darkened(0.35))
 	ci.draw_rect(Rect2(r.position.x + r.size.x * 0.5 - 1, r.position.y - 4, 2, 4), Pal.TUSZ_2)
+	# po pierwszej śmierci obraz jest lekko odsunięty, spod niego widać krawędź skrzynki
+	if Cond.stash_open():
+		ci.draw_rect(Rect2(r.end.x, r.position.y + 4, 3, r.size.y - 6), Pal.TUSZ_2)
+		ci.draw_rect(Rect2(r.end.x, r.position.y + 5, 2, r.size.y - 8), Pal.POPIEL.darkened(0.25))
 
 
 ## Duża skrzynia na podłodze: deski, okucia, zamek (kłódka, gdy kupiona w drzewku).

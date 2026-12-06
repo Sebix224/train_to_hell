@@ -255,10 +255,14 @@ func _run_all() -> void:
 	r.items.igla = 1.0
 	ok(Ext.combine("notes"), "notes: 6 kartek i nić")
 	ok(float(r.items.igla) >= 1.0, "igła jest narzędziem, zostaje")
-	ok(not Ext.combine("kartki_m") , "kartki z miazgi tylko z prasą")
 	r.items.miazga = 1.0
-	r.items.prasa = 1.0
-	ok(Ext.combine("kartki_m") and float(r.items.prasa) == 1.0, "prasa się nie zużywa")
+	ok(not Ext.combine("kartki_m") , "kartki z miazgi tylko z prasą do papieru")
+	r.v2.built["prasa_m"] = true
+	ok(Ext.combine("kartki_m"), "kartki z miazgi na prasie do papieru")
+	r.items.stal = 2.0
+	ok(not Ext.combine("igla"), "igły tylko z foremkami")
+	r.v2.built["foremki"] = true
+	ok(Ext.combine("igla"), "igły z foremek")
 	ok(not Ext.combine("bandaz") or Game.mu("v_medpower") > 0, "bandaż na początku się tylko znajduje")
 	Game.meta.upgrades.v_medpower = 1
 	r.items.tkanina = 1.0
@@ -276,19 +280,24 @@ func _run_all() -> void:
 	Game.meta.v2.mKnown = {}
 	r.station = 7
 	r.v2.erase("mFoundAt")
-	ok(not Cond.machine_discover(), "bez kucharza nie ma maszyny do soli")
 	r.workers.append(Game._new_worker(Game.make_passenger("kucharz")))
+	ok(not Cond.machine_discover() and not Cond.machine_known("sol"), "odpowiedź autorki: najpierw piec, maszyna do soli czeka")
 	r.workers.append(Game._new_worker(Game.make_passenger("kowal")))
 	var q18_logs := []
 	var q18_mcb := func(t, _k): q18_logs.append(t)
 	Bus.log_msg.connect(q18_mcb)
-	ok(Cond.machine_discover() and Cond.machine_known("sol"), "kucharz: maszyna do soli")
+	ok(Cond.machine_discover() and Cond.machine_known("piec"), "kowal: piec pierwszy")
 	Bus.log_msg.disconnect(q18_mcb)
-	ok(q18_logs.has("Brawo, odkryłeś maszynę do soli."), "osiągnięcie z komunikatem")
-	ok(not Cond.machine_discover() and not Cond.machine_known("piec"), "jedna maszyna na przystanek")
-	r.station = 8
-	ok(Cond.machine_discover() and Cond.machine_known("piec"), "potem piec (kowal)")
+	ok(q18_logs.has("Brawo, odkryłeś maszynę, która spala i topi."), "osiągnięcie z komunikatem")
+	ok(not Cond.machine_discover() and not Cond.machine_known("foremki"), "jedna maszyna na przystanek")
 	ok(Cond.machine_ready("piec") and not Cond.machine_built("piec"), "kowal przetapia bez własnego pieca")
+	r.station = 8
+	ok(Cond.machine_discover() and Cond.machine_known("foremki"), "potem foremki")
+	r.station = 9
+	ok(not Cond.machine_discover() and not Cond.machine_known("sol"), "destylator przed maszyną do soli (bez lekarza czeka)")
+	Game.meta.v2.mKnown["destylator"] = true
+	r.station = 10
+	ok(Cond.machine_discover() and Cond.machine_known("sol"), "kucharz: maszyna do soli po destylatorze")
 	r.items.plyty = 10.0
 	r.items.kable = 5.0
 	Ext._inv_add("szklo", 5)
@@ -2019,8 +2028,14 @@ func _answers_p21() -> void:
 	ok(Cond.stash_put("kartki", 5) == 0, "skrytka tylko w pokoju")
 	r.v2.location = "pokoj"
 	if Cond.location() == "pokoj":
+		ok(not Cond.stash_open() and Cond.stash_put("kartki", 5) == 0, "odpowiedź autorki: skrytka za obrazem dopiero po pierwszej śmierci")
+		Game.meta.loops = 1
 		ok(Cond.stash_put("kartki", 5) == 5 and absf(float(r.items.kartki) - 3.0) < 0.01, "5 kartek za obrazem")
 		ok(Cond.chest_put("kartki", 3) == 3, "skrzynia przyjmuje nadmiar")
+		r.items.igla = 2.0
+		ok(not Cond.needle_lose(0.0) and Cond.needle_lose(1.0) and absf(float(r.items.igla) - 1.0) < 0.01, "odpowiedź autorki: igła do szycia może się zgubić")
+		r.items.igla = 0.0
+		ok(not Cond.needle_lose(1.0), "bez igły nie ma czego zgubić")
 		var st := int(Game.meta.v2.stash.get("kartki", 0))
 		Game.start_run({"pet": "dog"})
 		Cond.ensure()

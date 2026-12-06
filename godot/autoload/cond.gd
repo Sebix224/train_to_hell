@@ -1220,6 +1220,20 @@ func machine_name(id: String) -> String:
 	return String(machine_def(id).get("name", id))
 
 
+## Skrytka za obrazem (odpowiedź autorki): pojawia się po pierwszej śmierci gracza.
+# odpowiedź autorki: igła do szycia może się losowo zgubić (sprawdzane na każdym przystanku)
+func needle_lose(chance: float) -> bool:
+	var r: Dictionary = Game.run
+	if float(r.items.get("igla", 0)) < 1.0 or not Rng.chance(chance):
+		return false
+	r.items.igla = float(r.items.igla) - 1.0
+	return true
+
+
+func stash_open() -> bool:
+	return int(Game.meta.get("loops", 0)) >= 1
+
+
 func machine_known(id: String) -> bool:
 	_ensure_meta()
 	var k = Game.meta.v2.get("mKnown")
@@ -1265,14 +1279,17 @@ func _machine_trigger(d: Dictionary) -> bool:
 	return false
 
 
-## Jedna nowa maszyna naraz, w kolejności z listy.
+## Jedna nowa maszyna naraz, ściśle w kolejności z listy (odpowiedź autorki: piec, foremki, destylator,
+## maszyna do soli, prasa do papieru, maszyna do przekładania książek). Następna czeka na poprzednią.
 func machine_discover() -> bool:
 	var v = _v()
 	if v == null or int(v.get("mFoundAt", -1)) == int(Game.run.station):
 		return false
 	for d in machine_defs():
-		if machine_known(String(d.id)) or not _machine_trigger(d):
+		if machine_known(String(d.id)):
 			continue
+		if not _machine_trigger(d):
+			return false
 		_ensure_meta()
 		if typeof(Game.meta.v2.get("mKnown")) != TYPE_DICTIONARY:
 			Game.meta.v2.mKnown = {}
@@ -2520,6 +2537,7 @@ func on_arrive(kind: String) -> void:
 	v.passed = int(v.get("passed", 0)) + 1
 	# Prompt 19: maszyny odkrywa się po kolei, od pasażerów
 	machine_discover()
+	needle_lose(float(_rule(["needleLoss"], 0.06)))
 	if kind == "safe":
 		_commute(n)
 	if n == 2:
@@ -5406,7 +5424,7 @@ func stash() -> Dictionary:
 
 ## Do skrytki za obrazem: najwyżej `stashSlots` rodzajów, po `stashMax` sztuk.
 func stash_put(id: String, n: int) -> int:
-	if location() != "pokoj":
+	if location() != "pokoj" or not stash_open():
 		return 0
 	var s := stash()
 	if not s.has(id) and s.size() >= int(store_rule("stashSlots", 3)):
@@ -5423,7 +5441,7 @@ func stash_put(id: String, n: int) -> int:
 
 func stash_take(id: String) -> int:
 	var s := stash()
-	if location() != "pokoj" or not s.has(id):
+	if location() != "pokoj" or not s.has(id) or not stash_open():
 		return 0
 	var k := int(_store_give_player(id, float(s[id])))
 	s[id] = int(s[id]) - k

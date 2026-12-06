@@ -52,7 +52,7 @@
    {"id": "szklo", "name": "Przetop butelek", "in": {"butelka": 2}, "out": {"szklo": 2}, "time": 10},
    {"id": "proteza", "name": "Proteza", "in": {"plyty": 3, "sprezyny": 4, "czesci": 1}, "out": {"proteza": 1}, "time": 40},
    {"id": "stal", "name": "Stal ze złomu", "in": {"gwozdzie": 15, "plyty": 1}, "out": {"stal": 2}, "time": 15},
-   {"id": "sruby", "name": "Śruby", "in": {"gwozdzie": 10}, "out": {"sruby": 6}, "time": 10},
+   {"id": "sruby", "name": "Śruby", "in": {"gwozdzie": 10}, "out": {"sruby": 6}, "time": 10, "machine": "foremki"},
    {"id": "rama", "name": "Rama ze stopu", "in": {"stal": 3}, "out": {"rama": 1}, "time": 30},
    {"id": "kola", "name": "Koła zębate", "in": {"stal": 2}, "out": {"kola": 1}, "time": 25},
    {"id": "tloki", "name": "Tłoki", "in": {"stal": 2}, "out": {"tloki": 1}, "time": 25},
@@ -85,12 +85,15 @@
   ]
  },
  "machineList": [
-  {"id": "sol", "name": "Maszyna do soli", "achv": "maszynę do soli", "from": ["kucharz"], "cost": {"plyty": 3, "kable": 2, "szklo": 2}},
-  {"id": "destylator", "name": "Destylator", "achv": "destylator", "from": ["lekarz", "chemik"], "cost": {"szklo": 4, "kable": 2, "plyty": 2, "fiolka": 1}},
   {"id": "piec", "name": "Piec", "achv": "maszynę, która spala i topi", "from": ["spawacz", "kowal"], "cost": {"plyty": 20, "stal": 6, "sruby": 12, "kable": 4}},
+  {"id": "foremki", "name": "Foremki", "achv": "foremki do igieł i śrub", "from": ["kowal", "spawacz"], "cost": {"stal": 2, "plyty": 2}},
+  {"id": "destylator", "name": "Destylator", "achv": "destylator", "from": ["lekarz", "chemik"], "cost": {"szklo": 4, "kable": 2, "plyty": 2, "fiolka": 1}},
+  {"id": "sol", "name": "Maszyna do soli", "achv": "maszynę do soli", "from": ["kucharz"], "cost": {"plyty": 3, "kable": 2, "szklo": 2}},
+  {"id": "prasa_m", "name": "Prasa do papieru", "achv": "prasę do papieru", "from": ["historyk", "uczony"], "cost": {"plyty": 4, "sprezyny": 4, "sruby": 4}},
   {"id": "drukarka", "name": "Maszyna do przekładania książek", "achv": "maszynę do przekładania książek", "from": ["ebook"], "cost": {"czytnik": 1, "modul": 1, "glowica": 1, "tusz": 1, "podajnik": 1, "noz": 1, "nic": 1, "klej": 1, "zasilacz": 1, "obudowa": 1}}
  ],
  "machineBuiltMul": 3,
+ "needleLoss": 0.06,
  "trade": {
   "chance": 0.6,
   "stock": [
@@ -123,7 +126,7 @@
     {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}],
    [{"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},
     {"id": "warzywa", "n": [1, 3], "w": 2}, {"id": "alkohol", "n": [1, 1], "w": 1}, {"id": "okladka", "n": [1, 1], "w": 1}, {"id": "masc", "n": [1, 1], "w": 0.6, "med": true}],
-   [{"id": "prasa", "n": [1, 1], "w": 0.6}, {"id": "fiolka", "n": [1, 1], "w": 1}, {"id": "osobliwosci", "n": [1, 1], "w": 0.6}, {"id": "zloto", "n": [1, 1], "w": 0.5}, {"id": "film", "n": [1, 1], "w": 0.6}]
+   [{"id": "fiolka", "n": [1, 1], "w": 1}, {"id": "osobliwosci", "n": [1, 1], "w": 0.6}, {"id": "zloto", "n": [1, 1], "w": 0.5}, {"id": "film", "n": [1, 1], "w": 0.6}]
   ]
  },
  "storage": {"stashSlots": 3, "stashMax": 10, "chestAfter": 3, "chestTheft": 0.35, "chestTake": [0.2, 0.5], "lockStation": 50},

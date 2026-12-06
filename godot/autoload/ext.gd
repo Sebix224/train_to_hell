@@ -1141,6 +1141,8 @@ func recipes() -> Array:
 			why = "Potrzebne ulepszenie medyczne"
 		elif def.has("needs") and not _rel_ok(def.needs.job, int(def.needs.rel)):
 			why = "Potrzebny: %s (relacja %d)" % [Data.jobs[def.needs.job].name, int(def.needs.rel)]
+		elif def.has("machine") and not Cond.machine_built(String(def.machine)):
+			why = "Potrzebne: " + Cond.machine_name(String(def.machine))
 		elif not _have(def.get("tools", {})):
 			why = "Potrzebna: " + ", ".join(def.get("tools", {}).keys().map(func(k): return Data.item_name(String(k))))
 		elif not _have(def.in):
