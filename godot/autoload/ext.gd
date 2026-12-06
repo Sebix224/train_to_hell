@@ -1280,14 +1280,15 @@ func bleeding_key() -> String:
 	return ""
 
 
-## Maść z czarnego kwiatu: krwotok zatrzymany w czasie jak w stazie.
+## Maść z czarnego kwiatu: krwotok zatrzymany na krótko (`playerState.mascStations`).
 func stop_bleeding(key: String) -> bool:
 	var x = _x()
 	if x == null or not x.deficits.has(key):
 		return false
 	var d: Dictionary = x.deficits[key]
 	d.state = "stasis"
-	d.until = int(Game.run.station) + STASIS_STATIONS
+	# odpowiedź autorki: maść działa krótko (lepszy jest zielony lek z drzewka)
+	d.until = int(Game.run.station) + int(Cond.ps_rule("mascStations", 2))
 	_ev("deficit", {"key": key, "event": "stasis", "text": "%s: krwotok zatrzymany." % d.label})
 	Bus.sfx.emit("good")
 	return true

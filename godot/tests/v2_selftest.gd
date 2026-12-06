@@ -115,6 +115,37 @@ func _p30_states() -> void:
 	Cond._start_warning()
 	Bus.v2_event.disconnect(cb2)
 	ok(not warn.is_empty() and warn[0] == "Boli mnie głowa.", "Odp.: przed omdleniem gracz mówi „Boli mnie głowa.”")
+	_syringes()
+
+
+## Odpowiedzi autorki: strach krótko, strzykawki białe, zielone i żółte, z walizek i z laboratorium,
+## zielony lek dopiero po ulepszeniu w drzewku.
+func _syringes() -> void:
+	_fresh()
+	var r = Game.run
+	Cond.ensure()
+	var v: Dictionary = r.v2
+	ok(float(Data.v2.playerState.fearTime) <= 12.0, "odp.: strach trwa krótko (%d s)" % int(Data.v2.playerState.fearTime))
+	ok(Cond.med_name("strz_presja") == "Strzykawka z żółtym lekiem", "odp.: trzecia strzykawka jest żółta")
+	ok(String(Data.story.info.press.text).contains("żółty") and not String(Data.story.info.bleed.text).contains("zielon"), "wpisy: żółty zastrzyk; o zielonym dopiero gdy gracz go ma")
+	var ids := func() -> Array:
+		return Cond.machine_recipes("lab").map(func(e): return String(e.def.id))
+	Game.meta.v2.erase("syrSeen")
+	ok(not ids.call().has("strz_bialy"), "przepis na strzykawkę dopiero, gdy gracz jakąś znalazł")
+	Cond._give("strz_bialy", 1)
+	Cond._give("strz_zielony", 1)
+	ok(ids.call().has("strz_bialy") and not ids.call().has("strz_zielony") and Cond.info_known("green"), "białą strzykawkę zrobisz z przedmiotów; zielonej bez ulepszenia nie")
+	Game.meta.upgrades["v_green"] = 1
+	ok(ids.call().has("strz_zielony"), "ulepszenie „Zielony lek” odblokowuje przepis")
+	Game.meta.upgrades.erase("v_green")
+	var seen := false
+	Game.meta.loops = 2
+	for i in 40:
+		v.meds.erase("strz_zielony")
+		Cond._open_suitcase()
+		if int(v.meds.get("strz_zielony", 0)) > 0:
+			seen = true
+	ok(not seen, "bez ulepszenia zielonej strzykawki nie ma w walizkach")
 
 
 func _p26_29() -> void:
@@ -1419,9 +1450,9 @@ func _prompt8() -> void:
 	ok(Cond.traitor_count() == 6, "P8: najwyżej 6 zdrajców")
 	var t1 := cp
 	r.v2.energy = 50
-	TR.attack = {"steal": 1.0, "sabotage": 0.0, "pet": 0.0}
+	TR.attack = {"steal": 1.0, "sabotage": 0.0, "pet": 0.0, "knife": 0.0}
 	ok(Cond.traitor_attack(t1) == "steal" and Cond.energy() < 50, "P8: atak 1: kradnie sekundy z biletów (%d s zostało)" % Cond.energy())
-	TR.attack = {"steal": 0.0, "sabotage": 1.0, "pet": 0.0}
+	TR.attack = {"steal": 0.0, "sabotage": 1.0, "pet": 0.0, "knife": 0.0}
 	var seen := {}
 	var d0 := Cond.punch_dur()
 	for i in 30:
@@ -1438,7 +1469,7 @@ func _prompt8() -> void:
 	r.x.window.jamT = 0.05
 	_tick(0.2)
 	ok(not Cond.punch_sabotaged() and not Cond.window_jammed(), "P8: sabotaż mija")
-	TR.attack = {"steal": 0.001, "sabotage": 0.0, "pet": 1.0}
+	TR.attack = {"steal": 0.001, "sabotage": 0.0, "pet": 1.0, "knife": 0.0}
 	r.v2.trAttacks = 0
 	ok(Cond.traitor_attack(t1) != "pet" and r.pet != null, "P8: zwierzak ginie dopiero po wcześniejszych atakach")
 	r.v2.trAttacks = 2
@@ -2189,6 +2220,7 @@ func _answers_p21() -> void:
 	Ext._add_deficit("limb_t", "reka", "limb", "Ręka")
 	ok(Ext.bleeding_key() == "limb_t", "krwotok po zabranej ręce")
 	ok(Cond.use_med("masc_czarna") and String(r.x.deficits.limb_t.state) == "stasis", "maść z czarnego kwiatu zatrzymuje krwotok w czasie")
+	ok(int(r.x.deficits.limb_t.until) - int(r.station) == int(Data.v2.playerState.mascStations) and int(Data.v2.playerState.mascStations) <= 2, "odp. autorki: maść trzyma krwotok krótko (%d przystanki)" % int(Data.v2.playerState.mascStations))
 	var until0 := int(r.x.deficits.limb_t.until)
 	ok(Cond.use_med("wyciag") and int(r.x.deficits.limb_t.until) > until0, "maść z wyciągu goi ranę szybciej")
 	ok(not Ext.try_take_heart(), "serce: opcja demona na później")

@@ -961,6 +961,26 @@ func meds() -> Array:
 	return out
 
 
+## Ulepszenie z drzewka, które odblokowuje lek lub przepis (`"tree": id` w v2_rules).
+func tree_ok(def: Dictionary) -> bool:
+	return not def.has("tree") or mu(String(def.tree)) >= 1
+
+
+func syringe_seen(id: String) -> bool:
+	return Game.meta != null and typeof(Game.meta.get("v2")) == TYPE_DICTIONARY and bool(Game.meta.v2.get("syrSeen", {}).get(id, false))
+
+
+func _mark_med(id: String) -> void:
+	if _rule(["meds", id, "inject"]) == null:
+		return
+	_ensure_meta()
+	if typeof(Game.meta.v2.get("syrSeen")) != TYPE_DICTIONARY:
+		Game.meta.v2.syrSeen = {}
+	Game.meta.v2.syrSeen[id] = true
+	if id == "strz_zielony":
+		info_unlock("green")
+
+
 func med_name(id: String) -> String:
 	return String(_rule(["meds", id, "name"], Data.item_name(id)))
 
@@ -1366,6 +1386,7 @@ func _give(item: String, n: float) -> bool:
 	var v = _v()
 	if _rule(["meds", item]) != null:
 		v.meds[item] = int(v.meds.get(item, 0)) + int(n)
+		_mark_med(item)
 		return true
 	if Data.items.has(item):
 		Game.add(item, n)
@@ -1407,6 +1428,10 @@ func machine_recipes(machine: String) -> Array:
 	for def in _rule(["machines", machine], []):
 		var why := ""
 		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
+			continue
+		# Odpowiedź autorki: strzykawki robi się z przedmiotów; przepis widać, gdy gracz już taką znalazł,
+		# a zielony lek dopiero po ulepszeniu w drzewku
+		if not tree_ok(def) or (_rule(["meds", String(def.id), "inject"]) != null and not syringe_seen(String(def.id))):
 			continue
 		if not machine_ready(machine):
 			why = machine_why(machine)
@@ -5737,6 +5762,7 @@ func _suit_give(e: Dictionary) -> String:
 	if bool(e.get("med", false)):
 		var v = _v()
 		v.meds[id] = int(v.meds.get(id, 0)) + n
+		_mark_med(id)
 		return "%s ×%d" % [med_name(id), n]
 	if Data.items.has(id):
 		Game.add(id, float(n))
@@ -5749,7 +5775,7 @@ func _open_suitcase() -> void:
 	var pool: Array = suit_rule("pool", [[]])
 	var all := []
 	for t in suitcase_tier() + 1:
-		all.append_array(pool[t])
+		all.append_array(pool[t].filter(func(e): return tree_ok(e)))
 	var rr: Array = suit_rule("rolls", [2, 3])
 	var got := []
 	# Prompt 29: aparat gracz dostaje od pasażera: leży w pierwszej walizce otwartej po dzienniku

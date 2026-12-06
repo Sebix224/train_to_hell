@@ -34,8 +34,8 @@
  "flower": {"chance": 0.35, "ointment": 3, "leaves": [2, 3]},
  "meds": {
   "strz_bialy": {"name": "Strzykawka z białym lekiem", "price": 18, "inject": "fear"},
-  "strz_zielony": {"name": "Strzykawka z zielonym lekiem", "price": 18, "inject": "bleed"},
-  "strz_presja": {"name": "Strzykawka z lekiem na presję", "price": 18, "inject": "press"},
+  "strz_zielony": {"name": "Strzykawka z zielonym lekiem", "price": 18, "inject": "bleed", "tree": "v_green"},
+  "strz_presja": {"name": "Strzykawka z żółtym lekiem", "price": 18, "inject": "press"},
   "masc": {"name": "Maść na oparzenia", "price": 14, "illness": "oparzenia"},
   "tabl_usp": {"name": "Tabletki uspokajające", "price": 12, "illness": "bezsennosc"},
   "tabl_gor": {"name": "Tabletki przeciwgorączkowe", "price": 12, "illness": "goraczka"},
@@ -74,7 +74,10 @@
    {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
    {"id": "oklad", "name": "Okłady", "in": {"ubrania": 2, "lisc": 2}, "out": {"oklad": 2}, "time": 12, "illness": "goraczka"},
    {"id": "tabl_mdl", "name": "Tabletki na mdłości", "in": {"lisc": 3, "mieso": 30}, "out": {"tabl_mdl": 1}, "time": 25, "illness": "mdlosci"},
-   {"id": "krople", "name": "Krople z kwiatu (na omdlenia)", "in": {"lisc": 4, "fiolka": 1}, "out": {"krople": 2}, "time": 30}
+   {"id": "krople", "name": "Krople z kwiatu (na omdlenia)", "in": {"lisc": 4, "fiolka": 1}, "out": {"krople": 2}, "time": 30},
+   {"id": "strz_bialy", "name": "Strzykawka z białym lekiem", "in": {"lisc": 2, "fiolka": 1, "szklo": 1}, "out": {"strz_bialy": 1}, "time": 25},
+   {"id": "strz_presja", "name": "Strzykawka z żółtym lekiem", "in": {"lisc": 2, "alkohol": 1, "szklo": 1}, "out": {"strz_presja": 1}, "time": 25},
+   {"id": "strz_zielony", "name": "Strzykawka z zielonym lekiem", "in": {"czarny_kwiat": 1, "fiolka": 1, "szklo": 1}, "out": {"strz_zielony": 1}, "time": 30, "tree": "v_green"}
   ],
   "sol": [
    {"id": "sol", "name": "Sól z odparowanej wody", "in": {"woda": 2}, "out": {"sol": 1}, "time": 20}
@@ -124,7 +127,7 @@
   "combos": [["powietrze", "ogien", "Wiatr rozdmuchuje ogień"], ["powietrze", "blyskawica", "Burza"], ["woda", "blyskawica", "Woda niesie prąd"], ["woda", "lod", "Grad"], ["ziemia", "lawa", "Magma ze skał"], ["ogien", "lawa", "Żar"], ["ziemia", "woda", "Osuwisko"]]},
  "playerState": {
   "_": "Odpowiedź autorki: krwotok (nóż zdrajcy), stres i strach (czarne plamy, bez zastrzyku utrata przytomności), presja (drżenie ekranu). Maść zatrzymuje krwawienie częściowo i na chwilę, zastrzyk całkowicie. Igła strzykawki się zużywa (jedno użycie).",
-  "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "fearTime": 25, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12
+  "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "mascStations": 2, "fearTime": 10, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12
  },
  "luggage": {
   "_": "Prompt 30: każdy pasażer ma walizkę, czasem duży plecak. Czarna walizka na sprzęt tylko dla fachów, które wożą sprzęt; kolor opaski to zawód. Fachy bez koloru od autorki nie mają czarnej walizki.",
@@ -136,7 +139,7 @@
   "pool": [
    [{"id": "ubrania", "n": [1, 3], "w": 3}, {"id": "kartki", "n": [3, 8], "w": 3}, {"id": "woda", "n": [1, 3], "w": 3}, {"id": "ryz", "n": [1, 2], "w": 2}, {"id": "makaron", "n": [1, 2], "w": 2},
     {"id": "sol", "n": [1, 1], "w": 1.5}, {"id": "pieprz", "n": [1, 1], "w": 1.5}, {"id": "bandaz", "n": [1, 2], "w": 1.5}, {"id": "igla", "n": [1, 1], "w": 1}, {"id": "nic", "n": [1, 3], "w": 2},
-    {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}, {"id": "strz_bialy", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_zielony", "n": [1, 1], "w": 0.6, "med": true}],
+    {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}, {"id": "strz_bialy", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_zielony", "n": [1, 1], "w": 0.6, "med": true, "tree": "v_green"}],
    [{"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},
     {"id": "warzywa", "n": [1, 3], "w": 2}, {"id": "alkohol", "n": [1, 1], "w": 1}, {"id": "okladka", "n": [1, 1], "w": 1}, {"id": "masc", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_presja", "n": [1, 1], "w": 0.6, "med": true}],
    [{"id": "fiolka", "n": [1, 1], "w": 1}, {"id": "osobliwosci", "n": [1, 1], "w": 0.6}, {"id": "zloto", "n": [1, 1], "w": 0.5}, {"id": "film", "n": [1, 1], "w": 0.6}]

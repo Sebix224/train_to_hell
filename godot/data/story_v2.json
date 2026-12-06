@@ -1141,8 +1141,9 @@
   "_": "Odpowiedź autorki: dziennik „Informacje”, jedno krótkie zdanie jako komentarz gracza pod znakiem zapytania.",
   "faint": {"topic": "Omdlenie", "text": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam. Wygląda to, jakbym ominął przystanek."},
   "fear": {"topic": "Strach", "text": "Kiedy widzę czarne plamy, muszę wstrzyknąć biały lek, inaczej stracę przytomność."},
-  "bleed": {"topic": "Krwawienie", "text": "Maść tylko na chwilę spowalnia krwawienie, zielony zastrzyk je zatrzymuje."},
-  "press": {"topic": "Presja", "text": "Kiedy wszystko drży, zastrzyk na presję pomaga mi zebrać myśli."},
+  "bleed": {"topic": "Krwawienie", "text": "Maść tylko na chwilę spowalnia krwawienie."},
+  "green": {"topic": "Krwawienie", "text": "Zielony zastrzyk zatrzymuje krwawienie."},
+  "press": {"topic": "Presja", "text": "Kiedy wszystko drży, żółty zastrzyk pomaga mi zebrać myśli."},
   "illness": {"topic": "Choroba", "text": "Na każdą chorobę działa inny lek."},
   "bands": {"topic": "Czarne walizki", "text": "Kolor opaski na czarnej walizce to zawód: zielony – lekarz albo mundurowy, niebieski – inżynier albo naukowiec, żółty – kucharz, czerwony – spawacz albo kowal, brązowy – ktoś taki jak podróżnik."}
  },
