@@ -374,7 +374,7 @@
    "id": "v_journal",
    "branch": "pasazerowie",
    "name": "Gruby dziennik",
-   "desc": "+1 strona na każdy przystanek w dzienniku (na start 3 z 5) i szybsze sklejanie fragmentów.",
+   "desc": "+1 strona na każdy przystanek w dzienniku (na start 3 z 7) i szybsze sklejanie fragmentów.",
    "base": 10,
    "growth": 1.7,
    "max": 4

@@ -658,6 +658,8 @@ func _run_all() -> void:
 	ok(Settings.key_text("turbo") == old_key, "reset klawiszy")
 	_prompt8()
 	_prompt9()
+	_prompt10()
+	_prompt24()
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -1306,3 +1308,103 @@ func _prompt9() -> void:
 		Cond._collect_note("wagon")
 	ok(Game.known("wybraniec"), "P9: komplet kartek wybrańca to temat")
 
+
+# ---------------------------------------------------------------- Prompt 10: przystanki
+
+func _prompt10() -> void:
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.journalOpen = true
+	# --- fragmenty o przystankach: losowe, w dzienniku na swoich miejscach, brakujące jako dziury
+	var lines: Array = Data.story.journal.stations.mosiadz
+	ok(lines.size() == 7, "P10: 7 fragmentów o przystanku (świat, zwyczaje, zagrożenie, znaleziska)")
+	var no_demon := true
+	for w in Data.story.journal.stations.keys():
+		for l in Data.story.journal.stations[w]:
+			if String(l).find("Demon mówi") >= 0 or String(l).find("raz na dzień") >= 0:
+				no_demon = false
+	ok(no_demon, "P9: fragmenty o przystankach nie wkładają demonowi słów w usta")
+	Game.meta.v2.journal = {"szklo": 3}
+	Game.meta.v2.journalIdx = {}
+	ok(Cond.journal_found("szklo") == [0, 1, 2], "P10: stary zapis (liczba fragmentów) odtwarza listę")
+	Game.meta.v2.journalIdx = {"mosiadz": [0, 3]}
+	var jm := {}
+	for e in Cond.journal():
+		if String(e.world) == "mosiadz":
+			jm = e
+	ok(int(jm.frags) == 2 and String(jm.text).find("[…]") >= 0 and String(jm.text).begins_with(String(lines[0])), "P10: brakujące kawałki widać w dzienniku jako dziury")
+	Game.meta.v2.journalIdx = {}
+	Game.meta.v2.journal = {}
+	var orders := {}
+	for i in 12:
+		Game.meta.v2.journalIdx = {}
+		Game.meta.v2.journal = {}
+		Cond._journal_add("czern2")
+		var got := Cond.journal_found("czern2")
+		if not got.is_empty():
+			orders[int(got[0])] = true
+	ok(orders.size() >= 3, "P10: fragmenty przychodzą w losowej kolejności (%d różnych pierwszych)" % orders.size())
+	Game.meta.v2.journalIdx = {}
+	Game.meta.v2.journal = {}
+	for i in 20:
+		Cond._journal_add("kosci")
+	ok(Cond.journal_found("kosci").size() == Cond.journal_pages(), "P10: fragmentów nie więcej niż stron w dzienniku")
+
+	# --- dron: przedmioty i kwiaty na następnym przystanku, przystanek ma dokładnie to
+	Game.meta.v2.flower = true
+	r.station = 2
+	r.v2.plan = {}
+	var p3: Dictionary = Cond._plan(3)
+	ok((p3.get("items", []) as Array).size() >= 6 and p3.has("flower"), "P10: plan przystanku zna przedmioty i kwiat")
+	p3.flower = true
+	var ft := Cond.planned_find_text(3)
+	ok(ft.find("Na peronie:") >= 0 and ft.find("kwiat") >= 0, "P10: dron widzi przedmioty i kwiat (%s)" % ft)
+	Game.meta.upgrades["v_drone"] = 1
+	Game.calc()
+	Cond._drone_compute()
+	var sc: Array = r.v2.drone.scan.stations
+	ok(not sc.is_empty() and int(sc[0].n) == 3 and String(sc[0].find) == ft, "P10: raport drona o następnym przystanku")
+	var first := String(p3.items[0])
+	Game.arrive()
+	ok(String(r.phase) == "stop" and int(r.station) == 3, "P10: dojazd na przystanek 3")
+	var flower_here := false
+	for pu in r.v2.pickups:
+		if String(pu.get("kind", "")) == "flower":
+			flower_here = true
+	ok(flower_here, "P10: kwiat, który widział dron, rośnie na peronie")
+	r.loot.clear()
+	r.lootGap = 0.0
+	Game.tick(0.05)
+	ok(not r.loot.is_empty() and String(r.loot[0].item) == first, "P10: na peronie leży to, co widział dron")
+	# --- ludzie na peronie
+	var fl: Dictionary = Game.view().get("flow", {})
+	ok(int(fl.get("st", -1)) == 3 and fl.has("off") and fl.has("on"), "P10: widok zna wysiadających i wsiadających na peronie")
+	# --- czarne przystanki: drugi i przedostatni w cyklu
+	ok(String(Data.station_at(2).kind) == "black" and String(Data.station_at(4).kind) == "black" and String(Data.station_at(5).kind) == "demon", "P10: czarne przystanki to drugi i przedostatni, demon na piątym")
+
+
+# ---------------------------------------------------------------- Prompt 24: punkty bez wiedzy gracza
+
+func _prompt24() -> void:
+	_fresh()
+	var msgs := []
+	var evs := []
+	var on_log := func(t, _k): msgs.append(String(t))
+	var on_ev := func(k, _i): evs.append(String(k))
+	Bus.log_msg.connect(on_log)
+	Bus.v2_event.connect(on_ev)
+	var e0 := int(Game.meta.echoes)
+	Cond.on_leave_demon()
+	Bus.log_msg.disconnect(on_log)
+	Bus.v2_event.disconnect(on_ev)
+	var quiet := not evs.has("echoes")
+	for m in msgs:
+		if m.find("Ech") >= 0:
+			quiet = false
+	ok(quiet and int(Game.meta.echoes) >= e0, "P24: po wizycie u demona żadnego komunikatu o punktach")
+	ok(String(Data.story.pax.stow.thanksEcho).find("Ech") < 0, "P24: wdzięczny gapowicz nie mówi o punktach")
+	var help_ok := true
+	for l in Data.story.get("wake", {}).get("howto", []):
+		if String(l).find("Echa") >= 0:
+			help_ok = false
+	ok(help_ok, "P24: pomoc nie mówi o punktach")

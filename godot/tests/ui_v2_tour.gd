@@ -311,7 +311,6 @@ func _tour() -> void:
 
 	# tosty v2
 	var t0: int = host._toasts.get_child_count()
-	Bus.v2_event.emit("echoes", {"n": 5, "why": "demon"})
 	Bus.v2_event.emit("banknote", {"id": "szklo_20"})
 	await _wait(0.1)
 	check(host._toasts.get_child_count() > t0, "tosty z v2_event")
@@ -593,7 +592,7 @@ func _main_tour() -> void:
 	main.set_tab("mem")
 	await _wait(0.4)
 	await shot("main_hud_pamiec")
-	Bus.v2_event.emit("echoes", {"n": 5, "why": "demon"})
+	Bus.v2_event.emit("banknote", {"id": "szklo_20"})
 	main.set_tab("work")
 	await _wait(0.4)
 	await shot("main_warsztat_tost")
@@ -651,6 +650,7 @@ func _main_tour() -> void:
 	await _p7_tour(main)
 	await _p8_tour(main)
 	await _p9_tour(main)
+	await _p10_tour(main)
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -1143,3 +1143,51 @@ func _p9_tour(main) -> void:
 	check(_has_text(main._overlay, "portal"), "finał: demon otwiera portal")
 	main._overlay.visible = false
 
+
+# ---------------------------------------------------------------- Prompt 10: przystanki
+
+func _p10_tour(main) -> void:
+	var r = Game.run
+	main.close_dialog()
+	main.hide_demon()
+	r.demon = null
+	# żadne losowe zdarzenie nie zasłoni zrzutów peronu
+	r.eventId = null
+	r.timers.event = 999.0
+	Cond.set_wagon(0)
+	main.set_tab("wagon")
+	Game.meta.v2.flower = true
+	# --- dron: co leży na następnym peronie i czy rośnie kwiat
+	r.phase = "travel"
+	r.turn = false
+	r.t = 0.0
+	r.station = 7
+	r.v2.plan = {}
+	var p8: Dictionary = Cond._plan(8)
+	p8.flower = true
+	Game.meta.upgrades["v_drone"] = maxi(1, int(Game.meta.upgrades.get("v_drone", 0)))
+	Game.calc()
+	r.v2.drone.cd = 0.0
+	r.v2.drone.anim = 0.0
+	Cond._drone_compute()
+	main.hud.open("drone")
+	await _wait(0.4)
+	await shot("p10_dron_peron")
+	check(_has_text(main, "Na peronie:"), "P10: dron pokazuje, co leży na następnym peronie")
+	main.hud.close()
+	await _wait(0.2)
+	# --- ludzie na peronie: wysiadający idą do miasta, wsiadający przychodzą od miasta
+	Game.arrive()
+	r.flow = {"off": 6, "on": 6, "st": int(r.station)}
+	await _wait(2.6)
+	await shot("p10_peron_ludzie")
+	check(String(r.phase) == "stop" and not Game.view().get("flow", {}).is_empty(), "P10: na przystanku widać ruch na peronie")
+	await _wait(3.2)
+	await shot("p10_peron_ludzie_2")
+	# --- dziennik: potargane fragmenty o przystankach z dziurami
+	Game.meta.v2.journalIdx = {"szklo": [0, 2, 5], "mosiadz": [1, 6], "czern1": [3]}
+	main.hud.open("journal")
+	await _wait(0.4)
+	await shot("p10_dziennik_fragmenty")
+	check(_has_text(main, "[…]"), "P10: brakujące kawałki fragmentów widać jako dziury")
+	main.hud.close()

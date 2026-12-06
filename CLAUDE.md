@@ -4,7 +4,8 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 
 ## Jak pracujemy
 
-- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–9 i 15, zapowiedziane do 16). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
+- Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–10, 15, 23, 24 częściowo; zapowiedziane do 24). Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
+- Prompt 23: po każdym nowym lub zmienionym prompcie sprawdź całość (spójność progów, kolejności i numerów przystanków, etapy gry, tempo, ilość informacji naraz, sens i cel gry, demon dokładnie jak w Prompcie 9). Nic nie dodawaj od siebie i nie zmieniaj zdań autorki; luki zgłaszaj, nie wypełniaj (wyjątek: minimalna łata, żeby gra się nie zepsuła, i wtedy powiedz, co i dlaczego). Odpowiedź krótka: jedno zdanie, gdy wszystko gra, inaczej „Sprzeczności”, „Luki”, „Zmiany zrobione bez twojej zgody” (tylko jeśli były).
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
 - Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
 - Nowe wydanie (tag `v0.2.x`) tylko za zgodą autora. Na itch.io nic nie publikujemy bez jego zgody.

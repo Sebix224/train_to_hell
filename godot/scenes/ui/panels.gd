@@ -794,7 +794,7 @@ func _echo_ticket() -> Control:
 
 func _abandon_row() -> Control:
 	var b := K.btn("Zakończ", "ghost", func(): ui.ask_abandon())
-	return upgrade_row("Przerwij pętlę", 0, 1, "Konduktor nie wysiada, ale pętlę można przerwać. Echa dostaniesz jak po śmierci.", null, b)
+	return upgrade_row("Przerwij pętlę", 0, 1, "Konduktor nie wysiada, ale pętlę można przerwać.", null, b)
 
 
 # ---------------------------------------------------------------- znaczki na zakładkach

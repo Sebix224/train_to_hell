@@ -34,7 +34,7 @@ func _ensure_meta() -> void:
 	var m: Dictionary = Game.meta
 	if not m.has("v2") or typeof(m.v2) != TYPE_DICTIONARY:
 		m.v2 = {}
-	var defs := {"banknotes": {}, "journal": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0}
+	var defs := {"banknotes": {}, "journal": {}, "journalIdx": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0}
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
@@ -824,8 +824,12 @@ func _plan(n: int) -> Dictionary:
 	match kind:
 		"safe":
 			p.trader = Rng.chance(float(_rule(["trade", "chance"], 0.6)))
+			# Prompt 10: co leży na peronie i czy rośnie kwiat, losowane z góry (dron to odkrywa)
+			p.items = _plan_items(String(st.get("table", "car")) if st.get("table") != null else "car", 16)
+			p.flower = flower_known() and Rng.chance(float(_rule(["flower", "chance"], 0.35)))
 		"black":
 			p.vanish = int(Rng.weighted([0, 1, 2, 3, 4, 5, 6, 7], func(k): return [1, 3, 5, 5, 3, 2, 1, 1][k]))
+			p.items = _plan_items("czern", 6)
 		"demon":
 			p.hungry = Rng.chance(0.5)
 	v.plan[key] = p
@@ -834,6 +838,52 @@ func _plan(n: int) -> Dictionary:
 		if int(k) < n - 6:
 			v.plan.erase(k)
 	return p
+
+
+func _plan_items(table: String, n: int) -> Array:
+	var out := []
+	if not Data.loot_tables.has(table):
+		return out
+	for i in n:
+		out.append(String(Game.roll_entry(table).id))
+	return out
+
+
+## Następny zaplanowany przedmiot na tym przystanku ("" = brak planu, losuje się zwykle).
+func next_planned_item(n: int) -> String:
+	var p := _plan(n)
+	var items: Array = p.get("items", [])
+	if items.is_empty():
+		return ""
+	var id := String(items.pop_front())
+	return id if Data.items.has(id) else ""
+
+
+## Ile znalezisk pojawi się na przystanku (jak w Game.enter_stop / enter_black).
+func planned_item_count(kind: String) -> int:
+	if kind == "black":
+		return 3
+	return 6 + Game.gear_lvl("siatka") + Ext.stop_loot_bonus()
+
+
+## Opis znalezisk z planu przystanku: nazwy przedmiotów (bez powtórzeń) i kwiat.
+func planned_find_text(n: int) -> String:
+	var p := _plan(n)
+	var kind := String(p.get("kind", ""))
+	if kind != "safe" and kind != "black":
+		return ""
+	var items: Array = p.get("items", [])
+	var names := []
+	for id in items.slice(0, planned_item_count(kind)):
+		var nm := Data.item_name(String(id)).to_lower()
+		if not names.has(nm):
+			names.append(nm)
+	var parts := []
+	if not names.is_empty():
+		parts.append(("Na peronie: %s." if kind == "safe" else "W ciemności: %s.") % ", ".join(names))
+	if bool(p.get("flower", false)):
+		parts.append("W szparze peronu rośnie żółto-fioletowy kwiat.")
+	return " ".join(parts)
 
 
 func planned_vanish(n: int) -> int:
@@ -900,7 +950,9 @@ func _drone_compute() -> void:
 				if not right:
 					h = not h
 				guess = "Demon wygląda na głodnego. Mięso przyjmie niechętnie." if h else "Demon wygląda na sytego. Mięso przyjmie chętniej."
-		out.append({"n": n, "name": st.name, "kind": String(p.kind), "world": st.world, "guess": guess, "sure": acc})
+		# Prompt 10: dron odkrywa, co jest na następnym przystanku (przedmioty, kwiaty)
+		var find := planned_find_text(n) if i == 1 else ""
+		out.append({"n": n, "name": st.name, "kind": String(p.kind), "world": st.world, "guess": guess, "sure": acc, "find": find})
 	v.drone.scan = {"stations": out, "acc": acc, "range": rng, "at": int(r.station)}
 	v.drone.cd = float(_rule(["drone", "cooldown"], 40.0)) * pow(0.85, mu("v_machines"))
 	_ev("drone", {"state": "done"})
@@ -1159,12 +1211,46 @@ func journal() -> Array:
 		var lines: Array = src.get(st.world, [])
 		var total := lines.size()
 		var pages := mini(total, journal_pages())
-		var n := mini(pages, int(Game.meta.v2.journal.get(st.world, 0)))
-		var shown := lines.slice(0, n)
+		var idx := journal_found(String(st.world))
+		var n := idx.size()
+		# Prompt 10: fragmenty przychodzą losowo i potargane; w dzienniku układają się na swoich miejscach,
+		# a brakujące kawałki widać jako dziury „[…]”.
+		var shown := []
 		var parts := PackedStringArray()
-		for l in shown:
-			parts.append(String(l))
+		var gap := false
+		for i in total:
+			if idx.has(i):
+				if gap and not parts.is_empty():
+					parts.append("[…]")
+				shown.append(lines[i])
+				parts.append(String(lines[i]))
+				gap = false
+			else:
+				gap = true
+		if gap and not parts.is_empty():
+			parts.append("[…]")
 		out.append({"world": st.world, "name": st.name, "frags": n, "total": pages, "all": total, "locked": total - pages, "text": " ".join(parts), "lines": shown})
+	return out
+
+
+## Numery znalezionych fragmentów przystanku (Prompt 10: losowa kolejność). Stare zapisy trzymały
+## tylko liczbę pierwszych n fragmentów, więc z niej odtwarzamy listę.
+func journal_found(world: String) -> Array:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("journalIdx")) != TYPE_DICTIONARY:
+		m.journalIdx = {}
+	if not m.journalIdx.has(world):
+		var old := int(m.journal.get(world, 0))
+		var arr := []
+		for i in old:
+			arr.append(i)
+		if old > 0:
+			m.journalIdx[world] = arr
+		return arr
+	var out := []
+	for i in m.journalIdx[world]:
+		out.append(int(i))
 	return out
 
 
@@ -1186,15 +1272,27 @@ func _journal_add(world: String) -> void:
 		add += 1
 	if Rng.chance(0.2 * mu("v_journal")):
 		add += 1
-	var total: int = Data.story.get("journal", {}).get("stations", {}).get(world, []).size()
-	if total == 0:
-		total = 5
-	total = mini(total, journal_pages())
-	var before := int(m.journal.get(world, 0))
-	if before >= total:
+	var all: int = Data.story.get("journal", {}).get("stations", {}).get(world, []).size()
+	if all == 0:
 		return
-	m.journal[world] = mini(total, before + add)
-	_ev("journal", {"world": world, "frags": int(m.journal[world]), "total": total})
+	var total := mini(all, journal_pages())
+	var have := journal_found(world)
+	if have.size() >= total:
+		return
+	# Prompt 10: losowy, jeszcze nieznany kawałek informacji o przystanku
+	var free := []
+	for i in all:
+		if not have.has(i):
+			free.append(i)
+	for k in mini(add, total - have.size()):
+		if free.is_empty():
+			break
+		var pick: int = int(Rng.pick(free))
+		free.erase(pick)
+		have.append(pick)
+	m.journalIdx[world] = have
+	m.journal[world] = have.size()
+	_ev("journal", {"world": world, "frags": have.size(), "total": total})
 
 
 func banknotes() -> Dictionary:
@@ -1637,8 +1735,7 @@ func on_leave_demon() -> void:
 	var n := demon_echoes()
 	m.echoes = int(m.echoes) + n
 	m.totalEchoes = int(m.totalEchoes) + n
-	_ev("echoes", {"n": n, "why": "demon"})
-	_log("Przeżyłeś wizytę u demona: +%d Ech. Wydasz je w drzewku ulepszeń (zakładka Pamięć)." % n, "good")
+	# Prompt 24: punkty liczą się w tle, bez żadnego komunikatu w trakcie gry
 	maybe_banknote("kosci", 4.0)
 
 
@@ -2490,7 +2587,8 @@ func maybe_flower() -> void:
 	var v = _v()
 	if v == null or not flower_known():
 		return
-	if not Rng.chance(float(_rule(["flower", "chance"], 0.35))):
+	# Prompt 10: kwiat jest w planie przystanku, żeby dron mógł go zobaczyć wcześniej
+	if not bool(_plan(int(Game.run.station)).get("flower", false)):
 		return
 	spawn_flower()
 
@@ -3706,6 +3804,7 @@ func _tick_pax(dt: float) -> void:
 
 
 ## Na przystanku przygarnięci (uczciwi) gapowicze czasem się odwdzięczają: rzadki przedmiot albo (8%) Echa po przegranej.
+## Prompt 24: gracz nie dowiaduje się o punktach, więc tekst nie mówi o Echach.
 func _stow_thanks() -> void:
 	var r = Game.run
 	var S: Dictionary = pax_rule("stow", {})

@@ -486,8 +486,14 @@ func current_table() -> String:
 	return "car"
 
 
-func spawn_loot(table: String) -> void:
+func spawn_loot(table: String, forced: String = "") -> void:
 	var e := roll_entry(table)
+	# Prompt 10: na przystanku leży to, co zaplanowano (i co mógł zobaczyć dron)
+	if forced != "":
+		for te in Data.loot_tables.get(table, []):
+			if String(te.id) == forced:
+				e = te
+				break
 	var black := om("blackLoot", 1.0) if table == "czern" else 1.0
 	var base := float(Rng.irange(e.min, e.max))
 	# Klika się tylko to, co się pojawia, więc znaleziska są większe niż dawny klik w wagon
@@ -1285,6 +1291,8 @@ func enter_stop() -> void:
 	var off := Cond.commute_leave()
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
 	var on := add_passengers(maxi(0, off + on_n - Rng.irange(0, 2)))
+	# Prompt 10: na peronie widać, jak wysiadający idą do miasta, a wsiadający przychodzą od miasta
+	r.flow = {"off": off, "on": on, "st": int(r.station)}
 	var fare: float = r.passengers.size() * float(Cond.pax_rule("fare", 0.4)) * float(S.fareMul)
 	add("pieniadze", fare)
 	Ext.on_stop(fare)
@@ -2182,7 +2190,7 @@ func tick(dt: float) -> void:
 		if r.lootGap <= 0.0:
 			r.lootPlan = int(r.lootPlan) - 1
 			r.lootGap = 1.1 if r.phase == "stop" else 1.3
-			spawn_loot(current_table())
+			spawn_loot(current_table(), Cond.next_planned_item(int(r.station)) if r.phase == "stop" or r.phase == "black" else "")
 
 	match String(r.phase):
 		"travel":
@@ -2269,6 +2277,7 @@ func view():
 		"reduced": reduced_motion,
 		"x": Ext.view_x(),
 		"v2": Cond.view_v2(),
+		"flow": r.get("flow", {}) if r.phase == "stop" else {},
 	}
 
 

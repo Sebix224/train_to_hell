@@ -174,7 +174,7 @@ func _build_status() -> Control:
 	_pech_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_pech_lbl)
 	_energy_lbl = K.lbl("Energia 0 s", 11, Pal.LILIA, "maszyna_b")
-	_energy_lbl.tooltip_text = "Energia życiowa z biletów. Każdy skasowany bilet to sekunda czyjegoś życia: bilet tam i z powrotem. Po pętli zamienia się w Echa."
+	_energy_lbl.tooltip_text = "Energia życiowa z biletów. Każdy skasowany bilet to sekunda czyjegoś życia: bilet tam i z powrotem. "
 	_energy_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_energy_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_energy_lbl)
@@ -858,11 +858,9 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 	var txt := str(info.get("text", ""))
 	match kind:
 		"echoes":
-			var n := int(info.get("n", 5))
-			if str(info.get("why", "")) == "demon":
-				_toast("+%d Ech. Przeżyłeś wizytę u demona." % n)
-			else:
-				_toast("+%d Ech" % n)
+			# Prompt 24: w trakcie gry żadnych komunikatów o punktach; zwrot za ulepszenie widać tylko w drzewku
+			if str(info.get("why", "")) == "refund":
+				_toast("+%d Ech" % int(info.get("n", 0)))
 		"faint":
 			var st := str(info.get("state", ""))
 			if st == "saved":

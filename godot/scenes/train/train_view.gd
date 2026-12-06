@@ -74,6 +74,12 @@ var fade := 0.0
 var fade_dir := 0
 var plat_shown := false
 var plat_x := 480.0
+## Prompt 10: ludzie na peronie (wysiadający idą w stronę miasta, wsiadający przychodzą od miasta)
+var walkers: Array = []
+var flow_st := -1
+const WALK_COATS := ["#3b3346", "#5a4a6e", "#6e6672", "#7a5a9a", "#a7adbd", "#2b2633", "#d6deec", "#4a3f5c"]
+const WALK_SKIN := ["#e9cfc0", "#c99c84", "#8a5a44", "#5c3b2e"]
+const WALK_HAIR := ["#1b1720", "#3a2a22", "#8c8794", "#e6e1ea", "#5a3b6e"]
 var door_open := 0.0
 var reduced := false
 var shake_t := 0.0
@@ -429,6 +435,8 @@ func _update(dt: float) -> void:
 		if plat_x < -490.0:
 			plat_shown = false
 
+	_update_walkers(dt, phase)
+
 	var want_open := 1.0 if phase in ["stop", "black"] else 0.0
 	door_open += (want_open - door_open) * minf(1.0, dt * 3.5)
 
@@ -643,6 +651,7 @@ func _draw_out2(ci: CanvasItem) -> void:
 		_draw_world_layer(ci, w.near, scroll * 1.4)
 		if plat_shown:
 			ci.draw_texture(w.platform, Vector2(roundf(plat_x), SY))
+			_draw_walkers(ci)
 		if loc == "wagon":
 			life.draw_out2(ci)
 		_draw_drone(ci)
@@ -1489,3 +1498,90 @@ func _draw_condition(ci: CanvasItem) -> void:
 		var beat := 0.0 if reduced else maxf(0.0, sin(time * 7.5)) * 0.08
 		var a := clampf(faint_a * faint_a * 1.05 + beat * faint_a, 0.0, 0.97)
 		ci.draw_rect(Rect2(-4, -4, W + 8, H + 8), Color(0.02, 0.012, 0.04, a))
+
+
+# ---------- ludzie na peronie (Prompt 10) ----------
+
+func _update_walkers(dt: float, phase: String) -> void:
+	var fl = v.get("flow", {})
+	if typeof(fl) == TYPE_DICTIONARY and phase == "stop" and not fl.is_empty() and int(fl.get("st", -1)) != flow_st:
+		flow_st = int(fl.get("st", -1))
+		_spawn_walkers(mini(10, int(fl.get("off", 0))), mini(10, int(fl.get("on", 0))))
+	if phase == "travel" and plat_x < -480.0:
+		walkers.clear()
+	for wk in walkers:
+		if float(wk.delay) > 0.0:
+			wk.delay = float(wk.delay) - dt
+			continue
+		if bool(wk.gone):
+			continue
+		wk.t = float(wk.t) + dt
+		wk.x = float(wk.x) + float(wk.dir) * float(wk.sp) * dt
+		# wsiadający znikają w drzwiach wagonu, wysiadający za prawym brzegiem (miasto)
+		if int(wk.dir) < 0 and float(wk.x) <= float(wk.goal):
+			wk.gone = true
+		elif int(wk.dir) > 0 and float(wk.x) > W + 12.0:
+			wk.gone = true
+
+
+func _spawn_walkers(off: int, on: int) -> void:
+	walkers.clear()
+	for i in off:
+		walkers.append(_walker(1, rnd.randf_range(6.0, 34.0), 0.4 + i * 0.75 + rnd.randf() * 0.5))
+	for i in on:
+		var wk := _walker(-1, W + 8.0 + rnd.randf() * 30.0, 0.2 + i * 0.85 + rnd.randf() * 0.6)
+		wk.goal = rnd.randf_range(10.0, 30.0)
+		walkers.append(wk)
+	walkers.sort_custom(func(a, b): return float(a.y) < float(b.y))
+
+
+func _walker(dir: int, x: float, delay: float) -> Dictionary:
+	return {
+		"dir": dir, "x": x, "delay": delay, "t": rnd.randf() * 2.0, "sp": rnd.randf_range(30.0, 44.0), "gone": false, "goal": 0.0,
+		"y": float(SY + SH - 7) - float(rnd.randi_range(0, 5)), "h": rnd.randi_range(15, 18),
+		"coat": Color(WALK_COATS[rnd.randi() % WALK_COATS.size()]), "skin": Color(WALK_SKIN[rnd.randi() % WALK_SKIN.size()]),
+		"hair": Color(WALK_HAIR[rnd.randi() % WALK_HAIR.size()]), "hat": rnd.randf() < 0.3, "bag": rnd.randf() < 0.35,
+	}
+
+
+func _draw_walkers(ci: CanvasItem) -> void:
+	if walkers.is_empty():
+		return
+	var night := clampf(1.0 - bright, 0.0, 1.0)
+	for wk in walkers:
+		if float(wk.delay) > 0.0 or bool(wk.gone):
+			continue
+		var fx := roundf(float(wk.x) + plat_x)
+		var fy := roundf(float(wk.y))
+		if fx < -10.0 or fx > W + 10.0:
+			continue
+		var h := int(wk.h)
+		var shade := Color(0.06, 0.05, 0.08)
+		var coat: Color = (wk.coat as Color).lerp(shade, night * 0.55)
+		var skin: Color = (wk.skin as Color).lerp(shade, night * 0.55)
+		var hair: Color = (wk.hair as Color).lerp(shade, night * 0.5)
+		var legs := Color("#1d1924").lerp(shade, night * 0.4)
+		var step := 0 if reduced else int(float(wk.t) * 6.0) % 2
+		var x0 := fx - 2.0
+		# nogi (dwie klatki kroku)
+		if step == 0:
+			ci.draw_rect(Rect2(x0, fy - 5, 2, 5), legs)
+			ci.draw_rect(Rect2(x0 + 3, fy - 5, 2, 5), legs)
+		else:
+			ci.draw_rect(Rect2(x0 - 1, fy - 5, 2, 5), legs)
+			ci.draw_rect(Rect2(x0 + 4, fy - 5, 2, 5), legs)
+		# płaszcz
+		ci.draw_rect(Rect2(x0 - 1, fy - h + 5, 7, h - 10), coat)
+		ci.draw_rect(Rect2(x0 - 1, fy - h + 5, 7, 1), coat.lightened(0.15))
+		# ręka z torbą po stronie ruchu
+		if bool(wk.bag):
+			var bx := x0 + (6.0 if int(wk.dir) > 0 else -3.0)
+			ci.draw_rect(Rect2(bx, fy - 8, 3, 3), Color("#2a2330").lerp(shade, night * 0.4))
+		# głowa
+		ci.draw_rect(Rect2(x0, fy - h, 5, 5), skin)
+		ci.draw_rect(Rect2(x0, fy - h, 5, 2), hair)
+		var face_x := x0 + (4.0 if int(wk.dir) > 0 else 0.0)
+		ci.draw_rect(Rect2(face_x, fy - h + 2, 1, 1), shade)
+		if bool(wk.hat):
+			ci.draw_rect(Rect2(x0 - 1, fy - h - 1, 7, 1), hair.darkened(0.3))
+			ci.draw_rect(Rect2(x0, fy - h - 3, 5, 2), hair.darkened(0.3))

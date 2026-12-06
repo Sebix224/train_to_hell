@@ -415,6 +415,8 @@ func _build_left() -> Control:
 		_shelf_vals[id] = v
 		shelf.add_child(chip)
 	col.add_child(shelf)
+	if _speech != null:
+		col.add_child(_speech)
 
 	_dialog = _build_dialog()
 	col.add_child(_dialog)
@@ -433,6 +435,8 @@ func _fit_stage() -> void:
 	var below := 66.0
 	if _dialog != null and _dialog.visible:
 		below = maxf(66.0, _dialog.get_combined_minimum_size().y)
+	if _speech != null and _speech.visible:
+		below += _speech.get_combined_minimum_size().y + 8.0
 	var avail := _left_col.size.y - _shelf.size.y - below - 16.0
 	var h := clampf(w * 9.0 / 16.0, 120.0, maxf(120.0, avail))
 	if absf(_arc.custom_minimum_size.y - h) > 0.5:
@@ -698,12 +702,8 @@ func clear_panels() -> void:
 # ---------------------------------------------------------------- dolny pasek wypowiedzi (Prompt 9)
 
 func _build_speech() -> void:
-	_speech = K.panel(Color(0.03, 0.02, 0.05, 0.88), 14, 8, 1, Pal.FIOLET_2)
-	_speech.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_speech.offset_left = 60
-	_speech.offset_right = -60
-	_speech.offset_top = -78
-	_speech.offset_bottom = -10
+	# Prompt 7 i 9: pasek jest pod sceną (nad dziennikiem zdarzeń), więc nie zakrywa wagonu
+	_speech = K.panel(Color(0.03, 0.02, 0.05, 0.94), 14, 8, 1, Pal.FIOLET_2)
 	_speech.mouse_filter = Control.MOUSE_FILTER_STOP
 	var v := K.vbox(2)
 	_speech.add_child(v)
@@ -717,7 +717,13 @@ func _build_speech() -> void:
 	_speech_text = K.lbl("", 16, Pal.KARTON_3, "maszyna", true)
 	v.add_child(_speech_text)
 	_speech.visible = false
-	_stage_wrap.add_child(_speech)
+	_speech.visibility_changed.connect(_on_speech_vis)
+
+
+func _on_speech_vis() -> void:
+	if _ticker != null:
+		_ticker.custom_minimum_size.y = 0.0 if _speech.visible else 66.0
+	_fit_stage()
 
 
 ## info: {who, text, kind, save}. Znika sam po kilku sekundach (dłużej, gdy można zapisać).

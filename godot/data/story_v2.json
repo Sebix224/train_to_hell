@@ -400,7 +400,7 @@
    "Klikaj tylko to, co naprawdę się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, ptaki, kartki i wykrzykniki nad głowami. Klikanie byle czego nic nie daje.",
    "Co pięć stacji przychodzi demon. Rzuca kośćmi i bierze daninę: ludzi albo mięso.",
    "Dbaj o siebie: gdy nie klikasz, siły wracają same, a na dłuższym postoju dla pracowników odpoczniesz na łóżku w swoim pokoju. Choroby lecz lekami z apteczki w toalecie, a gdy zaczniesz mdleć, klikaj szybko.",
-   "Gdy zginiesz, zaczynasz od nowa, ale Echa zostają. Wydasz je w drzewku ulepszeń. Kiedy cię nie ma, pociąg na ciebie czeka: nic nie zbiera się samo."
+   "Gdy zginiesz, zaczynasz od nowa. Kiedy cię nie ma, pociąg na ciebie czeka: nic nie zbiera się samo."
   ],
   "roomLook": [
    "Otwierasz oczy na łóżku w małym pokoju w pociągu. Masz na sobie roboczy mundur konduktora, chociaż nie pamiętasz, żebyś go wkładał.",
@@ -429,35 +429,45 @@
     "Syreny fabryczne wyznaczają tam porę na wszystko, nawet na sen. Zegarów nikt nie ma, bo i po co.",
     "Pensje wypłaca się w parze zamkniętej w mosiężnych butlach. Kto ma ich dużo, ten ma ciepło.",
     "Ludzie z Zaułka wsiadają, żeby dojechać do pracy, i naprawdę w to wierzą. Nikt z nich nie pyta, która zmiana jest ostatnia.",
-    "Mosiądz został tam tylko w nazwie. Dym i zmierzch są fioletowe, a okna hal świecą liliowo przez całą zmianę."
+    "Mosiądz został tam tylko w nazwie. Dym i zmierzch są fioletowe, a okna hal świecą liliowo przez całą zmianę.",
+    "W drodze do Zaułka za oknami nadlatują mosiężne sępy: mechaniczne ptaki z zębatymi skrzydłami i czerwonym okiem. Groźne są tylko wtedy, gdy okno jest otwarte.",
+    "Na peronie Zaułka najczęściej leżą sprężyny, gwoździe, płyty i kable. Rzadziej kartki i pieniądze, a klisza i złoto tylko czasem. W szparach peronu potrafi wyrosnąć żółto-fioletowy kwiat."
    ],
    "czern1": [
     "Peron Bezimiennej jest czarny jak smoła. Pociąg staje w ciemności, a drzwi się nie otwierają.",
     "Tabliczka z nazwą wisi, ale litery ledwo odcinają się od czerni. Na rozkładzie przystanek jest odbity na czarno.",
     "Po każdym postoju jest was mniej. Albo więcej. Starsi pasażerowie radzą liczyć głowy przed postojem i po nim, choć to niczego nie zmienia.",
     "Za peronem stoją martwe drzewa bez liści. Między pniami czasem zapalają się oczy i gasną, zanim zdążysz je policzyć.",
-    "W najgłębszej ciemności Bezimiennej czuć ciąg jak przy otwartym oknie. To tunel oddycha. Tam jest go najwięcej."
+    "W najgłębszej ciemności Bezimiennej czuć ciąg jak przy otwartym oknie. To tunel oddycha. Tam jest go najwięcej.",
+    "W drodze do Bezimiennej z ciemności wyciągają się ręce: kłąb czerni z wieloma oczami. Do wagonu sięgają tylko przez otwarte okno.",
+    "W ciemności Bezimiennej znajdują się kartki, płyty, ubrania, kable i kawałki mięsa. Klisza i złoto zdarzają się tu częściej niż gdzie indziej. Nic tu nie rośnie."
    ],
    "szklo": [
     "Szklane Ogrody to świat szklarni i szklanych kopuł. Światło łamie się w szybach, więc każdy cień ma tam kilka odcieni.",
     "Nikt nie podnosi głosu, bo szkło pęka. Dzieci uczy się szeptać, zanim nauczą się chodzić.",
     "Pasażerowie wysiadają tam do domów, których nikt inny nie widzi. Widać tylko szklane wieże, a w nich okna, które jaśnieją, gdy ktoś wraca.",
     "Na peronie stoją latarnie z kul mlecznego szkła. Szklarze z Ogrodów płacą banknotami tak cienkimi, że widać przez nie dłoń.",
-    "Mówią, że w Ogrodach rośnie kwiat, którego roztarte liście przywracają przytomność. Konduktorzy noszą je w kieszeniach."
+    "Mówią, że w Ogrodach rośnie kwiat, którego roztarte liście przywracają przytomność. Konduktorzy noszą je w kieszeniach.",
+    "W drodze do Szklanych Ogrodów nadlatuje szklany rój: odłamki, które zbiegają się w kształt twarzy. Przez zamkniętą szybę się nie przebije.",
+    "Na peronie Ogrodów najczęściej leżą pieniądze, ubrania i kartki. Rzadziej kable i sprężyny, czasem złoto i klisza. Między płytami peronu rośnie żółto-fioletowy kwiat."
    ],
    "czern2": [
     "Odwrotna to drugi czarny przystanek. Pociąg staje tam tyłem, chociaż nigdy nie zawracał.",
     "Domy wiszą tam dachami w dół, a latarnie zwisają z nieba jak z sufitu. Kto patrzy za długo, zaczyna czuć, że to on stoi do góry nogami.",
     "Po postoju ludzie mają inne szaliki, inne zmarszczki i tę samą pewność, że zawsze tak było.",
     "Słońce jest tam czarne, a księżyc fioletowy. Nawet tabliczka z nazwą przystanku wisi do góry nogami.",
-    "Z jasnego nieba sypie się popiół. Starsi pasażerowie radzą: patrz na twarze. Twarze zmieniają się najpierw."
+    "Z jasnego nieba sypie się popiół. Starsi pasażerowie radzą: patrz na twarze. Twarze zmieniają się najpierw.",
+    "W drodze na Odwrotną za oknem pojawia się odwrócony: blada postać wisząca głową w dół, z długimi rękami. Wejdzie tylko przez otwarte okno.",
+    "Na Odwrotnej znajduje się to samo co w Bezimiennej: kartki, płyty, ubrania, kable, mięso, czasem złoto i klisza. Nic tu nie rośnie."
    ],
    "kosci": [
     "Stacja Kości to jedyny przystanek z peronem, który ktoś zamiata. Zawsze jest tam czysto.",
-    "Słupy przy peronie są z kości. Nikt nie pyta czyich. Demon mówi, że z darowizn.",
+    "Słupy przy peronie są z kości. Nikt nie pyta czyich.",
     "Za peronem piętrzą się kości do gry, większe od domów, a nad nimi biegną łuki jak żebra czegoś ogromnego.",
-    "Nad stacją wisi rozbite słońce. Jego kawałki unoszą się obok i nigdy nie spadają. Demon przychodzi raz na dzień i nigdy się nie spóźnia.",
-    "Ludzi, których oddałeś, nie ma na peronie. Przy kościach zostały tylko ich sekundy, ułożone równo jak drobne na ladzie."
+    "Nad stacją wisi rozbite słońce. Jego kawałki unoszą się obok i nigdy nie spadają.",
+    "Ludzi, których oddałeś, nie ma na peronie. Przy kościach zostały tylko ich sekundy, ułożone równo jak drobne na ladzie.",
+    "W drodze na Stację Kości krążą kościane wrony: trzy białe ptaki z czerwonymi oczami. Wpadają tylko przez otwarte okno.",
+    "Na Stacji Kości nie ma czego zbierać. Peron jest zamieciony do czysta."
    ]
   }
  },
@@ -1314,7 +1324,7 @@
    "blocked": "Demon zabrał ci czas. Teraz możesz tylko kasować bilety.",
    "freed": "Czas znów jest twój. Możesz zbierać.",
    "thanksItem": "{name} wsuwa ci coś do kieszeni: {item}. „Za tamtą stację, konduktorze”.",
-   "thanksEcho": "{name} mówi cicho: „Kiedy wszystko się skończy, będę o tobie pamiętać”. Po przegranej dostaniesz +{n} Ech na ulepszenia."
+   "thanksEcho": "{name} mówi cicho: „Kiedy wszystko się skończy, będę o tobie pamiętać”."
   },
   "bear": {
    "name": "Mężczyzna w niedźwiedzim polarze",

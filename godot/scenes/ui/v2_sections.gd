@@ -567,7 +567,7 @@ static func drone(refresh: Callable = Callable()) -> Control:
 	elif cdv > 0.0:
 		status = "Dron się ładuje: %s." % V.sec(cdv)
 	col.add_child(K.ink(status, 12, true))
-	col.add_child(K.ink("Przewidywania mogą się mylić. Pewność rośnie z poziomem drona i sprawnością maszyn."))
+	col.add_child(K.ink("Przewidywania mogą się mylić. Pewność rośnie z poziomem drona i sprawnością maszyn. To, co leży na najbliższym peronie, dron widzi dokładnie."))
 	var lb := K.btn("Wyślij drona", "lamp", _do(func(): V.c("drone_launch", [], false), refresh), "Zwiad następnych stacji.")
 	lb.disabled = not ready
 	var lr := K.hbox(8)
@@ -591,6 +591,9 @@ static func drone(refresh: Callable = Callable()) -> Control:
 		var guess := str(s.get("guess", ""))
 		if guess != "":
 			c2.add_child(K.ink(guess))
+		var find := str(s.get("find", ""))
+		if find != "":
+			c2.add_child(K.ink(find, 12, true))
 		var sure := clampf(float(s.get("sure", 0)), 0.0, 1.0)
 		var row := K.hbox(6)
 		var cap := K.ink("pewność", 11, false, false)
