@@ -12,6 +12,7 @@ const X = preload("res://scenes/ui/x_widgets.gd")
 const TextFmt = preload("res://scenes/ui/text_fmt.gd")
 const LobbyScript = preload("res://scenes/ui/lobby.gd")
 const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
+const BarScript = preload("res://scenes/ui/bar_memory.gd")
 const IntroScript = preload("res://scenes/ui/lobby_intro.gd")
 const PauseScript = preload("res://scenes/ui/menu_pause.gd")
 const STAGE_PATH := "res://scenes/train/stage_view.tscn"
@@ -30,6 +31,17 @@ var pause
 ## intro | lobby | wake | game
 var mode := "lobby"
 var _wake
+var _bar
+var _hold := 0.0
+
+
+## Krótkie zatrzymanie gry (np. dziennik). Sekundy z v2_rules.journalPause.
+func hold_game(sec: float) -> void:
+	_hold = maxf(_hold, sec)
+
+
+func held() -> bool:
+	return _hold > 0.0
 var _intro
 
 var api_ready := false
@@ -451,6 +463,7 @@ func _build_right() -> Control:
 	_sheet_links = K.hbox(6)
 	hr.add_child(_sheet_links)
 	hr.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): set_tab("wagon")))
+	K.close_x(hr, func(): set_tab("wagon"))
 	col.add_child(head)
 	var tabs := GridContainer.new()
 	tabs.columns = 5
@@ -604,7 +617,10 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.1)
 	var r = Game.run
 	_tick_speech(dt)
-	if mode == "game" and not pause.visible and api_ready and r != null and not r.over:
+	# odpowiedź autorki: czytanie dziennika zatrzymuje grę na chwilę (5 s), Esc zatrzymuje całkiem
+	if _hold > 0.0 and not pause.visible:
+		_hold = maxf(0.0, _hold - dt)
+	if mode == "game" and not pause.visible and api_ready and r != null and not r.over and _hold <= 0.0:
 		Game.tick(dt)
 		_update_hud()
 		_tick_pstate(dt)
@@ -1107,11 +1123,30 @@ func _enter_loaded() -> void:
 ## Nowa gra: ciemność, głos demona, klikanie, opis, pokój i wybór zwierzaka. Pierwszą kartkę
 ## poprzedniego konduktora gracz znajduje w pokoju już po starcie (Cond.find_note).
 func start_wake() -> void:
-	mode = "wake"
 	lobby.visible = false
 	pause.close()
 	hide_overlay()
 	hide_demon()
+	# odpowiedź autorki: zanim konduktor otworzy oczy, ostatnie wspomnienie z dawnego życia (bar)
+	if _bar == null and BarScript.available() and not bool(Game.meta.get("seenBar", false)):
+		mode = "memory"
+		_bar = BarScript.new()
+		_bar.finished.connect(_on_bar_done)
+		add_child(_bar)
+		return
+	_open_wake()
+
+
+func _on_bar_done() -> void:
+	Game.meta["seenBar"] = true
+	if _bar != null:
+		_bar.queue_free()
+		_bar = null
+	_open_wake()
+
+
+func _open_wake() -> void:
+	mode = "wake"
 	if _wake != null:
 		_wake.queue_free()
 	_wake = WakeScript.new(self)
@@ -1163,6 +1198,9 @@ func _on_escape() -> void:
 				_intro.finish()
 		"lobby":
 			lobby.back()
+		"memory":
+			if _bar != null:
+				_bar.skip()
 		"wake":
 			if _wake != null:
 				_wake.skip_voice()
@@ -1702,6 +1740,7 @@ func _build_dialog() -> PanelContainer:
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_dlg_box = K.hbox(12)
 	p.add_child(_dlg_box)
+	K.close_x(p, func(): close_dialog())
 	return p
 
 

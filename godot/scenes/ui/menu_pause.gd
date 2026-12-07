@@ -29,6 +29,7 @@ func _init(main) -> void:
 	cc.add_child(p)
 	_box = K.vbox(6)
 	p.add_child(_box)
+	K.close_x(p, func(): back())
 
 
 func open(view: String = "menu") -> void:

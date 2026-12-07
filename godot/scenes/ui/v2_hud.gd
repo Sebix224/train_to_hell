@@ -1357,6 +1357,8 @@ func open_journal(cat: String) -> void:
 		jcat = "fabula"
 	V.c("journal_seen", [jcat])
 	open("journal")
+	if ui != null and ui.has_method("hold_game"):
+		ui.hold_game(float(Data.v2.get("journalPause", 5.0)))
 
 
 func _journal_view(rf: Callable) -> Control:

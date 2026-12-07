@@ -140,6 +140,7 @@ func _build() -> void:
 	var back_btn := K.btn("Wróć  [Esc]", "ghost_light", func(): close_sub())
 	back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(back_btn)
+	K.close_x(head, func(): close_sub())
 	pv.add_child(head)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

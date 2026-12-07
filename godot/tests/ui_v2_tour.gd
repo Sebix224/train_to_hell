@@ -980,7 +980,7 @@ func _p8_tour(main) -> void:
 	await _wait(0.5)
 	await shot("p8_test_karty_pytajniki")
 	check(_has_text(main.demon, "?"), "karty pasażerów z pytajnikami")
-	var pay := _btn(main.demon, "Oddaj")
+	var pay := _btn(main.demon, "Zastosuj")
 	check(pay != null and pay.disabled, "demon czeka, aż gracz wybierze ludzi")
 	for q in r.passengers:
 		if main.demon.tribute_sel.size() >= 2:
@@ -988,7 +988,7 @@ func _p8_tour(main) -> void:
 		main.demon.tribute_sel[int(q.id)] = true
 	main.demon.render()
 	await _wait(0.2)
-	pay = _btn(main.demon, "Oddaj")
+	pay = _btn(main.demon, "Zastosuj")
 	check(pay != null and not pay.disabled, "po wyborze można oddać")
 	if pay != null:
 		pay.emit_signal("pressed")

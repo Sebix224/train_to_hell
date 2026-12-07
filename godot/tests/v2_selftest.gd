@@ -1633,6 +1633,10 @@ func _prompt9() -> void:
 			gone_ok = false
 			print("  zostało: ", bad)
 	ok(gone_ok, "P32: bez opisów gestów (kto co robi) i bez zdania o „innych”")
+	var bar_txt := []
+	for l in Data.story.get("barMemory", {}).get("lines", []):
+		bar_txt.append(String(l.who) + ":" + String(l.text))
+	ok(bar_txt.size() == 11 and bar_txt[0] == "on:Często panią tu ostatnio widuję." and bar_txt[2] == "ona:To już szósty raz." and bar_txt[9] == "on:No i co tam wydedukowałaś?" and bar_txt[10] == "ona:Zacznę od tego, co mamy wspólnego.", "Odp.: wspomnienie z baru, słowa autorki bez opisów")
 	ok(not String(Data.story.intro.pages[-1]).contains("„3”") and String(Data.story.intro.pages[-1]).contains("„4”"), "P32: wstęp kończy się na 4. przystanku, bez rozkładu")
 	ok(String(Demon.pages("s3")[1].text) == "Możesz mówić do mnie Unmei.", "P25: scena 3 słowo w słowo")
 	ok(Demon.pages("s7").size() >= 5 and String(Demon.pages("s7")[0].text).begins_with("Unmei, tyle gadasz"), "P15: scena 7 przy rzucie kośćmi")

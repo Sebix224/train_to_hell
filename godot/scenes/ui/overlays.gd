@@ -32,6 +32,7 @@ func _sheet(dark: bool = false, width: float = 640.0) -> Array:
 	p.custom_minimum_size = Vector2(minf(width, vw - 32.0), 0)
 	var v := K.vbox(10)
 	p.add_child(v)
+	K.close_x(p)
 	return [p, v]
 
 

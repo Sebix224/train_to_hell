@@ -71,6 +71,9 @@ func apply() -> void:
 func actions() -> Array:
 	var out := []
 	for a in LABELS.keys():
+		# dźwięki są na razie wyłączone, więc bez klawisza do nich
+		if a == "dzwiek" and Audio.SOUND_OFF:
+			continue
 		if InputMap.has_action(a):
 			out.append({"action": a, "label": LABELS[a], "key": key_text(a)})
 	return out

@@ -718,7 +718,7 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 		_body.add_child(_box([hr]))
 	_tribute_x(r, d)
 	var sel_row := K.hbox(10)
-	var short := maxi(0, need_p - tribute_sel.size())
+	var short := maxi(0, need_p - Game.run.passengers.size())
 	# test w nowym zapisie: demon czeka, aż gracz wybierze wszystkich (nie ma rozliczenia braków)
 	if bool(d.get("test", false)):
 		short = 0
@@ -740,16 +740,22 @@ func _render_tribute(r: Dictionary, d: Dictionary) -> void:
 		var on: bool = tribute_sel.has(pid)
 		grid.add_child(_person(p.look, _pax_short(p), "?" if _blind else Cond.job_name(String(p.job), true), on, func(): _toggle(pid), p))
 	_body.add_child(grid)
-	var pay := K.btn("Oddaj", "lamp_big", func():
+	# odpowiedź autorki: „Zastosuj”, gdy wybranych jest tyle, ile dały kości;
+	# mniej można oddać tylko wtedy, gdy w pociągu nie ma już nikogo do wybrania
+	var pay := K.btn("Zastosuj", "lamp_big", func():
 		var ids := []
 		for k in tribute_sel.keys():
 			ids.append(int(k))
 		Game.demon_act("pay", {"ids": ids, "meat": tribute_meat, "bound": tribute_bound}))
-	# test w nowym zapisie: demon czeka na pełny wybór
-	if test and tribute_sel.size() < need_p:
+	if not _tribute_full(need_p, all):
 		pay.disabled = true
-		pay.tooltip_text = str(Data.story.get("firstTest", {}).get("wait", "Demon czeka, aż wybierzesz {n}.")).replace("{n}", str(need_p))
+		pay.tooltip_text = str(Data.story.get("firstTest", {}).get("wait", "Wybierz: {n}.")).replace("{n}", str(need_p))
 	_actions.add_child(pay)
+
+
+## Wybór daniny jest pełny: wybranych jest tyle, ile dały kości, albo wybrano wszystkich, którzy są.
+func _tribute_full(need_p: int, all: Array) -> bool:
+	return tribute_sel.size() >= mini(need_p, all.size())
 
 
 func _toggle(pid: int) -> void:

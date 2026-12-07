@@ -8,6 +8,55 @@
    "Za oknem peron z tabliczką „4”. Pociąg zaraz ruszy."
   ]
  },
+ "barMemory": {
+  "_": "Odpowiedź autorki: ostatnie wspomnienie konduktora z dawnego życia, animacja na samym początku gry, przed pobudką w pokoju. Bar wieczorem; on przy pracy, ona wchodzi i siada, rozmowa, ona się śmieje, on się śmieje. Bez opisów: tylko te słowa.",
+  "lines": [
+   {
+    "who": "on",
+    "text": "Często panią tu ostatnio widuję."
+   },
+   {
+    "who": "on",
+    "text": "Pije pani sama. I nigdy tyle, żeby się upić."
+   },
+   {
+    "who": "ona",
+    "text": "To już szósty raz."
+   },
+   {
+    "who": "ona",
+    "text": "Przychodzę popatrzeć. Posiedzieć, posłuchać."
+   },
+   {
+    "who": "ona",
+    "text": "Pooglądać ludzi."
+   },
+   {
+    "who": "ona",
+    "text": "Zwłaszcza pana. Przy pracy."
+   },
+   {
+    "who": "on",
+    "text": "Też lubię patrzeć na ludzi."
+   },
+   {
+    "who": "on",
+    "text": "Nie mam z nimi dobrych relacji. A obserwowanie ich jest ciekawe."
+   },
+   {
+    "who": "on",
+    "text": "Ale że ktoś przygląda się mnie…"
+   },
+   {
+    "who": "on",
+    "text": "No i co tam wydedukowałaś?"
+   },
+   {
+    "who": "ona",
+    "text": "Zacznę od tego, co mamy wspólnego."
+   }
+  ]
+ },
  "loopWake": [
   "Obok kreski na nadgarstku pojawiła się nowa, cieńsza.",
   "Na stole znowu leży cudza kartka. Ta sama plama po herbacie."

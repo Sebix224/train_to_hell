@@ -150,6 +150,7 @@ static func sheet(title_text: String, width: float, vw: float) -> Dictionary:
 	var h := K.hbox(8)
 	h.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(h)
+	K.close_x(p)
 	return {"root": p, "body": body, "buttons": h, "title": t}
 
 

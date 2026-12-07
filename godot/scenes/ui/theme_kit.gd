@@ -212,6 +212,50 @@ static func data_lbl(text: String, size: int = 19, color: Color = Pal.INK) -> La
 
 
 ## kind: "" | lamp | ghost | dark | lamp_dark | ghost_light | big | lamp_big | ghost_big | choice | choice_dark | choice_demon | choice_on | tab | tab_on | person | person_on | menu | key
+## Odpowiedź autorki: każde okno, które da się zamknąć, ma krzyżyk w prawym górnym rogu (myszką).
+## Krzyżyk robi to samo co przycisk zamykania tego okna („Zamknij”, „Wróć”, „Dalej”) albo `cb`.
+## Bez takiego przycisku (np. okno, w którym trzeba coś wybrać) krzyżyka nie widać.
+static func close_x(panel: Control, cb: Callable = Callable()) -> Button:
+	var b := btn("✕", "ghost_light", Callable(), "Zamknij")
+	b.name = "CloseX"
+	b.custom_minimum_size = Vector2(30, 30)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func():
+		if cb.is_valid():
+			cb.call()
+			return
+		var c := close_target(panel)
+		if c != null:
+			c.emit_signal("pressed"))
+	panel.add_child(b)
+	if not cb.is_valid():
+		var upd := func():
+			if is_instance_valid(b):
+				b.visible = close_target(panel) != null
+		b.ready.connect(upd, CONNECT_DEFERRED)
+		if panel is Container:
+			panel.sort_children.connect(func(): upd.call_deferred())
+	return b
+
+
+const CLOSE_WORDS := ["Zamknij", "Wróć", "Dalej", "Gotowe", "Wracaj"]
+
+
+## Przycisk, który zamyka okno (pierwszy widoczny i aktywny z CLOSE_WORDS).
+static func close_target(n: Node) -> Button:
+	for c in n.get_children():
+		if c is Button and c.name != "CloseX" and c.is_visible_in_tree() and not c.disabled:
+			for w in CLOSE_WORDS:
+				if String(c.text).begins_with(w):
+					return c
+		var d := close_target(c)
+		if d != null:
+			return d
+	return null
+
+
 static func btn(text: String, kind: String = "", cb: Callable = Callable(), tip: String = "") -> Button:
 	var b := Button.new()
 	b.text = text

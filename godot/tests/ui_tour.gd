@@ -203,7 +203,7 @@ func _tour() -> void:
 	_pick_tribute()
 	await _wait(0.2)
 	await shot("demon_tribute_wybrani")
-	await press("Oddaj")
+	await press("Zastosuj")
 	await _wait(0.2)
 	# Prompt 15: po pierwszej transakcji scena 1 (bez wyborów odpowiedzi), potem demon odchodzi
 	await shot("demon_scene1")
@@ -693,7 +693,7 @@ func _xtour() -> void:
 		_pick_tribute()
 		await _wait(0.2)
 		await shot("x_tribute_after_cards")
-		await press("Oddaj")
+		await press("Zastosuj")
 		await _wait(0.3)
 		# Prompt 14: gracz wybiera, kto z oddanych stanie się kartą
 		if Game.run.demon != null and Game.run.demon.stage == "card_pick":
@@ -883,8 +883,19 @@ func _lobby_tour() -> void:
 	else:
 		main.lobby_new_game(slot)
 	await _wait(0.4)
+	# odpowiedź autorki: przed pobudką wspomnienie z baru (animacja z rozmową, bez opisów)
+	if main.mode != "memory" or main._bar == null:
+		errors.append("nowa gra nie zaczęła się od wspomnienia z baru")
+		return
+	for sec in [2.5, 8.0, 12.0, 26.0, 44.0]:
+		main._bar.seek(sec)
+		await shot("bar_%02d" % int(sec))
+	main._bar.seek(main._bar.talk_end + 1.0 if main._bar.talk_end >= 0.0 else 60.0)
+	await shot("bar_smiech")
+	main._on_escape()
+	await _wait(0.4)
 	if main.mode != "wake" or main._wake == null:
-		errors.append("nowa gra nie zaczęła się od przebudzenia")
+		errors.append("po wspomnieniu z baru nie ma przebudzenia")
 		return
 	await shot("wake_dark")
 	await _wait(1.6)
@@ -988,7 +999,7 @@ func _lobby_tour() -> void:
 			await _wait(0.2)
 	await _wait(0.3)
 	await shot("room")
-	# Kartka 2 przychodzi sama na 3. przystanku (gra startuje na 3., jedzie na 2., wraca na 3.)
+	# Kartka 2 przychodzi sama na 3. przystanku (gra startuje na 4., jedzie na 3. i 2., wraca na 3.)
 	if Cond.has_method("find_note") and Game.has_method("next_station_n"):
 		var before_notes := 0
 		if Cond.has_method("notes"):
@@ -997,6 +1008,10 @@ func _lobby_tour() -> void:
 			if int(Game.run.station) == 3 and i > 0:
 				break
 			Game.run.eventId = null
+			# Prompt 32: na przystankach wsiadają wracający z pracy; pociąg czeka na skasowanie ich biletów
+			for bp in Game.run.passengers:
+				if bool(bp.get("board", false)):
+					bp.ticket = false
 			if Game.run.phase == "stop":
 				Game.depart_now()
 			if Game.run.phase == "black" or Game.run.phase == "demon":

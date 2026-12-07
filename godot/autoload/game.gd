@@ -30,7 +30,7 @@ func new_meta() -> Dictionary:
 		"keptWorkers": [], "daily": {"last": "", "streak": 0}, "pending": {}, "part1Done": false, "auto": {},
 		"settings": {"muted": false, "volume": 0.8, "fullscreen": false, "reduced": false},
 		"stats": {"clicks": 0, "kills": 0, "photos": 0, "tribute": 0, "gamesWon": 0, "gamesLost": 0, "demonVisits": 0, "stations": 0},
-		"tutorial": 0, "uid": 1, "seenIntro": false, "savedAt": 0.0,
+		"tutorial": 0, "uid": 1, "seenIntro": false, "seenBar": false, "savedAt": 0.0,
 	}
 
 
