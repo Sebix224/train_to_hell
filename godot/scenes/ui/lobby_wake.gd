@@ -81,7 +81,9 @@ func _start_voice() -> void:
 	_voice_lbl.add_theme_constant_override("shadow_offset_y", 3)
 	_center.add_child(_voice_lbl)
 	_typed = 0.0
-	if ResourceLoader.exists(VOICE_FILE):
+	if Audio.SOUND_OFF:
+		pass
+	elif ResourceLoader.exists(VOICE_FILE):
 		_player = AudioStreamPlayer.new()
 		_player.stream = load(VOICE_FILE)
 		_player.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"

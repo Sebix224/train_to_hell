@@ -534,7 +534,7 @@ func render() -> void:
 			_act("Zostaw", "ghost_big", _da("decline"))
 		"laugh":
 			mood = "grin"
-			say = str(Data.story.get("firstTest", {}).get("laugh", "Demon wybucha śmiechem."))
+			say = str(Data.story.get("firstTest", {}).get("laugh", ""))
 			_act("Dalej" if Demon.scene_due("after") != "" else "Wracaj do wagonu", "lamp_big", _da("continue"))
 		"scene":
 			# Prompt 15: sceny bez wyborów; kto mówi, ten jest w dolnym pasku
@@ -641,12 +641,12 @@ func _pick_row(p: Dictionary) -> Button:
 func _fed_notes(d: Dictionary) -> void:
 	var tx: Dictionary = Data.story.get("demon", {}).get("cardPick", {})
 	if str(d.get("carded", "")) != "":
-		_body.add_child(_text(str(tx.get("carded", "{name} staje się kartą.")).replace("{name}", str(d.carded)), 14, Pal.KARTON_2, true))
+		_body.add_child(_text(str(tx.get("carded", "Karta: {name}.")).replace("{name}", str(d.carded)), 14, Pal.KARTON_2, true))
 	var ea: Dictionary = d.get("eaten", {})
 	if ea.is_empty():
 		return
 	var key := "eatHp" if int(ea.get("heal", 0)) > 0 else "eat"
-	var t := Demon.hp_text(key, "Demon zjada: {name}.")
+	var t := Demon.hp_text(key, "Zjedzony: {name}.")
 	_body.add_child(_text(t.replace("{name}", str(ea.get("name", ""))).replace("{n}", str(int(ea.get("heal", 0)))), 14, Pal.LAMPA, true))
 
 
@@ -814,13 +814,13 @@ func _play_card(cid) -> void:
 	_busy_until = Time.get_ticks_msec() + (150 if Game.reduced_motion else 1000)
 	var fid := str(res.get("fate", {}).get("id", ""))
 	if bool(res.get("reform", false)):
-		_card_say = Demon.hp_text("reform", "Demon rozpada się w czarny dym, a potem składa z powrotem, śmiejąc się.")
+		_card_say = Demon.hp_text("reform", "Danina z tej wizyty przepada.")
 	elif res.get("died", false):
 		_card_say = _cline("death", "Ta karta już nie wróci do talii.")
 	elif fid in ["szczescie", "wielki_los"]:
-		_card_say = _cline("luck", "Dobry rzut. Demon przestaje się śmiać.")
+		_card_say = _cline("luck", "Dobry rzut.")
 	else:
-		_card_say = _cline("hit", "Karta trafia. Demon prycha.")
+		_card_say = _cline("hit", "Karta trafia.")
 	render()
 
 
@@ -906,7 +906,7 @@ func _render_cards(r: Dictionary, d: Dictionary) -> String:
 	_act("Wróć do daniny" if need_now > 0 else "Danina spłacona, dalej", "lamp_big", _da("done"))
 	if _card_say != "":
 		return _card_say
-	return _cline("invite", "Demon tasuje talię tych, których mu oddałeś.")
+	return _cline("invite", "Wybierz kartę.")
 
 
 # ================================================================ WERSJA 0.2: efekty drzewka przy stole

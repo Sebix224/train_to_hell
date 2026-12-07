@@ -1625,7 +1625,16 @@ func _prompt9() -> void:
 			if String(l) != "" and not String(l).begins_with("„"):
 				no_desc = false
 	ok(no_desc, "P32: przy stole bez opisów, co kto robi")
-	ok(String(Demon.pages("s3")[2].text) == "Możesz mówić do mnie Unmei.", "P25: scena 3 słowo w słowo")
+	# odpowiedź autorki: bez opisów gestów w całej grze i bez zdania o „innych” na miejscu konduktora
+	var gone_ok := true
+	var all_txt := JSON.stringify(Data.story) + JSON.stringify(Data.x.get("c", {}))
+	for bad in ["siedzieli na nim inni", "siedzieli inni", "kiwa na ciebie", "Odwraca się do okna", "Demon patrzy na nich", "Bierze swoje, przelicza", "zdejmuje plecak", "Kręci głową", "Demon prycha", "Demon zjada", "uśmiecha się pod kapturem"]:
+		if all_txt.find(bad) >= 0:
+			gone_ok = false
+			print("  zostało: ", bad)
+	ok(gone_ok, "P32: bez opisów gestów (kto co robi) i bez zdania o „innych”")
+	ok(not String(Data.story.intro.pages[-1]).contains("„3”") and String(Data.story.intro.pages[-1]).contains("„4”"), "P32: wstęp kończy się na 4. przystanku, bez rozkładu")
+	ok(String(Demon.pages("s3")[1].text) == "Możesz mówić do mnie Unmei.", "P25: scena 3 słowo w słowo")
 	ok(Demon.pages("s7").size() >= 5 and String(Demon.pages("s7")[0].text).begins_with("Unmei, tyle gadasz"), "P15: scena 7 przy rzucie kośćmi")
 
 	# --- zwykłe spotkanie: bez nagrody, demon się śmieje i odchodzi

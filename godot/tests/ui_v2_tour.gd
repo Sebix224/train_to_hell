@@ -97,9 +97,10 @@ func _setup_state() -> void:
 	v.meds = {"tabl_gor": 2, "oklad": 1, "masc": 1}
 	m.v2.cures["goraczka"] = true
 	m.v2.journalOpen = true
+	# Prompt 32: światy są losowe przy stałych przystankach, więc bierzemy je z puli trasy
 	var worlds := []
-	for st in Data.stations:
-		worlds.append(String(st.world))
+	for w in Data.v2.get("route", {}).get("worlds", []):
+		worlds.append(String(w))
 	m.v2.journal[worlds[0]] = 3
 	m.v2.journal[worlds[1]] = 1
 	m.v2.journal[worlds[2]] = 5

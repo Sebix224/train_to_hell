@@ -277,6 +277,8 @@ func _build_hud() -> Control:
 	row.add_child(_stats_box)
 	_sound_btn = K.btn("♪", "ghost_light", func(): toggle_sound())
 	_sound_btn.custom_minimum_size = Vector2(32, 32)
+	# dźwięki są na razie wyłączone, więc przycisk dźwięku się nie pokazuje
+	_sound_btn.visible = not Audio.SOUND_OFF
 	_sound_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_sound_btn)
 	var menu := K.btn("≡", "ghost_light", func(): open_pause(), "Pauza i menu (Esc)")

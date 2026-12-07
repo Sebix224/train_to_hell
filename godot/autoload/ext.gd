@@ -839,7 +839,7 @@ func talk(pid) -> Dictionary:
 	var res := {"pid": pid, "name": p.name, "kind": "chatter", "text": ""}
 	if p.traitor:
 		res.kind = "evasive"
-		res.text = _line(["talk", "evasive"], "Odpowiada wymijająco i patrzy na drzwi.")
+		res.text = _line(["talk", "evasive"], "Takich rzeczy się nie pamięta.")
 	else:
 		var roll := Rng.next()
 		var idx: Dictionary = Data.x.get("place_index", {})
@@ -922,7 +922,7 @@ func accuse(pid) -> bool:
 		Bus.sfx.emit("good")
 		return true
 	_respect(-8.0)
-	_log(_line(["traitor", "accuseWrong"], "%s patrzy na ciebie z urazą. Cały wagon słyszał." % p.name), "bad")
+	_log(_line(["traitor", "accuseWrong"], "Pomyłka."), "bad")
 	Bus.sfx.emit("bad")
 	return false
 

@@ -581,7 +581,7 @@ func _faint_fail() -> void:
 	var v: Dictionary = r.v2
 	v.faint = {"state": "fainted", "t": 0.0, "need": 0, "done": 0, "time": float(_rule(["stamina", "fainted"], 5.0)), "cd": 0.0}
 	v.punching.clear()
-	var text := _say(["faint", "fainted"], "Podłoga wagonu jest zimna. Potem nie ma nic.")
+	var text := _say(["faint", "fainted"], "Zemdlałeś.")
 	# Prompt 6: przegapione omdlenie zabiera część zebranych sekund (energii z biletów)
 	var en := int(v.get("energy", 0))
 	if en > 0:
@@ -768,14 +768,14 @@ func _faint_wake() -> void:
 	v.stamina = float(_rule(["stamina", "woke"], 35.0))
 	v.location = "wagon"
 	_ev("location", {"location": "wagon", "wagon": int(v.wagon)})
-	var woke := _say(["faint", "woke"], "Budzisz się na podłodze wagonu. %s trąca cię nosem, ktoś odsuwa się z przejścia." % pet_name())
+	var woke := _say(["faint", "woke"], "")
 	# odpowiedź autorki: po przebudzeniu komentarz gracza (jego kolorem), a w „Informacjach” wpis o omdleniu
 	var said := _say(["faint", "wake" if bool(v.get("faintSkip", false)) else "wakeNoSkip"], "")
 	v.faintSkip = false
 	info_unlock("faint")
 	# bez zwierzaka (jeszcze nie znaleziony albo zginął) żaden zwierzak nie siedzi obok
 	if Game.run.pet == null and (woke.contains("zwierzak") or woke.contains("{pet}") or woke.contains("trąca cię nosem")):
-		woke = "Budzisz się na podłodze wagonu. Ktoś podłożył ci pod głowę zwiniętą kurtkę."
+		woke = ""
 		var wl = Data.story.get("faint", {}).get("woke", [])
 		for l in (wl if typeof(wl) == TYPE_ARRAY else []):
 			if not String(l).contains("zwierzak") and not String(l).contains("{pet}"):
@@ -1327,7 +1327,7 @@ func _gen_offers() -> void:
 		offers.append({"oid": int(v.oid), "item": s.item, "name": item_name(s.item), "n": n, "price": price, "sold": false})
 		v.oid = int(v.oid) + 1
 	v.trade = {"station": int(r.station), "offers": offers}
-	_ev("trade", {"open": true, "text": _say(["trader", "greet"], "Na peronie rozkłada się handlarz. Konduktor nie wysiada, więc on podchodzi do okna.")})
+	_ev("trade", {"open": true, "text": _say(["trader", "greet"], "Wszystko ma swoją cenę. Nawet to, czego nie ma.")})
 
 
 func trade_offers() -> Array:
@@ -2295,7 +2295,7 @@ func pet_choose(kind: String) -> bool:
 	_v().petNameTk = int(r.stats.get("tickets", 0))
 	remember_pet()
 	Game.calc()
-	_log(_pet_say(["petFind", "sit"], "{kind} siada przy tobie. Jedziecie dalej.").replace("{kind}", species_name(kind)), "good")
+	_log(_pet_say(["petFind", "sit"], "{kind} jedzie z tobą.").replace("{kind}", species_name(kind)), "good")
 	Bus.sfx.emit("pet")
 	_ev("pet_found", {"kind": kind})
 	return true
@@ -2814,7 +2814,7 @@ func on_arrive(kind: String) -> void:
 	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
 	if n >= Data.route_first() and (n - Data.route_first()) % Data.day_len() == 0:
 		v.cycle = int(v.cycle) + 1
-		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "Ktoś w wagonie mówi: „Nowy dzień”. Nikt nie wie, skąd to wie.")})
+		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "„Nowy dzień.”")})
 		Bus.sfx.emit("bell")
 		_cycle_illness()
 		_cycle_aging()
@@ -3168,7 +3168,7 @@ func _sci_grab(_p: Dictionary) -> void:
 	Game.run.v2.punching.clear()
 	Game.run.v2.resting = false
 	var text := _sci_text("line", "Tylko w tobie jest nadzieja.")
-	_ev("scientist", {"stage": "grab", "text": text, "narration": _sci_text("grab", "Łapie cię za rękę i przyciąga do siebie.")})
+	_ev("scientist", {"stage": "grab", "text": text, "narration": _sci_text("grab", "")})
 	Bus.sfx.emit("heartbeat")
 
 
@@ -3980,14 +3980,14 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 			if not bool(p.get("lady", false)):
 				return {"text": "", "close": true}
 			_lady_give(false)
-			return {"text": _say(["flower", "given"], "Oddaje ci maść i wraca na swoje miejsce. Na wieczku żółto-fioletowy kwiat."), "close": true}
+			return {"text": _say(["flower", "given"], ""), "close": true}
 		"give":
 			if p.need == null:
 				return {"text": "", "close": true}
 			var thanks := _need_text(["need", "thanks"], "Dziękuję. Nie zapomnę.", p)
 			if Game.give_need(p.id):
 				return {"text": thanks, "close": true}
-			return {"text": "Nie masz tyle. Pasażer patrzy na ciebie jeszcze chwilę i odwraca wzrok.", "close": false}
+			return {"text": "Nie masz tyle.", "close": false}
 		"refuse":
 			if p.need == null:
 				return {"text": "", "close": true}
@@ -4088,7 +4088,7 @@ func _lady_scratch() -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
 	v.scratch = true
-	var text := _say(["flower", "scratch"], "Kasownik zahacza o dłoń. Ostra krawędź zostawia na skórze czerwoną kreskę, a ty drapiesz się odruchowo.")
+	var text := _say(["flower", "scratch"], "Kasownik rani ci dłoń.")
 	_ev("scratch", {"text": text})
 	_log(text, "bad")
 	Bus.sfx.emit("bad")
@@ -4125,7 +4125,7 @@ func _lady_scratch() -> void:
 		p.seat = seat
 	r.passengers.append(p)
 	v.lady = {"stage": "offer", "t": 0.0, "pid": p.id}
-	var near := _say(["flower", "approach"], "Starsza pani podnosi się z ławki i patrzy na twoją dłoń. Kiwa na ciebie palcem.")
+	var near := _say(["flower", "approach"], "")
 	_ev("lady", {"stage": "offer", "pid": p.id, "text": near})
 
 
@@ -4147,7 +4147,7 @@ func _lady_give(auto: bool) -> void:
 	Game.meta.v2.flower = true
 	var text := ""
 	if auto:
-		text = _say(["flower", "auto"], "Starsza pani wysiadając wciska ci do ręki maść. Na wieczku żółto-fioletowy kwiat.")
+		text = _say(["flower", "auto"], "Masz maść z żółto-fioletowym kwiatem na wieczku.")
 		_log(text, "good")
 	_ev("lady", {"stage": "done", "first": first, "auto": auto, "text": text})
 	_ev("med", {"id": "masc_kwiat", "ok": true, "text": "Maść z kwiatem trafia do apteczki w toalecie. Rozglądaj się za tym kwiatem na peronach."})
@@ -4182,7 +4182,7 @@ func _collect_flower(u: float = 0.5, fv: float = 0.5) -> bool:
 	if not Ext._inv_add("lisc", n):
 		return false
 	Bus.gain.emit({"item": "lisc", "n": n, "x": null, "y": null, "kind": "item", "source": "flower", "u": u, "v": fv})
-	_log(_say(["flower", "picked"], "Zrywasz kwiat, nie wychodząc z wagonu. Liście pachną jak maść starszej pani.") + " Liście ×%d." % int(n), "good")
+	_log(_say(["flower", "picked"], "Kwiat.") + " Liście ×%d." % int(n), "good")
 	Bus.sfx.emit("good")
 	return true
 
@@ -4741,7 +4741,7 @@ func _tv_board_due(o: Dictionary) -> bool:
 	r.passengers.append(p)
 	o.stage = "due"
 	o.waitS = int(r.stats.get("stations", 0))
-	_log(_tv_say("dueLog", "{name} wsiada. Przyszedł po to, co mu obiecałeś.").replace("{name}", String(p.name)), "bad")
+	_log(_tv_say("dueLog", "{name}: „Przyszedłem po swoje.”").replace("{name}", String(p.name)), "bad")
 	_ev("traveler", {"stage": "due", "oid": int(o.oid), "pid": int(p.id)})
 	return true
 
@@ -4789,7 +4789,7 @@ func _tv_stop() -> void:
 			o.stage = "away"
 			o.back = now + int(o.trip)
 			r.passengers.remove_at(i)
-			_log(_tv_say("leave", "{name} wysiada i znika za peronem.").replace("{name}", String(p.name)), "info")
+			_log(_tv_say("leave", "{name} wysiada.").replace("{name}", String(p.name)), "info")
 		elif st == "due" or st == "take":
 			if now > int(o.get("waitS", now)):
 				_tv_auto(o)
@@ -4834,7 +4834,7 @@ func tv_board() -> int:
 	q.chat = true
 	q.chatT = float(tv_rule("chatT", 150))
 	q.gapa = false
-	_log(_tv_say("board", "Wsiada podróżnik z wypchanym plecakiem."), "info")
+	_log(_tv_say("board", "Podróżnik z wypchanym plecakiem."), "info")
 	_ev("traveler", {"stage": "board", "pid": int(q.id)})
 	return int(q.id)
 
@@ -4856,7 +4856,7 @@ func _tv_barter() -> void:
 		var w: Dictionary = Rng.pick(want)
 		var item := Data.item_name(String(w.need.item))
 		w.need = null
-		_log(_tv_say("barter", "{tv} przynosi {name}: {item}.").replace("{tv}", String(q.name)).replace("{name}", String(w.name)).replace("{item}", item), "info")
+		_log(_tv_say("barter", "{tv} → {name}: {item}.").replace("{tv}", String(q.name)).replace("{name}", String(w.name)).replace("{item}", item), "info")
 		_ev("traveler", {"stage": "barter", "pid": int(w.id)})
 		return
 
@@ -5014,7 +5014,7 @@ func pax_describe(p: Dictionary) -> String:
 		parts.append("Nosi " + st + ".")
 	parts.append("Fach: %s." % job_name(String(p.get("job", "pomocnik"))))
 	if String(p.get("job", "")) == "lowca":
-		parts.append(_pax_say(["trade", "hunter"], "Łowca wychodzi na perony po mięso."))
+		parts.append(_pax_say(["trade", "hunter"], "Łowca: mięso z peronów."))
 	var pl := _place_info(String(p.get("home", "")))
 	if not pl.is_empty():
 		var fac := faction_name(String(pl.get("faction", "")))
@@ -5180,7 +5180,7 @@ func liar_hint(p: Dictionary) -> String:
 		var rs := Ext.respect()
 		var c := 0.8 if rs >= float(pax_rule("respectHigh", 60)) else (0.25 if rs >= 40.0 else 0.0)
 		p.need.hint = Rng.chance(c)
-	return _pax_say(["liarHintF" if _fem(p) else "liarHint"], "Ktoś z tyłu kręci głową.") if bool(p.need.hint) else ""
+	return _pax_say(["liarHintF" if _fem(p) else "liarHint"], "") if bool(p.need.hint) else ""
 
 
 ## Oddane rzeczy przepadają, kłamca trafia do notesu, a wzór (fach, frakcja) do pamięci między pętlami.
@@ -5310,7 +5310,7 @@ func on_kids_ignored() -> void:
 		return
 	var p: Dictionary = Rng.pick(pool)
 	if make_traitor(p, "kids"):
-		_log(_tr_say("neglectKids", "{name} długo na ciebie patrzy.").replace("{name}", String(p.name)), "bad")
+		_log(_tr_say("neglectKids", "{name} zabiera dzieci z przejścia.").replace("{name}", String(p.name)), "bad")
 
 
 ## Atak ukrytego zdrajcy. Zwraca rodzaj: steal | punch | window | pet ("" gdy nic się nie stało).

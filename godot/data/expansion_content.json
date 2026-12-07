@@ -2094,20 +2094,15 @@
  },
  "traitor": {
   "caught": [
-   "Twarz pod maską jest zmęczona, a nie zła.",
-   "Złapany zdrajca nie protestuje. Wygląda, jakby na to czekał.",
-   "Zdrajca uśmiecha się krzywo: w końcu ktoś.",
    "Pod pozorami pasażera kryje się ktoś, kto już widział demona z bliska.",
-   "Zdrajca mówi tylko jedno: przed tobą też ktoś łapał zdrajców, a teraz siedzi obok nich.",
-   "Złapany. Pasażerowie odsuwają się od niego jak od ognia."
+   "Złapany."
   ],
   "accuseWrong": [
-   "Pomyłka. Oskarżona osoba płacze, a wagon patrzy na ciebie.",
+   "Pomyłka.",
    "To był zwykły pasażer. Szacunek nie lubi pomyłek.",
-   "Niewinna osoba. Ktoś w tylnym rzędzie kręci głową.",
-   "Oskarżenie trafia w pustkę. Gdzieś w wagonie prawdziwy zdrajca się uśmiecha.",
+   "Niewinna osoba.",
    "Ta osoba niczego nie zrobiła. Pasażerowie to zapamiętają.",
-   "Zły trop. Wagon cichnie, ale to nie jest dobra cisza."
+   "Zły trop."
   ],
   "interrogate": [
    "Nic się nie powie. Zresztą nikt tu nie słucha. Ty chyba też nie.",
@@ -2121,39 +2116,33 @@
    "Nas już spotkał. Dlatego nie jesteśmy pasażerami. Pasażer nie zna swojego losu. My znamy swój aż za dobrze.",
    "Wysyła nas między ludzi, żebyśmy psuli to, co ty naprawiasz. Myślisz, że robimy to chętnie?",
    "Ty jesteś z tej samej gliny co my. Z innego świata, z innym biletem w kieszeni. Tylko tobą jeszcze się nie znudził.",
-   "Uważaj, żeby się nie znudził. My też byliśmy kiedyś dla niego zagadką. Siedemnastka to tylko numer miejsca. Przed tobą siedzieli na nim inni."
+   "Uważaj, żeby się nie znudził. My też byliśmy kiedyś dla niego zagadką."
   ]
  },
  "cards": {
   "invite": [
-   "Demon tasuje talię tych, których mu oddałeś, i się śmieje.",
-   "Demon rozkłada karty na suknie. Z każdej patrzy czyjaś twarz.",
-   "Demon czeka, aż wybierzesz kartę.",
-   "Karty leżą na stole. Demon się śmieje."
+   "Wybierz kartę."
   ],
   "hit": [
-   "Karta trafia. Demon się krzywi, a potem śmieje.",
-   "Celnie. Demon cofa się o pół kroku.",
-   "Trafiona. Śmiech demona na chwilę się urywa.",
-   "Karta trafia. Demon prycha."
+   "Karta trafia.",
+   "Celnie.",
+   "Trafiona."
   ],
   "death": [
    "Karta czernieje i rozsypuje się w popiół.",
    "Ta karta już nie wróci do talii.",
-   "Karta gaśnie. Demon się śmieje.",
+   "Karta gaśnie.",
    "Z karty zostaje popiół."
   ],
   "luck": [
-   "Dobry rzut. Demon przestaje się śmiać.",
-   "Szczęście. Demon patrzy na kości bardzo uważnie.",
-   "Wielki los. Demon nieruchomieje.",
-   "Dobra karta, dobry rzut. Demon gwiżdże."
+   "Dobry rzut.",
+   "Szczęście.",
+   "Wielki los.",
+   "Dobra karta, dobry rzut."
   ],
   "end": [
-   "Demon zbiera karty ze stołu.",
-   "Talia wraca do kieszeni demona.",
    "Koniec rozdania. Reszta daniny czeka.",
-   "Demon odkłada karty i się śmieje."
+   "Talia wraca do kieszeni demona."
   ]
  },
  "story": {
@@ -2253,37 +2242,6 @@
        "text": "Dostali, na co zasłużyli.",
        "favor": -1,
        "answer": "Tak mówi demon. Słowo w słowo."
-      }
-     ]
-    },
-    "source": "prison"
-   },
-   {
-    "id": "zd4",
-    "topic": "zdrajcy",
-    "order": 4,
-    "gate": {
-     "minLoops": 0,
-     "needTopics": []
-    },
-    "lines": [
-     "Ostatnie przesłuchanie trwa najdłużej, choć nikt nic nie mówi.",
-     "W końcu pada zdanie: przed tobą na miejscu siedemnastym siedzieli inni. Też z innych światów. Też ciekawili demona.",
-     "Część z nich jest teraz po drugiej stronie kraty.",
-     "Różnica między tobą a nimi jest jedna. Tobą jeszcze się nie znudził."
-    ],
-    "reply": {
-     "prompt": "Cela cichnie. Nawet koła stukają ciszej.",
-     "options": [
-      {
-       "text": "Nie znudzi się.",
-       "favor": 1,
-       "answer": "Zdrajca uśmiecha się krzywo. Oni też tak mówili."
-      },
-      {
-       "text": "Trzeba go dalej zaskakiwać.",
-       "favor": 2,
-       "answer": "Zdrajca kiwa głową. Pierwszy raz bez kpiny."
       }
      ]
     },

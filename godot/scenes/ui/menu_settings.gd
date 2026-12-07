@@ -51,11 +51,14 @@ func rebuild() -> void:
 		changed.emit())
 	vol_row.add_child(slider)
 	vol_row.add_child(_vol_lbl)
-	add_child(vol_row)
-
-	add_child(_check("Wycisz dźwięk  [%s]" % Settings.key_text("dzwiek"), bool(Settings.get_value("muted")), func(on):
-		Settings.set_value("muted", on)
-		changed.emit()))
+	# dźwięki są na razie wyłączone (Audio.SOUND_OFF), więc bez głośności i wyciszania
+	if not Audio.SOUND_OFF:
+		add_child(vol_row)
+		add_child(_check("Wycisz dźwięk  [%s]" % Settings.key_text("dzwiek"), bool(Settings.get_value("muted")), func(on):
+			Settings.set_value("muted", on)
+			changed.emit()))
+	else:
+		vol_row.queue_free()
 	add_child(_check("Pełny ekran  [%s]" % Settings.key_text("pelny_ekran"), bool(Settings.get_value("fullscreen")), func(on):
 		Settings.set_value("fullscreen", on)
 		changed.emit()))

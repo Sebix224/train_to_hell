@@ -996,9 +996,9 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				if st == "woke":
 					return
 			if st == "saved":
-				_toast(txt if txt != "" else "Ocucony. Zapach liści jeszcze długo zostaje na palcach.")
+				_toast(txt if txt != "" else "Ocucony.")
 			elif st == "fainted":
-				_toast(txt if txt != "" else "Zemdlałeś. Ktoś wykorzystał chwilę.")
+				_toast(txt if txt != "" else "Zemdlałeś.")
 			elif st == "woke":
 				_toast(txt)
 		"illness":
@@ -1021,7 +1021,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			else:
 				_toast(txt if txt != "" else "Pech minął.")
 		"cycle":
-			_toast(txt if txt != "" else "Cykl %d. Pasażerowie mówią, że zaczął się nowy dzień." % int(info.get("n", 0)))
+			_toast(txt if txt != "" else "„Nowy dzień.”")
 		"machine":
 			if bool(info.get("done", false)):
 				var mn := str(V.c("machine_name", [str(info.get("machine", ""))], ""))

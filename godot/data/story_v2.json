@@ -3,10 +3,9 @@
   "pages": [
    "Budzisz się w małym pokoju na końcu wagonu. Za oknem słońce, a obok niego księżyc.",
    "Na nadgarstku masz ciepłą kreskę i numer 17. Bilet to tu sekunda życia. Na stole leży kasownik i czyjaś kartka.",
-   "Na ścianie wisi rozkład: Bezimienna, Szklane Ogrody, Odwrotna, Stacja Kości, Zaułek Mosiężny. Pierwsza pozycja jest zamalowana. Przy Stacji Kości ktoś dopisał: miej drobne.",
    "Z przodu nie ma lokomotywy, tylko ślepa ściana. Nikt nie prowadzi, a pociąg jedzie.",
-   "Pasażerowie patrzą w okna. Każdy mówi, że wysiada na następnej.",
-   "Za oknem peron z tabliczką „3”. Pociąg zaraz ruszy."
+   "Każdy pasażer mówi, że wysiada na następnej.",
+   "Za oknem peron z tabliczką „4”. Pociąg zaraz ruszy."
   ]
  },
  "loopWake": [
@@ -122,22 +121,6 @@
     "Zdrajca nie jest pasażerem. Pasażer jest niewinny i nie zna swojego losu. Zdrajca spotkał demona i wie, co go czeka."
    ],
    "source": "prison"
-  },
-  {
-   "id": "zd4",
-   "topic": "zdrajcy",
-   "order": 4,
-   "gate": {
-    "minLoops": 0,
-    "needTopics": []
-   },
-   "lines": [
-    "Ostatnie przesłuchanie trwa najdłużej, choć nikt nic nie mówi.",
-    "W końcu pada zdanie: przed tobą na miejscu siedemnastym siedzieli inni. Też z innych światów. Też ciekawili demona.",
-    "Część z nich jest teraz po drugiej stronie kraty.",
-    "Różnica między tobą a nimi jest jedna. Tobą jeszcze się nie znudził."
-   ],
-   "source": "prison"
   }
  ],
  "lines": {
@@ -190,11 +173,9 @@
   ],
   "appear": [
    "Ktoś siedzi tam, gdzie przed chwilą nikogo nie było.",
-   "Nowi pasażerowie patrzą w okno z miną ludzi, którzy jadą tu od lat.",
    "Przy drzwiach stoi ktoś ociekający wodą, chociaż nigdzie nie padało.",
    "Na wolnych miejscach pojawiły się płaszcze, a chwilę później ich właściciele.",
-   "Ktoś nowy pyta, czy to już jego stacja. Ma akcent z kraju, którego nie ma.",
-   "Nowa twarz uśmiecha się do ciebie, jakbyście się znali."
+   "Ktoś nowy pyta, czy to już jego stacja. Ma akcent z kraju, którego nie ma."
   ],
   "changed": [
    "Kobieta spod okna ma inny szalik. Upiera się, że nosi go od lat.",
@@ -205,26 +186,20 @@
    "Ktoś ma na sobie płaszcz osoby, która przed chwilą zniknęła."
   ],
   "traitorHint": [
-   "Twój zwierzak warczy cicho w stronę albumu.",
    "Jedna z fotografii wygląda inaczej, niż ją pamiętasz.",
    "Album jest cięższy o kilka gramów.",
-   "Jeden z twoich małych pracowników unika twojego wzroku.",
-   "Ktoś ze zdjęcia poprawia kołnierz, kiedy się odwracasz.",
    "Zdjęcia w albumie szepczą i cichną, gdy go otwierasz."
   ]
  },
  "death": {
   "life": [
    "Kości zatrzymują się. Ty także.",
-   "Demon zamyka notes. Słyszysz to jeszcze.",
    "Ostatnie, co widzisz, to słońce i księżyc w jednym oknie.",
    "Światło w wagonie jest bardzo ciepłe, a potem nie ma wagonu.",
-   "Stawka przechodzi na drugą stronę stołu. Ty razem z nią.",
-   "Demon się śmieje. To ostatnie, co słyszysz."
+   "Stawka przechodzi na drugą stronę stołu. Ty razem z nią."
   ],
   "tribute": [
    "Rachunek okazuje się dłuższy niż ty.",
-   "Demon sprawdza puste siedzenia, potem ciebie.",
    "Nie ma już kim zapłacić, więc płacisz sobą.",
    "Zabrakło jednego. Zawsze jest jeden, który akurat się znajdzie.",
    "Wagon jest pusty. Ty jesteś ostatnią pozycją.",
@@ -239,9 +214,18 @@
  "ending": {
   "_": "Odpowiedź autorki: zbudowany sprzęt, portal się otwiera, gracz przechodzi przez portal przy wybuchu. Po wybuchu opis wybuchu (Prompt 1) i Finał autorki. Demon nie ginie. Potem animacja łąki i „Ciąg dalszy nastąpi”.",
   "pages": [
-   {"title": "Portal", "text": "Portal się otwiera. Przechodzisz przez niego w chwili wybuchu."},
-   {"title": "Wybuch", "text": "Minus staje się plusem. Energia spływa do jąder planet, do wnętrza Słońca i do jądra wszechświata. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu."},
-   {"title": "Demon", "text": "Gdy uciekasz z pociągu, demon pożera tylu ludzi, ilu może, po czym się powiększa, otwiera ręką portal i wsadza ją w przestrzeń. Portal powoli się otwiera, a demon przechodzi przez niego, śmiejąc się."}
+   {
+    "title": "Portal",
+    "text": "Portal się otwiera. Przechodzisz przez niego w chwili wybuchu."
+   },
+   {
+    "title": "Wybuch",
+    "text": "Minus staje się plusem. Energia spływa do jąder planet, do wnętrza Słońca i do jądra wszechświata. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu."
+   },
+   {
+    "title": "Demon",
+    "text": "Gdy uciekasz z pociągu, demon pożera tylu ludzi, ilu może, po czym się powiększa, otwiera ręką portal i wsadza ją w przestrzeń. Portal powoli się otwiera, a demon przechodzi przez niego, śmiejąc się."
+   }
   ],
   "teaser": [],
   "next": "Ciąg dalszy nastąpi",
@@ -453,7 +437,6 @@
  },
  "trader": {
   "greet": [
-   "Handlarz rozkłada towar na progu wagonu.",
    "Dzień dobry, panie konduktorze. Wszystko z porządnych światów, nic nie gryzie. Prawie nic.",
    "Znowu pan. Odłożyłem coś specjalnego, bo tylko pan płaci uczciwie.",
    "Proszę nie dotykać, zanim pan zapłaci. To nie z nieufności. Niektóre rzeczy się przywiązują."
@@ -495,15 +478,10 @@
    "Oddychasz."
   ],
   "fainted": [
-   "Budzisz się na podłodze. Ktoś przeszukał ci kieszenie.",
-   "Otwierasz oczy dużo później.",
-   "Budzisz się pod ławką. Pasażerowie mniej cię szanują.",
-   "Budzisz się. Ktoś ruszał twoje zapasy."
+   "Zemdlałeś."
   ],
   "woke": [
-   "Budzisz się na podłodze, z kurtką pod głową.",
-   "Budzisz się na podłodze. Zwierzak pilnuje.",
-   "Budzisz się między ławkami."
+   ""
   ]
  },
  "madman": [
@@ -517,12 +495,7 @@
  ],
  "cycle": {
   "start": [
-   "Ktoś mówi: nowy dzień.",
-   "Nowy dzień. Starsza pani nakręca zegarek.",
-   "Ktoś składa gazetę: kolejny dzień.",
-   "Pasażerowie liczą dni na palcach.",
-   "Dzień dobry, mówi chłopiec do całego wagonu.",
-   "Ktoś stawia kreskę na ścianie."
+   "„Nowy dzień.”"
   ]
  },
  "memories": {
@@ -540,18 +513,12 @@
  "commute": {
   "work": [
    "Ludzie z teczkami jadą do pracy.",
-   "Kobieta w fartuchu zasypia w drodze na zmianę.",
-   "Dwóch robotników kłóci się, która to zmiana.",
    "Ktoś z termosem pyta, czy zdąży do pracy.",
-   "Nowi pasażerowie poprawiają krawaty.",
    "Chłopak pyta, czy to pociąg do szkoły."
   ],
   "home": [
    "Zmęczeni ludzie wracają do domu.",
-   "Ktoś zdejmuje buty jeszcze na peronie.",
-   "Kobieta z zakupami liczy przystanki do domu.",
-   "Wsiadają ci, którzy rano jechali do pracy.",
-   "Robotnik zasypia z głową na szybie.",
+   "Wsiadają ci, którzy jechali do pracy.",
    "Ktoś pyta, czy to już wieczór."
   ]
  },
@@ -562,17 +529,13 @@
  "barman": {
   "honest": [
    "Barmańskie oko mówi, że to prawda.",
-   "Patrzy ci w oczy i nie poprawia szczegółów. Za barem tacy zwykle mówili prawdę.",
    "Gubi się w datach, ale nie w uczuciach. Twoje przeczucie: nie kłamie.",
-   "Za długo szuka słów, żeby to była wyuczona bajka. Chyba mówi prawdę.",
-   "Ręce leżą spokojnie na kolanach. Kłamcy przy twoim barze zawsze czymś się bawili."
+   "Za długo szuka słów, żeby to była wyuczona bajka. Chyba mówi prawdę."
   ],
   "liar": [
    "Za gładko. Za barem tak brzmieli ci, którzy potem nie płacili rachunku.",
    "Historia ma za dużo szczegółów w złych miejscach. Twoje przeczucie: kłamie.",
-   "Uśmiech w połowie zdania, taki, który sprawdza, czy łykniesz. Znasz go zza lady.",
-   "Brzmi jak czytanie z kartki, której nie ma. Coś tu nie gra.",
-   "Patrzy na drzwi częściej niż na ciebie. Barmańskie oko mówi: nie wierz."
+   "Brzmi jak czytanie z kartki, której nie ma. Coś tu nie gra."
   ],
   "unsure": [
    "Barmańskie oko milczy. Albo to prawda, albo kłamstwo lepsze niż wszystkie przy twoim barze.",
@@ -583,19 +546,19 @@
  "scientist": {
   "name": "Naukowiec",
   "board": [
-   "Wsiada mężczyzna w płaszczu narzuconym na fartuch. Trzyma dłonie złożone przed sobą, jakby niósł w nich swoją sekundę i bał się, że ucieknie.",
-   "Ktoś nowy siada przy oknie: okulary sklejone taśmą, palce w atramencie. Ma bilet i czeka na ciebie.",
-   "Nowy pasażer pachnie kredą i przypalonym kablem. Z nikim nie rozmawia. Patrzy tylko na twój kasownik."
+   "Nowy pasażer: płaszcz narzucony na fartuch.",
+   "Nowy pasażer: okulary sklejone taśmą, palce w atramencie.",
+   "Nowy pasażer pachnie kredą i przypalonym kablem."
   ],
   "line": "Tylko w tobie jest nadzieja.",
-  "grab": "Łapie cię za rękę i przyciąga do siebie tak blisko, że czujesz jego oddech.",
+  "grab": "",
   "dark": "Gasną światła.",
   "gone": [
    "Światła wracają po sekundzie. Miejsce przy oknie jest puste.",
    "Lampy znów się palą, a naukowca nie ma. Nikt w wagonie nie widział, żeby ktoś wysiadał.",
    "Światło wraca. Na siedzeniu nie ma nikogo, zostało tylko ciepło po skasowanej sekundzie."
   ],
-  "pocket": "Ostatni bilet skasowany. Wkładasz kasownik do kieszeni, a palce trafiają na złożoną karteczkę, której przed chwilą tam nie było.",
+  "pocket": "Ostatni bilet skasowany. W kieszeni jest złożona karteczka, której przed chwilą tam nie było.",
   "note": {
    "title": "Karteczka od naukowca",
    "front": "Tunel trzyma otwarty ujemna energia. Odwróć jej znak, a stanie się dodatnia, czyli zwykłą masą. Masa spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do jądra wszechświata. Tunel się zapadnie, a wszystko w środku ocaleje.\nMaszyna: rama z płyt, sprężyny na napięcie, części na rdzeń, złoto na styki, osobliwości na zapłon. My mówiliśmy na to: ładunek egzotyczny.\nZbuduje ją ktoś, kto umie budować. Przeliczy ktoś, kto umie liczyć. Resztę wie ten, kto rzuca kośćmi. Wysłuchaj jego historii.\nOdpalić tylko na Stacji Kości.",
@@ -670,19 +633,16 @@
  "workerStop": {
   "start": [
    "Postój dla pracowników. Pokój jest otwarty.",
-   "Dłuższy postój. Klucz do pokoju się obraca.",
    "Zmiana pracowników. Możesz zajrzeć do pokoju.",
    "„Zmiana!” Pokój jest otwarty."
   ],
   "end": [
    "Gwizd. Pokój się zamyka.",
-   "Koniec postoju. Pokój zamknięty.",
-   "Drzwi pokoju zatrzaskują się. Wracasz do biletów."
+   "Koniec postoju. Pokój zamknięty."
   ],
   "locked": [
    "Pokój jest zamknięty do dłuższego postoju.",
    "Zamknięte. Otworzy się na postoju dla pracowników.",
-   "Klamka ani drgnie. Pokój otworzy się na postoju.",
    "Zamknięte. Wejdziesz na dłuższym postoju."
   ]
  },
@@ -865,7 +825,7 @@
  "birdPech": [
   "Mięso miałeś, a ptaka zabiłeś. Pech: kolejne rzuty pójdą gorzej.",
   "Niepotrzebna śmierć. Kilka rzutów wypadnie słabiej.",
-  "„Za darmo nic się nie zabija” mówi stara pasażerka. Pech.",
+  "„Za darmo nic się nie zabija.” Pech.",
   "Niepotrzebna śmierć. Kość chętniej pokaże złą stronę."
  ],
  "energy": {
@@ -874,27 +834,43 @@
   "punch": [
    "Kasownik klika, a przez palce przechodzi ci ciepło: jedna sekunda czyjegoś życia.",
    "Pasażer ma o sekundę mniej, a ty o sekundę więcej.",
-   "Skasowane. Gdzieś w nim cicho zamyka się jedna chwila, której już nie przeżyje.",
-   "Sekunda przechodzi przez kasownik jak iskra. Pasażer dziękuje, nie wiedząc za co.",
-   "Bilet tam i z powrotem: jedna sekunda. Pasażer płaci ją bez słowa."
+   "Skasowane. Gdzieś w nim cicho zamyka się jedna chwila, której już nie przeżyje."
   ],
   "death": "Zebrałeś {s} s cudzego życia. Zostaje z tego {e} Ech."
  },
  "flower": {
   "scratch": "Kasownik rani ci dłoń.",
   "ladyName": "Starsza pani",
-  "approach": "Starsza pani kiwa na ciebie palcem.",
+  "approach": "",
   "lady": "Ma to skaleczenie? Proszę, ta maść pomoże. Na opakowaniu jest kwiat, żółto-fioletowy. Takie kwiaty rosną bardzo rzadko, ale esencja z nich wystarcza na długi czas. Proszę ją wziąć. Ta praca bardzo łatwo prowadzi do zranień.",
-  "given": "Oddaje ci maść. Na wieczku żółto-fioletowy kwiat.",
-  "auto": "Starsza pani, wysiadając, daje ci maść z kwiatem na wieczku.",
+  "given": "",
+  "auto": "Masz maść z żółto-fioletowym kwiatem na wieczku.",
   "seen": "W szparze peronu rośnie kwiat, taki jak na maści.",
-  "picked": "Zrywasz kwiat przez drzwi."
+  "picked": "Kwiat."
  },
  "pax": {
   "who": {
-   "f": ["dziewczyna", "pani", "starsza pani"],
-   "m": ["chłopak", "pan", "starszy pan"],
-   "era": ["w płaszczu", "w czerni", "w peruce", "w kurtce z ćwiekami", "w grochy", "z opaską na włosach", "w czapce z daszkiem", "z dziwną czapką", "z obręczą nad głową"],
+   "f": [
+    "dziewczyna",
+    "pani",
+    "starsza pani"
+   ],
+   "m": [
+    "chłopak",
+    "pan",
+    "starszy pan"
+   ],
+   "era": [
+    "w płaszczu",
+    "w czerni",
+    "w peruce",
+    "w kurtce z ćwiekami",
+    "w grochy",
+    "z opaską na włosach",
+    "w czapce z daszkiem",
+    "z dziwną czapką",
+    "z obręczą nad głową"
+   ],
    "glasses": "w okularach",
    "beard": "z brodą",
    "hat": "w kapeluszu"
@@ -922,21 +898,19 @@
   ],
   "logIntro": "Pusto.",
   "liarHint": [
-   "Ktoś z tyłu kręci głową. „On tak mówi na każdej stacji”.",
-   "Starsza kobieta obok przewraca oczami. Słyszała już tę prośbę.",
-   "Sąsiad szepcze: „Wczoraj sprzedał to, co mu daliście”."
+   "„On tak mówi na każdej stacji.”",
+   "„Wczoraj sprzedał to, co mu daliście.”"
   ],
   "liarHintF": [
-   "Ktoś z tyłu kręci głową. „Ona tak mówi na każdej stacji”.",
-   "Starsza kobieta obok przewraca oczami. Słyszała już tę prośbę.",
-   "Sąsiad szepcze: „Wczoraj sprzedała to, co jej daliście”."
+   "„Ona tak mówi na każdej stacji.”",
+   "„Wczoraj sprzedała to, co jej daliście.”"
   ],
   "liarCaught": "Na następnej stacji sprzedaje to, co mu dałeś. Kłamca.",
   "liarCaughtF": "Na następnej stacji sprzedaje to, co jej dałeś. Kłamczyni.",
   "liarPattern": "Z notatek wynika, że najczęściej kłamią: {list}.",
-  "chatIgnored": "Ktoś czekał na rozmowę. Odwraca się do okna.",
-  "needIgnored": "{name} przestaje prosić. Wagon to widział.",
-  "traitorsLow": "Ludzie przestają ci ufać. Zaczynają szeptać po kątach.",
+  "chatIgnored": "Ktoś czekał na rozmowę.",
+  "needIgnored": "{name} przestaje prosić.",
+  "traitorsLow": "Ludzie przestają ci ufać.",
   "stow": {
    "deal": "Wpuszczasz pasażera bez biletu. Demon bierze {meat} kawałków mięsa.",
    "dealYes": "Demon przyjmuje układ. Mięso znika z worka, a gapowicz może jechać.",
@@ -944,8 +918,8 @@
    "noMeat": "Brak {meat} kawałków mięsa. Demon zabiera ci czas: tylko bilety.",
    "blocked": "Demon zabrał ci czas. Teraz możesz tylko kasować bilety.",
    "freed": "Czas znów jest twój. Możesz zbierać.",
-   "thanksItem": "{name} wsuwa ci coś do kieszeni: {item}. „Za tamtą stację, konduktorze”.",
-   "thanksEcho": "{name} mówi cicho: „Kiedy wszystko się skończy, będę o tobie pamiętać”."
+   "thanksItem": "{name}: „Za tamtą stację, konduktorze.” Masz: {item}.",
+   "thanksEcho": "{name}: „Kiedy wszystko się skończy, będę o tobie pamiętać.”"
   },
   "bear": {
    "name": "Mężczyzna w niedźwiedzim polarze",
@@ -954,9 +928,9 @@
    "ask": "Skąd pan ma tak cenną rzecz? Mogę się jej przyjrzeć?",
    "free": "Nic nie jest za darmo.",
    "what": "Czego chce pan w zamian?",
-   "think": "Zastanawia się przez chwilę, potem uśmiecha się pod kapturem. „Już wiem. Chcę czegoś, czego jeszcze nikt nie ma… czasu. Chcę darmowych przejazdów”.",
-   "yes": "Otwierasz kopertę zegarka. W środku, na zębatkach, ktoś wydrapał rzędy drobnych numerów. Składasz go z powrotem i oddajesz. Nie wiesz, jak to zrobiłeś, ale zegarek zaczyna tykać. Wskazówka rusza i zawsze wraca na to samo miejsce.",
-   "no": "Kiwa głową i chowa zegarek pod polar. Rozmowa się kończy.",
+   "think": "„Już wiem. Chcę czegoś, czego jeszcze nikt nie ma… czasu. Chcę darmowych przejazdów.”",
+   "yes": "W środku zegarka, na zębatkach, ktoś wydrapał rzędy drobnych numerów. Zegarek zaczyna tykać. Wskazówka rusza i zawsze wraca na to samo miejsce.",
+   "no": "Rozmowa się kończy.",
    "trade": "Od tej rozmowy pasażerowie chętniej z tobą handlują. Czasem ktoś zapyta o jedzenie, czasem coś zaproponuje.",
    "journal": "Mężczyzna w niedźwiedzim polarze. Nosi zepsuty zegarek jako ozdobę. Chce darmowych przejazdów.",
    "journalYes": "Mężczyzna w niedźwiedzim polarze. Jego zegarek tyka, odkąd w nim grzebałeś, ale wskazówka zawsze wraca."
@@ -977,14 +951,15 @@
     "Wiozę to od trzech światów. Odsprzedam.",
     "Nie potrzebuję tego. Pan pewnie tak."
    ],
-   "ebook": "Wysiadam, zanim skończę tę książkę, a dalszego ciągu mogę już nie znaleźć. Wydrukuje mi pan resztę? Zapłacę uczciwie.", "ateMeat": "Je powoli, krzywi się, ale płaci: +{money}.",
-   "ateSandwich": "Kanapka z piekarni innego świata. Je z zamkniętymi oczami i płaci więcej: +{money}.",
+   "ebook": "Wysiadam, zanim skończę tę książkę, a dalszego ciągu mogę już nie znaleźć. Wydrukuje mi pan resztę? Zapłacę uczciwie.",
+   "ateMeat": "+{money}.",
+   "ateSandwich": "Kanapka z piekarni innego świata: +{money}.",
    "bought": "Kupujesz: {item} ×{n} za {money}.",
-   "sandwichFound": "Łowca wraca z peronu. Oprócz mięsa przynosi kanapkę z rozbitej piekarni innego świata.",
-   "hunter": "Łowca wychodzi na perony po mięso. Czasem wraca z czymś z rozbitych sklepów, nawet z kanapką."
+   "sandwichFound": "Kanapka z rozbitej piekarni innego świata.",
+   "hunter": "Łowca: mięso z peronów, czasem coś z rozbitych sklepów."
   },
   "ledRed": "{name} nie oddaje sekundy życia.",
-  "ledYellow": "Dioda świeci na żółto: {name} wraca do domu. Wysiądzie na najbliższym przystanku.",
+  "ledYellow": "Dioda świeci na żółto: {name} wraca do domu.",
   "facts": {
    "thrown": "Wyrzucono z pociągu.",
    "lied": "Kłamał, że potrzebuje: {item}.",
@@ -996,7 +971,7 @@
  },
  "pstate": {
   "_": "Krótkie zdania przy stanach gracza (odpowiedź autorki o strzykawkach).",
-  "knife": "Ktoś rani cię nożem. Krwawisz.",
+  "knife": "Krwawisz.",
   "press": "Wszystko zaczyna drżeć.",
   "fearOk": "Zastrzyk działa. Czarne plamy znikają.",
   "bleedOk": "Zastrzyk działa. Krwawienie ustaje.",
@@ -1006,31 +981,138 @@
  },
  "bandJob": {
   "_": "Narzędnik fachu we wpisach o czarnych walizkach: [mężczyzna, kobieta].",
-  "lekarz": ["lekarzem", "lekarką"], "straznik": ["strażnikiem", "strażniczką"], "chemik": ["chemikiem", "chemiczką"], "biochemik": ["biochemikiem", "biochemiczką"],
-  "inzynier": ["inżynierem", "inżynierką"], "mechanik": ["mechanikiem", "mechaniczką"], "zlomiarz": ["złomiarzem", "złomiarką"], "uczony": ["uczonym", "uczoną"], "historyk": ["historykiem", "historyczką"], "biolog": ["biologiem", "biolożką"],
-  "kucharz": ["kucharzem", "kucharką"], "rzeznik": ["rzeźnikiem", "rzeźniczką"], "spawacz": ["spawaczem", "spawaczką"], "kowal": ["kowalem", "kowalką"],
-  "podroznik": ["podróżnikiem", "podróżniczką"], "lowca": ["łowcą", "łowczynią"], "krawiec": ["krawcem", "krawcową"], "fotograf": ["fotografem", "fotografką"]
+  "lekarz": [
+   "lekarzem",
+   "lekarką"
+  ],
+  "straznik": [
+   "strażnikiem",
+   "strażniczką"
+  ],
+  "chemik": [
+   "chemikiem",
+   "chemiczką"
+  ],
+  "biochemik": [
+   "biochemikiem",
+   "biochemiczką"
+  ],
+  "inzynier": [
+   "inżynierem",
+   "inżynierką"
+  ],
+  "mechanik": [
+   "mechanikiem",
+   "mechaniczką"
+  ],
+  "zlomiarz": [
+   "złomiarzem",
+   "złomiarką"
+  ],
+  "uczony": [
+   "uczonym",
+   "uczoną"
+  ],
+  "historyk": [
+   "historykiem",
+   "historyczką"
+  ],
+  "biolog": [
+   "biologiem",
+   "biolożką"
+  ],
+  "kucharz": [
+   "kucharzem",
+   "kucharką"
+  ],
+  "rzeznik": [
+   "rzeźnikiem",
+   "rzeźniczką"
+  ],
+  "spawacz": [
+   "spawaczem",
+   "spawaczką"
+  ],
+  "kowal": [
+   "kowalem",
+   "kowalką"
+  ],
+  "podroznik": [
+   "podróżnikiem",
+   "podróżniczką"
+  ],
+  "lowca": [
+   "łowcą",
+   "łowczynią"
+  ],
+  "krawiec": [
+   "krawcem",
+   "krawcową"
+  ],
+  "fotograf": [
+   "fotografem",
+   "fotografką"
+  ]
  },
  "info": {
   "_": "Odpowiedź autorki: dziennik „Informacje”, jedno krótkie zdanie jako komentarz gracza pod znakiem zapytania.",
-  "faint": {"topic": "Omdlenie", "text": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam. Wygląda to, jakbym ominął przystanek."},
-  "fear": {"topic": "Strach", "text": "Kiedy widzę czarne plamy, muszę wstrzyknąć biały lek, inaczej stracę przytomność."},
-  "bleed": {"topic": "Krwawienie", "text": "Maść tylko na chwilę spowalnia krwawienie."},
-  "green": {"topic": "Krwawienie", "text": "Zielony zastrzyk zatrzymuje krwawienie."},
-  "press": {"topic": "Presja", "text": "Kiedy wszystko drży, żółty zastrzyk pomaga mi zebrać myśli."},
-  "illness": {"topic": "Choroba", "text": "Na każdą chorobę działa inny lek."},
-  "bandGreen": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i zieloną opaską {verb} się {job}."},
-  "bandAsk": {"topic": "Czarne walizki", "text": "Kobieta, która prowadziła mnie do rannego, pytała, czy w pociągu są pasażerowie z zieloną opaską."},
-  "bandBlue": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i niebieską opaską {verb} się {job}."},
-  "bandYellow": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i żółtą opaską {verb} się {job}."},
-  "bandRed": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i czerwoną opaską {verb} się {job}."},
-  "bandBrown": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i brązową opaską {verb} się {job}."},
-  "bandWhite": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i białą opaską {verb} się {job}."}
+  "faint": {
+   "topic": "Omdlenie",
+   "text": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam. Wygląda to, jakbym ominął przystanek."
+  },
+  "fear": {
+   "topic": "Strach",
+   "text": "Kiedy widzę czarne plamy, muszę wstrzyknąć biały lek, inaczej stracę przytomność."
+  },
+  "bleed": {
+   "topic": "Krwawienie",
+   "text": "Maść tylko na chwilę spowalnia krwawienie."
+  },
+  "green": {
+   "topic": "Krwawienie",
+   "text": "Zielony zastrzyk zatrzymuje krwawienie."
+  },
+  "press": {
+   "topic": "Presja",
+   "text": "Kiedy wszystko drży, żółty zastrzyk pomaga mi zebrać myśli."
+  },
+  "illness": {
+   "topic": "Choroba",
+   "text": "Na każdą chorobę działa inny lek."
+  },
+  "bandGreen": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i zieloną opaską {verb} się {job}."
+  },
+  "bandAsk": {
+   "topic": "Czarne walizki",
+   "text": "Kobieta, która prowadziła mnie do rannego, pytała, czy w pociągu są pasażerowie z zieloną opaską."
+  },
+  "bandBlue": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i niebieską opaską {verb} się {job}."
+  },
+  "bandYellow": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i żółtą opaską {verb} się {job}."
+  },
+  "bandRed": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i czerwoną opaską {verb} się {job}."
+  },
+  "bandBrown": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i brązową opaską {verb} się {job}."
+  },
+  "bandWhite": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i białą opaską {verb} się {job}."
+  }
  },
  "firstTest": {
   "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",
-  "wait": "Demon czeka, aż wybierzesz {n}.",
-  "laugh": "Demon patrzy na nich długo. Potem wybucha śmiechem.",
+  "wait": "Wybierz: {n}.",
+  "laugh": "",
   "askLog": "Ktoś w wagonie woła: „Czy ktoś widział lekarza?”",
   "ask": "Przepraszam… czy ktoś widział lekarza? Czy w pociągu są pasażerowie z zieloną opaską na walizce? Ktoś potrzebuje pomocy.",
   "askF": "Przepraszam… czy ktoś widział lekarkę? Czy w pociągu są pasażerowie z zieloną opaską na walizce? Ktoś potrzebuje pomocy.",
@@ -1049,48 +1131,47 @@
  },
  "traveler": {
   "board": [
-   "Wsiada podróżnik z wypchanym plecakiem. Przy pasku dzwonią mu menażka i zwinięta lina.",
-   "Wsiada ktoś z plecakiem i zdartymi butami.",
-   "Wsiada podróżnik. Plecak, karimata, kompas."
+   "Podróżnik z wypchanym plecakiem.",
+   "Ktoś z plecakiem i zdartymi butami.",
+   "Podróżnik. Plecak, karimata, kompas."
   ],
-  "greet": "Podróżnik zdejmuje plecak. „Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
-  "greetF": "Podróżniczka zdejmuje plecak. „Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
+  "greet": "„Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
+  "greetF": "„Przynoszę to, czego ludzie szukają. Czego szukasz ty?”",
   "order": "„{item} ×{n}? Da się załatwić. Kosztuje tyle, co towar wart {value}. Czym płacisz?”",
   "noGoods": "Nie masz niczego, co mogłoby to pokryć. Zostaje kredyt.",
   "refuse": [
-   "Obraca to w palcach i oddaje. „Tego nie wezmę.”",
-   "Kręci głową. „Tam, dokąd idę, to nic nie jest warte.”",
+   "„Tego nie wezmę.”",
+   "„Tam, dokąd idę, to nic nie jest warte.”",
    "„Nie. Daj coś innego.”"
   ],
-  "agree": "Chowa zapłatę do plecaka. „Wysiadam na najbliższym przystanku. Wrócę za {k}.”",
+  "agree": "„Wysiadam na najbliższym przystanku. Wrócę za {k}.”",
   "credit": "„Wrócę z tym za {k}. Potem przyjdę po zapłatę: {promise}.”",
-  "leave": "{name} wysiada i znika za peronem, tam gdzie nie sięgają latarnie.",
-  "back": "{name} wraca z wyprawy, cały w cudzym kurzu. Oddaje ci: {item} ×{n}.",
+  "leave": "{name} wysiada.",
+  "back": "Z wyprawy: {item} ×{n}.",
   "backCredit": "„Po swoje przyjdę za {k}: {promise}.”",
-  "dueLog": "{name} wsiada. Przyszedł po to, co mu obiecałeś.",
+  "dueLog": "{name}: „Przyszedłem po swoje.”",
   "due": "„Przyszedłem po swoje: {promise}.”",
-  "repay": "Bierze swoje, przelicza i chowa. „Uczciwie. Do następnego razu.”",
+  "repay": "„Uczciwie. Do następnego razu.”",
   "curse": "„{n}” mówi podróżnik. „Na następnym przystanku rzucisz dwiema kośćmi. Mniej i zostajesz tu na zawsze.”",
   "curseLog": "Podróżnik powiedział: {n}. Na następnym przystanku rzucisz dwiema kośćmi.",
-  "curseRoll": "Kości toczą się po podłodze wagonu: {a} i {b}, razem {sum}. Podróżnik powiedział {n}.",
-  "curseOk": "Przeżyłeś. Kiedy podnosisz wzrok, podróżnika już nie ma.",
+  "curseRoll": "Kości: {a} i {b}, razem {sum}. Podróżnik powiedział {n}.",
+  "curseOk": "Przeżyłeś.",
   "curseBad": "To za mało.",
   "take": "„Nie masz tego, co obiecałeś. To wezmę coś innego, wartego {value}. Ty wybierasz co.”",
-  "taken": "Bierze: {item} ×{n}. „Rachunek wyrównany.”",
-  "autoTaken": "{name} nie doczekał się rozmowy i sam bierze: {item} ×{n}.",
+  "taken": "Zabrane: {item} ×{n}. „Rachunek wyrównany.”",
+  "autoTaken": "{name} nie doczekał się rozmowy. Zabrane: {item} ×{n}.",
   "away": "Podróżnik jest na wyprawie. Wróci za {k}.",
   "barter": [
-   "{tv} przynosi pasażerowi {name} to, czego szukał: {item}. W zamian dostaje obietnicę.",
-   "{tv} wyjmuje z plecaka {item} dla {name}. Ustalają coś szeptem, na później."
+   "{tv} → {name}: {item}."
   ],
   "fact": "Podróżnik. Chodzi tam, dokąd pociąg nie dojeżdża.",
   "factF": "Podróżniczka. Chodzi tam, dokąd pociąg nie dojeżdża."
  },
  "traitors": {
-  "first": "Ktoś w wagonie zaczyna cię obserwować.",
-  "neglectChat": "{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.",
-  "neglectChatF": "{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.",
-  "neglectKids": "{name} zbiera dzieci z przejścia i długo na ciebie patrzy, bez słowa.",
+  "first": "Ktoś w wagonie jest zdrajcą.",
+  "neglectChat": "{name} przestaje czekać na rozmowę.",
+  "neglectChatF": "{name} przestaje czekać na rozmowę.",
+  "neglectKids": "{name} zabiera dzieci z przejścia.",
   "steal": [
    "Kasownik jest lżejszy. Brakuje {n} s życia z biletów. Ktoś przy nim majstrował.",
    "Licznik w kasowniku cofnął się o {n} s. Sam z siebie by się nie cofnął."
@@ -1100,9 +1181,9 @@
   "windowJam": "Okno ani drgnie. W zawiasie tkwi drewniany klin.",
   "punchFree": "Kasownik znowu chodzi gładko.",
   "windowFree": "Wyciągasz klin z zawiasu. Okno znowu się otwiera.",
-  "pet": "{pet} nie przybiega, kiedy wołasz. Znajdujesz go pod ławką. Ktoś w tym wagonie to zrobił.",
-  "clue": "Kątem oka widzisz, jak {name} odsuwa się od twoich rzeczy, kiedy się odwracasz.",
-  "clueF": "Kątem oka widzisz, jak {name} odsuwa się od twoich rzeczy, kiedy się odwracasz."
+  "pet": "{pet} jest ranny. Ktoś w tym wagonie to zrobił.",
+  "clue": "{name} był przy twoich rzeczach.",
+  "clueF": "{name} była przy twoich rzeczach."
  },
  "demon": {
   "names": {
@@ -1116,23 +1197,11 @@
      {
       "who": "player",
       "text": "Wiesz, że śmiejesz się nieszczerze?"
-     },
-     {
-      "who": "",
-      "text": "Demon milknie w pół śmiechu. Jest zaskoczony."
-     },
-     {
-      "who": "",
-      "text": "Po chwili śmieje się szczerze. Nie odpowiada."
      }
     ]
    },
    "s2": {
     "pages": [
-     {
-      "who": "",
-      "text": "Demon przygląda się pasażerom. Potem tobie."
-     },
      {
       "who": "demon",
       "text": "Jesteśmy do siebie podobni. Obaj lubimy obserwować."
@@ -1144,10 +1213,6 @@
      {
       "who": "player",
       "text": "Ciekawie się ciebie obserwuje. Nawet nie wiem, jak mam się do ciebie zwracać. Demon? Lord Demon? Wkurzający Śmiech? Niemiły Pan z Piekieł? Masz w ogóle płeć?"
-     },
-     {
-      "who": "",
-      "text": "Demon jest szczerze rozbawiony."
      },
      {
       "who": "demon",
@@ -1164,10 +1229,6 @@
      {
       "who": "player",
       "text": "Na czym miałaby polegać ta wieczna zabawa?"
-     },
-     {
-      "who": "",
-      "text": "Demon uśmiecha się i chwilę zastanawia."
      },
      {
       "who": "demon",
@@ -1187,7 +1248,7 @@
      },
      {
       "who": "",
-      "text": "To nie jest cała historia. Nic nie mówisz."
+      "text": "To nie jest cała historia."
      },
      {
       "who": "player",
@@ -1196,10 +1257,6 @@
      {
       "who": "demon",
       "text": "Do następnego."
-     },
-     {
-      "who": "",
-      "text": "Demon prycha."
      }
     ]
    },
@@ -1208,10 +1265,6 @@
      {
       "who": "player",
       "text": "Czy ty też kiedyś pracowałeś z ludźmi?"
-     },
-     {
-      "who": "",
-      "text": "Demon nie odpowiada."
      }
     ]
    },
@@ -1222,16 +1275,12 @@
       "text": "Unmei, tyle gadasz, a teraz cisza. No dawaj, opowiedz coś."
      },
      {
-      "who": "",
-      "text": "Demon pochyla się nad tobą."
-     },
-     {
       "who": "demon",
       "text": "Dawno nie czułem żadnej chęci. Nawet teraz chętnie bym coś opowiedział, ale nie wiem co."
      },
      {
-      "who": "",
-      "text": "Pytasz, jak z człowieka stał się demonem."
+      "who": "player",
+      "text": "Jak z człowieka stałeś się demonem?"
      },
      {
       "who": "demon",
@@ -1308,8 +1357,7 @@
   ],
   "laughWhere": "Gdzieś w tle śmieje się demon.",
   "watched": [
-   "Czujesz na plecach czyjś wzrok.",
-   "Ktoś cię obserwuje. Nie musisz się odwracać, żeby wiedzieć kto."
+   "Ktoś cię obserwuje."
   ],
   "smallTalk": [
    [
@@ -1347,14 +1395,14 @@
   },
   "hp": {
    "label": "Życie demona",
-   "eat": "Demon zjada jednego z oddanych: {name}.",
-   "eatNone": "Demon rzuca dwiema fioletowymi kośćmi.",
-   "pax": "Demon pożywia się oddanymi ludźmi. Życie +{n}.",
-   "energy": "Demon leczy się sekundami, które zbierasz.",
+   "eat": "Zjedzony: {name}.",
+   "eatNone": "",
+   "pax": "Życie demona +{n}.",
+   "energy": "",
    "hit": "Życie demona −{n}.",
-   "reform": "Demon rozpada się w dym i zaraz siada z powrotem, śmiejąc się. Danina z tej wizyty przepada.",
+   "reform": "Danina z tej wizyty przepada.",
    "reformEat": "Z talii znika: {names}.",
-   "eatHp": "Demon zjada jednego z oddanych: {name}. Życie +{n}."
+   "eatHp": "Zjedzony: {name}. Życie demona +{n}."
   },
   "obs": [
    {
@@ -1414,14 +1462,14 @@
   "autoUnlock": "W drzewku ulepszeń można już kupić Autokliker.",
   "cardPick": {
    "title": "Kto stanie się kartą?",
-   "hint": "Widzisz, skąd jest i kim był. Resztą demon bawi się, jak chce.",
-   "carded": "{name} staje się kartą."
+   "hint": "Widzisz, skąd jest i kim był.",
+   "carded": "Karta: {name}."
   }
  },
  "petFind": {
   "title": "Zwierzę",
   "call": "Wołasz. Na peronie pies, kot i królik. Które zabierasz?",
-  "sit": "{kind} siada przy tobie. Jedziecie dalej.",
+  "sit": "{kind} jedzie z tobą.",
   "nameTitle": "Imię",
   "nameAsk": "Bilety skasowane. Jak nazwiesz zwierzę?",
   "nameHint": "Wpisz własne, wybierz z listy albo losuj.",
@@ -1460,14 +1508,14 @@
    ]
   },
   "other": "Gałąź innego zwierzęcia: słabsza wersja, tylko do poziomu 2 i za podwójny koszt.",
-  "warn": "{pet} warczy i patrzy na pasażera nr {no}. Zdrajca szykuje atak.",
-  "bird": "{pet} łapie ptaka. Mięso ×{n}.",
-  "stopHunt": "{pet} wraca z peronu z rzadką zdobyczą: {item} ×{n}.",
-  "bag": "{pet} wskazuje walizkę zostawioną na przystanku.",
+  "warn": "Zdrajca szykuje atak: pasażer nr {no}.",
+  "bird": "Mięso ×{n}.",
+  "stopHunt": "Rzadka zdobycz: {item} ×{n}.",
+  "bag": "Na przystanku została walizka.",
   "bagOpen": "W walizce: {items}.",
-  "leaves": "{pet} wygrzebuje ukryte liście kwiatu ×{n}.",
-  "parts": "{pet} wyciąga z rzeczy przydatne części ×{n}.",
-  "floor": "{pet} zbiera z podłogi: {item} ×{n}.",
+  "leaves": "Ukryte liście kwiatu ×{n}.",
+  "parts": "Przydatne części ×{n}.",
+  "floor": "Z podłogi: {item} ×{n}.",
   "mech": "Maszyna zamiast zwierzęcia: słabsza wersja jednej umiejętności. Wymaga części."
  },
  "factionFashion": {

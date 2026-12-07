@@ -8,6 +8,8 @@ const Synth := preload("res://scenes/games/sfx_synth.gd")
 const SFX_RATE := 44100
 const AMB_RATE := 16000
 const POOL := 10
+## Autorka: dźwięki w tej wersji są wyłączone (dodamy je później). false włącza je z powrotem.
+const SOUND_OFF := true
 const MASTER := 0.75
 const SFX_GAIN := 0.7
 const AMB_GAIN := 0.55
@@ -47,7 +49,7 @@ var _settings_synced := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_disabled = DisplayServer.get_name() == "headless"
+	_disabled = SOUND_OFF or DisplayServer.get_name() == "headless"
 	_setup_buses()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
