@@ -12,6 +12,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 - Trasa (Prompt 32 i odpowiedź po nim): stałe przystanki 2–17 (`v2_rules.route`), pociąg jeździ od 2. do 17. i z powrotem w kółko; pierwsza gra startuje na 4., po śmierci na 2.; demon na 5. i 10. Liczba przystanków w promptach to liczba przejechanych przystanków, nie różnych. Nie twórz nowych przystanków ani nazw (P6, P7… czekają na autorkę); światy wokół przystanków są losowe przy każdej wizycie.
 - To kliker; grafika i dźwięki później (dźwięki wyłączone, `Audio.SOUND_OFF`). W pociągu pracuje tylko konduktor. Gdy autorka pyta, odpowiadaj tak albo nie.
 - Pytania do autorki czekają w `PRZEKAZANIE.md`, „Pytania na jutro”; zaczynamy od kategorii „Czego potrzebuję do zakończenia”.
+- Schematy do wypełnienia przez autorkę (światy, notatki o przystankach, rozmowy w tle, monitor, wydruki): `SCHEMATY.md`. Gra łączy jej zdania losowo (`Cond.mix_text`); nie dopisuj treści od siebie.
 - Główny język świata to angielski, ale na razie wszystko po polsku; zmiana języka później, nie teraz.
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
 - Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).

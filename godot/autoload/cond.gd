@@ -3880,10 +3880,12 @@ func _tick_talk(dt: float) -> void:
 
 
 ## Rozmowa autorki dla tej osoby (pasuje płeć mówiących), z drugą osobą z `pool`, jeśli rozmowa jej potrzebuje.
+## Odpowiedź autorki: jej zdania łączone losowo w więcej wersji: warianty w zdaniu, klocki „mix” według tematu
+## (początek A, odpowiedź B, koniec A2) i słowa w klamrach; ostatnie rozmowy się nie powtarzają.
 func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
-	var list: Array = Data.story.get("talks", {}).get("list", [])
+	var T: Dictionary = Data.story.get("talks", {})
 	var fit := []
-	for t in list:
+	for t in T.get("list", []):
 		var parts: Array = t.get("parts", [])
 		if parts.is_empty() or (t.has("A") and String(t.A) != String(q.get("look", {}).get("gender", "m"))):
 			continue
@@ -3897,7 +3899,143 @@ func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
 		var bs := pool.filter(func(o): return not t.has("B") or String(t.B) == String(o.get("look", {}).get("gender", "m")))
 		if not bs.is_empty():
 			fit.append({"parts": parts, "B": int(Rng.pick(bs).id)})
-	return Rng.pick(fit) if not fit.is_empty() else {}
+	var mix = T.get("mix", {})
+	if typeof(mix) == TYPE_DICTIONARY:
+		for topic in mix.keys():
+			var m = mix[topic]
+			if typeof(m) != TYPE_DICTIONARY or typeof(m.get("A")) != TYPE_ARRAY or (m.A as Array).is_empty():
+				continue
+			var parts := [["A", m.A]]
+			var e := {}
+			if typeof(m.get("B")) == TYPE_ARRAY and not (m.B as Array).is_empty() and not pool.is_empty():
+				parts.append(["B", m.B])
+				e.B = int(Rng.pick(pool).id)
+			if typeof(m.get("A2")) == TYPE_ARRAY and not (m.A2 as Array).is_empty():
+				parts.append(["A", m.A2])
+			e.parts = parts
+			fit.append(e)
+	if fit.is_empty():
+		return {}
+	var v = _v()
+	var seen: Array = v.get("talkSeen", []) if v != null else []
+	var keep := int(pax_rule("talkMemory", 20))
+	for attempt in 6:
+		var pick: Dictionary = Rng.pick(fit)
+		var qb := _passenger(int(pick.get("B", -1)))
+		var out := []
+		var key := PackedStringArray()
+		for pt in pick.parts:
+			var sp: Dictionary = qb if String(pt[0]) == "B" else q
+			var line := mix_text(pt[1], _mix_ctx(sp, T.get("words", {})))
+			out.append([String(pt[0]), line])
+			key.append(line)
+		var k := "|".join(key)
+		if seen.has(k) and attempt < 5:
+			continue
+		seen.append(k)
+		while seen.size() > keep:
+			seen.pop_front()
+		if v != null:
+			v.talkSeen = seen
+		var res := {"parts": out}
+		if pick.has("B"):
+			res.B = int(pick.B)
+		return res
+	return {}
+
+
+## Słowa do wstawienia w klamrach: {zawod} i {frakcja} mówiącego, {przystanek}, własne listy autorki („words”).
+func _mix_ctx(p: Dictionary, words) -> Dictionary:
+	var ctx := {"words": words if typeof(words) == TYPE_DICTIONARY else {}}
+	if not p.is_empty():
+		ctx.zawod = job_name(String(p.get("job", "")))
+		ctx.frakcja = faction_name(String(p.get("look", {}).get("fac", "")))
+	return ctx
+
+
+## Tekst autorki: lista wariantów (gra bierze jeden) albo jedno zdanie; {słowo} zamienia się na losowe słowo.
+func mix_text(x, ctx: Dictionary = {}) -> String:
+	var t := ""
+	if typeof(x) == TYPE_ARRAY:
+		t = String(Rng.pick(x)) if not (x as Array).is_empty() else ""
+	elif x != null:
+		t = String(x)
+	var words: Dictionary = ctx.get("words", {})
+	for i in 12:
+		var a := t.find("{")
+		if a < 0:
+			break
+		var b := t.find("}", a)
+		if b < 0:
+			break
+		var key := t.substr(a + 1, b - a - 1)
+		var val := ""
+		if ctx.has(key) and key != "words":
+			val = String(ctx[key])
+		elif typeof(words.get(key)) == TYPE_ARRAY and not (words[key] as Array).is_empty():
+			val = String(Rng.pick(words[key]))
+		elif key == "przystanek":
+			val = _mix_stop_name()
+		t = t.substr(0, a) + val + t.substr(b + 1)
+	return t
+
+
+## Losowy przystanek z nazwą (bez urwanych z rozkładu i bez tych, które czekają na nazwę od autorki).
+func _mix_stop_name() -> String:
+	var names := []
+	for st in Data.v2.get("route", {}).get("stops", []):
+		var nm := String(st.get("name", ""))
+		if not bool(st.get("torn", false)) and nm != "" and not (nm.begins_with("P") and nm.substr(1).is_valid_int()):
+			names.append(nm)
+	return String(Rng.pick(names)) if not names.is_empty() else ""
+
+
+## Kartka z treścią (monitor, wydruk): rzecz z listy albo złożona z klocków „mix” (nagłówek, 1–3 zdania, czasem zdjęcie).
+## Ostatnie się nie powtarzają (`seen_key` w run.v2).
+func _mix_sheet(list: Array, mix, words, seen_key: String) -> Dictionary:
+	var has_mix := typeof(mix) == TYPE_DICTIONARY and (not (mix.get("head", []) as Array).is_empty() or not (mix.get("lines", []) as Array).is_empty())
+	if list.is_empty() and not has_mix:
+		return {}
+	var ctx := _mix_ctx({}, words)
+	var v = _v()
+	var seen: Array = v.get(seen_key, []) if v != null else []
+	var out := {}
+	for attempt in 6:
+		out = {}
+		if has_mix and (list.is_empty() or Rng.chance(0.5)):
+			for k in mix.keys():
+				if k == "lines" or k == "photo":
+					continue
+				out[k] = mix_text(mix[k], ctx)
+			var pool: Array = (mix.get("lines", []) as Array).duplicate()
+			var lines := []
+			for i in mini(pool.size(), Rng.irange(1, 3)):
+				var l = Rng.pick(pool)
+				pool.erase(l)
+				lines.append(mix_text(l, ctx))
+			if not lines.is_empty():
+				out.lines = lines
+			if not (mix.get("photo", []) as Array).is_empty() and Rng.chance(0.5):
+				out.photo = mix_text(mix.photo, ctx)
+		else:
+			var it: Dictionary = Rng.pick(list)
+			for k in it.keys():
+				if k == "lines" and typeof(it.lines) == TYPE_ARRAY:
+					out.lines = (it.lines as Array).map(func(l): return mix_text(l, ctx))
+				elif typeof(it[k]) == TYPE_STRING or typeof(it[k]) == TYPE_ARRAY:
+					out[k] = mix_text(it[k], ctx)
+				else:
+					out[k] = it[k]
+		var key := "%s|%s" % [str(out.get("head", "")), str(out.get("lines", []))]
+		if seen.has(key) and attempt < 5:
+			continue
+		seen.append(key)
+		while seen.size() > 20:
+			seen.pop_front()
+		if v != null:
+			v[seen_key] = seen
+		return out
+	return out
 
 
 ## Bieżąca rozmowa w tle: {who, text, more} albo pusty słownik.
@@ -4017,8 +4155,14 @@ func monitor_list() -> Array:
 	return Data.story.get("monitor", {}).get("list", [])
 
 
+## Czy monitor ma co pokazać (rzeczy z listy albo klocki „mix” od autorki).
+func monitor_has() -> bool:
+	var mix = Data.story.get("monitor", {}).get("mix", {})
+	return not monitor_list().is_empty() or (typeof(mix) == TYPE_DICTIONARY and (not (mix.get("head", []) as Array).is_empty() or not (mix.get("lines", []) as Array).is_empty()))
+
+
 func monitor_can_read() -> bool:
-	return location() == "pokoj" and not monitor_list().is_empty() and energy() >= int(screen_rule("cost", 1))
+	return location() == "pokoj" and monitor_has() and energy() >= int(screen_rule("cost", 1))
 
 
 ## Konduktor patrzy w monitor: sekunda życia za jedną krótką rzecz (nagłówek, trzy zdania, dziwne zdjęcie).
@@ -4027,14 +4171,9 @@ func monitor_read() -> bool:
 		return false
 	var v = _v()
 	add_energy(-int(screen_rule("cost", 1)))
-	var list := monitor_list()
-	var last := int(v.get("monitorIx", -1))
-	var ix := Rng.irange(0, list.size() - 1)
-	if list.size() > 1 and ix == last:
-		ix = (ix + 1) % list.size()
-	v.monitorIx = ix
-	v.monitor = (list[ix] as Dictionary).duplicate()
-	_ev("monitor", {"ix": ix})
+	var M: Dictionary = Data.story.get("monitor", {})
+	v.monitor = _mix_sheet(monitor_list(), M.get("mix", {}), M.get("words", {}), "monitorSeen")
+	_ev("monitor", {})
 	return true
 
 
@@ -4051,7 +4190,25 @@ func monitor_can_print() -> bool:
 func monitor_print() -> bool:
 	if not monitor_can_print():
 		return false
-	return machine_start("drukarka", "wydruk")
+	if not machine_start("drukarka", "wydruk"):
+		return false
+	var v = _v()
+	var done: Array = v.get("printed", [])
+	done.append(print_pick())
+	while done.size() > 30:
+		done.pop_front()
+	v.printed = done
+	return true
+
+
+## Treść wydruku: to, co konduktor ostatnio czytał na monitorze, a bez tego losowo z `story_v2.prints`
+## (schemat dla autorki: rodzaj, nagłówek, zdania, frakcja, wskazówka). Gdzie ją czytać, czeka na autorkę.
+func print_pick() -> Dictionary:
+	var v = _v()
+	if v != null and typeof(v.get("monitor")) == TYPE_DICTIONARY and not (v.monitor as Dictionary).is_empty():
+		return (v.monitor as Dictionary).duplicate(true)
+	var P: Dictionary = Data.story.get("prints", {})
+	return _mix_sheet(P.get("list", []), P.get("mix", {}), P.get("words", {}), "printSeen")
 
 
 ## Zdania wypowiedzi po kolei (do „Słuchaj dalej”).

@@ -126,11 +126,13 @@ Zasady: `CLAUDE.md` i `godot/GODOT.md`.
 
 ## Testy, buildy i wydania
 
-Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. Po Prompcie 7: v2_selftest 243/0, ui_tour 102 zrzuty, ui_v2_tour 52 i 23 (w main.tscn) bez błędów, symulacja: część I ok. 385 min. Po Promptach 30–31: v2_selftest 562/0, ui_tour 104 zrzuty, ui_v2_tour 48; po Prompcie 32: v2_selftest 592/0, ui_tour 106 zrzutów, ui_v2_tour 48, bez błędów; symulacja (8 pętli, seed 7): 1178 min jazdy, pętla 92–241 min, część I nieukończona. Po odpowiedziach do 30–31: v2_selftest ok. 591/0, symulacja (8 pętli, seed 7): 1101 min jazdy, pętla 100–186 min, część I nieukończona. Po odpowiedzi do Promptu 32 (trasa, sojusznicy, zakończenie): v2_selftest 657/0, ui_tour 112 zrzutów, ui_v2_tour 48 i 85 (w main.tscn), bez błędów. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
+Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. Po Prompcie 7: v2_selftest 243/0, ui_tour 102 zrzuty, ui_v2_tour 52 i 23 (w main.tscn) bez błędów, symulacja: część I ok. 385 min. Po Promptach 30–31: v2_selftest 562/0, ui_tour 104 zrzuty, ui_v2_tour 48; po Prompcie 32: v2_selftest 592/0, ui_tour 106 zrzutów, ui_v2_tour 48, bez błędów; symulacja (8 pętli, seed 7): 1178 min jazdy, pętla 92–241 min, część I nieukończona. Po odpowiedziach do 30–31: v2_selftest ok. 591/0, symulacja (8 pętli, seed 7): 1101 min jazdy, pętla 100–186 min, część I nieukończona. Po odpowiedzi do Promptu 32 (trasa, sojusznicy, zakończenie): v2_selftest 671/0, ui_tour 113 zrzutów, ui_v2_tour 48 i 86 (w main.tscn), bez błędów; symulacja (8 pętli, seed 7): 2376 min jazdy, pętla 169–440 min, gra nieukończona. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
 
 ## Otwarte sprawy
 
 - Kolejne prompty od autora (od 33).
+- Schematy w `SCHEMATY.md` (światy, notatki o przystankach, rozmowy w tle, monitor, wydruki, miejsce na „zdrajcy to poprzedni konduktorzy”) czekają na odpowiedzi autorki; listy w `story_v2` (`talks`, `monitor`, `prints`) są puste.
+- Przepis na tabletki na zmęczenie i serum na sen: propozycja w raporcie, w grze tylko kartka `kn_sen` bez przepisu.
 - Pytania do autorki: sekcja „Pytania na jutro” niżej (autorka: „Pytania i resztę rzeczy zrobimy jutro od kategorii czego potrzebuje do zakończenia”).
 - Po odpowiedziach do Promptów 30–31: przeniesione do „Pytań na jutro”.
 - Wiedza ukryta, nie do gry (autorka, „żebyś nie zapełniał luk”): siedem frakcji nie jest na jednej planecie i nic o sobie nie wiedzą; tylko konduktor ma w pociągu gazety ze wszystkich frakcji i może wydrukować książkę z frakcji (wychodzą elektronicznie tylko w pociągu) i sprzedać ją pasażerowi. Gazety w grze: luka (np. wojna polityczna, przez którą nie kupi się leków na podróż, i wyłapywanie, kto nie jest z frakcji).
@@ -159,7 +161,7 @@ Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test`
 
 **3. Ekraniki, dziennik, tempo**
 - Od którego etapu mają być ekraniki przy stolikach? Teraz od początku.
-- Ile trwa gra człowieka? Bot: 8 pętli to 1101 min, jedna pętla 100–186 min; bot nie kończy gry.
+- Ile trwa gra człowieka? Bot (8 pętli, seed 7): po trasie 17 przystanków 2376 min, jedna pętla 169–440 min (wcześniej 1101 min); bot nie kończy gry.
 
 **4. Teksty od autorki**
 - Rozmowy w tle (`story_v2.talks`, schemat w pliku) i monitor (`story_v2.monitor`).

@@ -925,7 +925,7 @@ func _monitor_view(rf: Callable) -> Control:
 		Cond.monitor_read()
 		rf.call())
 	rd.disabled = not Cond.monitor_can_read()
-	rd.visible = not Cond.monitor_list().is_empty()
+	rd.visible = Cond.monitor_has()
 	row.add_child(rd)
 	if Cond.machine_built("drukarka"):
 		var pr := K.btn(str(M.get("print", "Drukuj")), "ghost_light", func():

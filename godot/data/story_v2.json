@@ -807,15 +807,25 @@
   }
  ],
  "monitor": {
-  "_": "Monitor w pokoju konduktora (schemat dla autorki). Każda rzecz to {\"head\": \"nagłówek\", \"lines\": [\"najwyżej trzy krótkie zdania\"], \"photo\": \"opis dziwnego zdjęcia (na razie pokazany jako podpis)\"}; każde pole można pominąć. Jedno spojrzenie kosztuje sekundę życia. Dopóki lista jest pusta, ekran tylko szumi.",
+  "_": "Monitor w pokoju konduktora (schemat dla autorki, opis w SCHEMATY.md). Każda rzecz w „list” to {\"head\": \"nagłówek\", \"lines\": [\"najwyżej trzy krótkie zdania\"], \"photo\": \"opis dziwnego zdjęcia\"}; każde pole można pominąć, zamiast tekstu można dać listę wariantów. „mix”: {\"head\": [...], \"lines\": [...], \"photo\": [...]}, gra składa nagłówek, 1–3 zdania i czasem zdjęcie. Słowa w klamrach jak w rozmowach („words”). Jedno spojrzenie kosztuje sekundę życia. Dopóki wszystko jest puste, ekran tylko szumi.",
   "read": "Patrz (1 s życia)",
   "print": "Drukuj",
+  "list": [],
+  "words": {},
+  "mix": {}
+ },
+ "prints": {
+  "_": "Wydruki (schemat dla autorki, opis w SCHEMATY.md). Rzecz w „list”: {\"kind\": \"gazeta|fragment książki|ulotka|…\", \"head\": \"nagłówek\", \"lines\": [\"1–3 zdania\"], \"faction\": \"id frakcji (można pominąć)\", \"hint\": \"nic|kłamca|zdrajca\"}; zamiast tekstu lista wariantów; „mix” jak w monitorze, słowa w klamrach jak w rozmowach. Wydruk bierze to, co konduktor ostatnio czytał na monitorze, a bez tego losuje stąd. Gdzie gracz czyta wydruk i jak działa wskazówka, czeka na autorkę.",
+  "words": {},
+  "mix": {},
   "list": []
  },
  "talks": {
-  "_": "Rozmowy w tle (schemat dla autorki). Każda rozmowa to lista krótkich zdań „parts”: [\"A\", \"zdanie\"] mówi pierwsza osoba, [\"B\", \"zdanie\"] druga. Gracz słyszy pierwsze zdanie; „Słuchaj dalej” pokazuje następne; bez kliknięcia po 3 s (plus chwila na przeczytanie) odchodzi i rozmowa się kończy. Nieobowiązkowo \"A\": \"f\" albo \"m\" (i \"B\") ustawia płeć mówiącego. Dopóki lista jest pusta, gra bierze zdania z „chat.lines” (każde zdanie to jeden krok).",
+  "_": "Rozmowy w tle (schemat dla autorki, opis w SCHEMATY.md). Każda rozmowa w „list” to lista krótkich zdań „parts”: [\"A\", \"zdanie\"] mówi pierwsza osoba, [\"B\", \"zdanie\"] druga; zamiast zdania można dać listę wariantów [\"wersja 1\", \"wersja 2\"], gra bierze jeden. Nieobowiązkowo \"A\": \"f\" albo \"m\" (i \"B\") ustawia płeć mówiącego. „mix”: tematy z klockami {\"A\": [początki], \"B\": [odpowiedzi], \"A2\": [końce]}, gra łączy dowolne klocki z tego samego tematu. Słowa w klamrach: {zawod}, {frakcja} (mówiącego), {przystanek} i własne listy z „words”, np. \"words\": {\"jedzenie\": [\"chleb\", \"zupa\"]} i w zdaniu {jedzenie}. Ostatnie 20 rozmów się nie powtarza. Gracz słyszy pierwsze zdanie; „Słuchaj dalej” pokazuje następne; bez kliknięcia po 3 s (plus chwila na przeczytanie) odchodzi. Dopóki wszystko jest puste, gra bierze zdania z „chat.lines”.",
   "more": "Słuchaj dalej",
-  "list": []
+  "list": [],
+  "words": {},
+  "mix": {}
  },
  "chat": {
   "ask": [

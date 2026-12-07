@@ -181,6 +181,60 @@ func _listen_more() -> void:
 	Bus.v2_event.disconnect(cb)
 
 
+## Odpowiedź autorki (#79): jej zdania łączone losowo w więcej wersji (warianty, klocki według tematu,
+## słowa w klamrach), ostatnie się nie powtarzają; to samo dla monitora i wydruków.
+func _mixer() -> void:
+	_fresh()
+	var r = Game.run
+	Cond.ensure()
+	var v: Dictionary = r.v2
+	ok(Cond.mix_text(["Raz."]) == "Raz." and Cond.mix_text("Bez zmian.") == "Bez zmian.", "łączenie: jeden wariant albo zdanie bez zmian")
+	ok(Cond.mix_text("Jem {jedzenie}.", {"words": {"jedzenie": ["chleb"]}}) == "Jem chleb.", "łączenie: słowo z listy autorki w klamrach")
+	var stn := Cond.mix_text("Wysiadam na {przystanek}.")
+	ok(stn != "Wysiadam na ." and stn.find("{") < 0 and stn.find("P6") < 0, "łączenie: {przystanek} to przystanek z nazwą (" + stn + ")")
+	var p: Dictionary = r.passengers[0]
+	var ctx := Cond._mix_ctx(p, {})
+	ok(String(ctx.zawod) == Cond.job_name(String(p.get("job", ""))) and ctx.has("frakcja"), "łączenie: {zawod} i {frakcja} mówiącego")
+	var keep_t: Dictionary = (Data.story.talks as Dictionary).duplicate(true)
+	Data.story.talks.list = []
+	Data.story.talks.mix = {"praca": {"A": ["A1.", "A2."], "B": ["B1.", "B2."], "A2": ["K1."]}}
+	v.talkSeen = []
+	var combos := {}
+	var shape := true
+	for i in 40:
+		var t := Cond._authored_talk(p, [r.passengers[1]])
+		shape = shape and t.parts.size() == 3 and String(t.parts[2][1]) == "K1." and String(t.parts[1][0]) == "B" and t.has("B")
+		combos["%s|%s" % [t.parts[0][1], t.parts[1][1]]] = true
+	ok(shape and combos.size() == 4, "klocki: początek, odpowiedź i koniec z jednego tematu, 2 × 2 = 4 różne rozmowy")
+	ok((v.talkSeen as Array).size() <= 20, "pamięć ostatnich rozmów najwyżej 20")
+	v.talkSeen = []
+	var t1 := Cond._authored_talk(p, [r.passengers[1]])
+	var t2 := Cond._authored_talk(p, [r.passengers[1]])
+	ok(str(t1.parts) != str(t2.parts) or (v.talkSeen as Array).size() == 2, "kolejna rozmowa zwykle inna niż poprzednia")
+	Data.story.talks.mix = {}
+	Data.story.talks.list = [{"parts": [["A", ["W1.", "W2."]], ["B", "Odp {zawod}."]]}]
+	var tw := Cond._authored_talk(p, [r.passengers[1]])
+	var qb := Cond._passenger(int(tw.B))
+	ok(["W1.", "W2."].has(String(tw.parts[0][1])) and String(tw.parts[1][1]) == "Odp %s." % Cond.job_name(String(qb.get("job", ""))), "rozmowa z wariantami; {zawod} drugiej osoby")
+	Data.story.talks = keep_t
+	var keep_m: Dictionary = (Data.story.monitor as Dictionary).duplicate(true)
+	Data.story.monitor.list = []
+	Data.story.monitor.mix = {"head": ["N1", "N2"], "lines": ["Z1.", "Z2.", "Z3."], "photo": ["F1"]}
+	v.location = "pokoj"
+	v.energy = 5
+	ok(Cond.monitor_has() and Cond.monitor_read() and Cond.energy() == 4, "monitor z samych klocków autorki")
+	var mn := Cond.monitor_now()
+	ok(["N1", "N2"].has(String(mn.get("head", ""))) and (mn.get("lines", []) as Array).size() >= 1 and (mn.lines as Array).size() <= 3, "monitor: nagłówek i 1–3 zdania z klocków")
+	Data.story.monitor = keep_m
+	Cond.monitor_open(false)
+	var keep_p: Dictionary = (Data.story.prints as Dictionary).duplicate(true)
+	Data.story.prints.list = [{"kind": "gazeta", "head": ["G1", "G2"], "lines": ["L {x}."], "hint": "kłamca"}]
+	Data.story.prints.words = {"x": ["y"]}
+	var pp := Cond.print_pick()
+	ok(String(pp.get("kind", "")) == "gazeta" and ["G1", "G2"].has(String(pp.get("head", ""))) and String(pp.lines[0]) == "L y." and String(pp.hint) == "kłamca", "wydruk bez monitora: losowo z listy autorki")
+	Data.story.prints = keep_p
+	ok(Cond.print_pick().is_empty(), "bez treści autorki wydruk jest pusty")
+
 ## Odpowiedź autorki: ekraniki przy stolikach (sekunda życia pasażera dla Unmei), monitor w pokoju konduktora,
 ## druk po zbudowaniu maszyny do przekładania książek.
 func _screens() -> void:
@@ -214,6 +268,7 @@ func _screens() -> void:
 	r.items.kartki = 10.0
 	Cond._give("tusz", 1.0)
 	ok(Cond.monitor_can_print() and Cond.monitor_print(), "po zbudowaniu maszyny: wydruk z monitora " + str(Cond.machine_recipes("drukarka").map(func(e): return [e.def.id, e.why])))
+	ok(not (v.get("printed", []) as Array).is_empty() and String(v.printed[-1].get("head", "")) == "Nagłówek", "wydruk dostaje treść z monitora")
 	var wants: Array = (Data.v2.pax.trade.paperWants as Array).filter(func(w): return String(w.item) == "wydruk")
 	ok(wants.size() == 1 and String(wants[0].machine) == "drukarka", "pasażerowie kupują wydruki dopiero, gdy jest maszyna")
 	Cond.monitor_open(false)
@@ -308,6 +363,7 @@ func _p26_29() -> void:
 
 func _run_all() -> void:
 	_allies()
+	_mixer()
 	_ending()
 	_p26_29()
 	_p30_states()
@@ -2429,12 +2485,16 @@ func _answers_p21() -> void:
 	ok(Cond.suitcase_tier() == 1, "walizki: kolejne podejście po śmierci odblokowuje rzeczy")
 	Game.meta.loops = 0
 	r.loot = []
-	r.v2.paxLost = 20
-	Cond.maybe_suitcase()
 	var suit := {}
-	for l in r.loot:
-		if bool(l.get("suit", false)):
-			suit = l
+	# szansa najwyżej 85%: kilka prób, żeby test nie zależał od jednego rzutu
+	for tries in 8:
+		r.v2.paxLost = 20
+		Cond.maybe_suitcase()
+		for l in r.loot:
+			if bool(l.get("suit", false)):
+				suit = l
+		if not suit.is_empty():
+			break
 	ok(not suit.is_empty() and int(r.v2.paxLost) == 0, "walizka po zniknięciu pasażerów (szansa rośnie)")
 	var tier0 := []
 	for e in Cond.suit_rule("pool", [[]])[0]:
