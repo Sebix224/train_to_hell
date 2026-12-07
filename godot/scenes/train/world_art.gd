@@ -507,6 +507,9 @@ const ROOM_TABLE := Rect2(236, 148, 66, 22)
 const ROOM_NOTE_POS := Vector2(286, 161)
 ## Odpowiedź autorki: obraz nad łóżkiem (za nim skrytka, która przetrwa śmierć) i duża skrzynia na podłodze.
 const ROOM_PAINTING := Rect2(86, 104, 40, 30)
+## Odpowiedź autorki: monitor tylko dla konduktora, na ścianie nad krzesłem.
+const ROOM_MONITOR := Rect2(326, 92, 40, 30)
+const MONITOR_GLASS := Rect2i(330, 96, 32, 21)
 const ROOM_CHEST := Rect2(186, 194, 42, 24)
 ## Prompt 22: kartka 1 pod łóżkiem (widoczna spod ramy).
 const ROOM_UNDER_BED := Vector2(104, 222)
@@ -856,6 +859,17 @@ func _bench_front(g: Image, xc: int) -> void:
 	S.R(g, K("trim"), xc + 42, 204, 2, 10)
 
 
+const SCREEN_DX := -9
+
+
+## Mały ekran na nóżce (6×5 px); lit = świeci.
+func _table_screen(g: Image, x: int, y: int, lit: bool) -> void:
+	S.R(g, Color("#0b0a0e"), x - 1, y - 1, 8, 7)
+	S.R(g, Color("#2b2832"), x, y, 6, 5)
+	S.R(g, Color("#d9d2ec") if lit else Color("#15131c"), x + 1, y + 1, 4, 3)
+	S.R(g, Color("#3c3846"), x + 2, y + 5, 2, 1)
+
+
 ## Przedział: dwie ławki z wysokim oparciem twarzami do siebie i stolik pod oknem.
 func _compartment(g: Image, xc: int, bi: int) -> void:
 	for side in [-1, 1]:
@@ -891,6 +905,8 @@ func _compartment(g: Image, xc: int, bi: int) -> void:
 	S.R(g, K("trim"), xc - 9, 186, 18, 1)
 	S.R(g, K("wood_d"), xc - 1, 187, 2, 24)
 	S.R(g, K("trim_d"), xc - 4, 210, 8, 2)
+	# odpowiedź autorki: mały ekran przy każdym stoliku (zgaszony; świeci, gdy ktoś za niego płaci)
+	_table_screen(g, xc + SCREEN_DX, 176, false)
 	# drobiazgi na stoliku
 	match bi:
 		0:
@@ -1043,6 +1059,7 @@ func _build_room() -> void:
 	_bunk(g)
 	_fold_table(g)
 	_fold_chair(g, 312)
+	_wall_monitor(g)
 	_bin(g, 356, 194)
 	_gangway_door(g)
 	room = S.tex(g)
@@ -1104,6 +1121,32 @@ func _bunk(g: Image) -> void:
 		S.R(g, Color("#4c3a6c"), sx + 1, 182, 1, 18)
 	S.R(g, Color("#4b4654"), 76, 199, 104, 5)
 	S.R(g, Color("#3a3642"), 76, 203, 104, 1)
+
+
+## Monitor na ramieniu przykręconym do ściany: ciemna obudowa, zgaszony ekran (świeci, gdy konduktor patrzy).
+func _wall_monitor(g: Image) -> void:
+	var r := ROOM_MONITOR
+	var x0 := int(r.position.x)
+	var y0 := int(r.position.y)
+	var w := int(r.size.x)
+	var h := int(r.size.y)
+	# ramię i płytka na ścianie
+	S.R(g, Color("#3c3846"), x0 + w / 2 - 4, y0 + h, 8, 3)
+	S.R(g, Color("#2a2731"), x0 + w / 2 - 1, y0 + h + 3, 2, 6)
+	S.R(g, Color("#4a4552"), x0 + w / 2 - 5, y0 + h + 9, 10, 2)
+	# obudowa
+	S.R(g, Color("#0b0a0e"), x0 - 1, y0 - 1, w + 2, h + 2)
+	S.R(g, Color("#2b2832"), x0, y0, w, h)
+	S.R(g, Color("#4a4552"), x0, y0, w, 1)
+	S.R(g, Color("#1c1a21"), x0, y0 + h - 1, w, 1)
+	# zgaszony ekran
+	var gl := MONITOR_GLASS
+	S.R(g, Color("#0e0d14"), gl.position.x, gl.position.y, gl.size.x, gl.size.y)
+	S.R(g, Color("#1b1924"), gl.position.x, gl.position.y, gl.size.x, 1)
+	S.P(g, S.rgba(236, 232, 248, 0.05), [gl.position.x + 3, gl.position.y, gl.position.x + 9, gl.position.y, gl.position.x + 3, gl.position.y + gl.size.y, gl.position.x, gl.position.y + gl.size.y])
+	# dioda (fioletowa) i przycisk
+	S.R(g, Color("#6f5aa8"), x0 + w - 4, y0 + h - 3, 1, 1)
+	S.R(g, Color("#4a4552"), x0 + 3, y0 + h - 3, 3, 1)
 
 
 ## Rozkładany stół przykręcony do ściany pod oknem: blat na zawiasie i ukośna podpórka.

@@ -8,7 +8,7 @@
   "chatEvery": [45, 90], "chatOpen": 1, "talkEvery": [25, 50], "talkPair": 0.15, "talkLeave": 3, "talkReadPerChar": 0.04,
   "stow": {"meatPerSec": 10, "accept": 0.5, "noCollect": 60.0, "rare": 0.25, "echo": 0.08, "echoN": 1},
   "trade": {"station": 17, "food": 0.35, "sell": 0.25, "paper": 0.2, "ebook": 0.03, "ebookT": 900, "foodN": [10, 30], "foodPrice": 0.25, "foodItemPrice": 4, "sandwichPrice": 9, "sandwichFind": 0.3,
-   "paperWants": [{"item": "kartki", "n": [6, 12], "price": 0.6}, {"item": "notes", "n": [1, 1], "price": 6}, {"item": "ksiazka", "n": [1, 1], "price": 60}],
+   "paperWants": [{"item": "kartki", "n": [6, 12], "price": 0.6}, {"item": "notes", "n": [1, 1], "price": 6}, {"item": "ksiazka", "n": [1, 1], "price": 60}, {"item": "wydruk", "n": [1, 1], "price": 16, "machine": "drukarka"}],
    "ebookPrice": 60,
    "offers": [{"item": "sprezyny", "n": [3, 6], "price": 1.2}, {"item": "kable", "n": [2, 5], "price": 1.4}, {"item": "film", "n": [1, 1], "price": 14}, {"item": "ubrania", "n": [1, 3], "price": 2.5}]}
  },
@@ -87,7 +87,8 @@
    {"id": "alkohol_r", "name": "Alkohol z ryżu", "in": {"ryz": 2}, "out": {"alkohol": 1}, "time": 30}
   ],
   "drukarka": [
-   {"id": "druk", "name": "Przełożona książka", "in": {"kartki": 48, "tusz": 1, "nic": 1, "klej": 1}, "out": {"druk": 1}, "time": 60}
+   {"id": "druk", "name": "Przełożona książka", "in": {"kartki": 48, "tusz": 1, "nic": 1, "klej": 1}, "out": {"druk": 1}, "time": 60},
+   {"id": "wydruk", "name": "Wydruk z monitora", "in": {"kartki": 4, "tusz": 1}, "out": {"wydruk": 1}, "time": 20}
   ]
  },
  "machineList": [
@@ -129,6 +130,7 @@
   "_": "Odpowiedź autorki: krwotok (nóż zdrajcy), stres i strach (czarne plamy, bez zastrzyku utrata przytomności), presja (drżenie ekranu). Maść zatrzymuje krwawienie częściowo i na chwilę, zastrzyk całkowicie. Igła strzykawki się zużywa (jedno użycie).",
   "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "mascStations": 2, "fearTime": 10, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12
  },
+ "screens": {"_": "Odpowiedź autorki: ekraniki przy stolikach (pasażer płaci sekundą życia, dla Unmei to czas) i monitor w pokoju konduktora.", "every": [18, 40], "time": 6, "cost": 1},
  "luggage": {
   "_": "Prompt 30: każdy pasażer ma walizkę, czasem duży plecak. Czarna walizka na sprzęt tylko dla fachów, które wożą sprzęt; kolor opaski to zawód. Odpowiedź autorki: sześć kolorów, każdy dla podgrupy pokrewnych fachów. Fachy bez sprzętu nie mają czarnej walizki.",
   "pack": 0.2,

@@ -118,6 +118,7 @@ func _p30_states() -> void:
 	_syringes()
 	_restart_station()
 	_listen_more()
+	_screens()
 
 
 ## Odpowiedź autorki: pierwsza gra 3 → 2 → 3, 4, 5 (demon); po śmierci od razu 2 → 3, 4, 5.
@@ -158,6 +159,40 @@ func _listen_more() -> void:
 	ok(Cond.talk_now().is_empty() and is_equal_approx(Cond.talk_wait(""), 3.0), "bez kliknięcia gracz odchodzi po 3 s (plus czas na przeczytanie)")
 	Data.story.talks.list = keep
 	Bus.v2_event.disconnect(cb)
+
+
+## Odpowiedź autorki: ekraniki przy stolikach (sekunda życia pasażera dla Unmei), monitor w pokoju konduktora,
+## druk po zbudowaniu maszyny do przekładania książek.
+func _screens() -> void:
+	_fresh()
+	var r = Game.run
+	Cond.ensure()
+	var v: Dictionary = r.v2
+	r.phase = "travel"
+	v.location = "wagon"
+	v.screenT = 0.0
+	Cond._tick_screens(0.1)
+	var sc := Cond.screen_now()
+	ok(not sc.is_empty() and int(v.get("screenSec", 0)) == 1, "ekranik: pasażer płaci sekundą życia")
+	Cond._tick_screens(float(Data.v2.screens.time) + 0.1)
+	ok(Cond.screen_now().is_empty(), "ekranik gaśnie po chwili")
+	v.location = "pokoj"
+	v.energy = 5
+	var keep: Array = Data.story.monitor.list
+	Data.story.monitor.list = []
+	ok(not Cond.monitor_can_read() and not Cond.monitor_read() and Cond.energy() == 5, "monitor bez treści autorki nic nie pokazuje i nic nie kosztuje")
+	Data.story.monitor.list = [{"head": "Nagłówek", "lines": ["Raz.", "Dwa.", "Trzy."]}]
+	ok(Cond.monitor_read() and Cond.energy() == 4 and String(Cond.monitor_now().head) == "Nagłówek", "monitor: sekunda życia za jedno spojrzenie")
+	Data.story.monitor.list = keep
+	ok(not Cond.monitor_can_print(), "drukowanie dopiero po zbudowaniu maszyny")
+	v.built = {"drukarka": true}
+	r.items.kartki = 10.0
+	Cond._give("tusz", 1.0)
+	ok(Cond.monitor_can_print() and Cond.monitor_print(), "po zbudowaniu maszyny: wydruk z monitora " + str(Cond.machine_recipes("drukarka").map(func(e): return [e.def.id, e.why])))
+	var wants: Array = (Data.v2.pax.trade.paperWants as Array).filter(func(w): return String(w.item) == "wydruk")
+	ok(wants.size() == 1 and String(wants[0].machine) == "drukarka", "pasażerowie kupują wydruki dopiero, gdy jest maszyna")
+	Cond.monitor_open(false)
+	ok(Cond.monitor_now().is_empty(), "po odejściu monitor gaśnie")
 
 
 ## Odpowiedzi autorki: strach krótko, strzykawki białe, zielone i żółte, z walizek i z laboratorium,

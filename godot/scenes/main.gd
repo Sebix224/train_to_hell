@@ -1399,6 +1399,8 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			_hud_open("journal")
 		"mirror":
 			_hud_open("mirror")
+		"monitor":
+			_hud_open("monitor")
 		"cabinet":
 			_hud_open("cabinet")
 		"door_left":

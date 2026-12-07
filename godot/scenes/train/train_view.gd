@@ -752,6 +752,7 @@ func _draw_in2(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(xc - 11, 10, 22, 4), Color("#eedeff") if a > 0.4 else Color("#5f526a"))
 		ci.draw_rect(Rect2(xc - 9, 11, 18, 1), Color("#faf5ff") if a > 0.7 else Color("#8b74a8"))
 	var ctx := _crowd_ctx()
+	_draw_table_screen(ci)
 	for e in crowd.seated():
 		crowd.draw_pax(ci, e, ctx)
 	crowd.draw_shimmer(ci)
@@ -1282,6 +1283,8 @@ func _pick_room(p: Vector2) -> Dictionary:
 		return {"type": "stash"}
 	if Art.ROOM_CHEST.has_point(p):
 		return {"type": "chest"}
+	if Art.ROOM_MONITOR.has_point(p):
+		return {"type": "monitor"}
 	if Art.ROOM_PET.has_point(p):
 		return {"type": "coco"}   # id „coco” zostaje dla zgodności: zwierzak gracza
 	if Art.ROOM_BED.has_point(p):
@@ -1324,6 +1327,7 @@ func _draw_room(ci: CanvasItem) -> void:
 			ci.draw_texture(S.prop("z"), Vector2(bx + i * 6, 166 - i * 7 - roundi(k2 * 6.0)), Color(1, 1, 1, 1.0 - k2 * 0.7))
 	_draw_painting(ci)
 	_draw_chest(ci)
+	_draw_monitor(ci)
 	# kartki do znalezienia na stole (i na łóżku, gdy jest ich więcej)
 	for pu in _pickups(true):
 		if bool(pu.get("tut", false)):
@@ -1332,6 +1336,39 @@ func _draw_room(ci: CanvasItem) -> void:
 	if _pet_kind() != "":
 		_draw_bed_pet(ci)
 	_draw_plaques(ci)
+
+
+## Odpowiedź autorki: monitor konduktora świeci, gdy coś na nim czyta (szumi, gdy nie ma treści).
+func _draw_monitor(ci: CanvasItem) -> void:
+	var gl := Rect2(Art.MONITOR_GLASS)
+	if not Cond.monitor_now().is_empty():
+		ci.draw_rect(gl, Color("#cfc6e6"))
+		for i in 4:
+			ci.draw_rect(Rect2(gl.position.x + 3, gl.position.y + 4 + i * 4, gl.size.x - 8 - (i % 2) * 6, 1), Color("#4a3f68"))
+	elif bool(v2.get("monitorOn", false)):
+		for i in 18:
+			var k := fmod(time * 13.0 + i * 7.3, 1.0)
+			ci.draw_rect(Rect2(gl.position.x + floorf(k * (gl.size.x - 2)), gl.position.y + floorf(fmod(i * 5.7, gl.size.y - 1)), 2, 1), Color(0.75, 0.72, 0.85, 0.35))
+
+
+## Ekranik przy stoliku świeci przy pasażerze, który za niego zapłacił (jego strona stolika).
+func _draw_table_screen(ci: CanvasItem) -> void:
+	var sc: Dictionary = Cond.screen_now()
+	if sc.is_empty():
+		return
+	var e = crowd.map.get(int(sc.get("pid", -1)))
+	if e == null or e.seat < 0:
+		return
+	var bay: int = e.seat / crowd.PER_BAY
+	if bay < 0 or bay >= Art.BAYS.size() or Art.BAYS[bay] != "comp":
+		return
+	var x: float = Art.CENTERS[bay] + Art.SCREEN_DX
+	# przesunięty w stronę płacącego
+	x += -2.0 if e.pos.x < Art.CENTERS[bay] else 2.0
+	ci.draw_rect(Rect2(x - 1, 175, 8, 7), Color("#0b0a0e"))
+	ci.draw_rect(Rect2(x, 176, 6, 5), Color("#2b2832"))
+	ci.draw_rect(Rect2(x + 1, 177, 4, 3), Color("#d9d2ec"))
+	ci.draw_rect(Rect2(x - 3, 173, 12, 10), Color(0.85, 0.82, 0.95, 0.08))
 
 
 ## Obraz nad łóżkiem: rama, mglisty pejzaż (fiolet, popiel). Za nim skrytka.

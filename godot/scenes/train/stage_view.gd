@@ -60,6 +60,17 @@ func _ready() -> void:
 	_layout()
 	Bus.gain.connect(_on_gain)
 	Bus.arrived.connect(_on_arrived)
+	Bus.v2_event.connect(_on_v2_screen)
+
+
+## Odpowiedź autorki: ekranik przy stoliku kosztuje pasażera sekundę życia.
+func _on_v2_screen(kind: String, info: Dictionary) -> void:
+	if kind != "screen" or Cond.location() != "wagon" or train == null:
+		return
+	var e = train.crowd.map.get(int(info.get("pid", -1)))
+	if e == null:
+		return
+	floater(e.pos + Vector2(0, -12), "−1 s", "item")
 
 
 # ---------- układ ----------

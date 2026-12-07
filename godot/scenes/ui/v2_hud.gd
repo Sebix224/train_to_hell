@@ -16,7 +16,7 @@ const TornNote = preload("res://scenes/ui/torn_note.gd")
 
 const TITLES := {
 	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
-	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki",
+	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki", "monitor": "Monitor",
 }
 const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
 const ROOM_TIP_OPEN := "Twój pokój: łóżko, dziennik, twój zwierzak"
@@ -710,7 +710,9 @@ func open(what: String) -> void:
 		return
 	var vw := get_viewport_rect().size.x if is_inside_tree() else 1280.0
 	var vh := get_viewport_rect().size.y if is_inside_tree() else 720.0
-	var width := 560.0 if what in ["mirror", "notes", "cabinet"] else (700.0 if what == "journal" else 620.0)
+	if what == "monitor":
+		Cond.monitor_open(true)
+	var width := 560.0 if what in ["mirror", "notes", "cabinet", "monitor"] else (700.0 if what == "journal" else 620.0)
 	var sh := V.sheet(TITLES[what], width, vw)
 	var content := K.vbox(8)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -754,6 +756,8 @@ func is_modal_open() -> bool:
 
 
 func close() -> void:
+	if str(_modal.get("what", "")) == "monitor":
+		Cond.monitor_open(false)
 	_modal = {}
 	note_root = null
 	_note_step = ""
@@ -805,12 +809,52 @@ func _sig(what: String) -> String:
 			return S.drone_sig()
 		"notes":
 			return "%d|%d" % [S.notes_list().size(), V.ca("found_notes").size()]
+		"monitor":
+			return "%s|%s|%s" % [str(Cond.monitor_now()), str(Cond.monitor_can_read()), str(Cond.monitor_can_print())]
 	return ""
+
+
+## Odpowiedź autorki: monitor konduktora. Krótko: nagłówek, najwyżej trzy zdania, dziwne zdjęcie.
+func _monitor_view(rf: Callable) -> Control:
+	var box := K.vbox(8)
+	var scr := K.panel(Color("#0e0d14"), 10, 6, 1, Pal.FIOLET_2)
+	scr.custom_minimum_size = Vector2(0, 150)
+	var inner := K.vbox(4)
+	scr.add_child(inner)
+	var it: Dictionary = Cond.monitor_now()
+	var M: Dictionary = Data.story.get("monitor", {})
+	if not it.is_empty():
+		if str(it.get("head", "")) != "":
+			inner.add_child(K.lbl(str(it.head), 16, Pal.KARTON_3, "maszyna_b", true))
+		for l in it.get("lines", []).slice(0, 3):
+			inner.add_child(K.lbl(str(l), 14, Pal.KARTON_2, "maszyna", true))
+		if str(it.get("photo", "")) != "":
+			var ph := K.panel(Color("#2a2733"), 6, 4, 1, Pal.FIOLET_2)
+			ph.add_child(K.lbl(str(it.photo), 12, Pal.KARTON_2, "maszyna", true))
+			inner.add_child(ph)
+	box.add_child(scr)
+	var row := K.hbox(8)
+	var rd := K.btn(str(M.get("read", "Patrz (1 s życia)")), "ghost_light", func():
+		Cond.monitor_read()
+		rf.call())
+	rd.disabled = not Cond.monitor_can_read()
+	rd.visible = not Cond.monitor_list().is_empty()
+	row.add_child(rd)
+	if Cond.machine_built("drukarka"):
+		var pr := K.btn(str(M.get("print", "Drukuj")), "ghost_light", func():
+			Cond.monitor_print()
+			rf.call())
+		pr.disabled = not Cond.monitor_can_print()
+		row.add_child(pr)
+	box.add_child(row)
+	return box
 
 
 func _make(what: String) -> Control:
 	var rf := func(): _after_action()
 	match what:
+		"monitor":
+			return _monitor_view(rf)
 		"mirror":
 			return S.mirror()
 		"cabinet":

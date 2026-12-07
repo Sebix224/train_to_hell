@@ -934,6 +934,12 @@
    "text": "Policzyłem. Wybuch zamieni minus w plus, a plus spłynie do jąder planet. Nic nie spłonie. Potrzebny ktoś, kto umie budować, i ktoś, kto umie liczyć."
   }
  ],
+ "monitor": {
+  "_": "Monitor w pokoju konduktora (schemat dla autorki). Każda rzecz to {\"head\": \"nagłówek\", \"lines\": [\"najwyżej trzy krótkie zdania\"], \"photo\": \"opis dziwnego zdjęcia (na razie pokazany jako podpis)\"}; każde pole można pominąć. Jedno spojrzenie kosztuje sekundę życia. Dopóki lista jest pusta, ekran tylko szumi.",
+  "read": "Patrz (1 s życia)",
+  "print": "Drukuj",
+  "list": []
+ },
  "talks": {
   "_": "Rozmowy w tle (schemat dla autorki). Każda rozmowa to lista krótkich zdań „parts”: [\"A\", \"zdanie\"] mówi pierwsza osoba, [\"B\", \"zdanie\"] druga. Gracz słyszy pierwsze zdanie; „Słuchaj dalej” pokazuje następne; bez kliknięcia po 3 s (plus chwila na przeczytanie) odchodzi i rozmowa się kończy. Nieobowiązkowo \"A\": \"f\" albo \"m\" (i \"B\") ustawia płeć mówiącego. Dopóki lista jest pusta, gra bierze zdania z „chat.lines” (każde zdanie to jeden krok).",
   "more": "Słuchaj dalej",

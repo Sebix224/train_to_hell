@@ -46,6 +46,7 @@
   "zasilacz": {"name": "Zasilacz", "group": "maszyna", "desc": "", "flat": true},
   "obudowa": {"name": "Obudowa", "group": "maszyna", "desc": "", "flat": true},
   "druk": {"name": "Przełożona książka", "group": "maszyna", "desc": "Z elektronicznej na papierową.", "flat": true},
+  "wydruk": {"name": "Wydruk", "group": "maszyna", "desc": "", "flat": true},
   "rdzen": {"name": "Rdzeń reaktora", "group": "wybuch", "desc": "", "flat": true},
   "kondensator": {"name": "Kondensator", "group": "wybuch", "desc": "", "flat": true},
   "rezonator": {"name": "Rezonator", "group": "wybuch", "desc": "", "flat": true},

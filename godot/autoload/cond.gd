@@ -3022,6 +3022,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_chat(dt)
 	_tick_talk(dt)
 	_tick_talk_reply(dt)
+	_tick_screens(dt)
 	_tick_auto_window(real)
 	_tick_stamina(dt, real)
 	_tick_pstate(dt, real)
@@ -3306,6 +3307,8 @@ func _tick_room() -> void:
 	var v: Dictionary = Game.run.v2
 	if String(v.location) == "pokoj" and not room_open() and String(v.faint.state) == "none" and not scene_active():
 		v.location = "wagon"
+	if String(v.location) != "pokoj" and bool(v.get("monitorOn", false)):
+		monitor_open(false)
 		v.resting = false
 		_ev("location", {"location": "wagon", "wagon": int(v.wagon), "text": "Pociąg rusza dalej. Zamykasz pokój i wracasz do wagonu."})
 		_log("Pociąg rusza dalej. Zamykasz pokój i wracasz do wagonu.", "info")
@@ -3654,6 +3657,111 @@ func _tick_talk_reply(_dt: float) -> void:
 	var v = _v()
 	if v != null and v.has("talk") and location() != "wagon":
 		talk_leave()
+
+
+# ---------------------------------------------------------------- ekraniki przy stolikach i monitor w pokoju
+# Odpowiedź autorki: przy każdym stoliku jest mały ekran, który pasażerowie przesuwają między sobą;
+# użycie kosztuje sekundę życia (dla Unmei to czas). W pokoju konduktora zawsze jest jeden monitor tylko dla niego;
+# po zbudowaniu maszyny do przekładania książek drukuje z niego słowa na papier na handel z pasażerami.
+
+func screen_rule(key: String, def = null):
+	return _rule(["screens", key], def)
+
+
+## Kto teraz patrzy w ekranik przy stoliku: {pid, t} albo pusty słownik.
+func screen_now() -> Dictionary:
+	var v = _v()
+	if v == null or typeof(v.get("screen")) != TYPE_DICTIONARY:
+		return {}
+	return v.screen
+
+
+func _tick_screens(dt: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if typeof(v.get("screen")) == TYPE_DICTIONARY:
+		v.screen.t = float(v.screen.t) - dt
+		if float(v.screen.t) <= 0.0:
+			v.erase("screen")
+		return
+	if r.phase != "travel" or location() != "wagon":
+		return
+	v.screenT = float(v.get("screenT", 20.0)) - dt
+	if float(v.screenT) > 0.0:
+		return
+	var every: Array = screen_rule("every", [18, 40])
+	v.screenT = float(every[0]) + Rng.next() * (float(every[1]) - float(every[0]))
+	var pool := []
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) == int(v.wagon) and pax_visible(p) and not pax_special(p) and p.get("stow") == null:
+			pool.append(p)
+	if pool.is_empty():
+		return
+	var q: Dictionary = Rng.pick(pool)
+	v.screen = {"pid": int(q.id), "t": float(screen_rule("time", 6.0))}
+	v.screenSec = int(v.get("screenSec", 0)) + 1
+	# sekunda życia pasażera idzie do Unmei (leczy go, gdy jego życie jest już widoczne)
+	Demon.on_energy(int(screen_rule("cost", 1)))
+	_ev("screen", {"pid": int(q.id)})
+
+
+## Monitor w pokoju: co teraz pokazuje ({head, lines, photo} z story_v2 „monitor”) albo pusty słownik.
+func monitor_now() -> Dictionary:
+	var v = _v()
+	if v == null or typeof(v.get("monitor")) != TYPE_DICTIONARY:
+		return {}
+	return v.monitor
+
+
+## Ekran włączony, gdy konduktor stoi przy monitorze (szum, dopóki niczego nie czyta).
+func monitor_open(on: bool) -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.monitorOn = on
+	if not on:
+		v.erase("monitor")
+
+
+func monitor_list() -> Array:
+	return Data.story.get("monitor", {}).get("list", [])
+
+
+func monitor_can_read() -> bool:
+	return location() == "pokoj" and not monitor_list().is_empty() and energy() >= int(screen_rule("cost", 1))
+
+
+## Konduktor patrzy w monitor: sekunda życia za jedną krótką rzecz (nagłówek, trzy zdania, dziwne zdjęcie).
+func monitor_read() -> bool:
+	if not monitor_can_read():
+		return false
+	var v = _v()
+	add_energy(-int(screen_rule("cost", 1)))
+	var list := monitor_list()
+	var last := int(v.get("monitorIx", -1))
+	var ix := Rng.irange(0, list.size() - 1)
+	if list.size() > 1 and ix == last:
+		ix = (ix + 1) % list.size()
+	v.monitorIx = ix
+	v.monitor = (list[ix] as Dictionary).duplicate()
+	_ev("monitor", {"ix": ix})
+	return true
+
+
+func monitor_can_print() -> bool:
+	if location() != "pokoj" or not machine_built("drukarka"):
+		return false
+	for e in machine_recipes("drukarka"):
+		if String(e.def.id) == "wydruk":
+			return bool(e.ok)
+	return false
+
+
+## Po zbudowaniu maszyny do przekładania książek: wydruk z monitora (słowa na papier) do sprzedaży pasażerom.
+func monitor_print() -> bool:
+	if not monitor_can_print():
+		return false
+	return machine_start("drukarka", "wydruk")
 
 
 ## Zdania wypowiedzi po kolei (do „Słuchaj dalej”).
@@ -5435,7 +5543,7 @@ func trade_need(p: Dictionary) -> bool:
 		return true
 	# Prompt 18: papier służy głównie do handlu z pasażerami
 	if roll < float(T.get("food", 0.35)) + float(T.get("sell", 0.25)) + float(T.get("paper", 0.2)):
-		var wants: Array = T.get("paperWants", [])
+		var wants: Array = (T.get("paperWants", []) as Array).filter(func(w): return not w.has("machine") or machine_built(String(w.machine)))
 		if wants.is_empty():
 			return false
 		var w: Dictionary = Rng.pick(wants)

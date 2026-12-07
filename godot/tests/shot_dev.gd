@@ -1,6 +1,6 @@
 extends Node
 ## Szybki zrzut wagonu w trakcie pracy nad grafiką (nie test).
-## Godot --path . res://tests/shot_dev.tscn -- --shot=<plik.png> [--size=1600x900] [--station=N] [--stop] [--wagon=N] [--pstate]
+## Godot --path . res://tests/shot_dev.tscn -- --shot=<plik.png> [--size=1600x900] [--station=N] [--stop] [--wagon=N] [--pstate] [--loc=pokoj]
 
 var out := "user://shot.png"
 var main
@@ -15,6 +15,7 @@ func _ready() -> void:
 	var wait := 2.5
 	var travel := false
 	var pstate := false
+	var loc := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			out = a.substr(7)
@@ -33,6 +34,8 @@ func _ready() -> void:
 			travel = true
 		elif a == "--pstate":
 			pstate = true
+		elif a.begins_with("--loc="):
+			loc = a.substr(6)
 		elif a.begins_with("--wait="):
 			wait = float(a.substr(7))
 	Save.enabled = false
@@ -61,6 +64,8 @@ func _ready() -> void:
 	if travel:
 		Game.depart()
 	Cond.set_wagon(wagon)
+	if loc != "":
+		Cond.go(loc)
 	if pstate:
 		# stany gracza: krwawienie, strach (czarne plamy), presja (drżenie), słowa gracza
 		Cond.bleed_start("Ktoś rani cię nożem. Krwawisz.")
