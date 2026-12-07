@@ -3562,31 +3562,109 @@ func _tick_talk(dt: float) -> void:
 			pool.append(p)
 	if pool.is_empty():
 		return
-	# odpowiedź autorki: rozmowy w tle częściej, ale krótkie. 15%: dwoje pasażerów, po jednym zdaniu;
-	# inaczej jeden coś mówi, a odpowiedzi konduktor nie słyszy.
+	# odpowiedź autorki: rozmowy w tle krótkie; gracz słyszy jedno zdanie, a „Słuchaj dalej” odsłania następne.
+	# 15%: na końcu odzywa się druga osoba. Rozmowy autorki (story_v2 „talks”) mają pierwszeństwo przed zdaniami z „chat”.
 	var q: Dictionary = Rng.pick(pool)
-	heard(q)
-	_ev("pax_talk", {"pid": int(q.id), "who": speaker(q), "text": first_sentence(chat_line(q))})
 	pool.erase(q)
-	if not pool.is_empty() and Rng.chance(float(pax_rule("talkPair", 0.15))):
-		var q2: Dictionary = Rng.pick(pool)
-		v.talkReply = {"pid": int(q2.id), "t": float(pax_rule("talkReply", 3.5)), "text": first_sentence(chat_line(q2))}
+	var parts := []
+	var talk := _authored_talk(q, pool)
+	var who := {"A": int(q.id)}
+	if not talk.is_empty():
+		parts = talk.parts
+		if talk.has("B"):
+			who.B = int(talk.B)
+	else:
+		for t in sentences(chat_line(q)):
+			parts.append(["A", t])
+		if not pool.is_empty() and Rng.chance(float(pax_rule("talkPair", 0.15))):
+			var q2: Dictionary = Rng.pick(pool)
+			who.B = int(q2.id)
+			parts.append(["B", first_sentence(chat_line(q2))])
+	if parts.is_empty():
+		return
+	v.talk = {"who": who, "parts": parts, "i": 0}
+	_talk_emit(false)
 
 
-func _tick_talk_reply(dt: float) -> void:
+## Rozmowa autorki dla tej osoby (pasuje płeć mówiących), z drugą osobą z `pool`, jeśli rozmowa jej potrzebuje.
+func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
+	var list: Array = Data.story.get("talks", {}).get("list", [])
+	var fit := []
+	for t in list:
+		var parts: Array = t.get("parts", [])
+		if parts.is_empty() or (t.has("A") and String(t.A) != String(q.get("look", {}).get("gender", "m"))):
+			continue
+		var needs_b := false
+		for pt in parts:
+			if String(pt[0]) == "B":
+				needs_b = true
+		if not needs_b:
+			fit.append({"parts": parts})
+			continue
+		var bs := pool.filter(func(o): return not t.has("B") or String(t.B) == String(o.get("look", {}).get("gender", "m")))
+		if not bs.is_empty():
+			fit.append({"parts": parts, "B": int(Rng.pick(bs).id)})
+	return Rng.pick(fit) if not fit.is_empty() else {}
+
+
+## Bieżąca rozmowa w tle: {who, text, more} albo pusty słownik.
+func talk_now() -> Dictionary:
 	var v = _v()
-	if v == null or typeof(v.get("talkReply")) != TYPE_DICTIONARY:
-		return
-	v.talkReply.t = float(v.talkReply.t) - dt
-	if float(v.talkReply.t) > 0.0:
-		return
-	var rp: Dictionary = v.talkReply
-	v.erase("talkReply")
-	var q := _passenger(int(rp.pid))
-	if q.is_empty() or location() != "wagon":
+	if v == null or typeof(v.get("talk")) != TYPE_DICTIONARY:
+		return {}
+	var tk: Dictionary = v.talk
+	var pt: Array = tk.parts[int(tk.i)]
+	var q := _passenger(int(tk.who.get(String(pt[0]), -1)))
+	return {"pid": int(q.get("id", -1)), "who": speaker(q), "text": String(pt[1]), "more": int(tk.i) < tk.parts.size() - 1}
+
+
+func _talk_emit(cont: bool) -> void:
+	var now := talk_now()
+	var q := _passenger(int(now.get("pid", -1)))
+	if q.is_empty():
+		talk_leave()
 		return
 	heard(q)
-	_ev("pax_talk", {"pid": int(q.id), "who": speaker(q), "text": String(rp.text), "reply": true})
+	_ev("pax_talk", {"pid": int(q.id), "who": String(now.who), "text": String(now.text), "more": bool(now.more), "reply": cont})
+
+
+## „Słuchaj dalej”: następne zdanie tej samej rozmowy.
+func talk_more() -> bool:
+	var v = _v()
+	if v == null or typeof(v.get("talk")) != TYPE_DICTIONARY or not bool(talk_now().get("more", false)) or location() != "wagon":
+		return false
+	v.talk.i = int(v.talk.i) + 1
+	_talk_emit(true)
+	return true
+
+
+## Ile pasek czeka na „Słuchaj dalej”: 3 s (odpowiedź autorki) plus chwila na przeczytanie zdania.
+func talk_wait(text: String) -> float:
+	return float(pax_rule("talkLeave", 3.0)) + float(pax_rule("talkReadPerChar", 0.04)) * text.length()
+
+
+## Gracz odchodzi (nie kliknął „Słuchaj dalej”): rozmowa się kończy.
+func talk_leave() -> void:
+	var v = _v()
+	if v != null:
+		v.erase("talk")
+
+
+func _tick_talk_reply(_dt: float) -> void:
+	var v = _v()
+	if v != null and v.has("talk") and location() != "wagon":
+		talk_leave()
+
+
+## Zdania wypowiedzi po kolei (do „Słuchaj dalej”).
+static func sentences(text: String) -> Array:
+	var out := []
+	var rest := text.strip_edges()
+	while rest != "":
+		var one := first_sentence(rest)
+		out.append(one)
+		rest = rest.substr(one.length()).strip_edges()
+	return out
 
 
 ## Pierwsze zdanie wypowiedzi (rozmowy w tle są krótkie).

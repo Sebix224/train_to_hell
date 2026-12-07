@@ -5,7 +5,7 @@
   "liars": {"base": 0.06, "jobs": {"kieszonkowiec": 0.55, "hazardzista": 0.4, "pomocnik": 0.12, "zlotnik": 0.2}, "factions": {"lawa": 0.3, "blyskawica": 0.2}},
   "respectHigh": 60, "respectLow": 25, "traitorLowMul": 1.8, "traitorHighMul": 0.5,
   "throwInnocent": -5.0, "throwGuilty": -1.0, "ignoreNeed": -1.0, "ignoreChat": -0.5,
-  "chatEvery": [45, 90], "chatOpen": 1, "talkEvery": [25, 50], "talkPair": 0.15, "talkReply": 3.5,
+  "chatEvery": [45, 90], "chatOpen": 1, "talkEvery": [25, 50], "talkPair": 0.15, "talkLeave": 3, "talkReadPerChar": 0.04,
   "stow": {"meatPerSec": 10, "accept": 0.5, "noCollect": 60.0, "rare": 0.25, "echo": 0.08, "echoN": 1},
   "trade": {"station": 17, "food": 0.35, "sell": 0.25, "paper": 0.2, "ebook": 0.03, "ebookT": 900, "foodN": [10, 30], "foodPrice": 0.25, "foodItemPrice": 4, "sandwichPrice": 9, "sandwichFind": 0.3,
    "paperWants": [{"item": "kartki", "n": [6, 12], "price": 0.6}, {"item": "notes", "n": [1, 1], "price": 6}, {"item": "ksiazka", "n": [1, 1], "price": 60}],

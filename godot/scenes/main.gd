@@ -58,6 +58,7 @@ var _speech: PanelContainer
 var _speech_who: Label
 var _speech_text: Label
 var _speech_save: Button
+var _speech_more: Button = null
 var _speech_t := 0.0
 var _tab_btns := {}
 var _lists := {}
@@ -584,7 +585,7 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 			# odpowiedź drugiego pasażera zastępuje pierwszą wypowiedź w pasku
 			if dialog_open() or (_speech != null and _speech.visible and not bool(info.get("reply", false))) or str(info.get("text", "")) == "":
 				return
-			show_speech({"who": str(info.get("who", "")), "text": str(info.text), "kind": "pax", "pid": int(info.get("pid", -1)), "save": Cond.journal_pax_open()})
+			show_speech({"who": str(info.get("who", "")), "text": str(info.text), "kind": "pax", "pid": int(info.get("pid", -1)), "save": Cond.journal_pax_open(), "talk": true, "more": bool(info.get("more", false))})
 
 
 func _on_arrived(e: Dictionary) -> void:
@@ -803,6 +804,12 @@ func _build_speech() -> void:
 	v.add_child(top)
 	_speech_text = K.lbl("", 16, Pal.KARTON_3, "maszyna", true)
 	v.add_child(_speech_text)
+	# odpowiedź autorki: rozmowa w tle wydłuża się, gdy gracz słucha; bez kliknięcia po chwili odchodzi
+	_speech_more = K.btn(str(Data.story.get("talks", {}).get("more", "Słuchaj dalej")), "ghost_light", func():
+		Cond.talk_more())
+	_speech_more.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_speech_more.visible = false
+	v.add_child(_speech_more)
 	_speech.visible = false
 	_speech.visibility_changed.connect(_on_speech_vis)
 
@@ -821,6 +828,10 @@ func show_speech(info: Dictionary) -> void:
 	var who := str(info.get("who", ""))
 	var can := bool(info.get("save", false))
 	var kind := str(info.get("kind", "comment"))
+	var more := bool(info.get("more", false))
+	if not bool(info.get("talk", false)):
+		Cond.talk_leave()
+	_speech_more.visible = more
 	_speech_who.text = who
 	_speech_who.visible = who != ""
 	# odpowiedź autorki: pasażer w tle ma swój kolor, słowa gracza tylko swój, informacje inny
@@ -854,6 +865,8 @@ func show_speech(info: Dictionary) -> void:
 				refresh_panel(true))
 	_speech.visible = true
 	_speech_t = 12.0 if can else 7.0
+	if more:
+		_speech_t = Cond.talk_wait(text)
 	add_log("%s: „%s”" % [who, text] if who != "" else text, "info")
 
 
@@ -888,6 +901,7 @@ func _tick_speech(delta: float) -> void:
 	_speech_t -= delta
 	if _speech_t <= 0.0:
 		_speech.visible = false
+		Cond.talk_leave()
 
 
 # ---------------------------------------------------------------- ticker, tosty, baner

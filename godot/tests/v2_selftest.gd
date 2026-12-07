@@ -117,6 +117,7 @@ func _p30_states() -> void:
 	ok(not warn.is_empty() and warn[0] == "Boli mnie głowa.", "Odp.: przed omdleniem gracz mówi „Boli mnie głowa.”")
 	_syringes()
 	_restart_station()
+	_listen_more()
 
 
 ## Odpowiedź autorki: pierwsza gra 3 → 2 → 3, 4, 5 (demon); po śmierci od razu 2 → 3, 4, 5.
@@ -130,6 +131,33 @@ func _restart_station() -> void:
 	Game.arrive()
 	ok(int(Game.run.station) == 3 and (not Cond.room_open() or Cond.worker_stop()), "po pierwszym przyjeździe pokój zamknięty")
 	ok(Game.kind_of(Data.station_at(5)) == "demon", "demon na 5. przystanku")
+
+
+## Odpowiedź autorki: rozmowy w tle krótkie, „Słuchaj dalej” wydłuża je, bez kliknięcia gracz odchodzi.
+func _listen_more() -> void:
+	_fresh()
+	var r = Game.run
+	Cond.ensure()
+	var v: Dictionary = r.v2
+	ok(Cond.sentences("Jadę do pracy. Albo z pracy. Po tylu przystankach człowiek przestaje rozróżniać.").size() == 3, "zdania wypowiedzi po kolei")
+	var said := []
+	var cb := func(kind, info):
+		if kind == "pax_talk":
+			said.append(info)
+	Bus.v2_event.connect(cb)
+	var keep: Array = Data.story.talks.list
+	Data.story.talks.list = [{"parts": [["A", "Raz."], ["B", "Dwa."], ["A", "Trzy."]]}]
+	r.phase = "travel"
+	v.location = "wagon"
+	v.talkT = 0.0
+	Cond._tick_talk(0.1)
+	ok(said.size() == 1 and String(said[0].text) == "Raz." and bool(said[0].more), "rozmowa w tle: najpierw jedno zdanie i „Słuchaj dalej”")
+	ok(Cond.talk_more() and String(said[1].text) == "Dwa." and int(said[1].pid) != int(said[0].pid), "„Słuchaj dalej”: odzywa się druga osoba")
+	ok(Cond.talk_more() and String(said[2].text) == "Trzy." and not bool(said[2].more) and not Cond.talk_more(), "rozmowa się kończy po ostatnim zdaniu")
+	Cond.talk_leave()
+	ok(Cond.talk_now().is_empty() and is_equal_approx(Cond.talk_wait(""), 3.0), "bez kliknięcia gracz odchodzi po 3 s (plus czas na przeczytanie)")
+	Data.story.talks.list = keep
+	Bus.v2_event.disconnect(cb)
 
 
 ## Odpowiedzi autorki: strach krótko, strzykawki białe, zielone i żółte, z walizek i z laboratorium,
