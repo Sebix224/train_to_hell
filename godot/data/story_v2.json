@@ -1163,6 +1163,14 @@
   "bandWhite": {
    "topic": "Czarne walizki",
    "text": "{who} z czarną walizką i białą opaską {verb} się {job}."
+  },
+  "headache": {
+   "topic": "Ból głowy",
+   "text": "Coraz częściej boli mnie głowa. Wszystko się wtedy rozmywa."
+  },
+  "scratch": {
+   "topic": "Zadrapania",
+   "text": "Mam na rękach zadrapania, których nie pamiętam."
   }
  },
  "firstTest": {
@@ -1606,5 +1614,50 @@
   "errEmpty": "Wpisz oba zdania.",
   "errUsed": "Takie hasło już jest.",
   "errSame": "Zdania muszą być różne."
+ },
+ "endMachine": {
+  "_": "Odpowiedź autorki: skrawek o maszynie daje się naukowcowi-sojusznikowi (jej zdanie w scrapSay). Naukowcy w drodze do pracy mówią, co zebrać, i wyjaśniają maszyny krótko i prawdziwie; po drodze mają różne teorie, ostatnia to tunel. Teksty kroków i teorii napisał Claude, do poprawy przez autorkę.",
+  "scrapBtn": "Pokaż skrawek",
+  "scrapSay": "To może spowodować wybuch, gdy się zbuduje tę maszynę. Ale widzisz, nie ma tu paru ważnych informacji.",
+  "scrapSelf": "Trzeba to pokazać komuś, kto się na tym zna. Komuś zaufanemu.",
+  "give": "Daj: {items}",
+  "built": "Wielokrążek stoi",
+  "still": "Wciąż potrzebuję: {items}.",
+  "done": "Ładunek jest gotowy.",
+  "need": "Do zebrania",
+  "steps": {
+   "s1": {
+    "say": "Najpierw dwie cewki i przewody wysokiego napięcia. Cewkę zrobisz na nawijarce: kręcisz korbą, a drut układa się równo, zwój przy zwoju. Przewody owiń grubo tkaniną, żeby prąd nie przeskakiwał.",
+    "theory": "Ktoś to liczył bardzo starannie. To nie zabawka. Może broń?"
+   },
+   "s2": {
+    "say": "Teraz kondensator i zasilacz. Kondensator to dwie metalowe płytki, a między nimi szkło: gromadzi energię elektryczną i oddaje ją naraz. Przewody łączy się lutownicą, na stałe. Zrób też miernik, pokazuje, ile płynie prądu.",
+    "theory": "Broń nie potrzebuje tyle dokładności. To raczej klucz. Coś otwiera albo zamyka."
+   },
+   "s3": {
+    "say": "Dwie soczewki. Szkło kręci się na szlifierce, na tarczy z mokrym piaskiem, coraz drobniejszym. Tak powstaje soczewka, która zbiera światło w jednym punkcie.",
+    "theory": "Te liczby opisują energię, której nie powinno być. Ujemną. W zwykłym świecie prawie jej nie ma."
+   },
+   "s4": {
+    "say": "Rezonator i stabilizator pola. Rezonator to metalowa puszka co do milimetra, więc z tokarki: tokarka obraca metal, a nóż zbiera z niego cienkie wióry. Stabilizator sprawdź miernikiem, zanim go przyniesiesz.",
+    "theory": "Nikt nie prowadzi, a pociąg jedzie. Może coś go niesie. Coś, co trzyma ta ujemna energia."
+   },
+   "s5": {
+    "say": "Osłona z ołowiu. Ołów zatrzymuje promieniowanie. Topi się już w zwykłym piecu, potem wlewa się go do formy. Pasażerowie czasem go wożą, można odkupić.",
+    "theory": "Jeśli to zadziała, uwolni naraz bardzo dużo energii. Osłona jest dla nas."
+   },
+   "s6": {
+    "say": "Rdzeń. Złoto na styki, bo dobrze przewodzi i nie rdzewieje. Osobliwości na zapłon. Obudowę wytocz na tokarce i owiń osłoną.",
+    "theory": "To nie wybuch, który niszczy. Minus zamienia się w plus, a energia musi gdzieś spłynąć."
+   },
+   "s7": {
+    "say": "Detonator. To tylko włącznik, ale ma zadziałać raz i na pewno. Zasilacz, przewody i lutownica.",
+    "theory": "Już wiem. Jedziemy tunelem czasoprzestrzennym. Trzyma go otwartym ujemna energia. Ta maszyna może go zamknąć."
+   },
+   "s8": {
+    "say": "Wszystko jest. Ładunek jest ciężki, trzeba go ustawić. Zbuduj wielokrążek: kilka kółek i jedna lina. Ciężar rozkłada się na odcinki liny, więc podniesiesz go małą siłą.",
+    "theory": ""
+   }
+  }
  }
 }

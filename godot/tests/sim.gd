@@ -395,7 +395,7 @@ func simulate() -> void:
 	var deck_n: int = Ext.deck().size()
 	print("Rozbudowa: ", xstats, " talia=", deck_n, " szacunek końcowy=", snappedf(Ext.respect(), 0.1))
 	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknotes().size(), " cykl=", Cond.cycle())
-	print("Łącznie jazdy: %d min, koniec części I: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])
+	print("Łącznie jazdy: %d min, koniec gry: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])
 
 
 func selftest() -> void:

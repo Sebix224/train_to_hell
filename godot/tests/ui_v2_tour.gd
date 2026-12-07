@@ -549,11 +549,62 @@ func _scientist_tour(hud) -> void:
 	check(_has_text(host._overlay, "Szukaj więcej notek."), "znaleziona karteczka w kartkach")
 	await shot("kartki_z_notatka")
 	hud.close()
-	check(Cond.part_visible("klucz"), "Ładunek widoczny po karteczce")
-	host.set_tab("work")
+	# odpowiedź autorki: Ładunku nie ma w Warsztacie; skrawek daje się naukowcowi, który jest sojusznikiem
+	check(not Cond.part_visible("klucz") and Cond.end_active(), "po skrawku koniec gry, Ładunku nie ma w Warsztacie")
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	var ns: Dictionary = {}
+	for p in r.passengers:
+		if int(p.get("wagon", 0)) == Cond.wagon() and not Cond.is_traveler(p) and not bool(p.get("bear", false)) and p.get("need") == null:
+			ns = p
+			break
+	ns.job = "uczony"
+	ns.chat = false
+	Cond.pax_note_add(ns.id)
+	Cond.ally_add(ns.id, "Gdzie jest kreda?", "W kieszeni płaszcza.")
+	ns.allyLeg = int(r.stats.stations)
+	# rozmowa ze zrzutami jest w wycieczce --main (tu nie ma okienka rozmowy)
+	check(_opt_has(Cond.speak(ns.id), "end_scrap"), "skrawek do pokazania naukowcowi-sojusznikowi")
+	var sr: Dictionary = Cond.dialog_choose(ns.id, "end_scrap")
+	check(String(sr.get("text", "")).find("nie ma tu paru ważnych informacji") >= 0, "naukowiec: brakuje ważnych informacji")
+	ns.allyLeg = -1
+	var ar: Dictionary = Cond.dialog_choose(ns.id, "ally_ask")
+	check(String(ar.get("text", "")).find("nawijarce") >= 0, "naukowiec mówi, co zebrać, i wyjaśnia nawijarkę")
+	hud.open_journal("sojusznicy")
 	await _wait(0.3)
-	check(_has_text(host, "Ładunek egzotyczny"), "Ładunek w Warsztacie po karteczce")
-	await shot("warsztat_ladunek")
+	check(_has_text(host._overlay, "Do zebrania") and _has_text(host._overlay, "Cewki"), "dziennik: do zebrania")
+	await shot("dziennik_do_zebrania")
+	hud.close()
+	# Warsztat z nawijarką, zadrapania i ból głowy (efekty ekranu) są w wycieczce --main
+	check(Cond.end_learned("nawijarka") and Cond.end_learned("cewki"), "po opisie naukowca nawijarka i cewki znane")
+
+
+func _find_part(root: Node, txt: String) -> Control:
+	for c in root.get_children():
+		if (c is Label or c is Button) and String(c.text).find(txt) >= 0 and c.is_visible_in_tree():
+			return c
+		var f := _find_part(c, txt)
+		if f != null:
+			return f
+	return null
+
+
+func _scroll_to(c: Control) -> void:
+	if c == null:
+		return
+	var n: Node = c.get_parent()
+	while n != null and not (n is ScrollContainer):
+		n = n.get_parent()
+	if n != null:
+		(n as ScrollContainer).ensure_control_visible(c)
+		(n as ScrollContainer).scroll_vertical += 260
+
+
+func _opt_has(d: Dictionary, id: String) -> bool:
+	for o in d.get("options", []):
+		if String(o.get("id", "")) == id:
+			return true
+	return false
 
 
 func _find_text(root: Node, txt: String) -> Control:
@@ -774,6 +825,65 @@ func _p7_tour(main) -> void:
 	await shot("podszywa_sie")
 	check(_btn(main._dialog, "Zostaw") != null and _btn(main._dialog, "Wywal") != null, "podobny bez hasła: Zostaw albo Wywal")
 	main.close_dialog()
+	# zakończenie: skrawek dla sojusznika naukowca i co zebrać (stan przywracany po zrzutach)
+	var had_sci: bool = Game.meta.v2.found.has("scientist")
+	var old_endg = Game.meta.v2.get("endg")
+	var old_job: String = String(pa.get("job", ""))
+	var old_mk: Dictionary = (Game.meta.v2.get("mKnown", {}) as Dictionary).duplicate() if typeof(Game.meta.v2.get("mKnown")) == TYPE_DICTIONARY else {}
+	Game.meta.v2.found["scientist"] = true
+	Game.meta.v2.endg = {"given": false, "step": 0, "said": -1, "done": false, "learned": {}}
+	pa.job = "uczony"
+	pa.allyCall = false
+	pa.allyLeg = int(r.stats.stations)
+	main.open_dialog(int(pa.id))
+	await _wait(0.3)
+	check(_btn(main._dialog, "Pokaż skrawek") != null, "main: skrawek do pokazania naukowcowi-sojusznikowi")
+	await shot("skrawek_naukowcowi")
+	main._dialog_pick("end_scrap")
+	await _wait(0.3)
+	check(_has_text(main._dialog, "nie ma tu paru ważnych informacji"), "main: naukowiec o wybuchu")
+	await shot("naukowiec_o_wybuchu")
+	main.close_dialog()
+	pa.allyLeg = -1
+	main.open_dialog(int(pa.id))
+	await _wait(0.2)
+	main._dialog_pick("ally_ask")
+	await _wait(0.3)
+	check(_has_text(main._dialog, "nawijarce"), "main: naukowiec mówi, co zebrać")
+	await shot("naukowiec_co_zebrac")
+	main.close_dialog()
+	main._hold = 0.0
+	main.set_tab("work")
+	await _wait(0.4)
+	check(_has_text(main, "Nawijarka"), "main: Warsztat pokazuje nawijarkę po opisie naukowca")
+	_scroll_to(_find_part(main, "Nawijarka"))
+	await _wait(0.3)
+	await shot("warsztat_nawijarka")
+	main.set_tab("wagon")
+	await _wait(0.2)
+	Cond.end_attack("scratch")
+	await _wait(0.3)
+	await shot("koniec_zadrapanie")
+	Cond.end_attack("headache")
+	await _wait(2.5)
+	check(float(Cond.pstate().blurPx) > 6.0, "main: ból głowy rozmywa mocniej")
+	await shot("koniec_bol_glowy")
+	var ps0: Dictionary = Cond._ps()
+	ps0.scratch = 0.0
+	ps0.blur = -1.0
+	ps0.blurBig = false
+	pa.job = old_job
+	pa.allyLeg = -1
+	if not had_sci:
+		Game.meta.v2.found.erase("scientist")
+	if old_endg == null:
+		Game.meta.v2.erase("endg")
+	else:
+		Game.meta.v2.endg = old_endg
+	if typeof(Game.meta.v2.get("mKnown")) == TYPE_DICTIONARY:
+		for mid in ["nawijarka", "szlifierka", "tokarka", "wielokrazek"]:
+			if not old_mk.has(mid):
+				Game.meta.v2.mKnown.erase(mid)
 	var n0: int = r.passengers.size()
 	check(not Cond.throw_off(int(r.passengers[10].id)).size() > 0, "nie da się wyrzucić kogoś bez oznaczenia")
 	check(not Cond.throw_off(int(p2.id)).is_empty() and r.passengers.size() == n0 - 1, "wyrzucenie kłamcy z notesu")

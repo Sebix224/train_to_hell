@@ -1499,7 +1499,8 @@ func enter_demon() -> void:
 	for s in r.body.values():
 		if s == "lost":
 			hurt = true
-	var can_final: bool = r.train.has("klucz") and int(r.train.klucz.level) > 0 and _all_known() and not bool(r.get("ended", false))
+	# odpowiedź autorki: Ładunek składają naukowcy-sojusznicy z części zebranych przez gracza
+	var can_final: bool = Cond.charge_ready() and _all_known() and not bool(r.get("ended", false))
 	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "short": 0, "rescue": null, "traitors": [], "final": null, "canFinal": can_final, "scene": "", "sceneAfter": "", "sceneDone": "", "eaten": {}, "carded": "", "cardPick": [], "paxHeal": 0}
 	Demon.on_meet(r.demon)
 
@@ -1937,7 +1938,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			else:
 				to_roll()
 		"greet:final":
-			# odpowiedź autorki: zbudowany sprzęt → wybuch, portal, gracz przechodzi przez portal = koniec części I
+			# odpowiedź autorki: zbudowany sprzęt → wybuch, portal, gracz przechodzi przez portal = koniec gry
 			# (bez ostatnich gier z demonem; demon nie ginie)
 			meta.part1Done = true
 			r.ended = true

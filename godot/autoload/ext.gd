@@ -333,7 +333,8 @@ func _tick_travel(dt: float) -> void:
 	# Ukryci zdrajcy
 	t.traitor = float(t.traitor) - dt
 	if t.traitor <= 0.0:
-		t.traitor = (30.0 + Rng.next() * 20.0) * (1.0 + 0.15 * Game.mu("v_traitors"))
+		# odpowiedź autorki: pod koniec gry zdrajcy atakują częściej
+		t.traitor = (30.0 + Rng.next() * 20.0) * (1.0 + 0.15 * Game.mu("v_traitors")) / Cond.end_attack_mul()
 		_traitor_act()
 
 	_tick_window(dt)
@@ -1155,6 +1156,9 @@ func recipes() -> Array:
 			if Game.mu(String(k)) < int(up[k]):
 				up_ok = false
 		if bool(def.get("przepis", false)) and not Cond.recipe_known(String(def.id)):
+			continue
+		# zakończenie: części Ładunku i narzędzia dopiero wtedy, gdy opisze je naukowiec
+		if bool(def.get("endLearn", false)) and not Cond.end_learned(String(def.id)):
 			continue
 		if not up_ok:
 			why = "Potrzebne ulepszenie medyczne"

@@ -1480,6 +1480,18 @@ func _journal_view(rf: Callable) -> Control:
 			for pg in V.ca("journal_story"):
 				items.append(_jpage(str(pg.get("title", "")), str(pg.get("text", ""))))
 		"sojusznicy":
+			# koniec gry: co naukowcy kazali teraz zebrać
+			var ej: Dictionary = Cond.end_journal()
+			if not ej.is_empty():
+				var t := K.ticket()
+				var c := K.vbox(4)
+				c.name = "EndNeeds"
+				c.add_child(K.lbl(str(ej.title), 14, Pal.LAMPA, "maszyna", true))
+				for row in ej.rows:
+					var ok := int(row.have) >= int(row.n)
+					c.add_child(K.lbl("%s  %d/%d" % [str(row.name), mini(int(row.have), int(row.n)), int(row.n)], 13, Pal.KARTON_3 if ok else Pal.KARTON_2, "maszyna", true))
+				t.add_child(c)
+				items.append(t)
 			for e in Cond.ally_list():
 				items.append(_ally_row(e))
 		"pasazerowie", "demon":

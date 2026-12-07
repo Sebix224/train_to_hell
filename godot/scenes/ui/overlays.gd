@@ -322,7 +322,7 @@ func show_ending() -> void:
 	for p in E.pages:
 		all.append(p)
 	for i in E.teaser.size():
-		all.append({"title": "Część II" if i == 0 else "", "text": E.teaser[i]})
+		all.append({"title": "", "text": E.teaser[i]})
 	ending_page = clampi(ending_page, 0, all.size() - 1)
 	var page: Dictionary = all[ending_page]
 	var s := _sheet(true)

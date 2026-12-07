@@ -1,5 +1,19 @@
 {
  "journalPause": 5.0,
+ "ending": {"_": "Odpowiedź autorki: przy ok. 75% ulepszeń kartka o maszynie (skrawek); gracz daje ją naukowcom-sojusznikom, a oni w drodze do pracy mówią, co zebrać, aż zbierze wszystko. Pod koniec coraz więcej ataków. Kroki i maszyny pomocnicze zaproponował Claude.",
+  "notePct": 0.75, "scientists": ["uczony", "inzynier", "chemik", "biochemik", "biolog"], "callAfter": [15, 35],
+  "attackEvery": [50, 110], "attackGrow": 0.15, "headache": {"time": [5.0, 8.0], "px": 10.0, "stamina": 10.0}, "scratch": {"time": 1.6, "stamina": 6.0},
+  "offers": [{"item": "olow", "n": [1, 3], "price": 6, "step": "s5"}],
+  "steps": [
+   {"id": "s1", "learn": ["nawijarka", "cewki", "przewody_wn"], "need": {"cewki": 2, "przewody_wn": 1}},
+   {"id": "s2", "learn": ["lutownica", "miernik", "kondensator"], "need": {"kondensator": 1, "zasilacz": 1}},
+   {"id": "s3", "learn": ["szlifierka", "soczewki"], "need": {"soczewki": 2}},
+   {"id": "s4", "learn": ["tokarka", "rezonator", "stabilizator"], "need": {"rezonator": 1, "stabilizator": 1}},
+   {"id": "s5", "learn": ["olow", "oslona"], "need": {"oslona": 1}},
+   {"id": "s6", "learn": ["rdzen"], "need": {"rdzen": 1}},
+   {"id": "s7", "learn": ["detonator"], "need": {"detonator": 1}},
+   {"id": "s8", "learn": ["wielokrazek"], "build": "wielokrazek"}
+  ]},
  "allies": {"_": "Odpowiedź autorki: sojusznicy w dzienniku, każdy z własnym hasłem (dwa zdania, bez powtórzeń). Kto wygląda jak sojusznik i nie zna hasła, to kłamca albo zdrajca: Zostaw albo Wywal.", "callEvery": [150, 300], "impostChance": 0.15, "maxImpost": 2},
  "route": {"first": 2, "last": 17, "startFirst": 0, "startAgain": 2, "stops": [{"no": 1, "name": "Zaułek Mosiężny", "kind": "safe", "torn": true}, {"no": 2, "name": "Bezimienna", "kind": "black"}, {"no": 3, "name": "Szklane Ogrody", "kind": "safe"}, {"no": 4, "name": "Odwrotna", "kind": "black"}, {"no": 5, "name": "Stacja Kości", "kind": "demon", "world": "kosci"}, {"no": 6, "name": "P6", "kind": "safe"}, {"no": 7, "name": "P7", "kind": "black"}, {"no": 8, "name": "P8", "kind": "safe"}, {"no": 9, "name": "P9", "kind": "black"}, {"no": 10, "name": "Zapomniane Akty", "kind": "demon", "world": "kosci"}, {"no": 11, "name": "P11", "kind": "safe"}, {"no": 12, "name": "P12", "kind": "black"}, {"no": 13, "name": "P13", "kind": "safe"}, {"no": 14, "name": "P14", "kind": "black"}, {"no": 15, "name": "P15", "kind": "safe"}, {"no": 16, "name": "P16", "kind": "black"}, {"no": 17, "name": "P17", "kind": "safe"}, {"no": 18, "name": "P18", "kind": "safe", "torn": true}], "worlds": ["mosiadz", "czern1", "szklo", "czern2"], "tables": {"mosiadz": "mosiadz", "szklo": "szklo", "czern1": "czern", "czern2": "czern"}, "retire": 0.08, "offMax": 160, "worldNames": {"mosiadz": "Mosiądz", "czern1": "Czerń", "szklo": "Szkło", "czern2": "Druga czerń", "kosci": "Kości"}},
  "pax": {
@@ -65,7 +79,7 @@
    {"id": "lozyska", "name": "Łożyska", "in": {"stal": 1, "smar": 1}, "out": {"lozyska": 1}, "time": 20},
    {"id": "noz", "name": "Nóż do cięcia", "in": {"stal": 1}, "out": {"noz": 1}, "time": 12},
    {"id": "obudowa", "name": "Obudowa", "in": {"plyty": 3, "sruby": 2}, "out": {"obudowa": 1}, "time": 20},
-   {"id": "oslona", "name": "Ołowiana osłona", "in": {"stal": 2, "plyty": 2}, "out": {"oslona": 1}, "time": 30}
+   {"id": "oslona", "name": "Ołowiana osłona", "in": {"olow": 3, "plyty": 1}, "out": {"oslona": 1}, "time": 30, "endLearn": true}
   ],
   "lab": [
    {"id": "masc", "name": "Maść na oparzenia", "in": {"lisc": 4, "alkohol": 1, "sloik": 1}, "out": {"masc": 1}, "time": 25, "illness": "oparzenia", "machine": "destylator"},
@@ -100,7 +114,11 @@
   {"id": "destylator", "name": "Destylator", "achv": "destylator", "from": ["lekarz", "chemik"], "cost": {"szklo": 4, "kable": 2, "plyty": 2, "fiolka": 1}},
   {"id": "sol", "name": "Maszyna do soli", "achv": "maszynę do soli", "from": ["kucharz"], "cost": {"plyty": 3, "kable": 2, "szklo": 2}},
   {"id": "prasa_m", "name": "Prasa do papieru", "achv": "prasę do papieru", "from": ["historyk", "uczony"], "cost": {"plyty": 4, "sprezyny": 4, "sruby": 4}},
-  {"id": "drukarka", "name": "Maszyna do przekładania książek", "achv": "maszynę do przekładania książek", "from": ["ebook"], "cost": {"czytnik": 1, "modul": 1, "glowica": 1, "tusz": 1, "podajnik": 1, "noz": 1, "nic": 1, "klej": 1, "zasilacz": 1, "obudowa": 1}}
+  {"id": "drukarka", "name": "Maszyna do przekładania książek", "achv": "maszynę do przekładania książek", "from": ["ebook"], "cost": {"czytnik": 1, "modul": 1, "glowica": 1, "tusz": 1, "podajnik": 1, "noz": 1, "nic": 1, "klej": 1, "zasilacz": 1, "obudowa": 1}},
+  {"id": "nawijarka", "name": "Nawijarka", "from": ["scientist"], "cost": {"kola": 2, "lozyska": 1, "sruby": 4, "plyty": 2}},
+  {"id": "szlifierka", "name": "Szlifierka do szkła", "from": ["scientist"], "cost": {"kola": 1, "lozyska": 2, "stal": 2, "plyty": 1}},
+  {"id": "tokarka", "name": "Tokarka", "from": ["scientist"], "cost": {"rama": 1, "kola": 2, "lozyska": 2, "noz": 1, "stal": 2}},
+  {"id": "wielokrazek", "name": "Wielokrążek", "from": ["scientist"], "cost": {"kola": 3, "sznur": 2, "sruby": 2}}
  ],
  "machineBuiltMul": 3,
  "needleLoss": 0.06,

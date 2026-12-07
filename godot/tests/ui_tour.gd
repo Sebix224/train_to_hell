@@ -345,12 +345,14 @@ func _tour() -> void:
 		Game.meta.knowledge[t] = true
 	for f in Data.story.fragments:
 		Game.meta.story.seen[f.id] = true
-	r.train["klucz"] = {"level": 1, "broken": false}
+	# odpowiedź autorki: Ładunek składają naukowcy-sojusznicy z części zebranych przez gracza
+	Cond._ensure_meta()
+	Game.meta.v2.endg = {"given": true, "step": 8, "said": 8, "done": true, "learned": {}}
 	_arrive_at(4)
 	await _wait(2.6)
 	await press("Pokaż Ładunek")
 	# odpowiedź autorki: bez ostatnich gier; zbudowany sprzęt → portal i wybuch → opis → animacja łąki
-	check(bool(Game.meta.part1Done) and String(Game.run.demon.stage) == "victory", "finał: Ładunek kończy część I bez gier z demonem")
+	check(bool(Game.meta.part1Done) and String(Game.run.demon.stage) == "victory", "finał: Ładunek kończy grę bez gier z demonem")
 	await shot("victory")
 	await press("Odpal Ładunek")
 	await shot("ending_first")

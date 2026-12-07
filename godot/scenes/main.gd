@@ -592,6 +592,10 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 	if mode != "game":
 		return
 	match kind:
+		"self_say":
+			# słowa samego konduktora (jego kolor), np. po znalezieniu skrawka o maszynie
+			if str(info.get("text", "")) != "":
+				show_speech({"text": str(info.text), "kind": "player"})
 		"stow":
 			var pid := int(info.get("pid", -1))
 			if pid >= 0:

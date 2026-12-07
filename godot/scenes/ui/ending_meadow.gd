@@ -1,5 +1,5 @@
 extends Control
-## Odpowiedź autorki: ostatnia animacja części I. Gracz otwiera oczy: trawa, nikogo, skaczą fioletowe zwierzęta.
+## Odpowiedź autorki: ostatnia animacja gry. Gracz otwiera oczy: trawa, nikogo, skaczą fioletowe zwierzęta.
 ## Czuje, że ta rzeczywistość jest inna i lepsza niż pociąg, siada i się śmieje. Słyszy pociąg, szybko wstaje
 ## i przerażony patrzy, jak wjeżdża na przystanek. Zwierzęta nagle patrzą na niego. Ucieka (ok. 4 s),
 ## wściekłe zwierzęta (to demony) gonią go, wskakuje do pociągu. Koniec: „Ciąg dalszy nastąpi”.

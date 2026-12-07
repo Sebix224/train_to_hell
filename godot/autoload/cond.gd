@@ -662,7 +662,8 @@ func pstate() -> Dictionary:
 	return {"bleed": bool(ps.bleed), "masc": float(ps.masc) > 0.0,
 		"fear": (1.0 - clampf(float(ps.fear) / ft, 0.0, 1.0)) if float(ps.fear) >= 0.0 else 0.0,
 		"press": clampf(float(ps.press) / pt, 0.0, 1.0) if float(ps.press) >= 0.0 else 0.0,
-		"blur": blur, "blurPx": float(ps_rule("blurPx", 6.0))}
+		"blur": blur, "blurPx": float(end_rule("headache", {}).get("px", 10.0)) if bool(ps.get("blurBig", false)) else float(ps_rule("blurPx", 6.0)),
+		"scratch": clampf(float(ps.get("scratch", 0.0)) / maxf(0.01, float(end_rule("scratch", {}).get("time", 1.6))), 0.0, 1.0)}
 
 
 ## Odpowiedź autorki: zmęczenie od początku gry, bez wyjaśnienia. Co jakiś czas obraz na chwilę się rozmywa.
@@ -675,6 +676,7 @@ func _tick_blur(real: float) -> void:
 		ps.blur = float(ps.blur) - real
 		if float(ps.blur) < 0.0:
 			ps.blur = -1.0
+			ps.blurBig = false
 		return
 	if not ps.has("blurT"):
 		ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
@@ -759,6 +761,8 @@ func _tick_pstate(dt: float, real: float) -> void:
 	if String(v.faint.state) == "fainted":
 		return
 	_tick_blur(real)
+	if float(ps.get("scratch", 0.0)) > 0.0:
+		ps.scratch = maxf(0.0, float(ps.scratch) - real)
 	if bool(ps.bleed):
 		var k := float(ps_rule("mascPart", 0.5)) if float(ps.masc) > 0.0 else 1.0
 		v.stamina = maxf(0.0, float(v.stamina) - float(ps_rule("bleedDrain", 1.2)) * k * dt)
@@ -1477,6 +1481,8 @@ func machine_recipes(machine: String) -> Array:
 		var why := ""
 		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
 			continue
+		if bool(def.get("endLearn", false)) and not end_learned(String(def.id)):
+			continue
 		# Odpowiedź autorki: strzykawki robi się z przedmiotów; przepis widać, gdy gracz już taką znalazł,
 		# a zielony lek dopiero po ulepszeniu w drzewku
 		if not tree_ok(def) or (_rule(["meds", String(def.id), "inject"]) != null and not syringe_seen(String(def.id))):
@@ -1599,7 +1605,7 @@ func machine_discover() -> bool:
 	if v == null or int(v.get("mFoundAt", -1)) == int(Game.run.station):
 		return false
 	for d in machine_defs():
-		if machine_known(String(d.id)):
+		if machine_known(String(d.id)) or (d.get("from", []) as Array).has("scientist"):
 			continue
 		if not _machine_trigger(d):
 			return false
@@ -2005,7 +2011,7 @@ func journal_counts() -> Dictionary:
 	out.fabula = journal_story().size()
 	out.informacje = info_list().size()
 	out.pasazerowie = pax_log().size() if journal_pax_open() else -1
-	out.sojusznicy = allies().size()
+	out.sojusznicy = allies().size() + (0 if end_journal().is_empty() else 1)
 	out.demon = Demon.observations().size() + Demon.saved().size()
 	out.frakcje = journal_factions().size()
 	out.maszyny = journal_machines().size()
@@ -2874,7 +2880,8 @@ func on_arrive(kind: String) -> void:
 		_ally_arrive()
 	if n == 3:
 		find_note("kartka2")
-	if n == SCIENTIST_STATION:
+	# odpowiedź autorki: skrawek o maszynie przy ok. 75% ulepszeń (już nie na 22. przystanku)
+	if kind != "demon" and end_note_due():
 		_sci_board()
 	_ft_arrive()
 	_tr_first()
@@ -3065,6 +3072,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_room()
 	_tick_pickups(dt)
 	_tick_allies(dt)
+	_tick_end_attacks(dt, real)
 	_jsync -= real
 	if _jsync <= 0.0:
 		_jsync = 2.0
@@ -3272,6 +3280,8 @@ func _tick_sci() -> void:
 	# Prompt 22: sama kartka, bez tytułu i bez okienka z narracją
 	_ev("note", {"id": "scientist", "title": "", "front": n.front, "back": n.back, "first": first, "pocket": ""})
 	Bus.sfx.emit("good")
+	if first:
+		_ev("self_say", {"text": _end_say("scrapSelf", "")})
 
 
 ## Bilety nie przybywają, dopóki gracz nie znajdzie karteczki (żeby dało się skasować wszystkie).
@@ -3318,11 +3328,238 @@ func flag(name: String) -> bool:
 	return false
 
 
-## Ładunek jest w Warsztacie dopiero, gdy gracz wie, że wybuch jest możliwy.
+## Ładunku nie buduje się w Warsztacie: składają go naukowcy-sojusznicy z oddanych części (odpowiedź autorki).
 func part_visible(id: String) -> bool:
 	if id == "klucz":
-		return explosion_known()
+		return false
 	return true
+
+
+# =====================================================================
+# Zakończenie (odpowiedź autorki): przy ok. 75% ulepszeń skrawek o maszynie. Gracz daje go naukowcowi,
+# który jest jego sojusznikiem; naukowcy w drodze do pracy mówią, co teraz zebrać, i tak w kółko, aż
+# wszystko jest. Części trzeba wytworzyć, znaleźć albo wyhandlować; maszyny pomocnicze opisują naukowcy.
+# Pod koniec coraz więcej ataków. Postęp jest w meta (zostaje po śmierci), sojuszników wybiera się od nowa.
+# =====================================================================
+
+func end_rule(key: String, def = null):
+	return _rule(["ending", key], def)
+
+
+func _end_say(key: String, fb: String) -> String:
+	return _say(["endMachine", key], fb)
+
+
+## Część kupionych poziomów drzewka (0..1), bez ukrytych węzłów.
+func tree_frac() -> float:
+	var total := 0
+	for u in Data.meta_upgrades:
+		if bool(u.get("hidden", false)):
+			continue
+		total += int(u.get("max", 1))
+	return float(Demon.tree_levels()) / float(maxi(1, total))
+
+
+func end_note_due() -> bool:
+	return not explosion_known() and String(_sci().stage) == "none" and tree_frac() >= float(end_rule("notePct", 0.75))
+
+
+func _endg() -> Dictionary:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("endg")) != TYPE_DICTIONARY:
+		m.endg = {"given": false, "step": 0, "said": -1, "done": false, "learned": {}}
+	if typeof(m.endg.get("learned")) != TYPE_DICTIONARY:
+		m.endg.learned = {}
+	return m.endg
+
+
+## Koniec gry trwa od znalezienia skrawka.
+func end_active() -> bool:
+	return explosion_known()
+
+
+func end_steps() -> Array:
+	return end_rule("steps", [])
+
+
+## Krok, nad którym pracują naukowcy: {} przed oddaniem skrawka i po złożeniu Ładunku.
+func end_step() -> Dictionary:
+	var e := _endg()
+	var st := end_steps()
+	if not bool(e.given) or bool(e.done) or int(e.step) >= st.size():
+		return {}
+	return st[int(e.step)]
+
+
+func end_learned(id: String) -> bool:
+	return bool(_endg().learned.get(id, false))
+
+
+## Ładunek złożony: przy stole demona można go pokazać.
+func charge_ready() -> bool:
+	return bool(_endg().done)
+
+
+func is_scientist(p: Dictionary) -> bool:
+	return not p.is_empty() and (end_rule("scientists", []) as Array).has(String(p.get("job", "")))
+
+
+func _end_items_text(need: Dictionary) -> String:
+	var parts := []
+	for k in need.keys():
+		parts.append("%s ×%d" % [item_name(String(k)), int(need[k])])
+	return ", ".join(parts)
+
+
+func end_can_give() -> bool:
+	var s := end_step()
+	if s.is_empty() or int(_endg().said) < int(_endg().step):
+		return false
+	if s.has("build"):
+		return machine_built(String(s.build))
+	return Ext._have(s.get("need", {}))
+
+
+## Do dziennika: {title, rows: [{name, n, have}]} albo {} (nic do zbierania albo krok jeszcze niepowiedziany).
+func end_journal() -> Dictionary:
+	var s := end_step()
+	if s.is_empty() or int(_endg().said) < int(_endg().step):
+		return {}
+	var rows := []
+	if s.has("build"):
+		var b := String(s.build)
+		rows.append({"name": machine_name(b), "n": 1, "have": 1 if machine_built(b) else 0})
+	for k in s.get("need", {}).keys():
+		rows.append({"name": item_name(String(k)), "n": int(s.need[k]), "have": int(floor(_have_n(String(k))))})
+	return {"title": _end_say("need", "Do zebrania"), "rows": rows}
+
+
+func _end_learn(s: Dictionary) -> void:
+	var e := _endg()
+	for id in s.get("learn", []):
+		e.learned[String(id)] = true
+		if not machine_def(String(id)).is_empty():
+			if typeof(Game.meta.v2.get("mKnown")) != TYPE_DICTIONARY:
+				Game.meta.v2.mKnown = {}
+			Game.meta.v2.mKnown[String(id)] = true
+
+
+func _end_step_text(s: Dictionary, key: String) -> String:
+	var t = Data.story.get("endMachine", {}).get("steps", {}).get(String(s.get("id", "")), {})
+	return String(t.get(key, "")) if typeof(t) == TYPE_DICTIONARY else ""
+
+
+## Naukowiec-sojusznik po haśle: co mówi o maszynie (raz na krok mówi, co teraz zebrać). "" gdy nic.
+func _end_talk_text(p: Dictionary) -> String:
+	if not end_active() or not is_scientist(p) or charge_ready():
+		return ""
+	var e := _endg()
+	var s := end_step()
+	if s.is_empty():
+		return ""
+	if int(e.said) < int(e.step):
+		_end_learn(s)
+		e.said = int(e.step)
+		_ev("end_step", {"step": String(s.id)})
+		return _end_step_text(s, "say")
+	if end_can_give():
+		return ""
+	if s.has("build"):
+		return _end_step_text(s, "say")
+	return _end_say("still", "Wciąż potrzebuję: {items}.").replace("{items}", _end_items_text(s.get("need", {})))
+
+
+## Przyciski przy naukowcu-sojuszniku (po haśle w tym przejeździe): pokaż skrawek albo oddaj zebrane.
+func _end_options(p: Dictionary) -> Array:
+	if not end_active() or not is_scientist(p) or charge_ready():
+		return []
+	var e := _endg()
+	if not bool(e.given):
+		return [{"id": "end_scrap", "label": _end_say("scrapBtn", "Pokaż skrawek"), "ok": true}]
+	if not end_can_give():
+		return []
+	var s := end_step()
+	var label := _end_say("built", "Gotowe") if s.has("build") else _end_say("give", "Daj: {items}").replace("{items}", _end_items_text(s.get("need", {})))
+	return [{"id": "end_give", "label": label, "ok": true}]
+
+
+func _end_choose(p: Dictionary, opt: String) -> Dictionary:
+	var e := _endg()
+	match opt:
+		"end_scrap":
+			if bool(e.given) or not is_scientist(p):
+				return {"text": "", "close": true}
+			e.given = true
+			_ev("end_scrap", {"pid": int(p.id)})
+			return {"text": _end_say("scrapSay", ""), "close": false}
+		"end_give":
+			if not end_can_give():
+				return {"text": "", "close": true}
+			var s := end_step()
+			if not s.has("build"):
+				Ext._pay(s.get("need", {}))
+			e.step = int(e.step) + 1
+			var text := _end_step_text(s, "theory")
+			if int(e.step) >= end_steps().size():
+				e.done = true
+				text = _end_say("done", "Ładunek jest gotowy.")
+			_ev("end_give", {"step": String(s.id), "done": bool(e.done)})
+			Bus.sfx.emit("build")
+			return {"text": text, "close": false}
+	return {"text": "", "close": true}
+
+
+## Naukowiec-sojusznik w drodze do pracy podchodzi sam, gdy ma coś do powiedzenia o maszynie (raz na przejazd).
+func _end_wants(p: Dictionary) -> bool:
+	if not end_active() or charge_ready() or not is_scientist(p) or not bool(p.get("toWork", true)):
+		return false
+	if int(p.get("endRide", -999)) == int(p.get("boardS", -1)):
+		return false
+	var e := _endg()
+	return not bool(e.given) or int(e.said) < int(e.step) or end_can_give()
+
+
+## Pod koniec coraz więcej ataków: mnożnik częstości (zdrajcy, kłamcy, bóle głowy, zadrapania).
+func end_attack_mul() -> float:
+	if not end_active():
+		return 1.0
+	return 1.0 + float(end_rule("attackGrow", 0.15)) * float(int(_endg().step) + 1)
+
+
+## Nagły ból głowy albo zadrapanie: gracz już na tyle silny, że może to przejść.
+func _tick_end_attacks(dt: float, real: float) -> void:
+	var r = Game.run
+	if not end_active() or not (r.phase == "travel" or r.phase == "stop") or scene_active():
+		return
+	var v: Dictionary = r.v2
+	if String(v.faint.state) != "none":
+		return
+	if not v.has("endAtkT"):
+		v.endAtkT = _rand_range(end_rule("attackEvery", [50, 110])) / end_attack_mul()
+	v.endAtkT = float(v.endAtkT) - real
+	if float(v.endAtkT) > 0.0:
+		return
+	v.endAtkT = _rand_range(end_rule("attackEvery", [50, 110])) / end_attack_mul()
+	end_attack("headache" if Rng.chance(0.5) else "scratch")
+
+
+func end_attack(kind: String) -> void:
+	var v: Dictionary = Game.run.v2
+	var ps := _ps()
+	if kind == "headache":
+		var H: Dictionary = end_rule("headache", {})
+		ps.blurDur = _rand_range(H.get("time", [5.0, 8.0]))
+		ps.blur = float(ps.blurDur)
+		ps.blurBig = true
+		v.stamina = maxf(0.0, float(v.stamina) - float(H.get("stamina", 10.0)))
+		info_unlock("headache")
+	else:
+		var S: Dictionary = end_rule("scratch", {})
+		ps.scratch = float(S.get("time", 1.6))
+		v.stamina = maxf(0.0, float(v.stamina) - float(S.get("stamina", 6.0)))
+		info_unlock("scratch")
+	_ev("pstate", {"kind": kind, "on": true})
 
 
 
@@ -3966,6 +4203,9 @@ func speak(pid) -> Dictionary:
 	# konduktor mówi hasło temu, kto wygląda jak sojusznik (raz na przejazd)
 	if not ally_face(p).is_empty() and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
 		out.options.insert(maxi(0, out.options.size() - 1), {"id": "ally_ask", "label": _ally_say("ask", "Hasło"), "ok": true})
+	elif not ally_of(p.get("id", -1)).is_empty():
+		for o in _end_options(p):
+			out.options.insert(maxi(0, out.options.size() - 1), o)
 	return out
 
 
@@ -4014,6 +4254,8 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _tv_choose(p, opt)
 	if opt.begins_with("ally_"):
 		return _ally_choose(p, opt)
+	if opt.begins_with("end_"):
+		return _end_choose(p, opt)
 	match opt:
 		"sell_meat", "sell_sandwich", "buy", "sell_food", "sell_paper", "ebook_give":
 			if p.need == null:
@@ -4967,7 +5209,8 @@ func liar_chance(p: Dictionary) -> float:
 	var c := float(L.get("base", 0.06))
 	c += float(L.get("jobs", {}).get(String(p.get("job", "")), 0.0))
 	c += float(L.get("factions", {}).get(pax_faction(p), 0.0))
-	return clampf(c, 0.0, 0.85)
+	# odpowiedź autorki: pod koniec gry coraz więcej ataków (także kłamców)
+	return clampf(c * end_attack_mul(), 0.0, 0.85)
 
 
 func pax_faction(p: Dictionary) -> String:
@@ -5337,6 +5580,21 @@ func _tick_allies(dt: float) -> void:
 	if allies().is_empty() or r.phase != "travel":
 		return
 	var v: Dictionary = r.v2
+	# odpowiedź autorki: naukowiec w drodze do pracy przychodzi i mówi, co teraz zebrać
+	if end_active() and not charge_ready():
+		if not v.has("endCallT"):
+			v.endCallT = _rand_range(end_rule("callAfter", [15, 35]))
+		v.endCallT = float(v.endCallT) - dt
+		if float(v.endCallT) <= 0.0:
+			v.endCallT = _rand_range(end_rule("callAfter", [15, 35]))
+			for a in allies():
+				var sp := _passenger(int(a.pid))
+				if not sp.is_empty() and sp.get("need") == null and not bool(sp.get("chat", false)) and pax_visible(sp) and _end_wants(sp):
+					sp.allyCall = true
+					sp.chat = true
+					sp.chatT = 50.0
+					sp.endRide = int(sp.get("boardS", -1))
+					return
 	if not v.has("allyT"):
 		v.allyT = _rand_range(ally_rule("callEvery", [150, 300]))
 	v.allyT = float(v.allyT) - dt
@@ -5414,7 +5672,12 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 		p.erase("allyOpts")
 		if af.is_empty() or int(af.pid) != int(p.id) or i >= bs.size() or _pw_norm(bs[i]) != _pw_norm(af.b):
 			return {"text": "", "close": true}
-		# hasło się zgadza: rozmawiają
+		# hasło się zgadza: rozmawiają (naukowiec przy końcu gry mówi o maszynie)
+		p.allyLeg = int(Game.run.stats.stations)
+		var et := _end_talk_text(p)
+		if et != "" or not _end_options(p).is_empty():
+			p.endRide = int(p.get("boardS", -1))
+			return {"text": et if et != "" else chat_line(p), "close": false}
 		var res: Dictionary = Ext.talk(p.id) if Ext.can_talk(p.id) else {}
 		var text := String(res.get("text", ""))
 		if text == "":
@@ -5426,7 +5689,10 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 				return {"text": "", "close": true}
 			if int(af.pid) == int(p.id):
 				p.allyLeg = int(Game.run.stats.stations)
-				return {"text": String(af.b), "close": false}
+				var et := _end_talk_text(p)
+				if et != "":
+					p.endRide = int(p.get("boardS", -1))
+				return {"text": String(af.b) + ("\n" + et if et != "" else ""), "close": false}
 			p.allyFake = true
 			return {"text": _ally_say("noAnswer", "…"), "close": false}
 		"ally_keep":
@@ -5824,7 +6090,13 @@ func trade_need(p: Dictionary) -> bool:
 		machine_discover()
 		return true
 	if roll < float(T.get("food", 0.35)) + float(T.get("sell", 0.25)):
-		var offers: Array = T.get("offers", [])
+		var offers: Array = (T.get("offers", []) as Array).duplicate()
+		# koniec gry: to, co naukowcy kazali wyhandlować, pasażerowie sprzedają częściej
+		for eo in end_rule("offers", []):
+			if end_learned(String(eo.item)) and String(end_step().get("id", "")) == String(eo.get("step", "")):
+				offers.append(eo)
+				offers.append(eo)
+				offers.append(eo)
 		if offers.is_empty():
 			return false
 		var o: Dictionary = Rng.pick(offers)

@@ -41,7 +41,7 @@ func _ready() -> void:
 func set_state(st: Dictionary) -> void:
 	_st = st
 	var bl := float(st.get("blur", 0.0))
-	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01
+	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01 or float(st.get("scratch", 0.0)) > 0.0
 	if bl > 0.01 and _blur == null:
 		_blur = ColorRect.new()
 		_blur.name = "Blur"
@@ -84,6 +84,20 @@ func _draw() -> void:
 			draw_rect(Rect2(0, h - o - band / 6.0, w, band / 6.0), cc)
 			draw_rect(Rect2(o, 0, band / 6.0, h), cc)
 			draw_rect(Rect2(w - o - band / 6.0, 0, band / 6.0, h), cc)
+	# zadrapanie pod koniec gry: krótki czerwony błysk na brzegach i trzy cienkie rysy
+	var sc := float(_st.get("scratch", 0.0))
+	if sc > 0.0:
+		var ca := Color(Pal.CZERWIEN_DETAL, 0.45 * sc)
+		var bd := minf(w, h) * 0.05
+		draw_rect(Rect2(0, 0, w, bd), ca)
+		draw_rect(Rect2(0, h - bd, w, bd), ca)
+		draw_rect(Rect2(0, 0, bd, h), ca)
+		draw_rect(Rect2(w - bd, 0, bd, h), ca)
+		var x0 := w * 0.62
+		var y0 := h * 0.30
+		for i in 3:
+			var off := Vector2(i * 18.0, i * 6.0)
+			draw_line(Vector2(x0, y0) + off, Vector2(x0 + 90.0, y0 + 140.0) + off, Color(Pal.CZERWIEN_DETAL, 0.8 * sc), 3.0)
 	var f := float(_st.get("fear", 0.0))
 	if f > 0.0:
 		var base := minf(w, h) * (0.03 + 0.22 * f)

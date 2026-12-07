@@ -308,6 +308,7 @@ func _p26_29() -> void:
 
 func _run_all() -> void:
 	_allies()
+	_ending()
 	_p26_29()
 	_p30_states()
 	_prompt7()
@@ -815,27 +816,19 @@ func _run_all() -> void:
 	ok(int(dice[0]) <= 6 and int(dice[1]) <= 6, "kości po przerzucie")
 	ok(Game.meta_cost(Data.find_by_id(Data.meta_upgrades, "v_meat")) > 0, "węzeł v_meat istnieje")
 
-	# --- Ładunek: technika, inżynieria, nauka
+	# --- Ładunek: nie w Warsztacie, składają go naukowcy-sojusznicy (odpowiedź autorki)
 	_fresh()
 	r = Game.run
 	Game.meta.v2.found["scientist"] = true
-	for t in Game.BASE_TOPICS:
-		Game.meta.knowledge[t] = true
-	var ing: Dictionary = Game._new_worker(Game.make_passenger("inzynier"))
-	ing.level = 2
-	r.workers = [ing]
 	var klucz := Data.find_by_id(Data.train_parts, "klucz")
-	ok(Game.part_block(klucz).find("nauka") >= 0, "Ładunek wymaga nauki")
-	r.workers.append(Game._new_worker(Game.make_passenger("uczony")))
-	ok(Game.part_block(klucz) == "", "z uczonym Ładunek do zbudowania")
+	ok(not Cond.part_visible("klucz") and Game.part_block(klucz) != "", "Ładunku nie buduje się w Warsztacie")
 	ok(klucz.base.has("detonator") and klucz.base.has("rdzen") and klucz.base.size() == 10, "Ładunek: dziesięć części wybuchu (Prompt 18)")
 
-	# --- Naukowiec na 22. przystanku i karteczka
+	# --- Naukowiec przy ok. 75% ulepszeń i karteczka (skrawek o maszynie)
 	_fresh()
 	r = Game.run
-	var kl := Data.find_by_id(Data.train_parts, "klucz")
-	ok(not Cond.explosion_known() and not Cond.part_visible("klucz"), "Ładunek ukryty przed karteczką")
-	ok(Game.part_block(kl).find("możliwe") >= 0, "Ładunek nie do zbudowania przed karteczką")
+	ok(not Cond.explosion_known() and not Cond.end_active(), "przed skrawkiem nie ma końca gry")
+	ok(Cond.tree_frac() < 0.75 and not Cond.end_note_due(), "skrawek dopiero przy 75% ulepszeń")
 	var tu_ok := true
 	Game.meta.knowledge["nauka"] = true
 	for f in Data.story.fragments:
@@ -844,7 +837,10 @@ func _run_all() -> void:
 	ok(tu_ok, "fragmenty o wybuchu czekają na karteczkę")
 	for p in r.passengers:
 		p.ticket = false
-	r.station = 21
+	var sn := 20
+	while Game.kind_of(Data.station_at(sn + 1)) == "demon":
+		sn += 1
+	r.station = sn
 	r.phase = "travel"
 	r.t = 999.0
 	_tick(0.2)
@@ -852,7 +848,17 @@ func _run_all() -> void:
 	for p in r.passengers:
 		if bool(p.get("scientist", false)):
 			sci = p
-	ok(int(r.station) == 22 and not sci.is_empty() and sci.ticket, "naukowiec wsiada na 22. przystanku z biletem")
+	ok(sci.is_empty(), "bez 75% ulepszeń naukowiec nie wsiada")
+	var pct_was := float(Data.v2.ending.notePct)
+	Data.v2.ending.notePct = 0.0   # tu bez kupowania drzewka: próg w regułach
+	r.phase = "travel"
+	r.t = 999.0
+	_tick(0.2)
+	Data.v2.ending.notePct = pct_was
+	for p in r.passengers:
+		if bool(p.get("scientist", false)):
+			sci = p
+	ok(not sci.is_empty() and sci.ticket, "przy progu ulepszeń naukowiec wsiada z biletem")
 	ok(int(sci.get("wagon", -1)) == Cond.wagon(), "naukowiec w wagonie konduktora")
 	Game.remove_random_passengers(999)
 	ok(r.passengers.has(sci), "naukowiec nie znika na czarnym przystanku")
@@ -895,7 +901,7 @@ func _run_all() -> void:
 	_tick(3.5)
 	ok(got_note[0] and Cond.explosion_known(), "karteczka w kieszeni: wybuch jest możliwy")
 	Bus.v2_event.disconnect(cb)
-	ok(Cond.part_visible("klucz") and Game.part_block(kl).find("możliwe") < 0, "Ładunek odkryty po karteczce")
+	ok(Cond.end_active() and not Cond.charge_ready(), "po skrawku trwa koniec gry, Ładunku jeszcze nie ma")
 	ok(Cond.found_notes().size() == 1 and String(Cond.found_notes()[0].back) == "Szukaj więcej notek.", "notatka: z tyłu „Szukaj więcej notek.”")
 
 	# --- Dłuższy postój dla pracowników i pokój (Prompt 4)
@@ -1370,7 +1376,8 @@ func _allies() -> void:
 	Cond.speak(p.id)
 	res = Cond.dialog_choose(p.id, "ally_b%d" % (1 - int(p.allyOpts.find("Wolę z dżemem."))))
 	ok(String(res.text) == "" and bool(res.close), "Sojusznicy: zła odpowiedź, bez rozmowy")
-	# konduktor mówi hasło: sojusznik odpowiada
+	# konduktor mówi hasło: sojusznik odpowiada (w następnym przejeździe; po dobrej odpowiedzi hasło już padło)
+	p.allyLeg = -1
 	p.chat = true
 	d = Cond.speak(p.id)
 	var has_ask := false
@@ -2531,3 +2538,117 @@ func _answers_p21() -> void:
 func _pw(i: int) -> Dictionary:
 	var here: Array = Game.run.passengers.filter(func(q): return int(q.wagon) == Cond.wagon())
 	return here[mini(i, here.size() - 1)]
+
+
+# ---------------------------------------------------------------- zakończenie (odpowiedź autorki)
+
+func _ending() -> void:
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	Game.meta.v2.found["scientist"] = true
+	var sci: Dictionary = {}
+	var plain: Dictionary = {}
+	for p in r.passengers:
+		if Cond.is_traveler(p) or bool(p.get("scientist", false)) or bool(p.get("bear", false)):
+			continue
+		if sci.is_empty() and not plain.is_empty():
+			sci = p
+		elif plain.is_empty():
+			plain = p
+	sci.job = "uczony"
+	sci.need = null
+	plain.job = "kucharz"
+	ok(Cond.is_scientist(sci) and not Cond.is_scientist(plain), "Koniec: uczony to naukowiec, kucharz nie")
+	Cond.pax_note_add(sci.id)
+	Cond.pax_note_add(plain.id)
+	Cond.ally_add(sci.id, "Zjadłem kromkę.", "Wolę z dżemem.")
+	Cond.ally_add(plain.id, "Pada deszcz.", "Mam parasol.")
+	# skrawek pokazuje się tylko naukowcowi-sojusznikowi, po haśle
+	sci.allyLeg = int(r.stats.stations)
+	plain.allyLeg = int(r.stats.stations)
+	ok(_opt_ids(Cond.speak(sci.id)).has("end_scrap") and not _opt_ids(Cond.speak(plain.id)).has("end_scrap"), "Koniec: skrawek pokazujesz naukowcowi-sojusznikowi")
+	sci.allyLeg = -1
+	ok(not _opt_ids(Cond.speak(sci.id)).has("end_scrap"), "Koniec: najpierw hasło")
+	sci.allyLeg = int(r.stats.stations)
+	var res := Cond.dialog_choose(sci.id, "end_scrap")
+	ok(String(res.text) == "To może spowodować wybuch, gdy się zbuduje tę maszynę. Ale widzisz, nie ma tu paru ważnych informacji.", "Koniec: naukowiec o wybuchu (zdanie autorki)")
+	ok(Cond.end_journal().is_empty() and not Cond.end_learned("nawijarka"), "Koniec: po skrawku jeszcze nie wiadomo, co zbierać")
+	# w drodze do pracy naukowiec sam podchodzi i mówi, co teraz zebrać
+	sci.toWork = true
+	sci.boardS = int(r.stats.stations)
+	sci.chat = false
+	sci.wagon = Cond.wagon()
+	ok(Cond._end_wants(sci), "Koniec: naukowiec w drodze do pracy ma coś do powiedzenia")
+	r.phase = "travel"
+	r.v2.endCallT = 0.0
+	r.v2.allyT = 999.0
+	Cond._tick_allies(0.1)
+	ok(bool(sci.get("allyCall", false)) and bool(sci.chat), "Koniec: naukowiec podchodzi sam")
+	Cond.speak(sci.id)
+	var right := int(sci.allyOpts.find("Wolę z dżemem."))
+	res = Cond.dialog_choose(sci.id, "ally_b%d" % right)
+	ok(String(res.text).begins_with("Najpierw dwie cewki") and not bool(res.close), "Koniec: po haśle mówi, co zebrać, i wyjaśnia nawijarkę")
+	ok(Cond.end_learned("nawijarka") and Cond.machine_known("nawijarka") and Cond.end_learned("cewki"), "Koniec: nawijarka i cewki znane po opisie naukowca")
+	ok(not Cond._end_wants(sci), "Koniec: raz na przejazd")
+	var ej := Cond.end_journal()
+	ok(not ej.is_empty() and ej.rows.size() == 2 and int(ej.rows[0].n) == 2, "Koniec: w dzienniku lista do zebrania")
+	ok(not _opt_ids(Cond.speak(sci.id)).has("end_give"), "Koniec: bez części nie ma czego oddać")
+	# części: cewki tylko z nawijarki
+	var rc_ok := false
+	for rc in Ext.recipes():
+		if String(rc.def.id) == "cewki":
+			rc_ok = not rc.ok and String(rc.why).find("Nawijarka") >= 0
+	ok(rc_ok, "Koniec: cewki robi się na nawijarce")
+	ok(not Cond.end_learned("tokarka"), "Koniec: tokarka jeszcze nieznana")
+	var hidden := true
+	for rc in Ext.recipes():
+		if String(rc.def.id) == "rdzen":
+			hidden = false
+	ok(hidden, "Koniec: przepisu na rdzeń nie widać, dopóki go nie opiszą")
+	Cond._give("cewki", 2.0)
+	Cond._give("przewody_wn", 1.0)
+	ok(_opt_ids(Cond.speak(sci.id)).has("end_give"), "Koniec: zebrane części można oddać")
+	res = Cond.dialog_choose(sci.id, "end_give")
+	ok(int(Game.meta.v2.endg.step) == 1 and Cond._have_n("cewki") == 0.0 and String(res.text).find("broń") >= 0, "Koniec: części oddane, naukowiec ma teorię")
+	# kolejne kroki aż do Ładunku (bez ostatniego: tunel na końcu)
+	var tunnel_at := -1
+	var steps: Array = Data.v2.ending.steps
+	for i in range(1, steps.size()):
+		sci.allyLeg = -1
+		res = Cond.dialog_choose(sci.id, "ally_ask")
+		ok(String(res.text).begins_with("Wolę z dżemem.\n") and String(res.text).length() > 30, "Koniec: krok %d powiedziany po haśle" % (i + 1))
+		var st: Dictionary = steps[i]
+		if st.has("build"):
+			r.v2.built[String(st.build)] = true
+		for k in st.get("need", {}).keys():
+			Cond._give(String(k), float(st.need[k]))
+		res = Cond.dialog_choose(sci.id, "end_give")
+		if String(res.text).find("tunel") >= 0:
+			tunnel_at = i
+	ok(Cond.charge_ready() and String(res.text) == "Ładunek jest gotowy.", "Koniec: Ładunek złożony przez naukowców")
+	ok(tunnel_at == steps.size() - 2, "Koniec: teoria o tunelu dopiero na końcu")
+	ok(Cond._end_options(sci).is_empty() and not Cond._end_wants(sci), "Koniec: po złożeniu naukowiec nie ma już nic do roboty")
+	# przy stole demona można pokazać Ładunek
+	for t in Game.BASE_TOPICS:
+		Game.meta.knowledge[t] = true
+	r.station = 4
+	Game.enter_demon()
+	ok(bool(r.demon.canFinal), "Koniec: Ładunek do pokazania przy stole demona")
+	r.demon = null
+	# pod koniec gry coraz więcej ataków, które da się przejść
+	ok(Cond.end_attack_mul() > 1.5, "Koniec: ataki częstsze z każdym krokiem")
+	var st0 := Cond.stamina()
+	Cond.end_attack("headache")
+	ok(Cond.pstate().blur >= 0.0 and float(Cond.pstate().blurPx) > 6.0 and Cond.stamina() < st0 and Cond.stamina() > 0.0, "Koniec: ból głowy rozmywa mocniej i męczy")
+	Cond.end_attack("scratch")
+	ok(float(Cond.pstate().scratch) > 0.0, "Koniec: zadrapanie")
+	ok(Game.meta.v2.info.has("headache") and Game.meta.v2.info.has("scratch"), "Koniec: wpisy w Informacjach")
+
+
+func _opt_ids(d: Dictionary) -> Array:
+	var out := []
+	for o in d.get("options", []):
+		out.append(String(o.id))
+	return out
