@@ -9,6 +9,19 @@ const SKIN := [Color("#e8dcd7"), Color("#cbb8b0"), Color("#a38e85"), Color("#786
 const HAIR := [Color("#141218"), Color("#362b31"), Color("#5c4e56"), Color("#d4cedb"), Color("#5e3a80"), Color("#8c8e99"), Color("#e7e4ed")]
 const TOP := [Color("#5a3a7a"), Color("#2b3a6e"), Color("#5f6372"), Color("#8f78b8"), Color("#3d2a55"), Color("#cfcbd6"), Color("#323138"), Color("#7a5a9e")]
 const PANTS := [Color("#2b2e3a"), Color("#45414a"), Color("#44454a"), Color("#67656a"), Color("#1c1c20"), Color("#4a3856")]
+
+## Odpowiedź autorki (pkt 17): ubrania w kolorach i wzorach mody frakcji (story_v2.factionFashion).
+## look.fac = frakcja domu pasażera (Ext.decorate_passenger). Bez look.fac zostaje dawna szara paleta.
+const FASHION := {
+	"woda": {"top": ["#2f5f8a", "#3d7aa6", "#6f8796", "#24486b"], "pants": ["#2b4a66", "#5d6b78"], "knee": ["#8fb3cc", "#a9b4be"], "acc": ["#c9a24a"], "motif": "shell"},
+	"ogien": {"top": ["#a8302b", "#c23b2e", "#8a2621"], "pants": ["#7a231f", "#e8e3e0"], "acc": ["#f0ece6", "#e8c040"], "motif": "tri", "short": true},
+	"ziemia": {"top": ["#3f6b3a", "#2f5530", "#5a4632", "#1e1e1c"], "pants": ["#3b2e22", "#1c1c1a", "#2f4a2c"], "acc": ["#d0533a", "#3d7ad0", "#e0b030", "#9a4ad0", "#6fae5a"], "motif": "stripes"},
+	"powietrze": {"top": ["#eceef2", "#dfe6ee", "#f4f4f6"], "pants": ["#d6dde6", "#e9ecf0"], "acc": ["#6fa0d8", "#5a7fc0", "#8a7ad8", "#4fb0b8"], "motif": "dots"},
+	"blyskawica": {"top": ["#e8e8ee", "#2f4f9a", "#d8c040"], "pants": ["#2a3f7a", "#e4e4ea"], "acc": ["#f2d64a", "#4a6fd0", "#ffffff"], "motif": "zigzag"},
+	"lod": {"top": ["#141418", "#1e1e24", "#ecedf2"], "pants": ["#121216", "#e6e7ec"], "acc": ["#e8f4ff", "#ffd6f2", "#d0f0ff"], "motif": "diamond"},
+	"lawa": {"top": ["#1e1a18", "#4a2f22", "#8a2a1e"], "pants": ["#2a201b", "#3d2a1f"], "acc": ["#e8c040", "#e07a28", "#c0302a"], "motif": "ribbon"},
+}
+const FASHION_IDS := ["woda", "ogien", "ziemia", "powietrze", "blyskawica", "lod", "lawa"]
 const HATS := [
 	[Color("#726a7a"), Color("#4e4954")],
 	[Color("#131318"), Color("#b3262e")],  # KEEP_COLOR czerwony pasek: drobny detal
@@ -182,7 +195,24 @@ func look_hash(L: Dictionary) -> int:
 		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200 + _li(L, "era") * 4838400
 		+ _li(L, "suitcase") * 48384000 + _li(L, "gear") * 96768000
 		+ _li(L, "bag") * 193536000 + _li(L, "bagV") * 774144000 + _li(L, "bagC") * 4644864000
-		+ _li(L, "band") * 23224320000)
+		+ _li(L, "band") * 23224320000 + (FASHION_IDS.find(str(L.get("fac", ""))) + 1) * 300000000000)
+
+
+func _fashion(L: Dictionary) -> Dictionary:
+	return FASHION.get(str(L.get("fac", "")), {})
+
+
+func _fc(list: Array, i: int) -> Color:
+	return Color(String(list[absi(i) % list.size()]))
+
+
+func _li_top(g: Dictionary) -> int:
+	return int(g.get("topI", 0))
+
+
+func _top_color(L: Dictionary) -> Color:
+	var fs := _fashion(L)
+	return TOP[clampi(_li(L, "top"), 0, 7)] if fs.is_empty() else _fc(fs.top, _li(L, "top"))
 
 
 func _hair_color(L: Dictionary) -> Color:
@@ -202,11 +232,14 @@ func _geo(L: Dictionary) -> Dictionary:
 	g["skin"] = skin
 	g["skinD"] = shade(skin, -0.22)
 	g["skinL"] = shade(skin, 0.2)
-	var top: Color = TOP[clampi(_li(L, "top"), 0, 7)]
+	var fs := _fashion(L)
+	g["fs"] = fs
+	g["topI"] = _li(L, "top")
+	var top: Color = _top_color(L)
 	g["top"] = top
 	g["topD"] = shade(top, -0.3)
 	g["topL"] = shade(top, 0.24)
-	var pants: Color = PANTS[clampi(_li(L, "pants"), 0, 5)]
+	var pants: Color = PANTS[clampi(_li(L, "pants"), 0, 5)] if fs.is_empty() else _fc(fs.pants, _li(L, "pants"))
 	g["pants"] = pants
 	g["pantsD"] = shade(pants, -0.28)
 	g["pantsL"] = shade(pants, 0.15)
@@ -247,8 +280,10 @@ func fig_part(look: Dictionary, key: String, mask := false) -> Dictionary:
 			_side_torso(img, look, g)
 		"FL":
 			_front_legs(img, g, bits[1])
+			_fashion_knees(img, g)
 		"SL":
 			_side_legs(img, g, bits[1])
+			_fashion_knees(img, g)
 		"FA":
 			_front_arms(img, g, bits[1])
 		"SA":
@@ -285,6 +320,11 @@ func _front_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 	R(img, g.skinD, cx - 2, g.hb - 1, 5, 3)
 	R(img, g.top, cx - half, tt, half * 2 + 1, tH)
 	R(img, g.top, cx - half - 1, tt + 1, half * 2 + 3, 3)
+	if not (g.fs as Dictionary).is_empty():
+		_fashion_torso(img, g, false)
+		R(img, g.topD, cx + half, tt + 1, 1, tH - 1)
+		_era_torso(img, L, g, false)
+		return
 	match _li(L, "topStyle"):
 		1:
 			R(img, Color("#e2dfe6"), cx - 2, tt, 5, 8)
@@ -320,6 +360,10 @@ func _side_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 	R(img, g.top, cx - 3, tt, w, tH)
 	R(img, g.top, cx - 4, tt + 1, w + 1, 3)
 	R(img, g.topD, cx - 4, tt + 1, 1, tH - 1)
+	if not (g.fs as Dictionary).is_empty():
+		_fashion_torso(img, g, true)
+		_era_torso(img, L, g, true)
+		return
 	match _li(L, "topStyle"):
 		1:
 			R(img, Color("#e2dfe6"), cx + w - 5, tt, 2, 6)
@@ -342,6 +386,132 @@ func _side_torso(img: Image, L: Dictionary, g: Dictionary) -> void:
 	if g.f:
 		R(img, g.topL, cx + w - 4, tt + 4, 1, 3)
 	_era_torso(img, L, g, true)
+
+
+## Wzory z opisów mody frakcji (odpowiedź autorki, pkt 17), w małej skali postaci.
+func _fashion_torso(img: Image, g: Dictionary, side: bool) -> void:
+	var fs: Dictionary = g.fs
+	var acc: Array = fs.get("acc", [])
+	var cx: int = g.cx
+	var tt: int = g.tt
+	var tb: int = g.tb
+	var tH: int = g.tH
+	var w: int = (7 if g.f else 8) if side else int(g.half) * 2 + 1
+	var x0: int = cx - 3 if side else cx - int(g.half)
+	match String(fs.get("motif", "")):
+		"shell":
+			# woda: gradient jak na muszli, falbany i długie warstwy, złoty akcent
+			R(img, g.topL, x0, tt, w, 2)
+			R(img, shade(g.top, 0.12), x0, tt + 2, w, 2)
+			var x := x0
+			while x < x0 + w:
+				R(img, g.topL, x, tb - 3, 1, 1)
+				R(img, g.topL, x + 1, tb - 1, 1, 1)
+				x += 2
+			R(img, g.topD, x0 - 1, tb, w + 2, 2)
+			R(img, g.topL, x0, tb + 1, w, 1)
+			R(img, _fc(acc, 0), cx if not side else cx + 2, tt + 1, 1, 2)
+		"tri":
+			# ogień: trójkąty jako wzorki, płaszcz od bioder w dół zakończony trójkątem
+			var k := 0
+			var y := tt + 3
+			while y < tb - 2:
+				var xt := x0 + 1 + (k % 2) * 2
+				while xt < x0 + w - 2:
+					var c := _fc(acc, k)
+					R(img, c, xt + 1, y, 1, 1)
+					R(img, c, xt, y + 1, 3, 1)
+					xt += 4
+				y += 4
+				k += 1
+			var hw := w
+			var yy := tb
+			while hw > 1:
+				R(img, g.top, x0 + (w - hw) / 2, yy, hw, 1)
+				hw -= 2
+				yy += 1
+			R(img, _fc(acc, 0), cx if not side else x0 + w / 2, yy - 1, 1, 1)
+		"stripes":
+			# ziemia: paski i kreski w wielu mocnych kolorach, warstwy widoczne na dole
+			var i := 0
+			var y2 := tt + 2
+			var seq := [Color("#1e1e1c"), Color("#5a4632"), _fc(acc, int(g.tH) + _li_top(g)), Color("#1e1e1c"), Color("#5a4632"), _fc(acc, int(g.tH) + _li_top(g) + 1)]
+			while y2 < tb - 2:
+				R(img, seq[i % seq.size()], x0, y2, w, 1)
+				y2 += 2
+				i += 1
+			R(img, Color("#1e1e1c"), cx if not side else cx + 1, tt + 2, 1, tH - 4)
+			R(img, Color("#5a4632"), x0 - 1, tb - 2, w + 2, 2)
+			R(img, Color("#1e1e1c"), x0 - 1, tb, w + 2, 1)
+		"dots":
+			# powietrze: kropki i zawijasy w kolorach z domieszką niebieskiego
+			var j := 0
+			var y3 := tt + 2
+			while y3 < tb - 1:
+				var x3 := x0 + 1 + (j % 2) * 2
+				while x3 < x0 + w - 1:
+					R(img, _fc(acc, j + x3), x3, y3, 1, 1)
+					x3 += 4
+				y3 += 3
+				j += 1
+			var sc := _fc(acc, 1)
+			R(img, sc, cx - 2 if not side else cx, tt + 5, 2, 1)
+			R(img, sc, cx if not side else cx + 2, tt + 6, 1, 2)
+			R(img, sc, cx - 1 if not side else cx + 1, tt + 8, 1, 1)
+		"zigzag":
+			# błyskawica: ostre kąty, wszystko naraz i subtelnie, koronka na brzegu
+			var c1 := _fc(acc, int(g.tH))
+			for q in w:
+				R(img, c1, x0 + q, tt + 5 + (q % 3 if (q / 3) % 2 == 0 else 2 - q % 3), 1, 1)
+			var x4 := x0
+			while x4 < x0 + w:
+				R(img, Color("#ffffff"), x4, tb - 1, 1, 1)
+				x4 += 2
+		"diamond":
+			# lód: czerń i biel, diamentowy akcent, który odbija światło (czasem tęcza)
+			var dx := (cx - 4) if not side else (cx + 1)
+			var dy := tt + 1
+			var d0 := _fc(acc, 0)
+			R(img, d0, dx + 1, dy, 1, 1)
+			R(img, d0, dx, dy + 1, 3, 1)
+			R(img, d0, dx + 1, dy + 2, 1, 1)
+			R(img, _fc(acc, 1 + int(g.tH) % 2), dx + 1, dy + 1, 1, 1)
+			R(img, d0, cx + 2 if not side else cx + 3, tt + 7, 1, 1)
+		"ribbon":
+			# lawa: tasiemka w pasie, gradient żółto-czerwony jak popękana ziemia
+			var yr := tb - 3
+			for q in w:
+				var t := float(q) / maxf(1.0, float(w - 1))
+				var c2 := _fc(acc, 0).lerp(_fc(acc, 1), t * 2.0) if t < 0.5 else _fc(acc, 1).lerp(_fc(acc, 2), (t - 0.5) * 2.0)
+				R(img, c2, x0 + q, yr, 1, 1)
+			R(img, Color("#1e1a18"), x0 + w / 3, yr, 1, 1)
+			R(img, Color("#1e1a18"), x0 + (2 * w) / 3, yr, 1, 1)
+			R(img, _fc(acc, 1), cx if not side else cx + 2, tt + 1, 1, 3)
+
+
+## Woda: spodnie do kostek, ale do kolan z tkaniny w innym kolorze; ogień: krótkie ubrania (odpowiedź autorki, pkt 17).
+func _fashion_knees(img: Image, g: Dictionary) -> void:
+	var fs: Dictionary = g.fs
+	if fs.is_empty():
+		return
+	var y0: int = int(g.tb) - 1
+	if fs.has("knee"):
+		var kc: Color = _fc(fs.knee, 0)
+		_swap_rows(img, y0, y0 + 10, {g.pants: kc, g.pantsD: shade(kc, -0.28), g.pantsL: shade(kc, 0.15)})
+	if bool(fs.get("short", false)):
+		_swap_rows(img, y0 + 11, y0 + 20, {g.pants: g.skin, g.pantsD: g.skinD, g.pantsL: g.skinL})
+
+
+func _swap_rows(img: Image, ya: int, yb: int, swap: Dictionary) -> void:
+	for y in range(maxi(0, ya), mini(img.get_height(), yb)):
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a <= 0.0:
+				continue
+			for from in swap.keys():
+				if c.is_equal_approx(from):
+					img.set_pixel(x, y, swap[from])
+					break
 
 
 func _front_legs(img: Image, g: Dictionary, pose: String) -> void:
@@ -983,7 +1153,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 	var skin: Color = SKIN[clampi(_li(L, "skin"), 0, 4)]
 	var skinD := shade(skin, -0.2)
 	var skinL := shade(skin, 0.2)
-	var top: Color = TOP[clampi(_li(L, "top"), 0, 7)]
+	var top: Color = _top_color(L)
 	var topD := shade(top, -0.3)
 	var topL := shade(top, 0.24)
 	var hc := _hair_color(L)

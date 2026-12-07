@@ -1123,7 +1123,7 @@ func _draw_bag(ci: CanvasItem, x: int, y: int) -> void:
 	ci.draw_rect(Rect2(x + 5, y + 2, 6, 1), edge)
 	ci.draw_rect(Rect2(x + 5, y + 2, 1, 4), edge)
 	ci.draw_rect(Rect2(x + 10, y + 2, 1, 4), edge)
-	ci.draw_rect(Rect2(x + 7, y + 9, 2, 3), Color("#c9b98a"))
+	ci.draw_rect(Rect2(x + 7, y + 9, 2, 3), Color("#b9b4bf"))
 	if not reduced and int(time * 2.5) % 2 == 0:
 		ci.draw_rect(Rect2(x + 7, y - 4, 2, 4), Color("#c3aef0"))
 		ci.draw_rect(Rect2(x + 7, y - 6, 2, 1), Color("#c3aef0"))

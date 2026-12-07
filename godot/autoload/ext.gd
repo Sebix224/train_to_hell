@@ -221,9 +221,27 @@ func decorate_passenger(p: Dictionary, only_missing: bool = false) -> void:
 	var d := {"ticket": false, "stow": null, "traitor": false, "drunk": 0, "fight": 0, "traitorHint": false}
 	if not only_missing or not p.has("home"):
 		p.home = random_place()
+	dress_faction(p)
 	for k in d.keys():
 		if not only_missing or not p.has(k):
 			p[k] = d[k]
+
+
+## Odpowiedź autorki (pkt 17): ubrania pasażera pasują do mody frakcji jego domu (kolory i wzory w Sprites.FASHION).
+## Lód lubi duże kapelusze.
+func dress_faction(p: Dictionary) -> void:
+	if typeof(p.get("look")) != TYPE_DICTIONARY:
+		return
+	var fac := ""
+	for pl in _lines(["places"]):
+		if String(pl.get("id", "")) == String(p.get("home", "")):
+			fac = String(pl.get("faction", ""))
+			break
+	if fac == "" or String(p.look.get("fac", "")) == fac:
+		return
+	p.look.fac = fac
+	if fac == "lod" and int(p.look.get("hat", -1)) < 0 and int(p.look.get("era", 0)) != 9 and Rng.chance(0.5):
+		p.look.hat = Rng.irange(0, 3)
 
 
 func decorate_view_passenger(e: Dictionary, p: Dictionary) -> void:
