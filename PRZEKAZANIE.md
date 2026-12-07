@@ -150,7 +150,45 @@ Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test`
 - Głos demona syntetyczny (opcjonalne nagranie).
 
 
-### Pytania na jutro (stan gry, bez propozycji)
+### Kolejka pytań (zadawać po 3, od góry)
+
+Zasada autorki: po 3 pytania naraz, nic nie zgadywać. Po odpowiedzi wdrożyć tylko to, co powiedziała, i skreślić z kolejki.
+
+**A. Rzeczy z wersji 0.1, które gryzą się ze światem autorki (najpierw, bo wiszą na nich inne mechaniki)**
+1. Album: „Zdjęcie” zabiera pasażera z pociągu do Albumu jako małego „pracownika”, który wytwarza rzeczy („Strony albumu” w Warsztacie, „Album jest pełny”). Autorka: zdjęcie ma trafiać do dziennika, nic więcej. Pytanie: Album znika całkiem?
+2. Pod Album podpięte są: laboratorium (lekarz albo biochemik w Albumie), odkrywanie maszyn od pasażerów (Prompt 19: kucharz, lekarz/chemik, spawacz/kowal, prośba o e-book), rozpoznawanie choroby przez lekarza, poziomy podróżnika, ok. 30 miejsc w kodzie. Co zamiast: pasażer z tym fachem w pociągu, sojusznik, coś innego?
+3. Wpis w dzienniku bez zdjęcia ma już narysowaną twarz (Prompt 29: „same opisy z czasem nie wystarczają”). Czy bez zdjęcia ma być tylko opis, a twarz dopiero po zdjęciu?
+4. Czy zdjęcie kosztuje kliszę (teraz 1)?
+5. Drugi bilet („Jedno życie więcej. Demon szanuje dokumenty.”, ulepszenie „Bilet w zapasie”), a papierowych biletów nie ma (kasowanie maszynką). Zostaje?
+6. Postój dla pracowników co 10 przejazdów (11, 21, 31…), niezależnie od przystanku trasy; w pociągu pracuje tylko konduktor. Kim są ci pracownicy i na którym przystanku jest postój?
+7. „Siły” (pasek) i „Energia N s” (sekundy życia z biletów, waluta dla demona): w fabule dwie różne rzeczy?
+
+**B. Fabuła**
+8. Hasła: skąd konduktor wie, że to nie był sojusznik (teraz tylko jego myśl po ataku)?
+9. Pies: czujność 2–4 zawsze pokazuje strach, kłamcę, zdrajcę nad głową; nowa zasada mówi o szansie. Zostają oba?
+10. Kartki o tunelu (kn_tu*) mogą wypaść przed ostatnią teorią naukowców o tunelu.
+11. Zakończenie wymaga sojusznika naukowca, sojusznicy od nowa w każdym życiu; bez naukowca w pociągu zakończenie stoi. Naukowiec jedzie zawsze?
+12. „Zdrajcy to poprzedni konduktorzy”: które z trzech miejsc (`SCHEMATY.md` pkt 7)?
+13. Zwierzak na łące po portalu? Wygląd łąki, stworów i pociągu (teraz od Claude).
+14. Zasada „bez opisów, kto co robi” dotyczy całej gry (przykłady niżej w pkt 4 starej listy)?
+15. Style epok (krój, dodatki) i moda frakcji (kolor, wzór): tak ma zostać?
+
+**C. Mechanika i informacje**
+16. Wydruki: gdzie gracz czyta treść i jak działa wskazówka o kłamcy/zdrajcy?
+17. Ekraniki przy stolikach: od którego etapu (teraz od początku)?
+18. Tabletki na zmęczenie i serum na sen: propozycja przepisu czeka na akceptację.
+19. Długość gry: bot 2213 min na 8 żyć (jedno 174–413 min), nie kończy gry. Skracać?
+
+**D. Czytelność i praktyczność**
+20. Panel po prawej: „Gorączka”, „Pech 15,6 s”, „Energia 4 s”, „Kasownik 2,8 s ×2”, „Autoklik 3/s: wł.” bez objaśnień.
+21. Warsztat: jedna długa lista (narzędzia, przepisy, maszyny); nowe rzeczy na dole.
+22. Sojusznika i hasło robi się tylko przez dziennik → Pasażerowie → wpis, nie z rozmowy.
+23. Myśl konduktora zostaje na ekranie i przesuwa się nad okno rozmowy (dwa teksty naraz).
+24. W środku gry dużo rzeczy blisko siebie (notes, sojusznicy, drzewko zwierzaka, Warsztat, ekwipunek, danina, karty, monitor).
+
+**E. Teksty od autorki (na koniec)**: rozmowy w tle, monitor, wydruki, schematy światów i notatek o przystankach (`SCHEMATY.md`), moje teksty do przepisania (hasła, „Informacje”, kroki zakończenia), pary haseł.
+
+### Pytania na jutro (stara lista, przeniesiona do kolejki wyżej)
 
 **1. Czego potrzebuję do zakończenia**
 - Czy zwierzak przechodzi przez portal i jest na łące? Teraz go tam nie ma.
@@ -171,7 +209,7 @@ Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test`
 
 **5. Sprzeczności (jak jest teraz w grze)**
 - Jeden konduktor: drugiego konduktora nie ma, ale są kartki poprzednich konduktorów; w grze działa to jako jeden konduktor naraz (zdanie zdrajcy o „innych” usunięte). Pasażerowie nie mają już fachu „Konduktor” (waga 0 w `game_data.jobs`).
-- Album: „Zdjęcie” zabiera pasażera do Albumu (mała postać, która produkuje rzeczy; „Strony albumu: +1 miejsce na pracownika” w Warsztacie), a w pociągu pracuje tylko konduktor; autorka mówi o „zdjęciu w dzienniku”, a w dzienniku jest tylko rysunek z wyglądu.
+- Album z wersji 0.1: „Zdjęcie” zabiera pasażera do Albumu (mała postać, która produkuje rzeczy). Autorka: zdjęcie ma trafiać do dziennika, nic więcej; szczegóły w kolejce pytań (A1–A4).
 - Drugi bilet („Jedno życie więcej. Demon szanuje dokumenty.”, ulepszenie „Bilet w zapasie”) przy kasowaniu maszynką bez papierowych biletów.
 - Pies: czujność 2–4 zawsze pokazuje strach, kłamcę i zdrajcę nad głową, a nowa zasada mówi o szansie (`allies.petSniff`); zostały obie.
 - Kto jest „pracownikiem” na postoju dla pracowników (co 10 przejazdów), skoro w pociągu pracuje tylko konduktor.
