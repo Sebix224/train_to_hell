@@ -243,8 +243,6 @@ func bot_demon() -> void:
 	match String(d.stage):
 		"greet":
 			Game.demon_act("final" if d.canFinal else "continue")
-		"final_offer":
-			Game.demon_act("accept")
 		"betrayal":
 			betrayals += 1
 			Game.demon_act("continue")

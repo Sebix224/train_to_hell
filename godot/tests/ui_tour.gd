@@ -277,17 +277,12 @@ func _tour() -> void:
 	await shot("black")
 	await _wait(4.0)
 
-	# wydarzenie
+	# odpowiedź autorki (pkt 13): stare okienka-zdarzenia są wyłączone, więc w jeździe żadne się nie pojawia
 	r.phase = "travel"
 	r.timers.event = 0.0
 	await _wait(0.4)
-	await shot("event")
-	var ev := _find_choice()
-	if ev != null:
-		ev.emit_signal("pressed")
-		await _wait(0.2)
-	await shot("event_outcome")
-	await press("Dalej")
+	check(r.eventId == null and _find_choice() == null, "bez starych okienek-zdarzeń w jeździe")
+	await shot("bez_zdarzen")
 
 	# ustawienia
 	main.toggle_settings()
@@ -336,6 +331,13 @@ func _tour() -> void:
 	await press("Rusz")
 	await _wait(0.5)
 	r = Game.run
+	check(int(r.station) == 2, "po śmierci nowa pętla zaczyna się od 2. przystanku")
+	# na 2. przystanku gracz wybiera zwierzę (Prompt 11); tu od razu, żeby okno nie zostało nad stołem demona
+	if r.pet == null:
+		r.petFind = "choose"
+		main.hud._pet_pick("cat")
+		Cond.pet_set_name("Sadza")
+	check(r.pet != null, "zwierzę wybrane na 2. przystanku nowej pętli")
 	Cond.go("wagon")
 
 	# finał

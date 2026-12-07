@@ -183,7 +183,13 @@ func go(loc: String) -> void:
 
 func wagon() -> int:
 	var v = _v()
-	return int(v.wagon) if v != null else 0
+	if v == null:
+		return 0
+	# łata: gdy pojemność pociągu spadnie w trakcie przejazdu, gracz trafia do ostatniego istniejącego wagonu
+	var n := wagons()
+	if int(v.wagon) >= n:
+		v.wagon = n - 1
+	return int(v.wagon)
 
 
 ## Wagony z drzewka (pojemność pociągu): 1 + v_wagons.

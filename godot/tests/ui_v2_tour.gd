@@ -389,6 +389,7 @@ func _read_note(hud, label: String) -> void:
 func _room_tour(hud) -> void:
 	var r = Game.run
 	r.turn = false
+	r.erase("wake")   # po śmierci pokój jest otwarty tylko do pierwszego przystanku
 	r.eventId = null
 	r.phase = "travel"
 	r.demon = null
