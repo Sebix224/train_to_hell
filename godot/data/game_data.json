@@ -358,7 +358,7 @@
   },
   "konduktor": {
    "name": "Konduktor",
-   "weight": 6,
+   "weight": 0,
    "desc": "+1 wsiadający na poziom i +25% wpływów z biletów."
   },
   "kieszonkowiec": {

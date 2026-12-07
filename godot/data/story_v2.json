@@ -1181,6 +1181,10 @@
   "scratch": {
    "topic": "Zadrapania",
    "text": "Mam na rękach zadrapania, których nie pamiętam."
+  },
+  "allyPw": {
+   "topic": "Sojusznicy",
+   "text": "Ktoś wyglądał dokładnie jak mój sojusznik z dziennika. Od teraz każdy sojusznik ma ze mną hasło."
   }
  },
  "firstTest": {
@@ -1603,7 +1607,7 @@
  },
  "tutorial": "Szukaj wskazówek, a wszystko stanie się jaśniejsze",
  "allies": {
-  "_": "Odpowiedź autorki: karta „Sojusznicy” w dzienniku. Hasło wybiera się z listy albo wpisuje własne; para nie może się powtórzyć. Lista par do uzupełnienia przez autorkę (jest tylko jej przykład).",
+  "_": "Odpowiedź autorki: karta „Sojusznicy” w dzienniku. Hasło wybiera się z listy albo wpisuje własne; para nie może się powtórzyć. Lista par do uzupełnienia przez autorkę (jest tylko jej przykład). Hasła są dopiero od chwili, gdy ktoś wyglądający dokładnie jak sojusznik okazał się zdrajcą (wtedy konduktor wymyśla hasła); wcześniej sojusznik jest bez hasła. pwIdea, pwIdeaF, growl i wpis Informacje allyPw napisał Claude, do poprawy przez autorkę.",
   "pairs": [
    {
     "a": "Zjadłem kromkę.",
@@ -1623,7 +1627,10 @@
   "noAnswer": "…",
   "errEmpty": "Wpisz oba zdania.",
   "errUsed": "Takie hasło już jest.",
-  "errSame": "Zdania muszą być różne."
+  "errSame": "Zdania muszą być różne.",
+  "pwIdea": "To nie był on. Od teraz z sojusznikami mam hasła.",
+  "pwIdeaF": "To nie była ona. Od teraz z sojusznikami mam hasła.",
+  "growl": "{pet} warczy."
  },
  "endMachine": {
   "_": "Odpowiedź autorki: skrawek o maszynie daje się naukowcowi-sojusznikowi (jej zdanie w scrapSay). Naukowcy w drodze do pracy mówią, co zebrać, i wyjaśniają maszyny krótko i prawdziwie; po drodze mają różne teorie, ostatnia to tunel. Teksty kroków i teorii napisał Claude, do poprawy przez autorkę.",

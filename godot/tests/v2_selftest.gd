@@ -1328,7 +1328,11 @@ func _prompt7() -> void:
 	ok(not r.offTrain.is_empty() and int(r.offTrain[-1].id) == int(yel.id) and not bool(yel.toWork), "Prompt 32: czeka na przystanku pracy na powrót pociągu")
 	ok(Cond.commute_board() == 0, "Prompt 32: nie wsiada od razu z powrotem")
 	r.stats.stations = int(r.stats.stations) + 1
+	# bez losowego gapowicza (8%), żeby sprawdzić samą diodę
+	var sb := float(Data.v2.pax.stowBoard)
+	Data.v2.pax.stowBoard = 0.0
 	ok(Cond.commute_board() >= 1 and not Ext._passenger(yel.id).is_empty() and Cond.ticket_kind(yel) == "home", "Prompt 32: przy następnym przejeździe wsiada na tym samym przystanku i jedzie do domu (dioda żółta)")
+	Data.v2.pax.stowBoard = sb
 	_fresh()
 	r = Game.run
 	var spread := {}
@@ -1394,10 +1398,12 @@ func _prompt7() -> void:
 # ---------------------------------------------------------------- sojusznicy z hasłami (odpowiedź autorki)
 
 func _allies() -> void:
+	_allies_before_pw()
 	_fresh()
 	var r = Game.run
 	Game.meta.v2.journalOpen = true
 	Game.meta.v2.found["kn_pax"] = true
+	Game.meta.v2.allyPw = true
 	var plain := []
 	for p in r.passengers:
 		if not Cond.is_traveler(p) and not bool(p.get("scientist", false)) and not bool(p.get("bear", false)):
@@ -1472,6 +1478,102 @@ func _allies() -> void:
 			imp = x
 	Data.v2.allies.impostChance = keep
 	ok(not imp.is_empty() and S_look_same(imp.look, Cond.ally_of(int(imp.impost)).look), "Sojusznicy: podszywający się wygląda jak sojusznik")
+
+
+## Odpowiedź autorki: zanim są hasła, raz ktoś wygląda dokładnie jak sojusznik i okazuje się zdrajcą; wtedy konduktor
+## wymyśla hasła. Zwierzę z czujnością daje szansę, że podszywający się zdradzi się.
+func _allies_before_pw() -> void:
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	var plain := []
+	for x in r.passengers:
+		if not Cond.is_traveler(x) and not Cond.pax_special(x) and not bool(x.get("traitor", false)) and not bool(x.get("liar", false)) and x.get("stow") == null:
+			plain.append(x)
+	var p: Dictionary = plain[0]
+	Cond.pax_note_add(p.id)
+	ok(not Cond.ally_pw_open(), "Hasła: na początku ich nie ma")
+	# w świecie jest tylko jeden konduktor: nikt z pasażerów nie ma tego fachu
+	var kond := 0
+	for i in 400:
+		if String(Game.make_passenger().get("job", "")) == "konduktor":
+			kond += 1
+	ok(kond == 0, "Pasażerowie: żaden nie jest konduktorem")
+	ok(Cond.ally_add(p.id, "Zjadłem kromkę.", "Wolę z dżemem.") == "" and String(Cond.ally_of(p.id).a) == "" and not Cond.ally_list()[0].needPw, "Hasła: sojusznik najpierw bez hasła")
+	p.allyCall = true
+	p.chat = true
+	p.need = null
+	var d := Cond.speak(p.id)
+	var ids := []
+	for o in d.options:
+		ids.append(String(o.id))
+	ok(ids.has("talk") and not ids.has("ally_ask") and not String(ids[0]).begins_with("ally_b"), "Hasła: sojusznik bez hasła po prostu rozmawia")
+	p.chat = false
+	p.allyCall = false
+	# przed hasłami nie ma zwykłych podszywających się, tylko ten jeden raz (na czarnym przystanku)
+	r.stats.stations = int(r.stats.stations) + 1
+	r.pet.sk = {"watch": 4, "hunt": 0, "collect": 0}
+	Cond._ally_arrive()
+	var imp := {}
+	var n := 0
+	for x in r.passengers:
+		if x.has("impost"):
+			imp = x
+			n += 1
+	ok(n == 1 and bool(imp.get("impFirst", false)) and bool(imp.get("traitor", false)) and S_look_same(imp.look, p.look) and bool(imp.get("chat", false)), "Hasła: raz ktoś wygląda dokładnie jak sojusznik i podchodzi")
+	imp.need = null
+	d = Cond.speak(imp.id)
+	ok(String(d.name) == Cond.speaker(p) and String(d.info) == Cond.pax_info(p) and String(d.bg) == Cond.portrait_bg(p), "Hasła: ten sam opis co sojusznik w dzienniku")
+	var e := {}
+	Cond.decorate_view_pax(e, imp)
+	ok(not e.has("petMark") and not e.has("stress"), "Hasła: zwierzę nie psuje tej chwili")
+	Cond._ally_arrive()
+	n = 0
+	for x in r.passengers:
+		if x.has("impost"):
+			n += 1
+	ok(n == 1, "Hasła: tylko jeden taki")
+	var att := int(r.v2.get("trAttacks", 0))
+	var res := Cond.dialog_choose(imp.id, "talk")
+	ok(bool(res.close) and int(r.v2.get("trAttacks", 0)) == att + 1 and not bool(imp.get("impFirst", false)), "Hasła: okazuje się zdrajcą (atak)")
+	ok(not Cond.ally_pw_open(), "Hasła: myśl konduktora chwilę później")
+	Cond._tick_allies(float(Data.v2.allies.pwSayAfter) + 0.1)
+	ok(Cond.ally_pw_open() and Cond.info_known("allyPw"), "Hasła: konduktor wymyśla hasła (wpis w Informacjach)")
+	Cond._ally_arrive()
+	ok(not Cond._v().has("impFirst") or not bool(Cond._passenger(int(Cond._v().impFirst)).get("impFirst", false)), "Hasła: scena się nie powtarza")
+	# teraz dawny sojusznik dostaje hasło
+	ok(Cond.ally_needs_pw(p) and bool(Cond.ally_list()[0].needPw) and not Cond.can_ally(p), "Hasła: sojusznik bez hasła czeka na hasło")
+	ok(Cond.ally_add(p.id, "Zjadłem kromkę.", "Wolę z dżemem.") == "" and String(Cond.ally_of(p.id).b) == "Wolę z dżemem." and Cond.allies().size() == 1 and not Cond.ally_needs_pw(p), "Hasła: hasło dla dawnego sojusznika")
+	# zwierzę z czujnością: szansa według poziomu
+	ok(is_equal_approx(Cond.pet_sniff(), float(Data.v2.allies.petSniff[3])), "Zwierzę: szansa według czujności")
+	r.pet.sk.watch = 0
+	ok(Cond.pet_sniff() == 0.0, "Zwierzę: bez czujności nic")
+	imp.allyLeg = -1
+	d = Cond.speak(imp.id)
+	ids = []
+	for o in d.options:
+		ids.append(String(o.id))
+	ok(ids.has("ally_ask") and not String(d.text).contains("warczy"), "Hasła: teraz można sprawdzić hasłem")
+	var keep: Array = Data.v2.allies.petSniff
+	Data.v2.allies.petSniff = [1.0, 1.0, 1.0, 1.0]
+	r.pet.sk.watch = 1
+	p.allyLeg = -1
+	p.chat = false
+	d = Cond.speak(p.id)
+	ok(not String(d.text).contains("warczy"), "Zwierzę: na prawdziwego sojusznika nie warczy")
+	imp.erase("sniffLeg")
+	d = Cond.speak(imp.id)
+	ids = []
+	for o in d.options:
+		ids.append(String(o.id))
+	Data.v2.allies.petSniff = keep
+	ok(String(d.text).contains("warczy") and ids == ["ally_keep", "ally_out"], "Zwierzę: warczy na podszywającego się, Zostaw albo Wywal")
+	Cond.dialog_choose(imp.id, "ally_out")
+	ok(not r.passengers.has(imp), "Zwierzę: Wywal wyrzuca podszywającego się")
+	# kolejna gra: konduktor pamięta o hasłach, sojuszników zbiera od nowa
+	Game.start_run({"pet": "dog"})
+	ok(Cond.ally_pw_open() and Cond.allies().is_empty(), "Hasła: w kolejnej grze od razu z hasłem")
 
 
 func S_look_same(a: Dictionary, b: Dictionary) -> bool:
@@ -2623,6 +2725,7 @@ func _ending() -> void:
 	ok(Cond.is_scientist(sci) and not Cond.is_scientist(plain), "Koniec: uczony to naukowiec, kucharz nie")
 	Cond.pax_note_add(sci.id)
 	Cond.pax_note_add(plain.id)
+	Game.meta.v2.allyPw = true
 	Cond.ally_add(sci.id, "Zjadłem kromkę.", "Wolę z dżemem.")
 	Cond.ally_add(plain.id, "Pada deszcz.", "Mam parasol.")
 	# skrawek pokazuje się tylko naukowcowi-sojusznikowi, po haśle

@@ -49,7 +49,10 @@ func weighted(arr: Array, fn: Callable):
 		total += maxf(0.0, float(fn.call(el)))
 	var x := r.randf() * total
 	for el in arr:
-		x -= maxf(0.0, float(fn.call(el)))
+		var w := maxf(0.0, float(fn.call(el)))
+		if w <= 0.0:
+			continue
+		x -= w
 		if x <= 0.0:
 			return el
 	return arr[arr.size() - 1]

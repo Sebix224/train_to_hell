@@ -798,8 +798,16 @@ func _pax_entry(e: Dictionary) -> Control:
 		if not p.is_empty() and not bool(p.get("bear", false)):
 			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarż"))
 		# odpowiedź autorki: sojusznik z własnym hasłem (karta „Sojusznicy” w dzienniku)
-		if not p.is_empty() and Cond.can_ally(p) and ui != null and ui.hud != null and ui.hud.has_method("open_ally"):
-			var ab := K.btn(str(Data.story.get("allies", {}).get("make", "Sojusznik")), "ghost", func(): ui.hud.open_ally(pid), "Sojusznik")
+		# przed pomysłem z hasłami sojusznik jest bez hasła (od razu na karcie), potem z hasłem
+		if not p.is_empty() and (Cond.can_ally(p) or Cond.ally_needs_pw(p)) and ui != null and ui.hud != null and ui.hud.has_method("open_ally"):
+			var AL: Dictionary = Data.story.get("allies", {})
+			var need_pw := Cond.ally_needs_pw(p)
+			var make := func():
+				if Cond.ally_pw_open():
+					ui.hud.open_ally(pid)
+				elif Cond.ally_add(pid) == "" and ui.hud.has_method("open_journal"):
+					ui.hud.open_journal("sojusznicy")
+			var ab := K.btn(str(AL.get("ask", "Hasło")) if need_pw else str(AL.get("make", "Sojusznik")), "ghost", make, "Sojusznik")
 			ab.name = "AllyMake"
 			fl.add_child(ab)
 		col.add_child(fl)

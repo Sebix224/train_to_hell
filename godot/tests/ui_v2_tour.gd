@@ -561,6 +561,7 @@ func _scientist_tour(hud) -> void:
 	ns.job = "uczony"
 	ns.chat = false
 	Cond.pax_note_add(ns.id)
+	Game.meta.v2.allyPw = true
 	Cond.ally_add(ns.id, "Gdzie jest kreda?", "W kieszeni płaszcza.")
 	ns.allyLeg = int(r.stats.stations)
 	# rozmowa ze zrzutami jest w wycieczce --main (tu nie ma okienka rozmowy)
@@ -775,6 +776,45 @@ func _p7_tour(main) -> void:
 	var pb: Dictionary = r.passengers[6]
 	Cond.pax_note_add(int(pa.id))
 	Cond.pax_note_add(int(pb.id))
+	# odpowiedź autorki: zanim są hasła, sojusznik jest bez hasła; raz ktoś wygląda dokładnie jak on i okazuje się zdrajcą
+	Game.meta.v2.erase("allyPw")
+	check(Cond.ally_add(int(pa.id)) == "" and String(Cond.ally_of(int(pa.id)).get("a", "x")) == "", "main: sojusznik najpierw bez hasła")
+	main.hud.open_journal("sojusznicy")
+	await _wait(0.4)
+	check(main._overlay.find_child("AllyPw", true, false) == null, "main: przed pomysłem z hasłami nie ma przycisku Hasło")
+	await shot("sojusznik_bez_hasla")
+	main.hud.close()
+	var imp1: Dictionary = r.passengers[8]
+	imp1.need = null
+	imp1.traitor = true
+	imp1.trWhy = "impost"
+	Cond._impost(imp1, Cond.ally_of(int(pa.id)))
+	imp1.impFirst = true
+	r.v2.impFirst = int(imp1.id)
+	var tr0 := int(r.v2.get("trAttacks", 0))
+	r.v2.trAttacks = 0
+	main.open_dialog(int(imp1.id))
+	await _wait(0.3)
+	check(_has_text(main._dialog, Cond.speaker(pa)), "main: wygląda dokładnie jak sojusznik")
+	await shot("pierwszy_podszywa_sie")
+	main._dialog_pick("talk")
+	await _wait(0.4)
+	check(int(r.v2.get("trAttacks", 0)) == 1 and not bool(imp1.get("impFirst", false)), "main: okazuje się zdrajcą")
+	main.close_dialog()
+	Cond._tick_allies(float(Data.v2.allies.get("pwSayAfter", 3.5)) + 0.1)
+	await _wait(0.4)
+	check(Cond.ally_pw_open() and _has_text(main, "mam hasła"), "main: konduktor wymyśla hasła")
+	await shot("konduktor_wymysla_hasla")
+	r.v2.trAttacks = tr0 + 1
+	r.passengers.erase(imp1)
+	main.hud.open_journal("sojusznicy")
+	await _wait(0.4)
+	var pwb = main._overlay.find_child("AllyPw", true, false)
+	check(pwb != null, "main: dawny sojusznik czeka na hasło")
+	await shot("sojusznik_czeka_na_haslo")
+	if pwb != null:
+		pwb.emit_signal("pressed")
+		await _wait(0.4)
 	main.hud.open_ally(int(pa.id))
 	await _wait(0.4)
 	await shot("sojusznik_haslo")
@@ -825,6 +865,29 @@ func _p7_tour(main) -> void:
 	await shot("podszywa_sie")
 	check(_btn(main._dialog, "Zostaw") != null and _btn(main._dialog, "Wywal") != null, "podobny bez hasła: Zostaw albo Wywal")
 	main.close_dialog()
+	# zwierzę z czujnością daje szansę, że podszywający się zdradzi się (tu szansa 100%, żeby był zrzut)
+	var tmp_pet := r.pet == null
+	if tmp_pet:
+		r.pet = Game.make_pet("dog")
+	if r.pet != null:
+		var keep_sk = (r.pet.get("sk", {}) as Dictionary).duplicate() if typeof(r.pet.get("sk")) == TYPE_DICTIONARY else {}
+		var keep_sn: Array = Data.v2.allies.petSniff
+		Data.v2.allies.petSniff = [1.0, 1.0, 1.0, 1.0]
+		r.pet.sk = {"watch": 2, "hunt": 0, "collect": 0}
+		fake.allyFake = false
+		fake.erase("sniffLeg")
+		fake.chat = true
+		main.open_dialog(int(fake.id))
+		await _wait(0.3)
+		check(_has_text(main._dialog, "warczy") and _btn(main._dialog, "Wywal") != null, "main: zwierzę warczy na podszywającego się")
+		await shot("zwierze_warczy")
+		main.close_dialog()
+		Data.v2.allies.petSniff = keep_sn
+		r.pet.sk = keep_sk
+		if tmp_pet:
+			r.pet = null
+	else:
+		print("V2TOUR_NOTE brak zwierzęcia, bez zrzutu warczenia")
 	# zakończenie: skrawek dla sojusznika naukowca i co zebrać (stan przywracany po zrzutach)
 	var had_sci: bool = Game.meta.v2.found.has("scientist")
 	var old_endg = Game.meta.v2.get("endg")

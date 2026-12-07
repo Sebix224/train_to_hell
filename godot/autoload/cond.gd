@@ -2553,7 +2553,7 @@ func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
 	if w <= 0:
 		return
 	var s := pax_stress(p)
-	if s <= 0:
+	if s <= 0 or bool(p.get("impFirst", false)):
 		return
 	if not pet_here() and posmod(int(p.id) * 7919, 100) >= int(float(_pet_rule("mechSense", 0.5)) * 100.0):
 		return  # maszyna: słabsza wersja, wyczuwa tylko część ludzi
@@ -3814,6 +3814,9 @@ func _tick_chat(dt: float) -> void:
 			p.chatT = float(p.get("chatT", 50.0)) - dt
 			if float(p.chatT) <= 0.0:
 				p.chat = false
+				if bool(p.get("impFirst", false)):
+					_impost_betray(p)
+					continue
 				Ext._respect(float(pax_rule("ignoreChat", -0.5)))
 				_tr_neglect_chat(p)
 	if not (r.phase == "travel" or r.phase == "stop"):
@@ -4237,6 +4240,11 @@ func heard(p: Dictionary) -> void:
 
 
 func portrait_bg(p: Dictionary) -> String:
+	if p.has("impost"):
+		var real := _passenger(int(p.impost))
+		if not real.is_empty():
+			return portrait_bg(real)
+		return String(ally_of(int(p.impost)).get("bg", "black"))
 	return "blur" if int(p.get("heard", 0)) >= 2 else "black"
 
 
@@ -4358,7 +4366,7 @@ func speak(pid) -> Dictionary:
 	if photo_ok(p):
 		out.options.insert(out.options.size() - 1, {"id": "photo", "label": "Zdjęcie", "ok": true})
 	# konduktor mówi hasło temu, kto wygląda jak sojusznik (raz na przejazd)
-	if not ally_face(p).is_empty() and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
+	if String(ally_face(p).get("a", "")) != "" and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
 		out.options.insert(maxi(0, out.options.size() - 1), {"id": "ally_ask", "label": _ally_say("ask", "Hasło"), "ok": true})
 	elif not ally_of(p.get("id", -1)).is_empty():
 		for o in _end_options(p):
@@ -4368,8 +4376,9 @@ func speak(pid) -> Dictionary:
 
 ## Krótka linijka pod imieniem w rozmowie: fach i skąd ktoś jest.
 func pax_info(p: Dictionary) -> String:
-	var parts := PackedStringArray([job_name(String(p.get("job", "pomocnik")), true)])
-	var pl := _place_info(String(p.get("home", "")))
+	var d := _desc_of(p)
+	var parts := PackedStringArray([job_name(String(d.get("job", "pomocnik")), true)])
+	var pl := _place_info(String(d.get("home", "")))
 	if not pl.is_empty():
 		parts.append("z: " + String(pl.name))
 		var fac := faction_name(String(pl.get("faction", "")))
@@ -4409,6 +4418,11 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _ft_choose(p, opt)
 	if opt.begins_with("tv_"):
 		return _tv_choose(p, opt)
+	# odpowiedź autorki: pierwszy, który wygląda jak sojusznik, okazuje się zdrajcą
+	if bool(p.get("impFirst", false)) and (opt == "talk" or opt == "close"):
+		var line := chat_line(p) if opt == "talk" else ""
+		_impost_betray(p)
+		return {"text": line, "close": true}
 	if opt.begins_with("ally_"):
 		return _ally_choose(p, opt)
 	if opt.begins_with("end_"):
@@ -5667,6 +5681,21 @@ func can_ally(p: Dictionary) -> bool:
 	return ally_face(p).is_empty() and not is_traveler(p)
 
 
+## Odpowiedź autorki: hasła są dopiero od chwili, gdy ktoś wyglądający dokładnie jak sojusznik okazał się zdrajcą.
+## Wtedy konduktor wymyśla hasła i pamięta o nich w kolejnych grach.
+func ally_pw_open() -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.get("allyPw", false))
+
+
+## Sojusznik sprzed pomysłu z hasłami, który jedzie pociągiem i może teraz dostać hasło.
+func ally_needs_pw(p: Dictionary) -> bool:
+	if p.is_empty() or not ally_pw_open():
+		return false
+	var a := ally_of(p.get("id", -1))
+	return not a.is_empty() and String(a.a) == ""
+
+
 func _pw_norm(s) -> String:
 	var n := String(s).strip_edges().to_lower()
 	while n.length() > 0 and ".!?…,".contains(n.right(1)):
@@ -5676,6 +5705,8 @@ func _pw_norm(s) -> String:
 
 func _pw_used(s: String) -> bool:
 	var n := _pw_norm(s)
+	if n == "":
+		return false
 	for a in allies():
 		if _pw_norm(a.a) == n or _pw_norm(a.b) == n:
 			return true
@@ -5691,11 +5722,16 @@ func ally_pairs_free() -> Array:
 	return out
 
 
-## Nowy sojusznik z hasłem. Zwraca "" albo powód: no | empty | same | used.
-func ally_add(pid, a: String, b: String) -> String:
+## Nowy sojusznik (przed pomysłem z hasłami bez hasła) albo hasło dla sojusznika, który go jeszcze nie ma.
+## Zwraca "" albo powód: no | empty | same | used.
+func ally_add(pid, a: String = "", b: String = "") -> String:
 	var p := _passenger(pid)
-	if not can_ally(p):
+	var old := ally_of(pid) if ally_needs_pw(p) else {}
+	if not can_ally(p) and old.is_empty():
 		return "no"
+	if not ally_pw_open():
+		_ally_new(p, "", "")
+		return ""
 	a = a.strip_edges()
 	b = b.strip_edges()
 	if a == "" or b == "":
@@ -5704,10 +5740,37 @@ func ally_add(pid, a: String, b: String) -> String:
 		return "same"
 	if _pw_used(a) or _pw_used(b):
 		return "used"
-	allies().append({"pid": int(p.id), "a": a, "b": b, "look": (p.look as Dictionary).duplicate(true), "name": speaker(p), "bg": portrait_bg(p)})
+	if not old.is_empty():
+		old.a = a
+		old.b = b
+		_ev("ally", {"pid": int(p.id), "pw": true, "text": ""})
+		Bus.sfx.emit("card")
+		return ""
+	_ally_new(p, a, b)
+	return ""
+
+
+## Wpis sojusznika: wygląd, opis z dziennika (fach, skąd jest, wiek) i hasło.
+func _ally_new(p: Dictionary, a: String, b: String) -> void:
+	var v = _v()
+	if allies().is_empty():
+		v.allyFirstS = int(Game.run.stats.stations)
+	allies().append({"pid": int(p.id), "a": a, "b": b, "look": (p.look as Dictionary).duplicate(true), "name": speaker(p), "bg": portrait_bg(p),
+		"job": String(p.get("job", "")), "home": String(p.get("home", "")), "age": int(p.get("age", 30))})
 	_ev("ally", {"pid": int(p.id), "text": ""})
 	Bus.sfx.emit("card")
-	return ""
+
+
+## Kto wygląda jak sojusznik, ma też jego opis z dziennika (fach, skąd jest); reszta z własnego wpisu.
+func _desc_of(p: Dictionary) -> Dictionary:
+	if p.has("impost"):
+		var real := _passenger(int(p.impost))
+		if not real.is_empty():
+			return real
+		var a := ally_of(int(p.impost))
+		if a.has("job"):
+			return a
+	return p
 
 
 func ally_err_text(err: String) -> String:
@@ -5727,16 +5790,22 @@ func ally_list() -> Array:
 	for a in allies():
 		var p := _passenger(int(a.pid))
 		out.append({"pid": int(a.pid), "name": String(a.get("name", "")), "look": a.get("look", {}), "bg": String(a.get("bg", "")),
-			"a": String(a.a), "b": String(a.b), "present": not p.is_empty()})
+			"a": String(a.a), "b": String(a.b), "present": not p.is_empty(), "needPw": String(a.a) == "" and ally_pw_open()})
 	return out
 
 
 ## Sojusznik czasem sam podchodzi (wykrzyknik) i mówi swoje zdanie.
 func _tick_allies(dt: float) -> void:
 	var r = Game.run
+	var v: Dictionary = r.v2
+	# chwilę po zdradzie podszywającego się konduktor wymyśla hasła
+	if v.has("pwSayT"):
+		v.pwSayT = float(v.pwSayT) - dt
+		if float(v.pwSayT) <= 0.0:
+			v.erase("pwSayT")
+			_ally_pw_idea()
 	if allies().is_empty() or r.phase != "travel":
 		return
-	var v: Dictionary = r.v2
 	# odpowiedź autorki: naukowiec w drodze do pracy przychodzi i mówi, co teraz zebrać
 	if end_active() and not charge_ready():
 		if not v.has("endCallT"):
@@ -5771,8 +5840,11 @@ func _tick_allies(dt: float) -> void:
 	q.chatT = 50.0
 
 
-## Na przystanku kłamca albo zdrajca czasem upodabnia się do sojusznika.
+## Na przystanku kłamca albo zdrajca czasem upodabnia się do sojusznika (dopiero gdy są hasła; wcześniej raz, niżej).
 func _ally_arrive() -> void:
+	if not ally_pw_open():
+		_ally_first_impost()
+		return
 	if allies().is_empty() or not Rng.chance(float(ally_rule("impostChance", 0.15))):
 		return
 	var n := 0
@@ -5784,29 +5856,111 @@ func _ally_arrive() -> void:
 			cands.append(p)
 	if n >= int(ally_rule("maxImpost", 2)) or cands.is_empty():
 		return
-	var imp: Dictionary = Rng.pick(cands)
-	var a: Dictionary = Rng.pick(allies())
+	_impost(Rng.pick(cands), Rng.pick(allies()))
+
+
+## Wygląda dokładnie jak sojusznik (wygląd ze zdjęcia, opis z dziennika) i podchodzi do konduktora, jakby nim był.
+func _impost(imp: Dictionary, a: Dictionary) -> void:
 	imp.impost = int(a.pid)
 	imp.look = (a.look as Dictionary).duplicate(true)
 	imp.changedAt = int(Game.run.station)
-	# podchodzi do konduktora, jakby był sojusznikiem
 	imp.chat = true
 	imp.chatT = 50.0
+
+
+## Odpowiedź autorki: raz, zanim są hasła, ktoś wygląda dokładnie jak sojusznik z dziennika i okazuje się zdrajcą.
+func _ally_first_impost() -> void:
+	var v = _v()
+	if allies().is_empty() or bool(v.get("impDone", false)):
+		return
+	if v.has("impFirst"):
+		var old := _passenger(int(v.impFirst))
+		if not old.is_empty() and bool(old.get("impFirst", false)):
+			return
+		# wysiadł, zanim cokolwiek zrobił: następnym razem ktoś inny
+		v.erase("impFirst")
+	if int(Game.run.stats.stations) < int(v.get("allyFirstS", 0)) + int(ally_rule("firstAfter", 1)):
+		return
+	var traitors := []
+	var fresh := []
+	for p in Game.run.passengers:
+		if not ally_face(p).is_empty() or pax_special(p) or is_traveler(p) or p.get("stow") != null:
+			continue
+		if bool(p.get("traitor", false)) and String(p.get("trWhy", "")) != "first":
+			traitors.append(p)
+		elif _tr_ok(p) and p.need == null and not bool(p.get("liar", false)):
+			fresh.append(p)
+	var imp: Dictionary = {}
+	if not traitors.is_empty():
+		imp = Rng.pick(traitors)
+	elif not fresh.is_empty():
+		var q: Dictionary = Rng.pick(fresh)
+		if make_traitor(q, "impost"):
+			imp = q
+	if imp.is_empty():
+		return
+	var a: Dictionary = Rng.pick(allies())
+	_impost(imp, a)
+	imp.impFirst = true
+	v.impFirst = int(imp.id)
+	v.pwF = String(a.get("look", {}).get("gender", "m")) == "f"
+
+
+## Pierwszy podszywający się zdradza (zwykły atak zdrajcy, zawsze widoczny); po chwili konduktor wymyśla hasła.
+func _impost_betray(p: Dictionary) -> void:
+	if not bool(p.get("impFirst", false)):
+		return
+	p.erase("impFirst")
+	p.chat = false
+	traitor_attack(p, true)
+	_v().impDone = true
+	_v().pwSayT = float(ally_rule("pwSayAfter", 3.5))
+
+
+func _ally_pw_idea() -> void:
+	_ensure_meta()
+	if bool(Game.meta.v2.get("allyPw", false)):
+		return
+	Game.meta.v2.allyPw = true
+	info_unlock("allyPw")
+	_ev("ally_pw", {"say": _ally_say("pwIdeaF" if bool(_v().get("pwF", false)) else "pwIdea", "")})
+
+
+## Odpowiedź autorki: zwierzę z czujnością (pies ma ją od urodzenia) daje szansę, że podszywający się zdradzi się.
+## Szansa według poziomu czujności; tylko żywe zwierzę przy konduktorze, nie maszyna.
+func pet_sniff() -> float:
+	var w := pet_skill("watch") if pet_here() else 0
+	if w <= 0:
+		return 0.0
+	var c: Array = ally_rule("petSniff", [0.2, 0.4, 0.6, 0.8])
+	return float(c[clampi(w - 1, 0, c.size() - 1)])
 
 
 func _ally_speak(p: Dictionary, out: Dictionary) -> bool:
 	var af := ally_face(p)
 	if af.is_empty():
 		return false
+	# gracz podchodzi do kogoś, kto wygląda jak sojusznik: raz na przejazd zwierzę może zawarczeć (tylko na podszywającego się)
+	var leg := int(Game.run.stats.stations)
+	if p.has("impost") and ally_pw_open() and not bool(p.get("allyFake", false)) and int(p.get("sniffLeg", -1)) != leg:
+		p.sniffLeg = leg
+		if Rng.chance(pet_sniff()):
+			p.allyFake = true
+			p.petGrowl = true
 	if bool(p.get("allyFake", false)):
-		out.text = _ally_say("noAnswer", "…")
+		out.text = _ally_say("growl", "{pet} warczy.").replace("{pet}", pet_name()) if bool(p.get("petGrowl", false)) else _ally_say("noAnswer", "…")
 		out.options = [{"id": "ally_keep", "label": _ally_say("keep", "Zostaw"), "ok": true}, {"id": "ally_out", "label": _ally_say("out", "Wywal"), "ok": true}]
 		return true
 	if bool(p.get("allyCall", false)) and bool(p.get("chat", false)) and int(af.pid) == int(p.id):
+		# sojusznik bez hasła po prostu podchodzi i rozmawia
+		if String(af.a) == "":
+			p.allyCall = false
+			return false
 		out.text = String(af.a)
 		var bs := []
 		for a in allies():
-			bs.append(String(a.b))
+			if String(a.b) != "":
+				bs.append(String(a.b))
 		for i in range(bs.size() - 1, 0, -1):
 			var j := int(Rng.next() * float(i + 1)) % (i + 1)
 			var tmp = bs[i]
@@ -5854,11 +6008,13 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 			return {"text": _ally_say("noAnswer", "…"), "close": false}
 		"ally_keep":
 			p.allyFake = false
+			p.erase("petGrowl")
 			p.allyLeg = int(Game.run.stats.stations)
 			return {"text": "", "close": true}
 		"ally_out":
 			var r = Game.run
 			p.allyFake = false
+			p.erase("petGrowl")
 			r.passengers.erase(p)
 			Ext._respect(float(pax_rule("throwGuilty", -1.0)))
 			_ev("throw", {"pid": int(p.id), "guilty": true, "text": ""})
@@ -6015,7 +6171,7 @@ func on_kids_ignored() -> void:
 
 
 ## Atak ukrytego zdrajcy. Zwraca rodzaj: steal | punch | window | pet ("" gdy nic się nie stało).
-func traitor_attack(t: Dictionary) -> String:
+func traitor_attack(t: Dictionary, loud := false) -> String:
 	var v = _v()
 	var r = Game.run
 	if t.is_empty() or r == null:
@@ -6032,7 +6188,7 @@ func traitor_attack(t: Dictionary) -> String:
 		weights.append(float(A.get("knife", 0.12)))
 	var kind := String(kinds[int(Rng.weighted(range(kinds.size()), func(i): return float(weights[i])))])
 	# pierwszy zdrajca przeszkadza dyskretnie, zawsze w swój jeden sposób i bez śladów w pasku
-	var quiet := String(t.get("trWhy", "")) == "first" and t.has("trKind")
+	var quiet := not loud and String(t.get("trWhy", "")) == "first" and t.has("trKind")
 	if quiet:
 		kind = "steal" if String(t.trKind) == "steal" else "sabotage"
 	var vig := maxf(0.25, 1.0 - 0.15 * mu("v_traitors"))

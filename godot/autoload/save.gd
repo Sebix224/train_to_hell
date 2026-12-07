@@ -7,7 +7,7 @@ const SLOT_PATH := "user://slot_%d.json"
 const LEGACY_PATH := "user://save.json"
 const PROFILE_PATH := "user://profile.cfg"
 const INT_KEYS := {
-	"id": true, "seat": true, "uid": true, "level": true, "age": true, "changedAt": true,
+	"id": true, "seat": true, "uid": true, "level": true, "age": true, "changedAt": true, "impost": true, "impFirst": true,
 	"station": true, "journey": true, "cycles": true, "journeyCycles": true, "demonVisits": true,
 	"target": true, "base": true, "tutorial": true, "loops": true, "echoes": true, "totalEchoes": true,
 	"bestStation": true, "bestJourney": true, "loyalty": true, "favor": true, "lootPlan": true,

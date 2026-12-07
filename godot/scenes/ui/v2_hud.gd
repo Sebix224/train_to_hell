@@ -833,7 +833,7 @@ func _ally_view() -> Control:
 	for q in Game.run.passengers:
 		if int(q.id) == ally_pid:
 			p = q
-	if p.is_empty() or not Cond.can_ally(p):
+	if p.is_empty() or not (Cond.can_ally(p) or Cond.ally_needs_pw(p)) or not Cond.ally_pw_open():
 		return box
 	var head := K.hbox(10)
 	var por := K.portrait(p.get("look", {}), 48, false, Cond.portrait_bg(p))
@@ -895,8 +895,16 @@ func _ally_row(e: Dictionary) -> Control:
 	if not present:
 		hd.add_child(K.tag("już nie jedzie", ""))
 	mid.add_child(hd)
-	mid.add_child(K.ink("„%s”" % str(e.get("a", ""))))
-	mid.add_child(K.lbl("„%s”" % str(e.get("b", "")), 13, Pal.GRACZ, "maszyna", true))
+	if str(e.get("a", "")) != "":
+		mid.add_child(K.ink("„%s”" % str(e.get("a", ""))))
+		mid.add_child(K.lbl("„%s”" % str(e.get("b", "")), 13, Pal.GRACZ, "maszyna", true))
+	elif bool(e.get("needPw", false)) and present:
+		# sojusznik sprzed pomysłu z hasłami: teraz można się z nim umówić
+		var pid := int(e.get("pid", -1))
+		var pw := K.btn(str(Data.story.get("allies", {}).get("ask", "Hasło")), "ghost_light", func(): open_ally(pid))
+		pw.name = "AllyPw"
+		pw.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		mid.add_child(pw)
 	row.add_child(mid)
 	return t
 
@@ -1092,6 +1100,10 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				_toast(txt)
 		"illness":
 			_toast(txt if txt != "" else "Coś cię bierze.")
+		"ally_pw":
+			# odpowiedź autorki: po zdradzie kogoś, kto wyglądał jak sojusznik, konduktor wymyśla hasła (jego słowa, jego kolor)
+			if str(info.get("say", "")) != "" and ui != null and ui.has_method("show_speech"):
+				ui.show_speech({"text": str(info.say), "kind": "player"})
 		"pstate":
 			if txt != "":
 				_toast(txt)
