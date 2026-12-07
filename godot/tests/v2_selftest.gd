@@ -1596,6 +1596,13 @@ func _prompt9() -> void:
 			if String(l).find("Siedemnast") >= 0 or String(l).find("I tak nie wiesz") >= 0:
 				quiet = false
 	ok(quiet, "P9: przy stole tylko narracja (bez dawnych kwestii demona)")
+	# odpowiedź autorki przy Prompcie 32: bez opisów, kto co robi (to pokaże animacja); zostaje tylko „G117.”
+	var no_desc := true
+	for k in Data.story.lines.keys():
+		for l in Data.story.lines[k]:
+			if String(l) != "" and not String(l).begins_with("„"):
+				no_desc = false
+	ok(no_desc, "P32: przy stole bez opisów, co kto robi")
 	ok(String(Demon.pages("s3")[2].text) == "Możesz mówić do mnie Unmei.", "P25: scena 3 słowo w słowo")
 	ok(Demon.pages("s7").size() >= 5 and String(Demon.pages("s7")[0].text).begins_with("Unmei, tyle gadasz"), "P15: scena 7 przy rzucie kośćmi")
 

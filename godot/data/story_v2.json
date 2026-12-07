@@ -142,98 +142,42 @@
  ],
  "lines": {
   "greet": [
-   "Demon się śmieje.",
-   "„G117.” Demon się śmieje."
+   "",
+   "„G117.”"
   ],
   "greet1": [
    "„G117.”",
-   "Demon się uśmiecha.",
-   "Demon jest dziś zirytowany."
+   "",
+   ""
   ],
-  "greetHurt": [
-   "Demon patrzy na twoje rany i się śmieje."
-  ],
-  "greetHurt1": [
-   "Demon patrzy na twoje rany."
-  ],
-  "rollLow": [
-   "Mało oczek. Demon się śmieje."
-  ],
-  "rollLow1": [
-   "Mało oczek. Demon jest zawiedziony."
-  ],
-  "rollMid": [
-   "Demon się śmieje."
-  ],
-  "rollMid1": [
-   "Demon ziewa."
-  ],
-  "rollHigh": [
-   "Dużo oczek. Demon śmieje się głośno."
-  ],
-  "rollHigh1": [
-   "Dużo oczek. Demon klaszcze."
-  ],
-  "meatYes": [
-   "Demon bierze mięso."
-  ],
-  "meatYes1": [
-   "Demon bierze mięso z obrzydzeniem."
-  ],
-  "meatNo": [
-   "Demon odsuwa mięso."
-  ],
-  "meatNo1": [
-   "Demon odsuwa mięso i prycha."
-  ],
-  "paid": [
-   "Demon zgarnia daninę i się śmieje."
-  ],
-  "paid1": [
-   "Demon zgarnia daninę."
-  ],
-  "shortPaid": [
-   "Za mało. Demon się śmieje."
-  ],
-  "shortPaid1": [
-   "Za mało. Demon jest zirytowany."
-  ],
-  "gameInvite": [
-   "Demon kładzie na stole grę."
-  ],
-  "gameInvite1": [
-   "Demon kładzie na stole grę."
-  ],
-  "win": [
-   "Wygrywasz. Demon się śmieje."
-  ],
-  "win1": [
-   "Wygrywasz. Demon prycha."
-  ],
-  "lose": [
-   "Przegrywasz. Demon się śmieje."
-  ],
-  "lose1": [
-   "Przegrywasz. Demon śmieje się głośno."
-  ],
-  "traitor": [
-   "Demon kładzie na stole zdjęcie z twojego Albumu."
-  ],
-  "rescue": [
-   "Demon się przygląda."
-  ],
-  "finalInvite": [
-   "Demon patrzy na Ładunek i przestaje się śmiać."
-  ],
-  "farewell": [
-   "Demon odchodzi, śmiejąc się."
-  ],
-  "farewell1": [
-   "Demon odchodzi."
-  ],
-  "roll": [
-   "Demon bierze do ręki dwie fioletowe kości."
-  ]
+  "greetHurt": [],
+  "greetHurt1": [],
+  "rollLow": [],
+  "rollLow1": [],
+  "rollMid": [],
+  "rollMid1": [],
+  "rollHigh": [],
+  "rollHigh1": [],
+  "meatYes": [],
+  "meatYes1": [],
+  "meatNo": [],
+  "meatNo1": [],
+  "paid": [],
+  "paid1": [],
+  "shortPaid": [],
+  "shortPaid1": [],
+  "gameInvite": [],
+  "gameInvite1": [],
+  "win": [],
+  "win1": [],
+  "lose": [],
+  "lose1": [],
+  "traitor": [],
+  "rescue": [],
+  "finalInvite": [],
+  "farewell": [],
+  "farewell1": [],
+  "roll": []
  },
  "black": {
   "vanish": [

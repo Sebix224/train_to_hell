@@ -408,7 +408,8 @@ func render() -> void:
 		"greet":
 			# Scena 8: po scenie 7 demon wspomina coś ze swojej przeszłości (jedno naraz)
 			if str(d.get("memory", "")) != "":
-				_body.add_child(_text(say, 15, Pal.KARTON_2, true))
+				if say != "":
+					_body.add_child(_text(say, 15, Pal.KARTON_2, true))
 				say = str(d.memory)
 				who = Demon.speaker()
 				save = "memory"
@@ -558,7 +559,8 @@ func render() -> void:
 			_fed_notes(d)
 			# Śmiech demona można czasem zapisać w notatniku (trzy zapisy to temat „Śmiech”)
 			if str(d.get("laughText", "")) != "":
-				_body.add_child(_text(say, 15, Pal.KARTON_2, true))
+				if say != "":
+					_body.add_child(_text(say, 15, Pal.KARTON_2, true))
 				say = str(d.laughText)
 				who = Demon.speaker()
 				save = "laugh"

@@ -29,7 +29,7 @@ Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfika
 - Pociągu nikt nie prowadzi; o maszyniście mówi tylko obłąkaniec.
 - Nie ma dat. Słońce i księżyc pojawiają się bez rytmu. Dzień = cykl od 2. przystanku do przedostatniego i z powrotem; ludzie jadą do pracy i wracają do domu, starzeją się nieprzewidywalnie.
 - Światów jest nieskończenie wiele, pętle się powielają; gra tego nie tłumaczy.
-- Trasa: Zaułek Mosiężny (bezpieczny), Bezimienna (czarny), Szklane Ogrody (bezpieczny), Odwrotna (czarny), Stacja Kości (demon). Przystanku 1 nie ma: pierwsza gra startuje na 3., zawraca na 2., potem 3, 4, 5…; po śmierci gra zaczyna od razu od 2. przystanku (2 → 3, 4, 5). Demon co 5 przystanków. W świecie jest tylko jeden konduktor.
+- Trasa: Zaułek Mosiężny (bezpieczny), Bezimienna (czarny), Szklane Ogrody (bezpieczny), Odwrotna (czarny), Stacja Kości (demon). Przystanku 1 nie ma: pierwsza gra startuje na 3., zawraca na 2., potem 3, 4, 5…; po śmierci gra zaczyna od razu od 2. przystanku (2 → 3, 4, 5). Demon co 5 przystanków. W świecie jest tylko jeden konduktor. Prompt 32: cała trasa ma 13 stałych przystanków, pociąg jeździ nimi tam i z powrotem w kółko; w grze na razie tylko te 5 (pozostałych 8 nie ma).
 - Konduktor: 32 lata, pamięta życie jako pasażer; rozbita rodzina, matka zmarła, gdy miał 19 lat; kasjer zwolniony przez nieporozumienie, potem barman („barmańskie oko” przy gapowiczach). Julia: dzień przed pociągiem on zagadał pierwszy. Demon znał go wcześniej. Omdlenie przy przenoszeniu jest tajemnicą.
 - Kartki poprzedniego konduktora: pierwsza w pokoju, druga na 3. przystanku (pies Coco, babcia, zegar to jego). Kolejne kartki konduktorów leżą wszędzie.
 - Naukowiec na 22. przystanku: „Tylko w tobie jest nadzieja.”, gasną światła, znika; potem karteczka z instrukcją wybuchu, z tyłu „Szukaj więcej notek.”
@@ -66,7 +66,7 @@ Klawisze: LPM (to, co się pojawia, okno), Spacja (skasuj bilet), Q/E (wagony), 
 
 Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z syntezatora (`autoload/audio.gd`). Paleta: szarości, biel, czerń, fiolet; złoto tylko w drzewku, czerwień tylko w drobiazgach (pomidor, pasek). Wyjątki od autorki: kolory światów (`world_art.RAMPS`), opaski czarnych walizek, żółty i szary papier kartek z atramentem, długopisem i ołówkiem, kolory mówiących i gracza (`Pal`), zielony lek w strzykawce, czerwona krawędź przy krwawieniu. Fonty OFL: Grenze Gotisch, Courier Prime, Jersey 10, a na kartkach odręczne Marck Script, Kalam, Caveat, Reenie Beanie i Patrick Hand. Nagranie `godot/audio/demon_wake.ogg` zastąpi syntetyczny głos.
 
-## Specyfikacja autora: Prompty 1–31
+## Specyfikacja autora: Prompty 1–32
 
 | Prompt | Temat | W grze |
 | --- | --- | --- |
@@ -103,6 +103,7 @@ Grafika proceduralna (`autoload/sprites.gd`, `scenes/train/*`), dźwięk z synte
 | 30 | Walizki i plecaki | Każdy pasażer ma bagaż (`v2_rules.luggage`): walizki o różnym wyglądzie, czasem duży plecak (20%), czarna prostokątna walizka na sprzęt tylko u ludzi ze sprzętem do pracy, z opaską w kolorze zawodu (zielony lekarz i mundurowi, niebieski inżynier i naukowiec, żółty kucharz, czerwony spawacz i kowal, brązowy ludzie jak podróżnik); znaczenie kolorów gracz poznaje dopiero po historii z umierającym (wpis „Czarne walizki” w „Informacjach”). |
 | 31 | Spójność i kolory | Odpowiednia ilość informacji, nic z etapu przed tym etapem (licznik PT dopiero od kart, strzykawki w apteczce dopiero po znalezieniu); światy w osobnych, abstrakcyjnych kolorach (`world_art.RAMPS`, wyjątek od palety); kolory mówiących (`Pal.MOWI_TLO` pasażer w tle, `Pal.MOWI_ROZMOWA` liliowy rozmówca, `Pal.INFO_ROZMOWA` informacje o rozmowie, `Pal.GRACZ` tylko słowa gracza); bez zakładek po prawej. |
 | Odp. 30–31 | Odpowiedzi autorki (18 punktów) | Strach 10 s; strzykawki białe, zielone i żółte, z walizek i z laboratorium (zielona po węźle `v_green`); maść spowalnia krwotok na 2 przystanki; opaski w 6 kolorach dla podgrup fachów, wpisy w Informacjach po sytuacjach (bez listy kolorów); rozmowy w tle zdanie po zdaniu ze „Słuchaj dalej” (odejście po 3 s) i monitor w pokoju (schematy `story_v2.talks` i `story_v2.monitor` czekają na teksty autorki); ekraniki przy stolikach (1 s życia pasażera, dla Unmei czas); po śmierci start od 2. przystanku; zakończenie: Ładunek → portal przy wybuchu → opis wybuchu i Finał autorki → animacja łąki → „Ciąg dalszy nastąpi”; teksty skrócone, stare okienka-zdarzenia wyłączone; ubrania w kolorach mody frakcji, wnętrze pociągu bez zieleni, żółci i czerwieni. Wspomnienie z baru czeka na akceptację autorki (nie ma go w grze). |
+| 32 | Trasa i liczba przystanków | Trasa ma 13 stałych przystanków, pociąg jeździ tam i z powrotem; liczba w promptach to liczba przejechanych przystanków; nowych przystanków się nie tworzy. W grze nadal 5 przystanków w kółko (brak nazw, rodzajów i światów 8 pozostałych), licznik `run.station` liczy przyjazdy i od niego zależą progi. Wspomnienie z baru poprawione bez opisów; przy stole demona usunięta narracja gestów (`story_v2.lines`, zostało „G117.”). |
 
 Decyzje do potwierdzenia z autorem: postój dla pracowników na 11/21/31 (10/20/30 to demon); „scena 5 z demonem” = 5. spotkanie; energia → Echa przy śmierci. Prompt 7: wszystkie ilości mięsa ×10 (100 kawałków ≈ 1 dziecko), wagon mieści 44, a widać 40 osób, dioda kasownika w kolorach czerwonym, zielonym i żółtym (wyjątek od palety), gapowicz przyjęty bez mięsa blokuje zbieranie na 60 s, nagroda gapowicza po przegranej: +10 Ech z szansą 8%, rzadki przedmiot 25%, komunikaty w pasku pod sceną zamiast na niej. Prompt 8: po teście z lekarzem gra toczy się dalej; „kolejna tura” liczby podróżnika = następny przystanek; części zapasowe i protezy jako zapłata dopiero po węzłach `v_machines` i `v_limbs`; liczby podróżnika i zdrajców w `v2_rules.traveler` i `v2_rules.traitors`. Prompt 9 i 15: demon przy zerze życia rozpada się w dym i składa z powrotem (danina z wizyty przepada); dawne fragmenty przeszłości demona usunięte, ich ulepszenia dają sceny i trzy zapisane śmiechy; tematy o świecie (wybraniec, nauka, tunel) to nowe kartki konduktorów, zdrajcy z przesłuchań; scena 2 „od 10. przystanku” (z 3 spotkaniami odstępu po scenie 1); „Niemły” w scenie 3 poprawione na „Niemiły”; liczby w `v2_rules.demon`. Prompt 10: łup przystanku planowany z góry (dron widzi go dokładnie tylko dla najbliższej stacji), fragmenty Stacji Kości bez kwestii demona; pasek mówiącego pod sceną. Prompt 24: bez komunikatów o punktach w trakcie gry; Echa i licznik PT w drzewku zostają do decyzji autorki. Prompt 11 i 12: umiejętności zwierzaka odblokowuje pierwsze ulepszenie w drzewku (łata, autorka nie podała co); koszty umiejętności w więzi (30/60/120/240); „zbieranie rzeczy klikanych przez gracza na przystanku” to królik zbierający łup z peronu od 2. poziomu; kot łapie ptaki bez pecha; maszyna działa za zwierzę, którego nie ma przy konduktorze w wagonie; zwierzę wybiera się od nowa w każdej pętli. Imię zwierzęcia na 3. przystanku (decyzja autorki: 2. przystanek był przeładowany). Prompt 13 i 14: progi faz 8 i 15 poziomów (`v2_rules.demon.phases`); w fazie 2 gra kośćmi zastępuje daninę z danej wizyty (stawka: tylu pasażerów, ile oczek, albo kończyna), pozostałe minigry tylko w finale; jedna karta na daninę; życie demona widać od fazy 3; krajobraz za portalem losowany przy każdej wizycie; kości wieku czerwona i niebieska jako wyjątek od palety. Poprawka autorki do 13/14 i Prompty 16, 17, 25: fazy według przystanków (`v2_rules.demon.phases` games 10, cards 20, karty dopiero z dziennikiem); minigry od 10. przystanku po kolei (`demon.games`: kości 10, wyżej-niżej 20, oczko 25, koperty 30, bilety 35); podróżnicy od 15. przystanku (`traveler.firstStation`); frakcje widać tylko na kartach (faza 3) i w dzienniku po rozmowach; sceny 3–7 od 25. przystanku (`demon.storyFrom`) oprócz progów drzewka; dziennik (`v2_rules.journal`: 6. przystanek, doszycie strony 4 kartki +2 za każdą następną, najwyżej 8) zostaje między pętlami; jedna strona mieści jeden fragment przystanku na świat; opisy demona przybywają po 2 na spotkanie od podniesienia dziennika; kartki i zapiski o pasażerach dopiero z dziennikiem (zapiski po kartce „kn_pax”); usunięte kartki kn01–kn11, kn_wy3, kn_wy4, pozostałe moje skrócone (czekają na tekst autorki); toaleta pod O (U to maszyny); zakładka „Dziennik” po prawej usunięta; pierwszy zdrajca nadal na 8. przystanku; teksty narracji i podpowiedzi skrócone (bez zdań autorki).
 
@@ -124,12 +125,13 @@ Zasady: `CLAUDE.md` i `godot/GODOT.md`.
 
 ## Testy, buildy i wydania
 
-Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. Po Prompcie 7: v2_selftest 243/0, ui_tour 102 zrzuty, ui_v2_tour 52 i 23 (w main.tscn) bez błędów, symulacja: część I ok. 385 min. Po Promptach 30–31: v2_selftest 562/0, ui_tour 104 zrzuty, ui_v2_tour 48; symulacja (8 pętli, seed 7): 1178 min jazdy, pętla 92–241 min, część I nieukończona. Po odpowiedziach do 30–31: v2_selftest ok. 591/0, symulacja (8 pętli, seed 7): 1101 min jazdy, pętla 100–186 min, część I nieukończona. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
+Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test` (logika i kompilacja) i `bash dev/godot.sh tour <folder>` (zrzuty); skrypt sam pobiera Godota, a `.claude/settings.json` pozwala go uruchamiać. Przy wersji 0.2.3: v2_selftest 154/0, ext_selftest OK, ui_tour 101 zrzutów bez błędów, ui_v2_tour 49 bez błędów, symulacja: część I ok. 420–560 min. Po Prompcie 7: v2_selftest 243/0, ui_tour 102 zrzuty, ui_v2_tour 52 i 23 (w main.tscn) bez błędów, symulacja: część I ok. 385 min. Po Promptach 30–31: v2_selftest 562/0, ui_tour 104 zrzuty, ui_v2_tour 48; po Prompcie 32: v2_selftest 592/0, ui_tour 106 zrzutów, ui_v2_tour 48, bez błędów; symulacja (8 pętli, seed 7): 1178 min jazdy, pętla 92–241 min, część I nieukończona. Po odpowiedziach do 30–31: v2_selftest ok. 591/0, symulacja (8 pętli, seed 7): 1101 min jazdy, pętla 100–186 min, część I nieukończona. CI buduje Windows i web, odświeża Pages. Wydania: v0.1.0, v0.1.1, v0.2.0, v0.2.1, v0.2.2 (Prompty 1–3), v0.2.3 (Prompty 4–5); nowe tylko za zgodą autora.
 
 ## Otwarte sprawy
 
-- Kolejne prompty od autora (od 32).
-- Po odpowiedziach do Promptów 30–31: wspomnienie z baru (rozmowa do przeczytania autorce, dopiero potem do gry); teksty rozmów w tle (`story_v2.talks`) i monitora (`story_v2.monitor`) od autorki; od którego etapu mają być ekraniki przy stolikach (dziś od początku); czy czytanie dziennika ma zatrzymywać grę (dziś gra toczy się dalej, pauza tylko pod Esc); co po „Ciąg dalszy nastąpi” (dziś menu).
+- Kolejne prompty od autora (od 33).
+- Pytania do autorki: sekcja „Pytania na jutro” niżej (autorka: „Pytania i resztę rzeczy zrobimy jutro od kategorii czego potrzebuje do zakończenia”).
+- Po odpowiedziach do Promptów 30–31: przeniesione do „Pytań na jutro”.
 - Wiedza ukryta, nie do gry (autorka, „żebyś nie zapełniał luk”): siedem frakcji nie jest na jednej planecie i nic o sobie nie wiedzą; tylko konduktor ma w pociągu gazety ze wszystkich frakcji i może wydrukować książkę z frakcji (wychodzą elektronicznie tylko w pociągu) i sprzedać ją pasażerowi. Gazety w grze: luka (np. wojna polityczna, przez którą nie kupi się leków na podróż, i wyłapywanie, kto nie jest z frakcji).
 - Język: główny angielski, na razie wszystko po polsku; zmiana później.
 - Na później (prośba autorki): scena 7 z demonem ma za dużo słów i za dużo mówi o nim samym; postać demona trzeba rozbudowywać powoli i scenę 7 przerobić.
@@ -142,6 +144,45 @@ Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test`
 - Balans: część I dłuższa niż w 0.1; decyzja, czy skracać.
 - itch.io: strona w trybie Draft ze starym opisem; nowe materiały w `itch/`; wysyłka przez CI po dodaniu `BUTLER_API_KEY`.
 - Głos demona syntetyczny (opcjonalne nagranie).
+
+
+### Pytania na jutro (stan gry, bez propozycji)
+
+**1. Czego potrzebuję do zakończenia**
+- Czy zwierzak przechodzi przez portal i jest na łące? Teraz go tam nie ma.
+- Wygląd łąki, stworów i pociągu oraz dźwięki. Teraz wszystko jest od Claude: fioletowe niebo, zielona trawa, tabliczka przystanku, pociąg wjeżdża z prawej, 9 fioletowych stworów z czerwonymi oczami goni konduktora, który wskakuje do pociągu, słychać gwizd.
+- Co po „Ciąg dalszy nastąpi”? Teraz powrót do menu; w tym zapisie zakończenia nie da się powtórzyć.
+
+**2. Trasa (Prompt 32)**
+- Nazwy, rodzaje (bezpieczny, czarny, demon) i światy 8 brakujących przystanków oraz kolejność wszystkich 13. W grze jest 5: Zaułek Mosiężny (bezpieczny), Bezimienna (czarny), Szklane Ogrody (bezpieczny), Odwrotna (czarny), Stacja Kości (demon), w kółko w jedną stronę (po 5. znowu 1.).
+- Czy pociąg staje na 1. i 13. przystanku? Wcześniej: „Przystanku 1 nie ma”, dzień to jazda od 2. do przedostatniego i z powrotem, pierwsza gra startuje na 3. i zawraca na 2.
+- Demon co 5 przystanków na Stacji Kości (Prompty 9 i 13; 10, 20, 30 to Stacja Kości) a stałe przystanki tam i z powrotem: stały przystanek nie wypada co 5 przejechanych.
+- Długość dnia: przy 13 przystankach jazda od 2. do 12. i z powrotem to 20 przejechanych przystanków, dziś dzień to 5. Od dnia zależą choroby, starzenie, dojazdy do pracy i z pracy oraz przejazd pasażera (wsiada i wysiada po jednym cyklu tam i z powrotem, dziś `ride` 5).
+- Postoje pracowników 11, 21, 31 są tylko na bezpiecznych przystankach; dziś to zawsze Zaułek Mosiężny.
+- Na 5 przystankach opierają się też: pasek trasy u góry ekranu (5 nazw), dziennik „Przystanki” (7 fragmentów na przystanek), światy banknotów, kolory światów (`world_art.RAMPS`), dron i zagrożenia w drodze.
+- Licznik w grze: „22. przystanek” to stan licznika, który w pierwszej grze startuje od 3 (potem 2, 3, 4…), a po śmierci od 2. Na liczniku 22 gracz przejechał więc 21 przystanków (pierwsza gra) albo 20 (po śmierci). Licznik liczy od nowa w każdej pętli.
+
+**3. Ekraniki, dziennik, tempo**
+- Od którego etapu mają być ekraniki przy stolikach? Teraz od początku.
+- Czy czytanie dziennika i kartek ma zatrzymywać grę? Teraz pauza tylko pod Esc.
+- Ile trwa gra człowieka? Bot: 8 pętli to 1101 min, jedna pętla 100–186 min; bot nie kończy części I.
+
+**4. Teksty od autorki**
+- Rozmowy w tle (`story_v2.talks`, schemat w pliku) i monitor (`story_v2.monitor`).
+- Co jest na wydruku.
+- Wspomnienie z baru: zgoda na wersję niżej oraz kiedy i gdzie pojawia się w grze (nie ma go w grze).
+- W grze zostały inne opisy, kto co robi (wpisywał je Claude, nie wiadomo, które są przepisane z promptów autorki), np. „Demon patrzy na nich długo. Potem wybucha śmiechem.” (pierwszy test), „Starsza pani kiwa na ciebie palcem.”, „{name} przestaje czekać na rozmowę. Odwraca się do okna i już się nie odwraca.” (zdrajcy), „Bierze swoje, przelicza i chowa. „Uczciwie. Do następnego razu.”” (podróżnik). Czy zasada „bez opisów” dotyczy całej gry?
+
+**5. Sprzeczności (jak jest teraz w grze)**
+- Jeden konduktor: drugiego konduktora nie ma, ale są kartki poprzednich konduktorów i zdanie zdrajcy „Przed tobą siedzieli na nim inni”; w grze działa to jako jeden konduktor naraz.
+- Tajemnica tunelu dopiero na końcu: kartki o tunelu i karteczka naukowca (22. przystanek) są wcześniej; czekają na przepisanie przez autorkę.
+- Style epok (Prompt 7) i moda frakcji: kolor i wzór dają frakcje, krój i dodatki (peruka, ćwieki, czapka z anteną) dają epoki.
+
+**Wspomnienie z baru (wersja po poprawkach autorki, do zgody; bez opisów)**
+- On: „Często panią tu ostatnio widuję.” „Pije pani sama. I nigdy tyle, żeby się upić.”
+- Ona: „To już szósty raz.” „Przychodzę popatrzeć. Posiedzieć, posłuchać.” „Pooglądać ludzi.” „Zwłaszcza pana. Przy pracy.”
+- On: „Też lubię patrzeć na ludzi.” „Nie mam z nimi dobrych relacji. A obserwowanie ich jest ciekawe.” „Ale że ktoś przygląda się mnie…” „No i co tam wydedukowałaś?”
+- Ona: „Zacznę od tego, co mamy wspólnego.”
 
 ## Praca z Claude Code
 
