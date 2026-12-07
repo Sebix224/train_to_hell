@@ -416,18 +416,6 @@ func render() -> void:
 			_act("Usiądź", "lamp_big", _da("continue"))
 			if d.get("canFinal", false):
 				_act("Pokaż Ładunek", "ghost_big", _da("final"))
-		"betrayal":
-			mood = "grin"
-			var lost := K.flow(14, 4)
-			var loot: Dictionary = d.get("loot", {})
-			for k in loot.keys():
-				if float(loot[k]) >= 1.0:
-					var h := K.hbox(3)
-					h.add_child(K.icon(k, 18))
-					h.add_child(K.lbl("−" + Pal.fmt(loot[k]), 15, Pal.KARTON_3, "dane"))
-					lost.add_child(h)
-			_body.add_child(_box([_text("Podmieniec zniknął z zapasami. Rzut demona +%d." % (d.traitors.size() * 2)), lost]))
-			_act("Dalej", "lamp_big", _da("continue"))
 		"roll":
 			if say == "":
 				say = Game.say("roll")
@@ -470,12 +458,6 @@ func render() -> void:
 			_fed_notes(d)
 			_body.add_child(_total("−%d" % int(d.short)))
 			_body.add_child(_text("Brakuje ludzi. Demon przyjmie to, co masz.", 15, Pal.KARTON_3, true))
-			if not r.workers.is_empty():
-				var grid := K.flow(6, 6)
-				for w in r.workers:
-					var wid := int(w.id)
-					grid.add_child(_person(w.look, w.name, Data.jobs[w.job].name, false, _da("worker", {"id": wid})))
-				_body.add_child(_box([_text("Pracownik z Albumu spłaca 1."), grid]))
 			if float(r.items.get("osobliwosci", 0)) >= 1.0:
 				_act("Oddaj Osobliwość, spłaca 1 (masz %s)" % Pal.fmt(floorf(float(r.items.osobliwosci))), "ghost_big", _da("osobliwosc"))
 			if not Game.body_left().is_empty():

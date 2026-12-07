@@ -9,7 +9,7 @@ const S2 = preload("res://scenes/ui/v2_sections.gd")
 const TreeScript = preload("res://scenes/ui/v2_tree.gd")
 
 const TABS := [
-	["wagon", "Wagon"], ["album", "Album"], ["pet", "Zwierzak"], ["work", "Warsztat"],
+	["wagon", "Wagon"], ["pet", "Zwierzak"], ["work", "Warsztat"],
 	["body", "Ciało"], ["quest", "Zadania"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
 	["help", "Pomoc"],
 ]
@@ -44,7 +44,6 @@ static func tree_view(notch: Color, after: Callable) -> Control:
 func specs(tab: String) -> Array:
 	match tab:
 		"wagon": return _wagon()
-		"album": return _album()
 		"pet": return _pet()
 		"work": return _work()
 		"body": return _body()
@@ -120,8 +119,6 @@ func _wagon() -> Array:
 	var S: Dictionary = Game.S
 	var out := []
 	var cap := int(S.get("capacity", 24))
-	var album_cap := int(S.get("albumCap", 3))
-	var can_photo: bool = _cnt("film") >= 1.0 and r.workers.size() < album_cap and not r.flags.get("noPhotos", false)
 	var rx := _rx()
 	if not rx.is_empty():
 		var resp := float(rx.get("respect", 30))
@@ -133,7 +130,7 @@ func _wagon() -> Array:
 	var nw := maxi(1, int(V.c("wagons", [], 1)))
 	var where := "W pociągu" if nw > 1 else "W wagonie"
 	# Prompt 7: pasażerowie nie są wypisani obok gry. Wiesz o nich tyle, ile powiedzą pod wykrzyknikiem.
-	out.append(_note("w_note", "%s %d z %d osób. Klisz: %s. Album: %d/%d." % [where, r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film"))), r.workers.size(), album_cap]))
+	out.append(_note("w_note", "%s %d z %d osób. Klisz: %s." % [where, r.passengers.size(), cap, Pal.fmt(floorf(_cnt("film")))]))
 	var left := float(V.c("collect_left", [], 0.0))
 	if left > 0.0:
 		out.append(_note("w_block", "Tylko bilety: jeszcze %s." % V.sec(left)))
@@ -142,80 +139,6 @@ func _wagon() -> Array:
 	if r.passengers.is_empty():
 		out.append(_note("w_empty", "Wagon jest pusty. Demon tego nie doceni."))
 	return out
-
-
-# ---------------------------------------------------------------- Album
-
-func _album() -> Array:
-	var r = Game.run
-	var S: Dictionary = Game.S
-	var out := []
-	_album_x(out)
-	if r.workers.is_empty():
-		out.append(_note("a_empty", "Album jest pusty."))
-		_album_x_after(out)
-		return out
-	out.append(_note("a_note", "Czujność: %d%%." % int(round(float(S.get("vigil", 0)) * 100.0))))
-	for w in r.workers:
-		var wid := int(w.id)
-		var c: Dictionary = Game.level_cost(w)
-		var sig := "%d|%d|%d|%s|%s|%s|%d|%s%s|%s" % [wid, int(w.level), int(w.loyalty), str(w.get("hinted", false)), _aff(c), str(Game.has(c)), w.look.hash(), str(_cnt("ubrania") >= 3), str(_cnt("zloto") >= 1), _worker_xsig(w)]
-		out.append({"key": "w%d" % wid, "sig": sig, "make": func(): return _worker_row(w)})
-	_album_x_after(out)
-	return out
-
-
-func _worker_row(w: Dictionary) -> Control:
-	var wid := int(w.id)
-	var job: Dictionary = Data.jobs[w.job]
-	var c: Dictionary = Game.level_cost(w)
-	var t := K.ticket()
-	var col := K.vbox(6)
-	t.add_child(col)
-	var row := K.hbox(10)
-	col.add_child(row)
-	var pair := K.hbox(6)
-	for spec in [[w.photoLook, true, "zdjęcie"], [w.look, false, "teraz"]]:
-		var fig := K.vbox(1)
-		fig.add_child(K.portrait(spec[0], 44, spec[1]))
-		var cap := K.ink(spec[2], 10, false, false)
-		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		fig.add_child(cap)
-		pair.add_child(fig)
-	row.add_child(pair)
-	var mid := K.vbox(3)
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.add_child(K.spread(K.head(w.name), K.data_lbl("poz. %d" % int(w.level))))
-	var tags := K.hbox(6)
-	tags.add_child(K.tag(job.name, "job"))
-	if w.get("hinted", false):
-		tags.add_child(K.stamp("Zwierzę warczy"))
-	mid.add_child(tags)
-	mid.add_child(K.ink(job.desc))
-	var loyal := float(w.loyalty)
-	var m := K.meter(loyal / 100.0, Pal.KREW if loyal < 35.0 else Pal.SNIEDZ)
-	m.tooltip_text = "Lojalność: %d" % int(loyal)
-	m.mouse_filter = Control.MOUSE_FILTER_STOP
-	mid.add_child(m)
-	row.add_child(mid)
-	var bottom := K.flow(6, 6)
-	var lv := K.btn("Awans", "", _do(func(): Game.level_worker(wid)), "+1 poziom, +15 lojalności")
-	lv.disabled = not Game.has(c)
-	bottom.add_child(lv)
-	var g1 := K.btn("3 ubrania", "ghost", _do(func(): Game.gift_worker(wid, "ubrania")), "+12 lojalności")
-	g1.disabled = _cnt("ubrania") < 3
-	bottom.add_child(g1)
-	var g2 := K.btn("1 złoto", "ghost", _do(func(): Game.gift_worker(wid, "zloto")), "+30 lojalności")
-	g2.disabled = _cnt("zloto") < 1
-	bottom.add_child(g2)
-	bottom.add_child(K.btn("Zdemaskuj", "ghost", _do(func(): Game.expose(wid))))
-	col.add_child(bottom)
-	_worker_x(col, w)
-	var cost_row := K.hbox(6)
-	cost_row.add_child(K.ink("Awans kosztuje:", 12, false, false))
-	cost_row.add_child(K.costs(c))
-	col.add_child(cost_row)
-	return t
 
 
 # ---------------------------------------------------------------- Zwierzę
@@ -744,6 +667,8 @@ func _pax_journal(out: Array) -> void:
 		out.append(_note("jp_pat", pat))
 	if entries.is_empty():
 		out.append(_note("jp_none", str(Data.story.get("pax", {}).get("logIntro", "Pusto."))))
+		_traitors_x(out)
+		_prison_x(out)
 		return
 	var shown := 0
 	for e in entries:
@@ -752,8 +677,10 @@ func _pax_journal(out: Array) -> void:
 			break
 		shown += 1
 		var pid := int(e.get("pid", 0))
-		var sig := "%d|%d|%s|%s|%s|%s|%s" % [pid, int(e.get("seq", 0)), str(e.get("present", false)), str(e.get("marks", {})), str(e.get("canThrow", false)), str(e.get("facts", [])), str(_cnt("film") >= 1.0)]
+		var sig := "%d|%d|%s|%s|%s|%s|%s|%d" % [pid, int(e.get("seq", 0)), str(e.get("present", false)), str(e.get("marks", {})), str(e.get("canThrow", false)), str(e.get("facts", [])), str(e.get("canPhoto", false)), Sprites.look_hash(e.get("photo", {}))]
 		out.append({"key": "jp%d" % pid, "sig": sig, "make": func(): return _pax_entry(e)})
+	_traitors_x(out)
+	_prison_x(out)
 
 
 func _pax_entry(e: Dictionary) -> Control:
@@ -763,7 +690,9 @@ func _pax_entry(e: Dictionary) -> Control:
 	var col := K.vbox(4)
 	t.add_child(col)
 	var row := K.hbox(10)
-	var por := K.portrait(e.get("look", {}), 40, not present, str(e.get("bg", "")))
+	# odpowiedź autorki: bez zdjęcia postać z pytajnikiem, zdjęcie wkleja się do wpisu
+	var por := K.photo_slot(e.get("photo", {}), 40, not present, str(e.get("photoBg", "")))
+	por.name = "PaxPhoto" if not (e.get("photo", {}) as Dictionary).is_empty() else "PaxNoPhoto"
 	por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(por)
 	var mid := K.vbox(2)
@@ -793,8 +722,10 @@ func _pax_entry(e: Dictionary) -> Control:
 		if bool(e.get("canThrow", false)):
 			fl.add_child(K.btn("Wyrzuć z pociągu", "lamp", _do(func(): V.c("throw_off", [pid])), "Wyrzuć z pociągu"))
 		var p := _pax_by_id(pid)
-		if not p.is_empty() and bool(V.c("photo_ok", [p], false)):
-			fl.add_child(K.btn("Zdjęcie", "ghost", _do(func(): Game.photo(pid)), "1 klisza"))
+		if not p.is_empty() and bool(e.get("canPhoto", false)):
+			var pb := K.btn(str(Data.story.get("pax", {}).get("photo", {}).get("btn", "Zrób zdjęcie")), "ghost", _do(func(): Game.photo(pid)), "1 klisza")
+			pb.name = "PaxPhotoBtn"
+			fl.add_child(pb)
 		if not p.is_empty() and not bool(p.get("bear", false)):
 			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarż"))
 		# odpowiedź autorki: sojusznik z własnym hasłem (karta „Sojusznicy” w dzienniku)
@@ -947,12 +878,6 @@ func badge(id: String) -> int:
 			return n
 		"help":
 			return _helps().size()
-		"album":
-			var n3 := 0
-			for w in r.workers:
-				if w.get("hinted", false) and w.get("traitor", false):
-					n3 += 1
-			return n3
 		"body":
 			var n4 := 0
 			for k in r.body.keys():
@@ -980,8 +905,6 @@ func badge(id: String) -> int:
 ## Dodatkowe znaczki rozbudowy (doliczane w main.gd).
 func xbadge(id: String) -> int:
 	match id:
-		"album":
-			return Ext.caught().size()
 		"body":
 			var n := 0
 			for df in Ext.deficits():
@@ -1037,42 +960,9 @@ func _respect_ticket(resp: float, ptv: int) -> Control:
 	return t
 
 
-# ---------------------------------------------------------------- Album
+# ---------------------------------------------------------------- Złapani zdrajcy i więzienie (karta „Pasażerowie” w dzienniku)
 
-func _worker_xsig(w: Dictionary) -> String:
-	return "%d|%s|%d%d%d" % [int(w.get("rel", 0)), str(int(w.get("talked", -1)) == _station()), int(X.xcount("notes") >= 1), int(X.xcount("ksiazka") >= 1), int(X.xcount("herbata") >= 1)]
-
-
-func _worker_x(col: VBoxContainer, w: Dictionary) -> void:
-	if _rx().is_empty():
-		return
-	var wid := int(w.id)
-	var rel := float(w.get("rel", 0))
-	var rl := K.hbox(8)
-	var cap := K.ink("Relacja", 12, false, false)
-	cap.custom_minimum_size.x = 62
-	rl.add_child(cap)
-	var m := K.meter(rel / 100.0, Pal.LAMPA.darkened(0.2))
-	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	m.tooltip_text = "Relacja: %d/100" % int(rel)
-	m.mouse_filter = Control.MOUSE_FILTER_STOP
-	rl.add_child(m)
-	rl.add_child(K.data_lbl(str(int(rel)), 17))
-	col.add_child(rl)
-	var fl := K.flow(6, 6)
-	var talked: bool = int(w.get("talked", -1)) == _station()
-	var tb := K.btn("Rozmowa", "", func(): ui.do_talk_worker(wid), "Raz na stację. Buduje relację.")
-	tb.disabled = talked
-	fl.add_child(tb)
-	for g in [["notes", "Notes", 8], ["ksiazka", "Książka", 20], ["herbata", "Herbata", 5]]:
-		var item: String = g[0]
-		var gb := K.btn(g[1], "ghost", _do(func(): Ext.gift(wid, item)), "Prezent: +%d relacji" % int(g[2]))
-		gb.disabled = X.xcount(item) < 1.0
-		fl.add_child(gb)
-	col.add_child(fl)
-
-
-func _album_x(out: Array) -> void:
+func _traitors_x(out: Array) -> void:
 	if _rx().is_empty():
 		return
 	var caught: Array = Ext.caught()
@@ -1101,7 +991,7 @@ func _caught_row(c: Dictionary) -> Control:
 	return t
 
 
-func _album_x_after(out: Array) -> void:
+func _prison_x(out: Array) -> void:
 	var rx := _rx()
 	if rx.is_empty():
 		return
@@ -1431,8 +1321,8 @@ func _recipe_row(rc: Dictionary) -> Control:
 	var extras := []
 	var nd = def.get("needs")
 	if typeof(nd) == TYPE_DICTIONARY and nd.has("job"):
-		var jn: String = Data.jobs[nd.job].name if Data.jobs.has(nd.job) else str(nd.job)
-		extras.append(K.ink("Wymaga: %s w Albumie, relacja ≥ %d" % [jn, int(nd.get("rel", 0))], 12, true))
+		# odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem
+		extras.append(K.ink("Wymaga: sojusznik: %s" % Cond.job_name(str(nd.job)), 12, true))
 	if not rc.get("ok", false) and str(rc.get("why", "")) != "":
 		extras.append(K.lbl(str(rc.why), 12, Pal.KREW, "maszyna", true))
 	var b := K.btn("Połącz", "", _do(func(): Ext.combine(rid)), str(rc.get("why", "")))

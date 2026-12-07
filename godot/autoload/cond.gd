@@ -1354,7 +1354,7 @@ func _gen_offers() -> void:
 	var lvl := mu("v_trade")
 	var offers := []
 	var pick: Array = Rng.shuffle(stock).slice(0, 4)
-	if Game.has_job("lowca") or mu("v_hunter") > 0:
+	if mu("v_hunter") > 0:
 		var hm = _rule(["trade", "hunterMeat"])
 		if hm != null:
 			pick.append(hm)
@@ -1459,16 +1459,14 @@ func item_name(id: String) -> String:
 func lab_ok() -> Dictionary:
 	if Game.run == null:
 		return {"ok": false, "why": ""}
+	# odpowiedź autorki: laboratorium w walizce; robić leki uczy sojusznik (lekarz, chemik albo biochemik)
 	if not Game.has_job("biochemik") and not Game.has_job("lekarz") and not Game.has_job("chemik"):
-		return {"ok": false, "why": "Potrzebny lekarz albo chemik."}
+		return {"ok": false, "why": "Potrzebny sojusznik: lekarz albo chemik."}
 	return {"ok": true, "why": ""}
 
 
 func machine_speed(machine: String) -> float:
-	var s := (1.0 + 0.15 * mu("v_smelt")) * (1.0 + 0.15 * mu("v_machines"))
-	if machine == "lab":
-		s *= 1.0 + 0.25 * maxi(0, Game.worker_levels("biochemik") - 1)
-	return s
+	return (1.0 + 0.15 * mu("v_smelt")) * (1.0 + 0.15 * mu("v_machines"))
 
 
 func machine_recipes(machine: String) -> Array:
@@ -1573,7 +1571,8 @@ func _any_job(jobs: Array) -> bool:
 	return false
 
 
-## Maszyna pracuje, gdy jest zbudowana. Metal przetapia też pasażer spawacz albo kowal.
+## Maszyna pracuje, gdy jest zbudowana. Prompt 19: metal przetapia też spawacz albo kowal; po odpowiedzi
+## autorki tylko sojusznik (kto uczy robić rzeczy, musi być sojusznikiem). Własny piec daje więcej.
 func machine_ready(id: String) -> bool:
 	if id == "lab" or machine_built(id):
 		return true
@@ -1584,7 +1583,7 @@ func machine_ready(id: String) -> bool:
 
 func machine_why(id: String) -> String:
 	if id == "piec":
-		return "Potrzebny spawacz albo kowal."
+		return "Potrzebny sojusznik: spawacz albo kowal."
 	return "Maszyna nie jest zbudowana."
 
 
@@ -2074,8 +2073,6 @@ func memories() -> Dictionary:
 func _journal_add(world: String) -> void:
 	var m: Dictionary = Game.meta.v2
 	var add := 1
-	if Game.has_job("historyk"):
-		add += 1
 	if Rng.chance(0.2 * mu("v_journal")):
 		add += 1
 	var all: int = Data.story.get("journal", {}).get("stations", {}).get(world, []).size()
@@ -2747,7 +2744,7 @@ func luck() -> Dictionary:
 	var v = _v()
 	var travel := 0.0
 	if Game.run != null:
-		travel = minf(0.8, (0.25 * Game.worker_levels("podroznik") if Game.has_job("podroznik") else 0.0) + 0.1 * mu("v_traveler"))
+		travel = minf(0.8, 0.1 * mu("v_traveler"))
 	return {
 		"pech": float(v.pech.s) if v != null else 0.0, "pechT": float(v.pech.t) if v != null else 0.0,
 		"dice": 0.08 * mu("v_dice"), "d9": 0.15 * mu("v_d9"), "traveler": travel,
@@ -2787,9 +2784,8 @@ func calc_hook(S: Dictionary) -> void:
 	S.seatCap = int(S.capacity)
 	S.capacity = mini(int(pax_rule("limit", 200)), int(S.capacity) * train_wagons())
 	# Specjaliści: łowca
-	var hunters := Game.worker_levels("lowca")
 	var hunt_k := 1.0 + 0.2 * mu("v_hunter")
-	S.meatMul = float(S.meatMul) * (1.0 + 0.15 * hunters) * hunt_k * (1.0 + 0.1 * mu("v_pet_base"))
+	S.meatMul = float(S.meatMul) * hunt_k * (1.0 + 0.1 * mu("v_pet_base"))
 	S.qty = float(S.qty) * (1.0 + 0.04 * mu("v_pet_base"))
 	# Zwierzak idzie z tobą do pokoju i toalety, wtedy w wagonie poluje tylko maszyna
 	var coco: float = float(S.petDps)
@@ -2802,7 +2798,7 @@ func calc_hook(S: Dictionary) -> void:
 	# Kot, 3. poziom polowania: mięso lepszej jakości (lepszy przelicznik)
 	if r != null and r.pet != null and pet_skill("hunt") >= 3:
 		S.meatMul = float(S.meatMul) * float(_rule(["pet", "meatQ"], 1.3))
-	S.petDps = coco + mech + 0.5 * hunters * hunt_k
+	S.petDps = coco + mech
 	if v == null:
 		return
 	# Umiejętności kończyn (drzewko: Ciało): sprawne ręce klikają mocniej
@@ -2892,10 +2888,10 @@ func on_arrive(kind: String) -> void:
 		_spawn_journal()
 	if journal_unlocked():
 		_journal_add(String(Data.station_at(n).world))
-	# Lekarz albo biochemik w Albumie rozpoznaje chorobę
+	# Sojusznik lekarz albo biochemik uczy rozpoznać chorobę
 	if not v.illness.is_empty() and not known_cure(String(v.illness.id)) and (Game.has_job("lekarz") or Game.has_job("biochemik")) and Rng.chance(0.5):
 		var th: Array = Data.story.get("illness", {}).get(String(v.illness.id), {}).get("theory", [])
-		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "Specjalista z Albumu rozpoznaje objawy.")
+		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "")
 	if kind == "safe" and is_worker_station(n):
 		var ws := _say(["workerStop", "start"], "Dłuższy postój dla pracowników. Ludzie wysiadają na zmianę, a ty masz chwilę dla siebie. Pokój jest otwarty [K].")
 		_ev("worker_stop", {"on": true, "text": ws})
@@ -4364,7 +4360,7 @@ func speak(pid) -> Dictionary:
 		out.options.append({"id": "talk", "label": "Porozmawiaj", "ok": Ext.can_talk(p.id) or bool(p.get("chat", false))})
 		out.options.append({"id": "close", "label": "Innym razem", "ok": true})
 	if photo_ok(p):
-		out.options.insert(out.options.size() - 1, {"id": "photo", "label": "Zdjęcie", "ok": true})
+		out.options.insert(out.options.size() - 1, {"id": "photo", "label": _pax_say(["photo", "btn"], "Zrób zdjęcie"), "ok": true})
 	# konduktor mówi hasło temu, kto wygląda jak sojusznik (raz na przejazd)
 	if String(ally_face(p).get("a", "")) != "" and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
 		out.options.insert(maxi(0, out.options.size() - 1), {"id": "ally_ask", "label": _ally_say("ask", "Hasło"), "ok": true})
@@ -4400,11 +4396,16 @@ func camera_due() -> bool:
 	return journal_unlocked() and not has_camera()
 
 
+## Zdjęcie do dziennika: aparat, klisza i otwarta karta „Pasażerowie”. Drugie zdjęcie tej samej osoby
+## ma sens tylko wtedy, gdy wygląda inaczej niż na zdjęciu we wpisie.
 func photo_ok(p: Dictionary) -> bool:
 	var r = Game.run
-	if bool(p.get("scientist", false)) or bool(p.get("bear", false)) or r.flags.get("noPhotos", false) or not has_camera():
+	if p.is_empty() or bool(p.get("scientist", false)) or bool(p.get("bear", false)) or r.flags.get("noPhotos", false) or not has_camera() or not journal_pax_open():
 		return false
-	return float(r.items.get("film", 0)) >= 1.0 and r.workers.size() < int(Game.S.get("albumCap", 3))
+	if float(r.items.get("film", 0)) < 1.0:
+		return false
+	var ph: Dictionary = pax_entry(p).get("photo", {})
+	return ph.is_empty() or Sprites.look_hash(ph) != Sprites.look_hash(p.get("look", {}))
 
 
 ## Wybór w rozmowie: give | refuse | talk | close. Zwraca {text, close}.
@@ -4433,9 +4434,8 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 				return {"text": "", "close": true}
 			return _trade_do(p, opt)
 		"photo":
-			var nm := String(p.name)
 			if Game.photo(p.id):
-				return {"text": "Błysk. %s trafia do Albumu." % nm, "close": true}
+				return {"text": _pax_say(["photo", "done"], "Błysk."), "close": false}
 			return {"text": "Nie możesz teraz zrobić zdjęcia.", "close": false}
 		"lady_take":
 			if not bool(p.get("lady", false)):
@@ -5114,12 +5114,12 @@ func _tv_penalty(o: Dictionary, auto: bool) -> Dictionary:
 
 
 ## Waga liczby, którą mówi podróżnik: na początku każda tak samo prawdopodobna,
-## podróżnik w Albumie (poziomy) i drzewko obniżają szanse wysokich liczb.
+## drzewko obniża szanse wysokich liczb.
 func tv_curse_weights() -> Dictionary:
 	var C: Dictionary = tv_rule("curse", {})
 	var lo := int(C.get("min", 2))
 	var hi := int(C.get("max", 12))
-	var lv := float(Game.worker_levels("podroznik") + mu("v_traveler"))
+	var lv := float(mu("v_traveler"))
 	var step := float(C.get("step", 0.35))
 	var out := {}
 	for n in range(lo, hi + 1):
@@ -5338,14 +5338,6 @@ func _fem(p: Dictionary) -> bool:
 	return String(p.get("look", {}).get("gender", "m")) == "f"
 
 
-## Pracownik z Albumu: fach i numer zamiast imienia.
-func worker_label(p: Dictionary) -> String:
-	var no := int(p.get("no", 0))
-	if no <= 0:
-		return String(p.get("name", ""))
-	return "%s nr %d" % [job_name(String(p.get("job", "pomocnik")), true), no]
-
-
 func job_name(job: String, cap := false) -> String:
 	if job == "pomocnik":
 		return "Pomocnik" if cap else "bez fachu"
@@ -5411,6 +5403,38 @@ func style_text(look: Dictionary) -> String:
 	return String(st[clampi(int(look.get("era", 0)), 0, st.size() - 1)])
 
 
+## Odpowiedź autorki: charakterystyczne szczegóły, żeby odróżniać osoby (to, co widać na postaci:
+## włosy, okulary, broda, nakrycie głowy, bagaż). Słowa w story_v2.pax.details.
+func look_details(look: Dictionary) -> String:
+	var D: Dictionary = Data.story.get("pax", {}).get("details", {})
+	if D.is_empty() or look.is_empty():
+		return ""
+	var out := PackedStringArray()
+	var hair: Array = D.get("hair", [])
+	var hi := int(look.get("hair", -1))
+	if hi >= 0 and hi < hair.size():
+		out.append(String(hair[hi]))
+	if int(look.get("glasses", 0)) > 0:
+		out.append(String(D.get("glasses", "")))
+	if int(look.get("beard", 0)) > 0:
+		out.append(String(D.get("beard", "")))
+	var hats: Array = D.get("hat", [])
+	var ht := int(look.get("hat", -1))
+	if ht >= 0 and ht < hats.size():
+		out.append(String(hats[ht]))
+	var bags: Array = D.get("bag", [])
+	var bg := int(look.get("bag", 0))
+	if bg > 0 and bg < bags.size():
+		out.append(String(bags[bg]))
+	var words := PackedStringArray()
+	for w in out:
+		if w != "":
+			words.append(w)
+	if words.is_empty():
+		return ""
+	return "%s %s." % [String(D.get("head", "")), ", ".join(words)]
+
+
 ## 0 młody, 1 w średnim wieku, 2 stary (do filtrów przy daninie)
 func age_group(p: Dictionary) -> int:
 	return clampi(int(p.get("look", {}).get("age", 1)), 0, 2)
@@ -5474,6 +5498,9 @@ func pax_describe(p: Dictionary) -> String:
 	var st := style_text(p.get("look", {}))
 	if st != "":
 		parts.append("Nosi " + st + ".")
+	var det := look_details(p.get("look", {}))
+	if det != "":
+		parts.append(det)
 	parts.append("Fach: %s." % job_name(String(p.get("job", "pomocnik"))))
 	if String(p.get("job", "")) == "lowca":
 		parts.append(_pax_say(["trade", "hunter"], "Łowca: mięso z peronów."))
@@ -5497,6 +5524,30 @@ func _note_btn(p: Dictionary, out: Dictionary) -> void:
 func pax_noted(p: Dictionary) -> bool:
 	var v = _v()
 	return v != null and typeof(v.get("paxLog")) == TYPE_DICTIONARY and v.paxLog.has(str(int(p.get("id", -1))))
+
+
+func pax_entry(p: Dictionary) -> Dictionary:
+	var v = _v()
+	if v == null or typeof(v.get("paxLog")) != TYPE_DICTIONARY:
+		return {}
+	return v.paxLog.get(str(int(p.get("id", -1))), {})
+
+
+## Odpowiedź autorki: zdjęcie zapisuje, jak pasażer wygląda i skąd jest, i wkleja się do jego wpisu
+## (wpis powstaje, jeśli go nie było). Pasażer zostaje w pociągu.
+func pax_photo(p: Dictionary) -> void:
+	if not pax_noted(p):
+		pax_note_add(p.get("id", -1))
+	else:
+		pax_note(p)
+	var e := pax_entry(p)
+	if e.is_empty():
+		return
+	e.photo = (p.get("look", {}) as Dictionary).duplicate(true)
+	e.photoBg = portrait_bg(p)
+	var v = _v()
+	v.markSeq = int(v.get("markSeq", 0)) + 1
+	_ev("photo", {"pid": int(p.id)})
 
 
 func pax_note_add(pid) -> bool:
@@ -5557,6 +5608,7 @@ func pax_log() -> Array:
 		e.canThrow = not p.is_empty() and can_throw(p) and String(Game.run.phase) != "demon"
 		e.hint = bool(p.get("traitorHint", false)) if not p.is_empty() else false
 		e.bg = portrait_bg(p) if not p.is_empty() else ("blur" if int(e.get("heard", 0)) >= 2 else "black")
+		e.canPhoto = not p.is_empty() and photo_ok(p)
 		out.append(e)
 	out.sort_custom(func(a, b): return int(a.get("seq", 0)) > int(b.get("seq", 0)))
 	return out
@@ -5567,7 +5619,7 @@ func pax_log_sig() -> String:
 	if v == null or not v.has("paxLog"):
 		return "0"
 	var s := "%d|%d|%d" % [v.paxLog.size(), int(v.get("paxSeq", 0)), int(v.get("markSeq", 0))]
-	return s + "|" + str(Game.run.passengers.size())
+	return s + "|" + str(Game.run.passengers.size()) + "|" + str(int(Game.run.items.get("film", 0)))
 
 
 ## Wzór kłamców zbierany przez wszystkie pętle: fach i frakcja.
@@ -5658,6 +5710,18 @@ func ally_of(pid) -> Dictionary:
 		if int(a.pid) == int(pid):
 			return a
 	return {}
+
+
+## Odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem (sojusznik dalej jest pasażerem).
+## Sojusznicy pomagają, nie pracują dla konduktora. Liczy się każdy sojusznik z tego życia z tym fachem:
+## konduktor nauczył się od niego i ma już własne narzędzia, więc wiedza zostaje, gdy sojusznik wysiądzie.
+func ally_job(job: String) -> bool:
+	if Game.run == null:
+		return false
+	for a in allies():
+		if String(a.get("job", "")) == job:
+			return true
+	return false
 
 
 ## Sojusznik, którym ktoś jest albo pod którego się podszywa (ten sam wygląd).
@@ -5789,7 +5853,9 @@ func ally_list() -> Array:
 	var out := []
 	for a in allies():
 		var p := _passenger(int(a.pid))
+		var e := pax_entry({"id": int(a.pid)})
 		out.append({"pid": int(a.pid), "name": String(a.get("name", "")), "look": a.get("look", {}), "bg": String(a.get("bg", "")),
+			"photo": e.get("photo", {}), "photoBg": String(e.get("photoBg", "")),
 			"a": String(a.a), "b": String(a.b), "present": not p.is_empty(), "needPw": String(a.a) == "" and ally_pw_open()})
 	return out
 
@@ -6560,7 +6626,7 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 
 ## Łowca na postoju: czasem przynosi kanapkę z rozbitej piekarni innego świata.
 func _hunter_find() -> void:
-	if not trade_unlocked() or not (Game.has_job("lowca") or mu("v_hunter") > 0):
+	if not trade_unlocked() or mu("v_hunter") <= 0:
 		return
 	if not Rng.chance(float(pax_rule("trade", {}).get("sandwichFind", 0.3))):
 		return

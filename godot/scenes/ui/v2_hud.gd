@@ -885,7 +885,8 @@ func _ally_row(e: Dictionary) -> Control:
 	var row := K.hbox(10)
 	t.add_child(row)
 	var present := bool(e.get("present", false))
-	var por := K.portrait(e.get("look", {}), 40, not present, str(e.get("bg", "")))
+	# odpowiedź autorki: bez zdjęcia postać z pytajnikiem, potem wklejone zdjęcie
+	var por := K.photo_slot(e.get("photo", {}), 40, not present, str(e.get("photoBg", "")))
 	por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(por)
 	var mid := K.vbox(2)
@@ -1477,15 +1478,6 @@ func _journal_view(rf: Callable) -> Control:
 		bar.add_child(b)
 	col.add_child(bar)
 	col.add_child(K.sep_line())
-	# Prompt 27: Album (zdjęcia pasażerów) bez zakładki; wchodzi się do niego z dziennika, ze strony pasażerów
-	if jcat == "pasazerowie" and Game.run != null and (not Game.run.workers.is_empty() or float(Game.run.items.get("aparat", 0)) >= 1.0):
-		var ab := K.btn("Album  %d/%d" % [Game.run.workers.size(), int(Game.S.get("albumCap", 3))], "ghost_light", func():
-			close()
-			if ui != null and ui.has_method("set_tab"):
-				ui.set_tab("album"))
-		ab.name = "JournalAlbum"
-		ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		col.add_child(ab)
 	var items: Array = []
 	match jcat:
 		"fabula":

@@ -447,7 +447,7 @@ func show_caught() -> void:
 	var col := K.vbox(2)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(K.lbl(str(c.get("name", "")), 16, Pal.KARTON_3, "maszyna_b"))
-	col.add_child(K.lbl("Z Albumu." if str(c.get("from", "")) == "worker" else "Z wagonu.", 12, Pal.KARTON_2))
+	col.add_child(K.lbl("Z wagonu.", 12, Pal.KARTON_2))
 	row.add_child(col)
 	v.add_child(row)
 	v.add_child(_p("Zdrajca nie jest pasażerem. Pasażer nie zna swojego losu, a ten już kiedyś spotkał demona.", true))

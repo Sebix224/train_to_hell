@@ -45,7 +45,7 @@
   "film": {
    "name": "Klisza",
    "group": "specjalne",
-   "desc": "Jedno zdjęcie, jeden mały pracownik.",
+   "desc": "Jedno zdjęcie do dziennika.",
    "rare": true,
    "flat": true
   },
@@ -636,17 +636,6 @@
    },
    "growth": 1.75,
    "max": 10
-  },
-  {
-   "id": "album",
-   "name": "Strony albumu",
-   "desc": "+1 miejsce na pracownika.",
-   "base": {
-    "kartki": 40,
-    "kable": 4
-   },
-   "growth": 1.9,
-   "max": 9
   }
  ],
  "trainParts": [
@@ -869,14 +858,6 @@
    "max": 5
   },
   {
-   "id": "m_loyal",
-   "name": "Dobre imię",
-   "desc": "+6 początkowej lojalności pracowników.",
-   "base": 10,
-   "growth": 1.65,
-   "max": 6
-  },
-  {
    "id": "m_lead",
    "name": "Ołowiana kostka",
    "desc": "−1 do każdego rzutu daniny.",
@@ -891,14 +872,6 @@
    "base": 12,
    "growth": 1.65,
    "max": 6
-  },
-  {
-   "id": "m_keep",
-   "name": "Ulubiony portret",
-   "desc": "Najlepszy pracownik przechodzi do kolejnej pętli.",
-   "base": 40,
-   "growth": 2.5,
-   "max": 3
   },
   {
    "id": "m_ticket",
@@ -942,15 +915,6 @@
    "growth": 1,
    "max": 1,
    "auto": "gear"
-  },
-  {
-   "id": "a_photo",
-   "name": "Automat: zdjęcia",
-   "desc": "Pierwszy fachowiec w wagonie trafia do Albumu sam, jeśli masz kliszę i miejsce.",
-   "base": 30,
-   "growth": 1,
-   "max": 1,
-   "auto": "photo"
   },
   {
    "id": "a_tribute",
@@ -1248,17 +1212,6 @@
      "t": "item",
      "id": "czesci",
      "n": 2
-    }
-   ]
-  },
-  {
-   "id": "b_loyal",
-   "name": "Wspólna trauma",
-   "desc": "+30 lojalności wszystkich pracowników.",
-   "fx": [
-    {
-     "t": "loyalty",
-     "n": 30
     }
    ]
   },

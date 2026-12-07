@@ -34,6 +34,14 @@ func _fresh(upgrades: Dictionary = {}, keep_start: bool = false) -> void:
 		Game.run.phase = "travel"
 
 
+## Odpowiedź autorki: Albumu nie ma; kto uczy robić rzeczy, jest sojusznikiem (tu: wpis sojusznika z fachem).
+func _ally_with(job: String) -> Dictionary:
+	var p: Dictionary = Game.make_passenger(job)
+	Cond.allies().append({"pid": int(p.id), "a": "", "b": "", "look": (p.look as Dictionary).duplicate(true), "name": "", "bg": "black",
+		"job": job, "home": "", "age": 30})
+	return p
+
+
 func _tick(sec: float, step: float = 0.1) -> void:
 	var t := 0.0
 	while t < sec:
@@ -336,7 +344,34 @@ func _p26_29() -> void:
 		r.items.aparat = 0.0
 		ok(not Cond.photo_ok(q) and not Game.photo(q.id), "Prompt 29: bez aparatu nie ma zdjęć")
 		r.items.aparat = 1.0
+		var jo0 := bool(Game.meta.v2.get("journalOpen", false))
+		var kn0 := bool(Game.meta.v2.found.get("kn_pax", false))
+		Game.meta.v2.journalOpen = true
+		Game.meta.v2.found["kn_pax"] = true
 		ok(Cond.photo_ok(q), "z aparatem zdjęcie jest możliwe")
+		# odpowiedź autorki: zdjęcie nigdy nie zabiera pasażera; zapisuje, jak wygląda i skąd jest, we wpisie dziennika
+		var film0 := float(r.items.film)
+		ok(Cond.pax_entry(q).is_empty(), "przed zdjęciem nie ma wpisu")
+		ok(Game.photo(q.id), "Zrób zdjęcie")
+		ok(r.passengers.has(q), "po zdjęciu pasażer dalej jedzie")
+		ok(is_equal_approx(float(r.items.film), film0 - 1.0), "zdjęcie kosztuje jedną kliszę")
+		var qe := Cond.pax_entry(q)
+		ok(not (qe.get("photo", {}) as Dictionary).is_empty(), "zdjęcie wkleja się do wpisu w dzienniku")
+		ok(str(q.get("home", "")) == "" or str(qe.get("text", "")).contains("Pochodzi stąd"), "wpis mówi, skąd ktoś jest")
+		ok(Game.run.workers.is_empty(), "Albumu nie ma: nikt nie trafia do Albumu")
+		ok(not Cond.photo_ok(q), "drugie zdjęcie niepotrzebne, dopóki osoba wygląda tak samo")
+		q.look.glasses = 1 - int(q.look.get("glasses", 0))
+		ok(Cond.photo_ok(q), "po zmianie wyglądu można zrobić nowe zdjęcie")
+		var one: Array = Cond.pax_log().filter(func(e): return int(e.pid) == int(q.id))
+		ok(one.size() == 1 and bool(one[0].get("canPhoto", false)), "wpis pokazuje przycisk Zrób zdjęcie")
+		Game.meta.v2.journalOpen = jo0
+		if not kn0:
+			Game.meta.v2.found.erase("kn_pax")
+	# odpowiedź autorki: charakterystyczne szczegóły, żeby odróżniać osoby
+	var lk := {"gender": "m", "hair": 5, "glasses": 1, "beard": 1, "hat": 1, "bag": 2}
+	var det := Cond.look_details(lk)
+	ok(det.begins_with("Znaki szczególne:") and det.contains("siwe włosy") and det.contains("okulary") and det.contains("broda") and det.contains("cylinder") and det.contains("plecak"), "znaki szczególne z wyglądu: " + det)
+	ok(not Cond.look_details({"hair": 0}).contains("okulary"), "bez okularów nie ma okularów w opisie")
 	r.items.aparat = 0.0
 	Game.meta.v2.journalOpen = false
 	ok(not Cond.camera_due(), "aparat dopiero po dzienniku")
@@ -554,9 +589,9 @@ func _run_all() -> void:
 	ok(click_ill < click_ok, "oparzenia osłabiają klik")
 
 	# --- Laboratorium i piec
-	var bio: Dictionary = Game.make_passenger("biochemik")
-	r.workers.append(Game._new_worker(bio))
-	ok(Cond.lab_ok().ok, "biochemik w Albumie")
+	ok(not Cond.lab_ok().ok, "bez sojusznika lekarza albo chemika laboratorium stoi")
+	_ally_with("biochemik")
+	ok(Cond.lab_ok().ok, "odpowiedź autorki: robić leki uczy sojusznik biochemik")
 	Ext._inv_add("lisc", 10)
 	r.items.alkohol = 2.0
 	r.items.sloik = 2.0
@@ -569,10 +604,15 @@ func _run_all() -> void:
 	ok(Cond.machine_start("lab", "masc"), "maść w laboratorium")
 	r.items.gwozdzie = 100.0
 	r.items.sprezyny = 20.0
-	# Prompt 19: metal przetapia pasażer spawacz albo kowal
-	ok(not Cond.machine_start("piec", "czesci"), "piec bez spawacza ani kowala stoi")
-	r.workers.append(Game._new_worker(Game.make_passenger("kowal")))
-	ok(Cond.machine_start("piec", "czesci"), "piec rusza")
+	# Prompt 19: metal przetapia spawacz albo kowal (po odpowiedzi autorki: sojusznik)
+	ok(not Cond.machine_start("piec", "czesci"), "piec bez sojusznika spawacza ani kowala stoi")
+	var kowal_p: Dictionary = Game.make_passenger("kowal")
+	Cond.place(kowal_p)
+	r.passengers.append(kowal_p)
+	ok(not Cond.machine_ready("piec"), "kowal, który jest tylko pasażerem, nie pracuje dla konduktora")
+	r.passengers.erase(kowal_p)
+	_ally_with("kowal")
+	ok(Cond.machine_start("piec", "czesci"), "piec rusza z sojusznikiem kowalem")
 	var czesci0 := float(r.items.czesci)
 	_tick(40.0, 0.5)
 	ok(float(r.items.czesci) > czesci0, "piec oddał części")
@@ -615,9 +655,10 @@ func _run_all() -> void:
 	Game.meta.v2.mKnown = {}
 	r.station = 7
 	r.v2.erase("mFoundAt")
-	r.workers.append(Game._new_worker(Game.make_passenger("kucharz")))
+	Cond.allies().clear()
+	_ally_with("kucharz")
 	ok(not Cond.machine_discover() and not Cond.machine_known("sol"), "odpowiedź autorki: najpierw piec, maszyna do soli czeka")
-	r.workers.append(Game._new_worker(Game.make_passenger("kowal")))
+	_ally_with("kowal")
 	var q18_logs := []
 	var q18_mcb := func(t, _k): q18_logs.append(t)
 	Bus.log_msg.connect(q18_mcb)
@@ -625,7 +666,7 @@ func _run_all() -> void:
 	Bus.log_msg.disconnect(q18_mcb)
 	ok(q18_logs.has("Brawo, odkryłeś maszynę, która spala i topi."), "osiągnięcie z komunikatem")
 	ok(not Cond.machine_discover() and not Cond.machine_known("foremki"), "jedna maszyna na przystanek")
-	ok(Cond.machine_ready("piec") and not Cond.machine_built("piec"), "kowal przetapia bez własnego pieca")
+	ok(Cond.machine_ready("piec") and not Cond.machine_built("piec"), "sojusznik kowal przetapia bez własnego pieca")
 	r.station = 8
 	ok(Cond.machine_discover() and Cond.machine_known("foremki"), "potem foremki")
 	r.station = 9
@@ -683,9 +724,10 @@ func _run_all() -> void:
 	Cond._cycle_illness()
 	ok(int(r.v2.illNext) >= 9 and int(r.v2.illNext) <= 10, "następny test za 2-3 cykle")
 	# laboratorium: lekarz wystarczy; krople z liści i fiolki
-	ok(not Cond.lab_ok().ok, "bez specjalisty laboratorium stoi")
-	r.workers.append(Game._new_worker(Game.make_passenger("lekarz")))
-	ok(Cond.lab_ok().ok, "lekarz prowadzi laboratorium")
+	Cond.allies().clear()
+	ok(not Cond.lab_ok().ok, "bez sojusznika laboratorium stoi")
+	_ally_with("lekarz")
+	ok(Cond.lab_ok().ok, "sojusznik lekarz uczy robić leki")
 	Ext._inv_add("lisc", 4)
 	Ext._inv_add("fiolka", 1)
 	ok(Cond.machine_start("lab", "krople"), "krople z kwiatu w laboratorium")
@@ -1422,6 +1464,33 @@ func _allies() -> void:
 	ok(Cond.ally_add(p2.id, "Raz.", "raz") == "same" and Cond.ally_add(p2.id, "", "Dwa.") == "empty", "Sojusznicy: dwa różne zdania")
 	ok(Cond.ally_add(p2.id, "Pada deszcz.", "Mam parasol.") == "", "Sojusznicy: drugi sojusznik z własnym hasłem")
 	ok(int(Cond.journal_counts().get("sojusznicy", 0)) == 2 and Cond.ally_list().size() == 2, "Sojusznicy: karta w dzienniku")
+	# odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem; sam pasażer z fachem nie wystarcza
+	var tj := String(p.job) if String(p.job) != String(q.job) else "inzynier"
+	ok(Cond.ally_job(String(p.job)), "Sojusznicy: fach sojusznika się liczy")
+	if String(q.job) != String(p.job) and String(q.job) != String(p2.job):
+		ok(not Cond.ally_job(String(q.job)), "Sojusznicy: pasażer z fachem, który nie jest sojusznikiem, niczego nie uczy")
+	ok(tj != "", "Sojusznicy: fach do sprawdzenia")
+	var al_ph: Array = Cond.ally_list()
+	ok((al_ph[0].get("photo", {}) as Dictionary).is_empty(), "Sojusznicy: bez zdjęcia karta ma postać z pytajnikiem")
+	r.items.aparat = 1.0
+	r.items.film = 2.0
+	ok(Game.photo(p.id) and not (Cond.ally_list()[0].get("photo", {}) as Dictionary).is_empty(), "Sojusznicy: zdjęcie wkleja się też na kartę sojusznika")
+	var eng := {"id": "rama_x", "final": false}
+	var al_keep: Array = Cond.allies().duplicate()
+	Cond.allies().clear()
+	ok(Game.part_block(eng) == "Potrzebny sojusznik: inżynier", "budowę w Warsztacie odblokowuje sojusznik inżynier")
+	var ep: Dictionary = Game.make_passenger("inzynier")
+	Cond.allies().append({"pid": int(ep.id), "a": "", "b": "", "look": ep.look, "name": "", "bg": "black", "job": "inzynier", "home": "", "age": 30})
+	ok(Game.part_block(eng) == "", "sojusznik inżynier, nawet gdy wysiadł: konduktor już umie i ma narzędzia")
+	var plyn := {}
+	for rc in Ext.recipes():
+		if String(rc.def.id) == "plyn":
+			plyn = rc
+	if not plyn.is_empty():
+		ok(String(plyn.why).begins_with("Potrzebny sojusznik") or String(plyn.why) == "Brakuje składników" or bool(plyn.ok), "przepis z fachem: sojusznik zamiast Albumu (" + String(plyn.why) + ")")
+	Cond.allies().clear()
+	ok(not Cond.lab_ok().ok and String(Cond.lab_ok().why).contains("sojusznik"), "laboratorium bez sojusznika lekarza albo chemika")
+	Cond.allies().append_array(al_keep)
 	# sojusznik podchodzi i mówi swoje zdanie; gracz wybiera odpowiedź
 	p.allyCall = true
 	p.chat = true
@@ -2043,7 +2112,7 @@ func _prompt9() -> void:
 	r.station = 30
 	Game.enter_demon()
 	dm.since = 3
-	for id in ["m_meat", "m_loyal", "v_wagons"]:
+	for id in ["m_meat", "m_lead", "m_boon", "v_wagons"]:
 		Game.meta.upgrades[id] = 3
 	Game.meta.upgrades["m_pet"] = 3
 	ok(Demon.tree_levels() >= 60 and Demon.scene_due("after") == "s6a", "P15: scena 6a po ok. 60 poziomach")

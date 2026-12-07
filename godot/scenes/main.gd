@@ -1665,11 +1665,6 @@ func do_talk(pid: int) -> void:
 	refresh_panel(true)
 
 
-func do_talk_worker(wid: int) -> void:
-	Ext.talk_worker(wid)
-	refresh_panel(true)
-
-
 func do_accuse(pid: int) -> void:
 	var nm := _pax_name(pid)
 	if not Ext.accuse(pid):
@@ -1817,9 +1812,6 @@ func _pax(pid: int) -> Dictionary:
 	for p in r.passengers:
 		if int(p.id) == pid:
 			return p
-	for w in r.workers:
-		if int(w.id) == pid:
-			return w
 	return {}
 
 

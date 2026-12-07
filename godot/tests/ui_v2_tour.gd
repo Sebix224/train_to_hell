@@ -770,6 +770,29 @@ func _p7_tour(main) -> void:
 	check(sec != null, "dziennik ma kategorię Pasażerowie")
 	await shot("p7_dziennik_pasazerowie")
 	check(_has_text(main, "Wyrzuć z pociągu"), "w dzienniku można wyrzucić kłamcę albo zdrajcę")
+	# odpowiedź autorki: bez zdjęcia postać z pytajnikiem; „Zrób zdjęcie” wkleja zdjęcie, pasażer jedzie dalej
+	check(main._overlay.find_child("PaxNoPhoto", true, false) != null, "wpis bez zdjęcia: postać z pytajnikiem")
+	check(main._overlay.find_child("AlbumTab", true, false) == null and not _has_text(main._overlay, "Album"), "Albumu nie ma")
+	var cam0 := float(r.items.get("aparat", 0))
+	var film0 := float(r.items.get("film", 0))
+	r.items.aparat = 1.0
+	r.items.film = 2.0
+	main.hud.close()
+	main.hud.open_journal("pasazerowie")
+	await _wait(0.4)
+	var pbtn: Node = main._overlay.find_child("PaxPhotoBtn", true, false)
+	check(pbtn != null, "wpis ma przycisk Zrób zdjęcie")
+	await shot("zdjecie_przed")
+	if pbtn != null:
+		pbtn.emit_signal("pressed")
+	await _wait(0.4)
+	check(r.passengers.has(p1) or r.passengers.has(p2), "po zdjęciu pasażer dalej jedzie")
+	check(main._overlay.find_child("PaxPhoto", true, false) != null, "zdjęcie wklejone do wpisu")
+	check(main._overlay.find_child("PaxNoPhoto", true, false) != null, "drugi wpis dalej z pytajnikiem")
+	check(_has_text(main._overlay, "Znaki szczególne:"), "opis ze znakami szczególnymi")
+	await shot("zdjecie_wklejone")
+	r.items.aparat = cam0
+	r.items.film = film0
 	main.hud.close()
 	# sojusznicy (odpowiedź autorki): hasło z listy albo własne, karta w dzienniku, sojusznik podchodzi z hasłem
 	var pa: Dictionary = r.passengers[5]
@@ -1145,8 +1168,10 @@ func _p16_tour(main) -> void:
 	# odpowiedź autorki: maszyny po kolei (piec, foremki, destylator, maszyna do soli…)
 	Game.meta.v2.mKnown = {"piec": true, "foremki": true, "destylator": true}
 	r.v2.erase("mFoundAt")
-	r.workers.append(Game._new_worker(Game.make_passenger("kucharz")))
-	check(Cond.machine_discover() and Cond.machine_known("sol"), "P19: kucharz uczy maszyny do soli")
+	var kp: Dictionary = Game.make_passenger("kucharz")
+	Cond.allies().append({"pid": int(kp.id), "a": "", "b": "", "look": (kp.look as Dictionary).duplicate(true), "name": "", "bg": "black", "job": "kucharz", "home": "", "age": 30})
+	check(Cond.machine_discover() and Cond.machine_known("sol"), "P19: sojusznik kucharz uczy maszyny do soli")
+	Cond.allies().pop_back()
 	await _wait(0.2)
 	await _key_press(KEY_U)
 	await _wait(0.4)

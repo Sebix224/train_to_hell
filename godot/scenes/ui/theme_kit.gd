@@ -357,6 +357,15 @@ static func portrait(look: Dictionary, px: float = 44, faded: bool = false, bg: 
 	return p
 
 
+## Wpis w dzienniku: wklejone zdjęcie albo postać z pytajnikiem (odpowiedź autorki).
+static func photo_slot(photo: Dictionary, px: float = 44, faded: bool = false, bg: String = "") -> PanelContainer:
+	if photo.is_empty():
+		var p := panel(Pal.PAPIER_3, 0, 0)
+		p.add_child(tex(Sprites.unknown_portrait(64, faded), px))
+		return p
+	return portrait(photo, px, faded, bg)
+
+
 ## kind: "" | warn | job
 static func tag(text: String, kind: String = "", tip: String = "") -> PanelContainer:
 	var bg := Pal.TUSZ

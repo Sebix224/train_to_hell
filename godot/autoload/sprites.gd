@@ -1411,6 +1411,31 @@ func portrait(look: Dictionary, size: int = 64, faded: bool = false, bg: String 
 		return blit(base, size))
 
 
+## Odpowiedź autorki: wpis w dzienniku bez zdjęcia ma postać z pytajnikiem; zdjęcie wkleja się później.
+const QMARK := [".###.", "#...#", "....#", "...#.", "..#..", "..#..", ".....", "..#.."]
+
+func unknown_portrait(size: int = 64, faded: bool = false) -> Texture2D:
+	return _cached("porq%d|%s" % [size, faded], func():
+		var img := new_img(40, 40)
+		img.fill(Color("#26232f"))
+		var sil := Color("#45414f")
+		for y in 40:
+			for x in 40:
+				var head := Vector2(x - 19.5, y - 15.0).length() <= 7.5
+				var body := y >= 25 and Vector2((x - 19.5) / 15.0, (y - 40.0) / 14.0).length() <= 1.0
+				if head or body:
+					img.set_pixel(x, y, sil)
+		var q := Color("#d0c9d8")
+		for gy in QMARK.size():
+			var row: String = QMARK[gy]
+			for gx in row.length():
+				if row[gx] == "#":
+					R(img, q, 15 + gx * 2, 11 + gy * 2, 2, 2)
+		if faded:
+			_fade(img)
+		return blit(img, size))
+
+
 func _portrait_bg(img: Image, bg: String, seed_n: int) -> void:
 	var a := Color("#303135")
 	var b := Color("#45474c")

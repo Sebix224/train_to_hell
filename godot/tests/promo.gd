@@ -90,9 +90,7 @@ func _setup() -> void:
 		var p: Dictionary = Game.make_passenger(job)
 		Cond.place(p)
 		r.passengers.append(p)
-		Game.photo(p.id)
-	for w in r.workers:
-		w.rel = 40
+		Cond.allies().append({"pid": int(p.id), "a": "", "b": "", "look": (p.look as Dictionary).duplicate(true), "name": "", "bg": "black", "job": job, "home": "", "age": 30})
 	var places: Array = Data.x.c.get("places", [])
 	for i in mini(20, places.size()):
 		Game.meta.x.places[places[(i * 11) % places.size()].id] = true

@@ -156,23 +156,16 @@ func _tour() -> void:
 	if quick:
 		await _sizes()
 		return
-	# zdjęcia: inżynier + jeden fachowiec (Prompt 29: z aparatem)
-	r.items.aparat = 1.0
-	for p in r.passengers.duplicate():
-		if p.job == "inzynier" or p.job == "zlomiarz":
-			Game.photo(p.id)
-	r.workers[0].traitor = true
-	r.workers[0].hinted = true
-	r.workers[0].look = Game.mutate_look(r.workers[0].look, true)
+	# odpowiedź autorki: Albumu nie ma; budować uczy sojusznik inżynier
+	_ensure_allies(["inzynier"])
 	r.body.prawa_noga = "lost"
 	r.body.watroba = "proteza"
 	if r.pet != null:
 		r.pet.bond = 150.0
-	for t in ["album", "pet", "work", "body", "quest", "mem"]:
+	for t in ["pet", "work", "body", "quest", "mem"]:
 		main.set_tab(t)
 		await _wait(0.3)
 		await shot("tab_" + t)
-	_ensure_workers(["inzynier", "zlomiarz"])
 	main.set_tab("work")
 	await press("Kup")
 	await press("Zbuduj")
@@ -296,7 +289,6 @@ func _tour() -> void:
 	if main.mode != "lobby":
 		errors.append("Wyjdź do lobby nie pokazało lobby")
 	await shot("lobby_with_run")
-	_ensure_workers(["zlomiarz"])
 	# nagród offline nie ma: nic nie zbiera się samo podczas nieobecności gracza
 	Game.meta.savedAt = Game.now_sec() - 3 * 3600.0
 	main._enter_loaded()
@@ -492,15 +484,8 @@ func _xtour() -> void:
 	var inv: Dictionary = r.x.inv
 	for k in ["notes", "lisc", "szklo", "fiolka_stazy", "sznur", "herbata"]:
 		inv[k] = {"notes": 9.0, "lisc": 12.0, "szklo": 4.0, "fiolka_stazy": 2.0, "sznur": 2.0, "herbata": 1.0}[k]
-	# pracownicy-naukowcy
-	for job in ["biolog", "lekarz", "inzynier"]:
-		var p: Dictionary = Game.make_passenger(job)
-		p.seat = Game.free_seat()
-		r.passengers.append(p)
-		Game.photo(p.id)
-	var rels := {"biolog": 45, "lekarz": 55, "inzynier": 35}
-	for w in r.workers:
-		w.rel = rels.get(w.job, 10)
+	# sojusznicy, którzy uczą (odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem)
+	_ensure_allies(["biolog", "lekarz", "inzynier"])
 	# miejsca w Atlasie
 	var places: Array = Data.x.c.get("places", [])
 	for i in mini(14, places.size()):
@@ -613,9 +598,14 @@ func _xtour() -> void:
 	Ext.accuse(t2.id)
 	await _wait(0.6)
 	await press_in(main._overlay, "Zamknij w więzieniu")
-	main.set_tab("album")
+	# złapani i więzienie: na karcie „Pasażerowie” w dzienniku (Albumu nie ma)
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	Cond.pax_note_add(r.passengers[0].id)
+	main.hud.open_journal("pasazerowie")
 	await _wait(0.4)
-	await shot("x_album")
+	await shot("x_wiezienie_w_dzienniku")
+	# przesłuchanie otwiera notkę w miejscu dziennika
 	await press("Przesłuchaj")
 	await _wait(0.3)
 	await shot("x_interrogate")
@@ -728,7 +718,7 @@ func _xtour() -> void:
 ## Długa gra: zakładki i klikanie, żeby sprawdzić, czy liczba osieroconych węzłów rośnie.
 func _soak() -> void:
 	var before: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
-	var tabs := ["wagon", "album", "pet", "work", "body", "quest", "mem", "inv", "help"]
+	var tabs := ["wagon", "pet", "work", "body", "quest", "mem", "inv", "help"]
 	var t0 := Time.get_ticks_msec()
 	var i := 0
 	while Time.get_ticks_msec() - t0 < 45000:
@@ -1077,23 +1067,19 @@ func _lobby_tour() -> void:
 	await _place_keys()
 
 
-## Pracownicy w Albumie potrzebni dalej w teście (losowe czarne przystanki mogą ich zabrać).
-func _ensure_workers(jobs: Array) -> void:
+## Sojusznicy z fachem potrzebni dalej w teście (odpowiedź autorki: Albumu nie ma, uczą sojusznicy).
+func _ensure_allies(jobs: Array) -> void:
 	var r = Game.run
 	if r == null:
 		return
 	for job in jobs:
-		var have := false
-		for w in r.workers:
-			if str(w.job) == job and not bool(w.get("traitor", false)):
-				have = true
-		if have:
+		if Cond.ally_job(str(job)):
 			continue
 		var p: Dictionary = Game.make_passenger(job)
-		if Cond.has_method("place"):
-			Cond.place(p)
+		Cond.place(p)
 		r.passengers.append(p)
-		Game.photo_free(p.id)
+		Cond.allies().append({"pid": int(p.id), "a": "", "b": "", "look": (p.look as Dictionary).duplicate(true), "name": "", "bg": "black",
+			"job": str(job), "home": "", "age": 30})
 
 
 ## Klawisz akcji z InputMap (po zmianie w ustawieniach też działa).

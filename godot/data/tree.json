@@ -59,9 +59,6 @@
    "name": "Wierny zwierzak",
    "desc": "Zwierzak zaczyna pętlę o 1 poziom wyżej w każdej gałęzi (zbieranie, polowanie, czujność)."
   },
-  "m_loyal": {
-   "branch": "pasazerowie"
-  },
   "m_lead": {
    "branch": "los",
    "requires": [
@@ -72,13 +69,6 @@
   "m_offline": {
    "branch": "automaty",
    "hidden": true
-  },
-  "m_keep": {
-   "branch": "pasazerowie",
-   "requires": [
-    "m_loyal"
-   ],
-   "max": 5
   },
   "m_ticket": {
    "branch": "cialo",
@@ -106,12 +96,6 @@
    "desc": "Więź ze zwierzakiem sama rozdziela się na najtańszą gałąź."
   },
   "a_gear": {
-   "branch": "automaty",
-   "requires": [
-    "v_auto"
-   ]
-  },
-  "a_photo": {
    "branch": "automaty",
    "requires": [
     "v_auto"
@@ -354,7 +338,7 @@
    "id": "v_traveler",
    "branch": "los",
    "name": "Podróżnik",
-   "desc": "Podróżnik w Albumie przerzuca najwyższą kość daniny (+10% za poziom), a oszukany podróżnik rzadziej mówi wysokie liczby.",
+   "desc": "Najwyższa kość daniny może się przerzucić (+10% za poziom), a oszukany podróżnik rzadziej mówi wysokie liczby.",
    "base": 12,
    "growth": 1.7,
    "max": 5
@@ -372,7 +356,7 @@
    "id": "v_hunter",
    "branch": "pasazerowie",
    "name": "Łowca",
-   "desc": "+20% mięsa z polowań; łowca w Albumie poluje skuteczniej.",
+   "desc": "+20% mięsa z polowań.",
    "base": 10,
    "growth": 1.6,
    "max": 5

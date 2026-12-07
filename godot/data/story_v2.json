@@ -235,9 +235,7 @@
    "Ktoś ma na sobie płaszcz osoby, która przed chwilą zniknęła."
   ],
   "traitorHint": [
-   "Jedna z fotografii wygląda inaczej, niż ją pamiętasz.",
-   "Album jest cięższy o kilka gramów.",
-   "Zdjęcia w albumie szepczą i cichną, gdy go otwierasz."
+   "Jedna z fotografii wygląda inaczej, niż ją pamiętasz."
   ]
  },
  "death": {
@@ -1033,6 +1031,38 @@
    "tribute": "Oddany demonowi.",
    "tributeF": "Oddana demonowi.",
    "watch": "Zegarek tyka."
+  },
+  "details": {
+   "_": "Znaki szczególne w opisie pasażera (odpowiedź autorki: szczegóły, żeby odróżniać osoby). Słowa od Claude, do poprawy przez autorkę. Kolejność jak w grafice: włosy 0–6, nakrycia głowy 0–3, bagaż 1 walizka, 2 plecak, 3 czarna walizka.",
+   "head": "Znaki szczególne:",
+   "hair": [
+    "czarne włosy",
+    "ciemne włosy",
+    "szarobrązowe włosy",
+    "jasne włosy",
+    "fioletowe włosy",
+    "siwe włosy",
+    "białe włosy"
+   ],
+   "glasses": "okulary",
+   "beard": "broda",
+   "hat": [
+    "czapka z daszkiem",
+    "czarny cylinder",
+    "fioletowy beret",
+    "czapka z nausznikami"
+   ],
+   "bag": [
+    "",
+    "walizka",
+    "plecak",
+    "czarna walizka z opaską"
+   ]
+  },
+  "photo": {
+   "_": "Zdjęcie (odpowiedź autorki): pasażer zostaje w pociągu, zdjęcie wkleja się do wpisu w dzienniku. Wpis bez zdjęcia ma postać z pytajnikiem.",
+   "btn": "Zrób zdjęcie",
+   "done": "Błysk."
   }
  },
  "pstate": {

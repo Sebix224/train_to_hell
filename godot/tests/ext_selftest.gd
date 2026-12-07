@@ -57,17 +57,16 @@ func _ready() -> void:
 	r = Game.run
 	r.body.lewa_noga = "lost"
 	Ext.on_body_taken("lewa_noga")
+	# odpowiedź autorki: Albumu nie ma; kto uczy budować, jest sojusznikiem
 	for job in ["lekarz", "inzynier"]:
 		var p := Game.make_passenger(job)
 		r.passengers.append(p)
-		Game.photo_free(p.id)
-	for w in r.workers:
-		w.rel = 60
+		Cond.allies().append({"pid": int(p.id), "a": "", "b": "", "look": (p.look as Dictionary).duplicate(true), "name": "", "bg": "black", "job": job, "home": "", "age": 30})
 	for k in ["sprezyny", "kable", "plyty"]:
 		r.items[k] = 100.0
 	r.x.inv.ksiazka = 1.0
 	var b := Ext.builds_for("body:lewa_noga")
-	ok(not b.is_empty() and b[0].ok, "budowa dostępna przy relacji 60")
+	ok(not b.is_empty() and b[0].ok, "budowa dostępna z sojusznikami lekarzem i inżynierem")
 	ok(Ext.start_build("body:lewa_noga", "b_leg"), "budowa rusza")
 	arrive_n(1)
 	ok(r.body.lewa_noga == "ok" and Ext.deficits().is_empty(), "bioniczna kończyna gotowa na następnej stacji")

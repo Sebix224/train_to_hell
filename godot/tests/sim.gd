@@ -149,11 +149,6 @@ func bot_ext() -> void:
 		var p2 = Rng.pick(r.passengers) if not r.passengers.is_empty() else null
 		if p2 != null and Ext.can_talk(p2.id):
 			Ext.talk(p2.id)
-	for wk in r.workers:
-		Ext.talk_worker(wk.id)
-		for g in ["ksiazka", "notes"]:
-			if wk.job in ["biolog", "lekarz", "inzynier"] and int(wk.rel) < 60:
-				Ext.gift(wk.id, g)
 	# Złapani zdrajcy
 	for c in Ext.caught().duplicate():
 		xstats.caught += 1
@@ -184,32 +179,10 @@ func bot_ext() -> void:
 func bot_economy() -> void:
 	var r = Game.run
 	var S: Dictionary = Game.S
-	while float(r.items.film) >= 1.0 and r.workers.size() < int(S.albumCap) and not r.flags.get("noPhotos", false):
-		var best = null
-		for p in r.passengers:
-			if best == null or _job_rank(p.job) < _job_rank(best.job):
-				best = p
-		if best == null or best.job == "pomocnik":
-			break
-		if not Game.photo(best.id):
-			break
+	bot_allies()
 	for p in r.passengers.duplicate():
 		if p.need != null:
 			Game.give_need(p.id)
-	for w in r.workers.duplicate():
-		if w.traitor and w.hinted:
-			Game.expose(w.id)
-	var all_known := true
-	for t in Game.BASE_TOPICS:
-		if not Game.known(t):
-			all_known = false
-	for w in r.workers.duplicate():
-		if int(w.loyalty) < 50 and float(r.items.ubrania) >= 3.0:
-			Game.gift_worker(w.id, "ubrania")
-		if all_known and w.job == "inzynier" and int(w.level) < 2:
-			Game.level_worker(w.id)
-		if not all_known and float(r.items.osobliwosci) >= int(w.level) + 4 and float(r.items.pieniadze) > 25 * int(w.level):
-			Game.level_worker(w.id)
 	if r.pet != null:
 		Game.click_pet()
 		var br := ["hunt", "watch", "collect"]
@@ -235,6 +208,36 @@ func bot_economy() -> void:
 	for i in range(r.quests.size() - 1, -1, -1):
 		if i < r.quests.size() and Game.quest_progress(r.quests[i]) >= int(r.quests[i].target):
 			Game.claim_quest(i)
+
+
+## Odpowiedź autorki: Albumu nie ma; kto uczy robić rzeczy, jest sojusznikiem. Bot zapisuje w dzienniku
+## i bierze za sojusznika po jednej osobie z potrzebnym fachem, a sojusznikom robi zdjęcia.
+const ALLY_JOBS := ["inzynier", "lekarz", "biochemik", "chemik", "kowal", "spawacz", "kucharz", "uczony"]
+
+func bot_allies() -> void:
+	var r = Game.run
+	if not Cond.journal_pax_open():
+		return
+	for p in r.passengers.duplicate():
+		var job := String(p.get("job", ""))
+		if not ALLY_JOBS.has(job) or Cond.ally_job(job) or bool(p.get("traitor", false)):
+			continue
+		if not Cond.pax_noted(p):
+			Cond.pax_note_add(p.id)
+		if not Cond.can_ally(p):
+			continue
+		if Cond.ally_pw_open():
+			var pairs: Array = Cond.ally_pairs_free()
+			if not pairs.is_empty():
+				Cond.ally_add(p.id, String(pairs[0].a), String(pairs[0].b))
+		else:
+			Cond.ally_add(p.id)
+		break
+	for a in Cond.allies():
+		var ap := Cond._passenger(int(a.pid))
+		if not ap.is_empty() and Cond.photo_ok(ap):
+			Game.photo(ap.id)
+			break
 
 
 func bot_demon() -> void:
@@ -266,14 +269,10 @@ func bot_demon() -> void:
 				ids.append(p.id)
 			Game.demon_act("pay", {"ids": ids, "meat": meat, "bound": Ext.bound_count()})
 		"shortage":
-			if r.workers.size() > 2:
-				Game.demon_act("worker", {"id": r.workers[r.workers.size() - 1].id})
-			elif float(r.items.osobliwosci) >= 1.0:
+			if float(r.items.osobliwosci) >= 1.0:
 				Game.demon_act("osobliwosc")
 			elif Ext.can_give_train():
 				Game.demon_act("train")
-			elif not r.workers.is_empty():
-				Game.demon_act("worker", {"id": r.workers[0].id})
 			else:
 				Game.demon_act("body")
 		"cards":
@@ -388,7 +387,7 @@ func simulate() -> void:
 				lost += 1
 		var row := [i + 1, r.station, r.journey, snappedf(float(r.time) / 60.0, 0.1),
 			Game.death.gain if Game.death != null else 0, Game.death.reason if Game.death != null else "END",
-			r.passengers.size(), r.workers.size(), int(r.items.mieso), int(r.items.osobliwosci),
+			r.passengers.size(), Cond.allies().size(), int(r.items.mieso), int(r.items.osobliwosci),
 			snappedf(float(Game.S.click), 0.1), lost, Game.meta.story.seen.size(), Game.meta.knowledge.size(),
 			r.stats.gamesWon, r.stats.gamesLost]
 		print(" ".join(row.map(func(x): return str(x))))
@@ -413,7 +412,7 @@ func selftest() -> void:
 	var after: int = Game.run.passengers.size()
 	var t1 := typeof(Game.run.passengers[0].id) == TYPE_INT
 	var t2 := typeof(Game.run.passengers[0].look.top) == TYPE_INT
-	var photo_ok: bool = Game.photo(pid) or float(Game.run.items.film) < 1.0
+	var photo_ok: bool = not Cond.photo_ok(Game.run.passengers[0]) or Game.photo(pid)
 	Game.resume()
 	for i in 100:
 		Game.tick(0.1)

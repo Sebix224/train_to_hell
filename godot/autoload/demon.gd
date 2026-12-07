@@ -310,7 +310,7 @@ func finish(id: String) -> void:
 	var r = Game.run
 	if r != null and r.demon != null:
 		r.demon.sceneDone = id
-		r.favor = clampi(int(r.favor) + 1 + (1 if Game.has_job("uczony") else 0), -5, 5)
+		r.favor = clampi(int(r.favor) + 1, -5, 5)
 	if SCENE_TOPIC.has(id):
 		learn(SCENE_TOPIC[id])
 	match id:

@@ -27,7 +27,7 @@ func new_meta() -> Dictionary:
 	return {
 		"version": 1, "echoes": 0, "totalEchoes": 0, "loops": 0, "bestStation": 0, "bestJourney": 0,
 		"upgrades": {}, "story": {"seen": {}}, "knowledge": {}, "challengesDone": {}, "challengePerks": {},
-		"keptWorkers": [], "daily": {"last": "", "streak": 0}, "pending": {}, "part1Done": false, "auto": {},
+		"daily": {"last": "", "streak": 0}, "pending": {}, "part1Done": false, "auto": {},
 		"settings": {"muted": false, "volume": 0.8, "fullscreen": false, "reduced": false},
 		"stats": {"clicks": 0, "kills": 0, "photos": 0, "tribute": 0, "gamesWon": 0, "gamesLost": 0, "demonVisits": 0, "stations": 0},
 		"tutorial": 0, "uid": 1, "seenIntro": false, "seenBar": false, "savedAt": 0.0,
@@ -235,16 +235,6 @@ func new_run(opts: Dictionary) -> Dictionary:
 		"autoAcc": 0.0, "lootPlan": 0, "lootGap": 0.0,
 		"stats": {"clicks": 0, "kills": 0, "stations": 0, "lootTaken": 0, "photos": 0, "needs": 0, "petLevels": 0, "builds": 0, "gamesWon": 0, "gamesLost": 0, "meatTributes": 0, "exposed": 0, "gearBought": 0, "demonVisits": 0, "tributePaid": 0},
 	}
-
-	# Kto pamięta portret, zaczyna z nim w albumie
-	var kept: Array = meta.keptWorkers
-	for w in kept.slice(0, mu("m_keep")):
-		var nw: Dictionary = w.duplicate(true)
-		nw.traitor = false
-		nw.hinted = false
-		nw.changedAt = 0
-		nw.look = w.photoLook.duplicate()
-		r.workers.append(nw)
 	return r
 
 
@@ -301,19 +291,10 @@ func body_v(part: String, ok: float, proteza: float, lost: float) -> float:
 	return lost
 
 
-func worker_levels(job: String) -> int:
-	var s := 0
-	for w in run.workers:
-		if w.job == job:
-			s += int(w.level)
-	return s
-
-
+## Odpowiedź autorki: Albumu nie ma. Kto uczy robić rzeczy, musi być sojusznikiem (sojusznik dalej jest pasażerem).
+## Sojusznicy pomagają, ale nie pracują dla konduktora: fach liczy się tylko tam, gdzie ktoś czegoś uczy.
 func has_job(job: String) -> bool:
-	for w in run.workers:
-		if w.job == job:
-			return true
-	return false
+	return Cond.ally_job(job)
 
 
 func _log(text: String, kind: String = "info") -> void:
@@ -378,10 +359,6 @@ func _find(arr: Array, id) -> int:
 # Statystyki pochodne
 # =====================================================================
 
-func loyal_factor(w: Dictionary) -> float:
-	return 0.5 + float(w.loyalty) / 200.0
-
-
 func calc() -> Dictionary:
 	var r = run
 	var m: Dictionary = r.mods
@@ -395,11 +372,7 @@ func calc() -> Dictionary:
 	var crit: float = clampf((0.05 + 0.015 * gear_lvl("lom") + 0.01 * mu("m_crit") + float(cp.get("crit", 0)) + om("crit") + float(m.crit) + buff("crit")) * body_v("lewa_reka", 1, 0.85, 0.5), 0.0, 0.6)
 	var qty: float = (1.0 + 0.12 * gear_lvl("worek")) * (1.0 + 0.03 * pc) * om("loot", 1.0) * (1.0 + buff("loot")) * body_v("watroba", 1, 0.92, 0.8) * (1.0 + float(cp.get("loot", 0)))
 	var auto: float = pc * 0.2 + float(m.auto)
-	for w in r.workers:
-		var j: Dictionary = Data.jobs[w.job]
-		if j.has("auto"):
-			auto += float(j.auto) * pow(1.6, int(w.level) - 1) * loyal_factor(w)
-	var vigil_pts: float = pw * 5 + worker_levels("straznik") * 10 + part_l("lampy") * 6 + float(cp.get("vigil", 0))
+	var vigil_pts: float = pw * 5 + part_l("lampy") * 6 + float(cp.get("vigil", 0))
 	S = {
 		"click": click,
 		"crit": crit,
@@ -410,19 +383,18 @@ func calc() -> Dictionary:
 		"autoPower": maxf(1.0, click * 0.4),
 		"dmg": 1.0 + gear_lvl("wnyki") + sqrt(click) * 0.5,
 		"petDps": ph * 0.6,
-		"meatMul": (1.0 + 0.04 * ph) * (1.0 + 0.15 * worker_levels("rzeznik")) * float(m.meatMul) * (1.0 + buff("meat")) * (1.0 + float(cp.get("meat", 0))),
+		"meatMul": (1.0 + 0.04 * ph) * float(m.meatMul) * (1.0 + buff("meat")) * (1.0 + float(cp.get("meat", 0))),
 		"vigilPts": vigil_pts,
 		"vigil": minf(0.85, 1.0 - exp(-vigil_pts / 40.0)),
 		"capacity": int(Cond.pax_rule("wagonCap", 44)) + 3 * part_l("siedzenia") + int(m.capacity),
-		"albumCap": 3 + gear_lvl("album"),
 		"stopDur": (10.0 + 2 * part_l("hamulce")) * body_v("prawa_noga", 1, 0.92, 0.75) * body_v("lewa_noga", 1, 0.92, 0.75),
 		"legMul": om("leg", 1.0) * (1.0 - 0.05 * part_l("sprzegi")) * body_v("pluco", 1, 1.05, 1.12),
-		"spoil": 0.12 * om("spoil", 1.0) * pow(0.7, part_l("chlodnia")) * (1.0 - minf(0.8, 0.2 * worker_levels("kucharz"))) * body_v("zoladek", 1, 1.3, 2),
-		"fareMul": om("fare", 1.0) * (1.0 + 0.25 * worker_levels("konduktor")) * (1.0 + 0.4 * part_l("automat")),
+		"spoil": 0.12 * om("spoil", 1.0) * pow(0.7, part_l("chlodnia")) * body_v("zoladek", 1, 1.3, 2),
+		"fareMul": om("fare", 1.0) * (1.0 + 0.4 * part_l("automat")),
 		"verminMul": om("vermin", 1.0) * (1.0 + buff("vermin")),
-		"echoMul": 1.0 + 0.1 * worker_levels("uczony") + float(cp.get("echo", 0)),
-		"buildDiscount": maxf(0.5, 1.0 - 0.05 * worker_levels("inzynier")),
-		"medDiscount": maxf(0.4, 1.0 - 0.15 * worker_levels("lekarz")),
+		"echoMul": 1.0 + float(cp.get("echo", 0)),
+		"buildDiscount": 1.0,
+		"medDiscount": 1.0,
 	}
 	Ext.calc_hook(S)
 	return S
@@ -639,19 +611,15 @@ func give_need(id) -> bool:
 	return true
 
 
-func _new_worker(p: Dictionary) -> Dictionary:
-	return {
-		"id": p.id, "name": Cond.worker_label(p), "job": p.job, "age": p.age, "world": p.world, "quirk": p.quirk,
-		"level": 1, "loyalty": mini(100, 55 + 6 * mu("m_loyal")),
-		"photoLook": p.look.duplicate(), "look": p.look.duplicate(),
-		"traitor": false, "hinted": false, "changedAt": 0,
-	}
-
-
+## Odpowiedź autorki: zdjęcie nigdy nie zabiera pasażera. Gracz klika „Zrób zdjęcie” przy wybranej osobie,
+## a zdjęcie (jak wygląda i skąd jest) wkleja się do jej wpisu w dzienniku. Pasażer jedzie dalej.
 func photo(pid) -> bool:
 	var r = run
-	var pi := _find(r.passengers, pid)
-	if pi >= 0 and bool(r.passengers[pi].get("scientist", false)):
+	var i := _find(r.passengers, pid)
+	if i < 0:
+		return false
+	var p: Dictionary = r.passengers[i]
+	if bool(p.get("scientist", false)):
 		_log("Obiektyw zachodzi mgłą. Tego człowieka nie da się sfotografować.", "info")
 		return false
 	if r.flags.get("noPhotos", false):
@@ -660,87 +628,18 @@ func photo(pid) -> bool:
 	# Prompt 29: bez aparatu nie ma zdjęć
 	if not Cond.has_camera():
 		return false
-	if r.workers.size() >= int(S.albumCap):
-		_log("Album jest pełny. Dorób strony w Warsztacie.", "bad")
-		return false
-	var free := Rng.chance(minf(0.8, worker_levels("fotograf") * 0.2))
-	if not free and float(r.items.film) < 1.0:
+	if float(r.items.film) < 1.0:
 		_log("Nie masz kliszy.", "bad")
 		Bus.sfx.emit("bad")
 		return false
-	var i := _find(r.passengers, pid)
-	if i < 0:
+	if not Cond.photo_ok(p):
 		return false
-	var p: Dictionary = r.passengers[i]
-	r.passengers.remove_at(i)
-	if not free:
-		add("film", -1)
-	r.workers.append(_new_worker(p))
+	add("film", -1)
+	Cond.pax_photo(p)
 	r.stats.photos += 1
 	meta.stats.photos += 1
-	calc()
-	_log("Błysk. %s jest teraz mały i mieszka w Albumie." % p.name, "good")
 	Bus.sfx.emit("photo")
 	return true
-
-
-func expose(wid) -> void:
-	var r = run
-	var i := _find(r.workers, wid)
-	if i < 0:
-		return
-	var w: Dictionary = r.workers[i]
-	if w.traitor:
-		Ext.caught_add(w, "worker")
-		r.workers.remove_at(i)
-		r.stats.exposed += 1
-		add("osobliwosci", 1)
-		add("film", 1)
-		for o in r.workers:
-			o.loyalty = mini(100, int(o.loyalty) + 6)
-		calc()
-		_log("To nie był %s. Ze zdjęcia wypada Osobliwość i czysta klisza." % w.name, "good")
-		Bus.sfx.emit("good")
-		Bus.exposed.emit({"ok": true, "name": w.name})
-	else:
-		w.loyalty = maxi(0, int(w.loyalty) - 25)
-		_log("%s patrzy na ciebie ze zdjęcia. Lojalność spada." % w.name, "bad")
-		Bus.sfx.emit("bad")
-		Bus.exposed.emit({"ok": false, "name": w.name})
-
-
-func level_cost(w: Dictionary) -> Dictionary:
-	return {"osobliwosci": int(w.level), "pieniadze": 25 * int(w.level)}
-
-
-func level_worker(wid) -> void:
-	var i := _find(run.workers, wid)
-	if i < 0:
-		return
-	var w: Dictionary = run.workers[i]
-	var c := level_cost(w)
-	if not has(c):
-		return
-	spend(c)
-	w.level = int(w.level) + 1
-	w.loyalty = mini(100, int(w.loyalty) + 15)
-	calc()
-	_log("%s awansuje na poziom %d." % [w.name, w.level], "good")
-	Bus.sfx.emit("levelup")
-
-
-func gift_worker(wid, item: String) -> void:
-	var i := _find(run.workers, wid)
-	if i < 0:
-		return
-	var w: Dictionary = run.workers[i]
-	var c := {"zloto": 1} if item == "zloto" else {"ubrania": 3}
-	if not has(c):
-		return
-	spend(c)
-	w.loyalty = mini(100, int(w.loyalty) + (30 if item == "zloto" else 12))
-	calc()
-	Bus.sfx.emit("coin")
 
 
 # =====================================================================
@@ -778,20 +677,15 @@ func part_block(def: Dictionary) -> String:
 		return "Nie wiesz jeszcze, że to w ogóle możliwe"
 	if def.has("needsMeta") and mu(def.needsMeta) < 1:
 		return "Odblokuj w Pamięci: " + Data.find_by_id(Data.meta_upgrades, def.needsMeta).get("name", "")
+	# odpowiedź autorki: budować uczy sojusznik (inżynier); nikt nie buduje za konduktora
 	if not has_job("inzynier"):
-		return "Potrzebny inżynier w Albumie"
+		return "Potrzebny sojusznik: inżynier"
 	if def.get("final", false):
 		for t in BASE_TOPICS:
 			if not known(t):
 				return "Musisz lepiej poznać demona"
-		var ok := false
-		for w in run.workers:
-			if w.job == "inzynier" and int(w.level) >= 2:
-				ok = true
-		if not ok:
-			return "Inżynier musi mieć poziom 2"
 		if not has_job("uczony") and not has_job("biochemik"):
-			return "Potrzebna nauka: uczony albo biochemik w Albumie"
+			return "Potrzebny sojusznik: uczony albo biochemik"
 	return ""
 
 
@@ -921,16 +815,9 @@ func pet_feed(n: int) -> bool:
 # Produkcja i automatyzacja
 # =====================================================================
 
+## Albumu nie ma, więc nikt nie wytwarza niczego dla konduktora (odpowiedź autorki: sojusznicy tylko pomagają).
 func production_rates() -> Dictionary:
-	var out := {}
-	for w in run.workers:
-		var j: Dictionary = Data.jobs[w.job]
-		if not j.has("prod"):
-			continue
-		var m := pow(1.6, int(w.level) - 1) * loyal_factor(w)
-		for k in j.prod.keys():
-			out[k] = float(out.get(k, 0.0)) + float(j.prod[k]) * m
-	return out
+	return {}
 
 
 func production(dt: float) -> void:
@@ -958,16 +845,11 @@ func automation(dt: float) -> void:
 	if auto_on("gear"):
 		var options := []
 		for g in Data.gear:
-			if g.id != "album" and gear_lvl(g.id) < int(g.max) and has(gear_cost(g)):
+			if gear_lvl(g.id) < int(g.max) and has(gear_cost(g)):
 				options.append(g)
 		if not options.is_empty():
 			options.sort_custom(func(a, b): return _sum(gear_cost(a)) < _sum(gear_cost(b)))
 			buy_gear(options[0].id)
-	if auto_on("photo") and not r.flags.get("noPhotos", false) and Cond.has_camera() and float(r.items.film) >= 1.0 and r.workers.size() < int(S.albumCap):
-		for p in r.passengers:
-			if p.job != "pomocnik":
-				photo(p.id)
-				break
 
 
 func _sum(c: Dictionary) -> float:
@@ -1142,9 +1024,6 @@ func apply_fx(fx) -> void:
 					add_passengers(int(f.n))
 				else:
 					remove_random_passengers(-int(f.n))
-			"loyalty":
-				for w in r.workers:
-					w.loyalty = clampi(int(w.loyalty) + int(f.n), 0, 100)
 			"favor":
 				r.favor = clampi(int(r.favor) + int(f.n), -5, 5)
 			"bond":
@@ -1172,29 +1051,12 @@ func apply_fx(fx) -> void:
 				r.buffs.append({"id": f.id, "t": float(f.dur), "mag": float(f.mag)})
 			"worker":
 				var np := make_passenger(String(f.job))
-				if r.workers.size() < int(S.albumCap):
-					np.seat = -1
-					r.passengers.append(np)
-					photo_free(np.id)
-				else:
-					Cond.place(np)
-					r.passengers.append(np)
-			"loseWorker":
-				if not r.workers.is_empty():
-					r.workers.remove_at(Rng.irange(0, r.workers.size() - 1))
+				Cond.place(np)
+				r.passengers.append(np)
 			"spawnVermin":
 				for i in int(f.n):
 					spawn_vermin()
 	calc()
-
-
-func photo_free(pid) -> void:
-	var i := _find(run.passengers, pid)
-	if i < 0:
-		return
-	var p: Dictionary = run.passengers[i]
-	run.passengers.remove_at(i)
-	run.workers.append(_new_worker(p))
 
 
 func maybe_event(dt: float) -> void:
@@ -1333,7 +1195,7 @@ func enter_stop() -> void:
 	r.stopLeft = stop_dur
 	# Wysiadają ci, którzy wrócili na swój przystanek; na ich miejsce wsiadają tutejsi, jadący do pracy.
 	var off := Cond.commute_leave()
-	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
+	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(round(om("board"))))
 	var n0: int = r.passengers.size()
 	# Prompt 32: ci sami ludzie wracają na swoje przystanki (z pracy, do pracy); nowi uzupełniają ubytek
 	var back := Cond.commute_board()
@@ -1349,27 +1211,6 @@ func enter_stop() -> void:
 	Cond.on_stop(fare)
 	Cond.on_pet_stop("safe")
 
-	var unpaid := 0
-	for w in r.workers:
-		var c := {"pieniadze": 2 * int(w.level)}
-		if has(c):
-			spend(c)
-			if int(w.loyalty) < 85:
-				w.loyalty = int(w.loyalty) + 2
-		else:
-			w.loyalty = maxi(0, int(w.loyalty) - 10)
-			unpaid += 1
-	if unpaid > 0:
-		_log("Nie stać cię na utrzymanie %d pracowników. Lojalność spada." % unpaid, "bad")
-
-	if has_job("mechanik") and float(r.items.czesci) >= 1.0:
-		var broken := []
-		for k in r.train.keys():
-			if r.train[k].broken:
-				broken.append(k)
-		if not broken.is_empty():
-			repair_part(broken[0])
-			_log("Mechanik naprawił: %s." % Data.find_by_id(Data.train_parts, broken[0]).name, "good")
 	r.lootPlan = 6 + gear_lvl("siatka") + Ext.stop_loot_bonus()
 	r.lootGap = 0.2
 	# Prompt 28: przed odjazdem pociąg jest zamknięty, aż konduktor skasuje bilety tych, którzy wsiedli
@@ -1408,19 +1249,6 @@ func apply_black() -> void:
 			changed += 1
 
 	var traitors := 0
-	for w in r.workers:
-		if w.traitor:
-			continue
-		var mult := float(Data.jobs[w.job].get("betray", 1.0))
-		var p := 0.25 * maxf(0.15, 1.0 - float(w.loyalty) / 100.0) * mult * (1.0 - float(S.vigil))
-		if Rng.chance(p):
-			w.traitor = true
-			w.look = mutate_look(w.look, true)
-			w.changedAt = r.station
-			w.hinted = Rng.chance(float(S.vigil))
-			traitors += 1
-			if w.hinted:
-				_log("%s jeży się na portret: %s." % [Cond.pet_name(), w.name], "bad")
 
 	var rot: float = float(r.items.mieso) * float(S.spoil)
 	add("mieso", -rot)
@@ -1434,7 +1262,7 @@ func apply_black() -> void:
 
 func meat_price() -> int:
 	var r = run
-	var p := maxi(2, 4 + 2 * (int(r.journey) - 1) + int(floor(float(r.station) / 15.0)) - (1 if known("powstanie") else 0) - int(floor(worker_levels("kucharz") / 2.0)))
+	var p := maxi(2, 4 + 2 * (int(r.journey) - 1) + int(floor(float(r.station) / 15.0)) - (1 if known("powstanie") else 0))
 	return maxi(1, p - mu("v_meat")) * 10  # w małych kawałkach mięsa
 
 
@@ -1508,9 +1336,9 @@ func enter_demon() -> void:
 func game_perks() -> Dictionary:
 	var r = run
 	return {
-		"rerolls": (1 if known("dziecinstwo") else 0) + (1 if has_job("hazardzista") else 0),
+		"rerolls": (1 if known("dziecinstwo") else 0),
 		"peek": known("przeszlosc"),
-		"edge": clampf((0.1 if known("demon") else 0.0) + worker_levels("hazardzista") * 0.03 + maxi(0, int(r.favor) - 1) * 0.02, 0.0, 0.4),
+		"edge": clampf((0.1 if known("demon") else 0.0) + maxi(0, int(r.favor) - 1) * 0.02, 0.0, 0.4),
 		"showOdds": known("nauka"),
 	}
 
@@ -1697,7 +1525,7 @@ func resolve_shortage() -> void:
 	if int(d.short) <= 0:
 		after_deal()
 		return
-	if r.workers.is_empty() and float(r.items.osobliwosci) < 1.0 and body_left().is_empty() and not Ext.can_give_train():
+	if float(r.items.osobliwosci) < 1.0 and body_left().is_empty() and not Ext.can_give_train():
 		die("tribute")
 		return
 	d.stage = "shortage"
@@ -1851,17 +1679,6 @@ func die(reason: String) -> void:
 	meta.echoes += gain
 	meta.totalEchoes += gain
 	meta.loops = int(meta.loops) + 1
-	var kept := []
-	for w in r.workers:
-		if not w.traitor:
-			kept.append(w)
-	kept.sort_custom(func(a, b): return int(a.level) > int(b.level))
-	var keep_out := []
-	for w in kept.slice(0, mu("m_keep")):
-		var c: Dictionary = w.duplicate(true)
-		c.loyalty = maxi(60, int(w.loyalty))
-		keep_out.append(c)
-	meta.keptWorkers = keep_out
 	death = {
 		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey, "energy": energy, "energyEchoes": energy_echoes, "points": pts,
 		"kills": r.stats.kills, "photos": r.stats.photos, "tribute": r.stats.tributePaid,
@@ -1902,23 +1719,6 @@ func next_final_game() -> void:
 	d.stage = "final_game"
 
 
-func betray(ids: Array) -> Dictionary:
-	var r = run
-	var stolen := {}
-	for id in ids:
-		var i := _find(r.workers, id)
-		if i < 0:
-			continue
-		r.workers.remove_at(i)
-		for k in ["pieniadze", "kartki", "gwozdzie", "sprezyny", "plyty", "kable", "mieso"]:
-			var n: float = float(r.items[k]) * Rng.next() * 0.3
-			add(k, -n)
-			stolen[k] = float(stolen.get(k, 0.0)) + n
-	r.favor = clampi(int(r.favor) - ids.size(), -5, 5)
-	calc()
-	return stolen
-
-
 func demon_act(action: String, p: Dictionary = {}) -> void:
 	var r = run
 	if r == null or r.demon == null:
@@ -1926,17 +1726,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 	var d: Dictionary = r.demon
 	match String(d.stage) + ":" + action:
 		"greet:continue":
-			var tr := []
-			for w in r.workers:
-				if w.traitor:
-					tr.append(w.id)
-			d.traitors = tr
-			if not tr.is_empty():
-				d.loot = betray(tr)
-				d.line = say("traitor")
-				d.stage = "betrayal"
-			else:
-				to_roll()
+			to_roll()
 		"greet:final":
 			# odpowiedź autorki: zbudowany sprzęt → wybuch, portal, gracz przechodzi przez portal = koniec gry
 			# (bez ostatnich gier z demonem; demon nie ginie)
@@ -1951,8 +1741,6 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			d.stake = {"kind": "life", "label": "Życie"}
 			next_final_game()
 		"final_offer:decline":
-			to_roll()
-		"betrayal:continue":
 			to_roll()
 		"roll:roll":
 			roll_dice()
@@ -1999,13 +1787,6 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				d.short = maxi(0, int(d.short) - 2)
 				calc()
 				Bus.sfx.emit("thunk")
-				resolve_shortage()
-		"shortage:worker":
-			var i := _find(r.workers, p.get("id"))
-			if i >= 0:
-				r.workers.remove_at(i)
-				d.short = int(d.short) - 1
-				calc()
 				resolve_shortage()
 		"shortage:osobliwosc":
 			if float(r.items.osobliwosci) >= 1.0:
@@ -2364,10 +2145,6 @@ func view():
 			mood = "happy"
 		elif not r.vermin.is_empty() and int(r.pet.hunt) > 0:
 			mood = "hunt"
-		else:
-			for w in r.workers:
-				if w.traitor and w.hinted:
-					mood = "alert"
 	var ps := []
 	var here_wagon := Cond.wagon()
 	var in_wagon := Cond.location() == "wagon"

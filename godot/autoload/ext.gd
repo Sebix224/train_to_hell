@@ -51,11 +51,6 @@ func ensure() -> void:
 			x[k] = defs[k]
 	for p in r.passengers:
 		decorate_passenger(p, true)
-	for w in r.workers:
-		if not w.has("rel"):
-			w.rel = 10
-		if not w.has("talked"):
-			w.talked = -1
 	Cond.ensure()
 
 
@@ -875,37 +870,6 @@ func talk(pid) -> Dictionary:
 	return res
 
 
-func talk_worker(wid) -> Dictionary:
-	var r = Game.run
-	for w in r.workers:
-		if w.id != wid:
-			continue
-		if int(w.get("talked", -1)) == int(r.station):
-			return {}
-		w.talked = int(r.station)
-		var gain := 4.0 + respect() / 25.0
-		w.rel = mini(100, int(w.get("rel", 10)) + int(round(gain)))
-		var job: String = w.job if w.job in ["biolog", "lekarz", "inzynier"] else "other"
-		var res := {"wid": wid, "name": w.name, "rel": w.rel, "text": _line(["talk", "worker", job], "Rozmawiacie chwilę.")}
-		_ev("talk", res)
-		return res
-	return {}
-
-
-func gift(wid, item: String) -> bool:
-	var bonus := {"notes": 8, "ksiazka": 20, "herbata": 5}
-	if not bonus.has(item) or inv_count(item) < 1.0:
-		return false
-	for w in Game.run.workers:
-		if w.id == wid:
-			_inv_take(item, 1)
-			w.rel = mini(100, int(w.get("rel", 10)) + int(bonus[item]))
-			w.loyalty = mini(100, int(w.loyalty) + 5)
-			Bus.sfx.emit("coin")
-			return true
-	return false
-
-
 # =====================================================================
 # Zdrajcy, związani, więzienie
 # =====================================================================
@@ -1137,13 +1101,6 @@ func _pay(cost: Dictionary) -> void:
 			_inv_take(k, float(cost[k]))
 
 
-func _rel_ok(job: String, rel: int) -> bool:
-	for w in Game.run.workers:
-		if w.job == job and int(w.get("rel", 0)) >= rel:
-			return true
-	return false
-
-
 func recipes() -> Array:
 	var out := []
 	if Game.run == null:
@@ -1162,8 +1119,9 @@ func recipes() -> Array:
 			continue
 		if not up_ok:
 			why = "Potrzebne ulepszenie medyczne"
-		elif def.has("needs") and not _rel_ok(def.needs.job, int(def.needs.rel)):
-			why = "Potrzebny: %s (relacja %d)" % [Data.jobs[def.needs.job].name, int(def.needs.rel)]
+		elif def.has("needs") and not Cond.ally_job(String(def.needs.job)):
+			# odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem
+			why = "Potrzebny sojusznik: %s" % Cond.job_name(String(def.needs.job))
 		elif def.has("machine") and not Cond.machine_built(String(def.machine)):
 			why = "Potrzebne: " + Cond.machine_name(String(def.machine))
 		elif not _have(def.get("tools", {})):
@@ -1365,8 +1323,8 @@ func builds_for(key: String) -> Array:
 			why = "Budowa już trwa"
 		else:
 			for job in b.needs.keys():
-				if not _rel_ok(job, int(b.needs[job])):
-					why = "Potrzebny: %s (relacja %d)" % [Data.jobs[job].name, int(b.needs[job])]
+				if not Cond.ally_job(String(job)):
+					why = "Potrzebny sojusznik: %s" % Cond.job_name(String(job))
 					break
 			if why == "" and not _have(b.cost):
 				why = "Brakuje materiałów"
