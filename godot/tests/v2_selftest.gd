@@ -88,6 +88,19 @@ func _p30_states() -> void:
 	ok(float(Cond.pstate().press) > 0.0 and Cond.info_known("press"), "Odp.: presja (drżenie ekranu)")
 	v.meds["strz_presja"] = 1
 	ok(Cond.use_med("strz_presja") and float(Cond.pstate().press) == 0.0, "Odp.: zastrzyk na presję")
+	# zmęczenie: obraz co jakiś czas na chwilę się rozmywa, od początku gry
+	var ph0 := String(r.phase)
+	r.phase = "travel"
+	var ps0: Dictionary = Cond._ps()
+	ps0.erase("blur")
+	ps0.blurT = 0.05
+	Cond._tick_blur(0.1)
+	var bd := float(ps0.get("blurDur", 0.0))
+	Cond._tick_blur(bd * 0.5)
+	ok(bd > 0.0 and float(Cond.pstate().blur) > 0.9, "Autorka: zmęczenie rozmywa obraz na chwilę")
+	Cond._tick_blur(bd)
+	ok(float(Cond.pstate().blur) == 0.0 and float(ps0.blurT) > 0.0, "Autorka: rozmycie mija i wraca później")
+	r.phase = ph0
 	# strach bez zastrzyku: utrata przytomności i ominięty przystanek
 	var s0 := int(r.station)
 	r.phase = "travel"
@@ -1830,6 +1843,18 @@ func _prompt9() -> void:
 	for i in 3:
 		Cond._collect_note("wagon")
 	ok(Game.known("nauka"), "P9: komplet kartek o nauce to temat")
+	# kartka o tabletkach na zmęczenie dopiero w drugiej grze
+	_fresh()
+	var sen: Dictionary = {}
+	for n in Data.story.conductorNotes:
+		if String(n.id) == "kn_sen":
+			sen = n
+	ok(not sen.is_empty() and String(sen.text).contains("Mei") and String(sen.text).contains("tabletki"), "Autorka: kartka o tabletkach na zmęczenie (jej tekst)")
+	Game.meta.loops = 0
+	ok(Cond._next_cnote() != "kn_sen", "Autorka: w pierwszej grze nie ma kartki o tabletkach")
+	Game.meta.loops = 1
+	ok(Cond._next_cnote() == "kn_sen", "Autorka: kartka o tabletkach w drugiej grze")
+	Game.meta.loops = 0
 
 
 # ---------------------------------------------------------------- Prompt 10: przystanki

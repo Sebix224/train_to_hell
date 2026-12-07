@@ -1,10 +1,11 @@
 extends Control
-## Prompt 28: osobna grafika kasowania biletów. Widać głównie ręce: pasażer trzyma bilet,
-## konduktor zaciska kasownik. Na kasowniku dioda (Prompt 7: czerwona, zielona, żółta).
+## Prompt 28: osobna grafika kasowania biletów. Widać głównie ręce. Odpowiedź autorki: nie ma
+## papierowych biletów; konduktor przykłada maszynkę do nadgarstka pasażera, tam gdzie sprawdza się
+## puls. Na maszynce dioda (Prompt 7: czerwona, zielona, żółta).
 
 const PX := 3.0
 const W := 76
-const H := 44
+const H := 48
 const LED := {"red": Color("#d8454f"), "green": Color("#5ccf7c"), "yellow": Color("#e7cf55")}  # KEEP_COLOR: dioda
 
 var frac := 0.0
@@ -41,37 +42,51 @@ func _r(x: float, y: float, w: float, h: float, c: Color) -> void:
 func _draw() -> void:
 	_r(0, 0, W, H, Color(Pal.CZERN, 0.9))
 	draw_rect(Rect2(Vector2.ZERO, Vector2(W, H) * PX), Pal.SCIANA_3, false, 2.0)
-	# bilet
-	_r(20, 15, 32, 15, Pal.KARTON)
-	_r(20, 15, 32, 1, Pal.KARTON_3)
-	_r(23, 18, 14, 1, Pal.TUSZ_2)
-	_r(23, 21, 19, 1, Pal.TUSZ_2)
-	_r(23, 24, 10, 1, Pal.TUSZ_2)
-	if holed:
-		_r(46, 21, 2, 2, Pal.CZERN)
-	# ręka pasażera (z lewej): rękaw, dłoń, kciuk na bilecie, palce pod spodem
-	_r(0, 27, 11, 12, sleeve_pax)
-	_r(0, 27, 11, 1, sleeve_pax.lightened(0.2))
-	_r(9, 25, 10, 10, skin_pax)
-	_r(16, 19, 7, 4, skin_pax)
-	_r(16, 19, 7, 1, skin_pax.lightened(0.15))
-	_r(15, 29, 9, 3, skin_pax.darkened(0.12))
-	# kasownik: dolna szczęka pod biletem, górna opada, korpus z diodą
-	var gap := roundf((1.0 - frac) * 6.0)
-	_r(42, 30, 15, 4, Pal.TUSZ_2)
-	_r(42, 9 - gap + 2, 15, 4, Pal.TUSZ_2)
-	_r(42, 9 - gap + 5, 15, 1, Pal.POPIEL)
-	_r(45, 13 - gap + 2, 4, 2 if gap > 0.0 else 1, Pal.SREBRO)
-	_r(55, 8, 7, 27, Pal.SCIANA_3)
-	_r(55, 8, 7, 1, Pal.POPIEL)
+	# ręka pasażera (z lewej), wnętrzem dłoni do góry: rękaw, przedramię, nadgarstek, dłoń
+	_r(0, 30, 14, 14, sleeve_pax)
+	_r(0, 30, 14, 1, sleeve_pax.lightened(0.2))
+	_r(13, 30, 1, 14, sleeve_pax.darkened(0.25))
+	_r(14, 32, 34, 9, skin_pax)
+	_r(14, 32, 34, 1, skin_pax.lightened(0.15))
+	_r(14, 40, 34, 1, skin_pax.darkened(0.15))
+	_r(48, 33, 4, 7, skin_pax)
+	_r(48, 39, 4, 1, skin_pax.darkened(0.15))
+	_r(52, 31, 10, 11, skin_pax)
+	_r(52, 31, 10, 1, skin_pax.lightened(0.15))
+	_r(54, 35, 6, 3, skin_pax.darkened(0.08))
+	_r(53, 29, 6, 2, skin_pax)
+	_r(57, 28, 3, 2, skin_pax)
+	_r(53, 29, 4, 1, skin_pax.lightened(0.15))
+	for k in 4:
+		var fl := 8.0 - absf(1.5 - float(k)) * 1.5
+		_r(62, 32 + k * 2.5, fl, 2, skin_pax)
+		_r(62, 34 + k * 2.5, fl, 0.5, skin_pax.darkened(0.2))
+	# żyły po wewnętrznej stronie nadgarstka
+	var vein := skin_pax.darkened(0.2).lerp(Pal.GRANAT, 0.25)
+	_r(30, 35, 18, 1, vein)
+	_r(34, 37, 14, 1, vein)
+	# maszynka: opada na nadgarstek, w miejsce, gdzie sprawdza się puls
+	var drop := roundf(frac * 12.0)
+	var y0 := 6.0 + drop
+	_r(36, y0, 15, 11, Pal.TUSZ_2)
+	_r(36, y0 + 10, 15, 1, Pal.SCIANA_3)
+	_r(38, y0 + 3, 6, 5, Pal.CZERN)
+	_r(40, y0 + 11, 5, 3, Pal.SREBRO)
+	_r(40, y0 + 13, 5, 1, Pal.POPIEL)
 	var lc: Color = LED.get(led, Pal.SCIANA_2)
-	_r(57, 11, 3, 3, lc)
+	_r(46, y0 + 4, 3, 3, lc)
 	if led != "":
-		draw_rect(Rect2(Vector2(56, 10) * PX, Vector2(5, 5) * PX), Color(lc, 0.35), false, 2.0)
-	# ręka konduktora (z prawej): mundur z lamówką, dłoń zaciska kasownik
-	_r(66, 27, 10, 12, Pal.GRANAT)
-	_r(66, 27, 1, 12, Pal.LAMPA)
-	var squeeze := roundf(frac * 2.0)
-	_r(59 - squeeze, 22, 9, 11, skin_me)
-	_r(59 - squeeze, 22, 9, 1, skin_me.lightened(0.15))
-	_r(57 - squeeze, 25, 3, 7, skin_me.darkened(0.1))
+		draw_rect(Rect2(Vector2(45, y0 + 3) * PX, Vector2(5, 5) * PX), Color(lc, 0.35), false, 2.0)
+	if holed:
+		# odczytany puls na ekraniku
+		_r(38, y0 + 5, 2, 1, Pal.POPIEL)
+		_r(40, y0 + 3, 1, 3, Pal.POPIEL)
+		_r(41, y0 + 6, 1, 1, Pal.POPIEL)
+		_r(42, y0 + 5, 2, 1, Pal.POPIEL)
+	# ręka konduktora (z prawej, z góry): mundur z lamówką, dłoń trzyma maszynkę od góry
+	_r(50, 0, 16, y0 - 2, Pal.GRANAT)
+	_r(50, y0 - 3, 16, 1, Pal.LAMPA)
+	_r(39, y0 - 4, 16, 5, skin_me)
+	_r(39, y0 - 4, 16, 1, skin_me.lightened(0.15))
+	_r(36, y0 - 3, 4, 7, skin_me.darkened(0.1))
+	_r(36, y0 + 1, 3, 1, skin_me.darkened(0.25))

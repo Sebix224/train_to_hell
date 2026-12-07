@@ -2,11 +2,31 @@ extends Control
 ## Odpowiedź autorki: stany gracza widać na ekranie, bez napisów.
 ## Stres i strach: czarne plamy rosną, aż gracz straci przytomność (chyba że wstrzyknie biały lek).
 ## Krwawienie: czerwone brzegi ekranu pulsują jak serce (słabiej po maści). Presja: drżenie robi main.gd.
+## Zmęczenie: co jakiś czas obraz na chwilę się rozmywa (bez wyjaśnienia).
 
 const SPOTS := 14
+const BLUR_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform float px = 0.0;
+void fragment() {
+	vec2 st = SCREEN_PIXEL_SIZE * px;
+	vec3 acc = vec3(0.0);
+	float ws = 0.0;
+	for (int x = -2; x <= 2; x++) {
+		for (int y = -2; y <= 2; y++) {
+			float w = 1.0 / (1.0 + float(x * x + y * y));
+			acc += texture(screen_tex, SCREEN_UV + vec2(float(x), float(y)) * st).rgb * w;
+			ws += w;
+		}
+	}
+	COLOR = vec4(acc / ws, 1.0);
+}
+"""
 var _seed := []
 var _t := 0.0
 var _st := {}
+var _blur: ColorRect
 
 
 func _ready() -> void:
@@ -20,7 +40,24 @@ func _ready() -> void:
 
 func set_state(st: Dictionary) -> void:
 	_st = st
-	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false))
+	var bl := float(st.get("blur", 0.0))
+	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01
+	if bl > 0.01 and _blur == null:
+		_blur = ColorRect.new()
+		_blur.name = "Blur"
+		_blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_blur.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var sh := Shader.new()
+		sh.code = BLUR_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_blur.material = m
+		add_child(_blur)
+		move_child(_blur, 0)
+	if _blur != null:
+		_blur.visible = bl > 0.01
+		if _blur.visible:
+			(_blur.material as ShaderMaterial).set_shader_parameter("px", bl * float(st.get("blurPx", 6.0)))
 	if visible:
 		queue_redraw()
 

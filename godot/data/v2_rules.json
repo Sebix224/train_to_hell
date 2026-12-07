@@ -130,7 +130,9 @@
   "combos": [["powietrze", "ogien", "Wiatr rozdmuchuje ogień"], ["powietrze", "blyskawica", "Burza"], ["woda", "blyskawica", "Woda niesie prąd"], ["woda", "lod", "Grad"], ["ziemia", "lawa", "Magma ze skał"], ["ogien", "lawa", "Żar"], ["ziemia", "woda", "Osuwisko"]]},
  "playerState": {
   "_": "Odpowiedź autorki: krwotok (nóż zdrajcy), stres i strach (czarne plamy, bez zastrzyku utrata przytomności), presja (drżenie ekranu). Maść zatrzymuje krwawienie częściowo i na chwilę, zastrzyk całkowicie. Igła strzykawki się zużywa (jedno użycie).",
-  "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "mascStations": 2, "fearTime": 10, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12
+  "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "mascStations": 2, "fearTime": 10, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12,
+  "_blur": "Odpowiedź autorki: zmęczenie od początku gry, bez wyjaśnienia: co jakiś czas obraz na chwilę się rozmywa (sekundy).",
+  "blurEvery": [45, 100], "blurTime": [2.5, 4.5], "blurPx": 6.0
  },
  "randomEvents": false,
  "screens": {"_": "Odpowiedź autorki: ekraniki przy stolikach (pasażer płaci sekundą życia, dla Unmei to czas) i monitor w pokoju konduktora.", "every": [18, 40], "time": 6, "cost": 1},

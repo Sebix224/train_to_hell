@@ -447,14 +447,15 @@ func _img(w: int, h: int) -> Image:
 
 
 func _build_icons() -> void:
-	# bilet do skasowania 11×8
+	# do skasowania 11×8: bez papierowego biletu (odpowiedź autorki), znak pulsu jak na ekraniku maszynki
 	var t := _img(11, 8)
 	S.R(t, Color("#211f23"), 0, 0, 11, 8)
-	S.R(t, Color("#d0c9d8"), 1, 1, 9, 6)
-	S.R(t, Color("#693c87"), 1, 2, 9, 1)
-	S.R(t, Color("#56515b"), 3, 4, 5, 1)
-	S.clear(t, 8, 5, 1, 1)
-	S.R(t, Color("#211f23"), 8, 5, 1, 1)
+	S.R(t, Color("#2e2a35"), 1, 1, 9, 6)
+	S.R(t, Color("#d0c9d8"), 1, 4, 3, 1)
+	S.R(t, Color("#d0c9d8"), 4, 2, 1, 3)
+	S.R(t, Color("#d0c9d8"), 5, 4, 1, 2)
+	S.R(t, Color("#d0c9d8"), 6, 3, 1, 2)
+	S.R(t, Color("#d0c9d8"), 7, 4, 3, 1)
 	icons["ticket"] = S.tex(t)
 	# gapowicz: dymek z „?” 13×15
 	var q := _img(13, 15)

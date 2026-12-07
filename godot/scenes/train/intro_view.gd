@@ -447,7 +447,7 @@ func _person(coat: Color, dark: Color, f: int, kind: int) -> Texture2D:
 	return S.tex(img)
 
 
-## Wnętrze przedziału wokół dużego okna: aksamitne zasłony, parapet, stolik z biletem i kasownikiem.
+## Wnętrze przedziału wokół dużego okna: aksamitne zasłony, parapet, stolik z kasownikiem.
 func _frame() -> Texture2D:
 	var g: Image = S.new_img(480, 270)
 	S.R(g, art.K("wall"), 0, 0, 480, 270)
@@ -469,14 +469,10 @@ func _frame() -> Texture2D:
 	while sx < WIN.position.x + WIN.size.x + 6:
 		S.R(g, art.K("silver"), sx + 3, WIN.position.y + 3, 1, 1)
 		sx += 7
-	# stolik pod oknem: bilet, kasownik i filiżanka
+	# stolik pod oknem: kasownik i filiżanka (papierowych biletów nie ma)
 	S.R(g, art.K("wood_d"), 120, 226, 240, 6)
 	S.R(g, art.K("wood"), 120, 226, 240, 4)
 	S.R(g, art.K("wood_l"), 120, 226, 240, 1)
-	S.R(g, art.K("paper"), 200, 220, 18, 7)
-	S.R(g, Color("#9e97ad"), 202, 222, 10, 1)
-	S.R(g, Color("#9e97ad"), 202, 224, 7, 1)
-	S.R(g, Color("#0a090d"), 214, 221, 2, 2)
 	S.R(g, art.K("silver"), 236, 222, 14, 3)
 	S.R(g, Color("#4a3a6a"), 248, 223, 10, 2)
 	S.R(g, Color("#e2deea"), 290, 216, 10, 10)

@@ -650,14 +650,46 @@ func _ps() -> Dictionary:
 	return v.ps
 
 
-## Dla interfejsu: krwawienie, czarne plamy (0..1) i drżenie (0..1).
+## Dla interfejsu: krwawienie, czarne plamy (0..1), drżenie (0..1) i rozmycie ze zmęczenia (0..1).
 func pstate() -> Dictionary:
 	var ps := _ps()
 	var ft := float(ps_rule("fearTime", 25.0))
 	var pt := float(ps_rule("pressTime", 30.0))
+	var blur := 0.0
+	var bd := float(ps.get("blurDur", 0.0))
+	if bd > 0.0 and float(ps.get("blur", -1.0)) >= 0.0:
+		blur = sin(PI * clampf(1.0 - float(ps.blur) / bd, 0.0, 1.0))
 	return {"bleed": bool(ps.bleed), "masc": float(ps.masc) > 0.0,
 		"fear": (1.0 - clampf(float(ps.fear) / ft, 0.0, 1.0)) if float(ps.fear) >= 0.0 else 0.0,
-		"press": clampf(float(ps.press) / pt, 0.0, 1.0) if float(ps.press) >= 0.0 else 0.0}
+		"press": clampf(float(ps.press) / pt, 0.0, 1.0) if float(ps.press) >= 0.0 else 0.0,
+		"blur": blur, "blurPx": float(ps_rule("blurPx", 6.0))}
+
+
+## Odpowiedź autorki: zmęczenie od początku gry, bez wyjaśnienia. Co jakiś czas obraz na chwilę się rozmywa.
+func _tick_blur(real: float) -> void:
+	var r = Game.run
+	if not (r.phase == "travel" or r.phase == "stop"):
+		return
+	var ps := _ps()
+	if float(ps.get("blur", -1.0)) >= 0.0:
+		ps.blur = float(ps.blur) - real
+		if float(ps.blur) < 0.0:
+			ps.blur = -1.0
+		return
+	if not ps.has("blurT"):
+		ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
+	ps.blurT = float(ps.blurT) - real
+	if float(ps.blurT) > 0.0:
+		return
+	ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
+	ps.blurDur = _rand_range(ps_rule("blurTime", [2.5, 4.5]))
+	ps.blur = float(ps.blurDur)
+
+
+func _rand_range(a) -> float:
+	if typeof(a) == TYPE_ARRAY and a.size() >= 2:
+		return float(a[0]) + Rng.next() * (float(a[1]) - float(a[0]))
+	return float(a)
 
 
 func bleed_start(text: String = "") -> void:
@@ -726,6 +758,7 @@ func _tick_pstate(dt: float, real: float) -> void:
 	var ps := _ps()
 	if String(v.faint.state) == "fainted":
 		return
+	_tick_blur(real)
 	if bool(ps.bleed):
 		var k := float(ps_rule("mascPart", 0.5)) if float(ps.masc) > 0.0 else 1.0
 		v.stamina = maxf(0.0, float(v.stamina) - float(ps_rule("bleedDrain", 1.2)) * k * dt)
@@ -3357,6 +3390,9 @@ func _next_cnote() -> String:
 			continue
 		var nf := String(d.get("needFlag", ""))
 		if nf != "" and not flag(nf):
+			continue
+		# kartka dopiero od którejś gry (np. od drugiej: needLoops 1)
+		if int(Game.meta.get("loops", 0)) < int(d.get("needLoops", 0)):
 			continue
 		var blocked := false
 		for tp in d.get("needTopics", []):
