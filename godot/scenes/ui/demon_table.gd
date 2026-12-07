@@ -574,7 +574,7 @@ func render() -> void:
 			_body.add_child(_total("%d : %d" % [int(f2.wins), int(f2.losses)]))
 			_act("Następna runda", "lamp_big", _da("continue"))
 		"victory":
-			say = "Demon oddaje ci Ładunek. Nie śmieje się."
+			say = ""
 			mood = "angry"
 			_act("Odpal Ładunek", "lamp_big", func():
 				ui.ov.ending_page = 0

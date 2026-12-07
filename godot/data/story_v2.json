@@ -353,38 +353,15 @@
   ]
  },
  "ending": {
+  "_": "Odpowiedź autorki: zbudowany sprzęt, portal się otwiera, gracz przechodzi przez portal przy wybuchu. Po wybuchu opis wybuchu (Prompt 1) i Finał autorki. Demon nie ginie. Potem animacja łąki i „Ciąg dalszy nastąpi”.",
   "pages": [
-   {
-    "title": "Ładunek",
-    "text": "Demon odkłada kości i przestaje się śmiać. Wstaje i prowadzi cię przez cały skład. Pasażerowie nie podnoszą wzroku. Na przodzie, w ślepej blasze, jest klapa, której nikt wcześniej nie widział. Ładunek jest ciężki i ciepły jak śpiące zwierzę."
-   },
-   {
-    "title": "Znak",
-    "text": "Za klapą nie ma torów. Jest tunel, gładki i czarny, i drży jak struna. Demon stoi obok i milczy. Opuszczasz ładunek w ciemność. Twój zwierzak siedzi przy twojej nodze i nie odwraca wzroku."
-   },
-   {
-    "title": "Wybuch",
-    "text": "Najpierw robi się cicho. Potem jasno, tak jasno, że widzisz przez własne dłonie. Minus staje się plusem. Ściany tunelu wypuszczają powietrze jak płuca po bardzo długo wstrzymywanym oddechu i zaczynają się składać, warstwa po warstwie."
-   },
-   {
-    "title": "Masa",
-    "text": "Dodatnia energia nie płonie. Waży. Spływa tam, gdzie świat jest najcięższy: do jąder planet, do wnętrza Słońca, do jądra wszechświata. Każdy z mijanych światów robi się odrobinę cięższy i odrobinę spokojniejszy. Nic się nie rozsypuje. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu."
-   },
-   {
-    "title": "Portal",
-    "text": "Wyskakujesz z pociągu w jasność, a zwierzak skacze za tobą. Za plecami demon pożera tylu ludzi, ilu zdoła dosięgnąć, i rośnie z każdym z nich, aż wypełnia sobą przejście. Potem wsuwa rękę w przestrzeń i otwiera nią portal. Portal otwiera się powoli. Demon przechodzi przez niego, śmiejąc się."
-   },
-   {
-    "title": "Miejsce 17",
-    "text": "Budzisz się w swoim pokoju. Łóżko jest ciepłe, twój zwierzak śpi w nogach. Za oknem wisi jedno słońce i powoli zachodzi, tak jak zachodzą słońca w zwykłych światach. Gdzieś daleko bije dzwon, jak w starym zegarze. Pociąg jedzie dalej."
-   }
+   {"title": "Portal", "text": "Portal się otwiera. Przechodzisz przez niego w chwili wybuchu."},
+   {"title": "Wybuch", "text": "Minus staje się plusem. Energia spływa do jąder planet, do wnętrza Słońca i do jądra wszechświata. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu."},
+   {"title": "Demon", "text": "Gdy uciekasz z pociągu, demon pożera tylu ludzi, ilu może, po czym się powiększa, otwiera ręką portal i wsadza ją w przestrzeń. Portal powoli się otwiera, a demon przechodzi przez niego, śmiejąc się."}
   ],
-  "teaser": [
-   "Koniec części pierwszej.",
-   "Tunel się zapadł. Pociąg jedzie dalej, a to nie powinno być możliwe.",
-   "Część druga: Bicie dzwonu.",
-   "Na stole w twoim pokoju leży trzecia kartka. To samo cudze pismo co na dwóch pierwszych. Jeszcze jej nie czytałeś."
-  ]
+  "teaser": [],
+  "next": "Ciąg dalszy nastąpi",
+  "end": "Koniec"
  },
  "wake": {
   "voice": "Wake up, wake up, time to surrender to fate."

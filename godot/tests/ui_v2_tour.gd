@@ -1265,8 +1265,8 @@ func _p9_tour(main) -> void:
 	check(lab != null, "dziennik: kategoria „Opisy demona”")
 	main.hud.close()
 
-	# --- finał: portal
-	main.ov.ending_page = 4
+	# --- finał: portal (Finał autorki na ostatniej stronie)
+	main.ov.ending_page = 2
 	main.ov.show_ending()
 	await _wait(0.4)
 	await shot("p9_final_portal")

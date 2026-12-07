@@ -57,6 +57,11 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		errors.append(what)
+
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
@@ -342,26 +347,34 @@ func _tour() -> void:
 	_arrive_at(4)
 	await _wait(2.6)
 	await press("Pokaż Ładunek")
-	await shot("final_offer")
-	await press("Graj o Ładunek")
-	await _wait(0.4)
-	Game.demon_act("result", {"win": true})
-	await _wait(0.2)
-	await shot("final_between")
-	await press("Następna runda")
-	await _wait(0.4)
-	Game.demon_act("result", {"win": true})
-	await _wait(0.2)
+	# odpowiedź autorki: bez ostatnich gier; zbudowany sprzęt → portal i wybuch → opis → animacja łąki
+	check(bool(Game.meta.part1Done) and String(Game.run.demon.stage) == "victory", "finał: Ładunek kończy część I bez gier z demonem")
 	await shot("victory")
 	await press("Odpal Ładunek")
 	await shot("ending_first")
-	for i in 20:
+	check(_all_texts(main._overlay).find("Portal się otwiera") >= 0, "finał: portal przy wybuchu")
+	for i in 2:
 		if _find_button(main, "Dalej") != null:
 			await press("Dalej")
 	await shot("ending_last")
-	await press("Wróć do pociągu")
-	await _wait(0.6)
+	check(_all_texts(main._overlay).find("śmiejąc się") >= 0, "finał autorki: demon przechodzi przez portal, śmiejąc się")
+	await press("Dalej")
+	var mw = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
+	check(mw != null and mw.has_signal("finished"), "animacja łąki po stronach zakończenia")
+	if mw != null:
+		for at in [1.0, 6.5, 11.0, 13.6, 16.0, 22.0]:
+			mw.t = at
+			await _wait(0.15)
+			await shot("ending_meadow_%02d" % int(at))
+		mw.t = 23.0
+		await _wait(0.3)
+		await press("Koniec")
+	await _wait(0.8)
+	check(main.lobby_visible(), "po „Ciąg dalszy nastąpi” powrót do menu")
+	main._enter_loaded()
+	await _wait(0.8)
 	await shot("after_ending")
+	check(not bool(Game.run.demon != null and Game.run.demon.get("canFinal", false)), "zakończenie się nie powtarza")
 	await _xtour()
 	await _sizes()
 

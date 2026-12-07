@@ -329,14 +329,25 @@ func show_ending() -> void:
 		s[1].add_child(_h2(page.title, true))
 	s[1].add_child(_p(page.text, true))
 	var last := ending_page >= all.size() - 1
-	_btns(s[1]).add_child(K.btn("Wróć do pociągu" if last else "Dalej", "lamp_dark", func():
+	_btns(s[1]).add_child(K.btn("Dalej", "lamp_dark", func():
 		if last:
-			ui.hide_overlay()
-			Game.demon_act("continue")
+			show_meadow()
 		else:
 			ending_page += 1
 			show_ending()))
 	ui.show_overlay(s[0])
+
+
+## Odpowiedź autorki: ostatnia animacja (łąka, fioletowe zwierzęta, pociąg) i „Ciąg dalszy nastąpi”; potem menu.
+func show_meadow() -> void:
+	var m = load("res://scenes/ui/ending_meadow.gd").new()
+	m.custom_minimum_size = ui.get_viewport_rect().size
+	m.finished.connect(func():
+		ui.hide_overlay()
+		ui.hide_demon()
+		Game.demon_act("continue")
+		ui.exit_to_lobby())
+	ui.show_overlay(m)
 
 
 # ---------------------------------------------------------------- bocznica i potwierdzenia
