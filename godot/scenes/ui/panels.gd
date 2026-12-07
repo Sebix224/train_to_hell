@@ -797,6 +797,11 @@ func _pax_entry(e: Dictionary) -> Control:
 			fl.add_child(K.btn("Zdjęcie", "ghost", _do(func(): Game.photo(pid)), "1 klisza"))
 		if not p.is_empty() and not bool(p.get("bear", false)):
 			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarż"))
+		# odpowiedź autorki: sojusznik z własnym hasłem (karta „Sojusznicy” w dzienniku)
+		if not p.is_empty() and Cond.can_ally(p) and ui != null and ui.hud != null and ui.hud.has_method("open_ally"):
+			var ab := K.btn(str(Data.story.get("allies", {}).get("make", "Sojusznik")), "ghost", func(): ui.hud.open_ally(pid), "Sojusznik")
+			ab.name = "AllyMake"
+			fl.add_child(ab)
 		col.add_child(fl)
 	return t
 

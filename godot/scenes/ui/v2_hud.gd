@@ -17,6 +17,7 @@ const TornNote = preload("res://scenes/ui/torn_note.gd")
 const TITLES := {
 	"mirror": "Lustro", "cabinet": "Apteczka", "journal": "Dziennik", "trade": "Handel", "tree": "Drzewko ulepszeń",
 	"furnace": "Piec", "lab": "Laboratorium", "drone": "Dron", "notes": "Kartki", "monitor": "Monitor",
+	"ally": "Sojusznik",
 }
 const LOC_NAMES := {"wagon": "Wagon", "pokoj": "Pokój", "toaleta": "Toaleta"}
 const ROOM_TIP_OPEN := "Twój pokój: łóżko, dziennik, twój zwierzak"
@@ -67,6 +68,7 @@ var hands: Control
 var _hands_look := {}
 static var _book_tex: Texture2D
 var jcat := "fabula"
+var ally_pid := -1
 var _info_open := {}
 # QTE i nakładki
 var _qte_layer: CanvasLayer
@@ -712,7 +714,7 @@ func open(what: String) -> void:
 	var vh := get_viewport_rect().size.y if is_inside_tree() else 720.0
 	if what == "monitor":
 		Cond.monitor_open(true)
-	var width := 560.0 if what in ["mirror", "notes", "cabinet", "monitor"] else (700.0 if what == "journal" else 620.0)
+	var width := 560.0 if what in ["mirror", "notes", "cabinet", "monitor", "ally"] else (700.0 if what == "journal" else 620.0)
 	var sh := V.sheet(TITLES[what], width, vw)
 	var content := K.vbox(8)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -740,6 +742,8 @@ func open(what: String) -> void:
 			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
 		"lab":
 			btns.add_child(K.btn("Piec", "ghost_light", func(): open("furnace")))
+		"ally":
+			btns.add_child(K.btn("Dziennik", "ghost_light", func(): open_journal("pasazerowie")))
 	btns.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): close()))
 	_modal = {"what": what, "content": content, "sig": ""}
 	_refresh_modal(true)
@@ -811,7 +815,90 @@ func _sig(what: String) -> String:
 			return "%d|%d" % [S.notes_list().size(), V.ca("found_notes").size()]
 		"monitor":
 			return "%s|%s|%s" % [str(Cond.monitor_now()), str(Cond.monitor_can_read()), str(Cond.monitor_can_print())]
+		"ally":
+			return "%d|%d" % [ally_pid, Cond.allies().size()]
 	return ""
+
+
+## Odpowiedź autorki: sojusznik dostaje hasło. Wybiera się je z listy albo wpisuje własne (dwa zdania).
+func open_ally(pid: int) -> void:
+	ally_pid = pid
+	open("ally")
+
+
+func _ally_view() -> Control:
+	var box := K.vbox(10)
+	var A: Dictionary = Data.story.get("allies", {})
+	var p: Dictionary = {}
+	for q in Game.run.passengers:
+		if int(q.id) == ally_pid:
+			p = q
+	if p.is_empty() or not Cond.can_ally(p):
+		return box
+	var head := K.hbox(10)
+	var por := K.portrait(p.get("look", {}), 48, false, Cond.portrait_bg(p))
+	head.add_child(por)
+	var nm := K.lbl(Cond.speaker(p), 15, Pal.KARTON, "maszyna_b", true)
+	nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(nm)
+	box.add_child(head)
+	var err := K.lbl("", 12, Pal.KARTON_2, "maszyna", true)
+	var done := func(a: String, b: String):
+		var e := Cond.ally_add(ally_pid, a, b)
+		if e == "":
+			open_journal("sojusznicy")
+		else:
+			err.text = Cond.ally_err_text(e)
+	var free: Array = Cond.ally_pairs_free()
+	if not free.is_empty():
+		box.add_child(K.lbl(str(A.get("pick", "Hasło")), 14, Pal.KARTON, "maszyna_b"))
+		for pr in free:
+			var a := str(pr.get("a", ""))
+			var b := str(pr.get("b", ""))
+			var pb := K.btn("„%s” — „%s”" % [a, b], "ghost_light", func(): done.call(a, b))
+			pb.name = "AllyPair"
+			pb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			box.add_child(pb)
+	box.add_child(K.lbl(str(A.get("own", "Własne hasło")), 14, Pal.KARTON, "maszyna_b"))
+	var ea := LineEdit.new()
+	ea.name = "AllyA"
+	ea.placeholder_text = str(A.get("placeA", ""))
+	ea.max_length = 60
+	box.add_child(ea)
+	var eb := LineEdit.new()
+	eb.name = "AllyB"
+	eb.placeholder_text = str(A.get("placeB", ""))
+	eb.max_length = 60
+	box.add_child(eb)
+	var sv := K.btn(str(A.get("save", "Zapisz")), "lamp_dark", func(): done.call(ea.text, eb.text))
+	sv.name = "AllySave"
+	sv.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	eb.text_submitted.connect(func(_t): done.call(ea.text, eb.text))
+	box.add_child(sv)
+	box.add_child(err)
+	return box
+
+
+## Karta „Sojusznicy”: jak wpisy pasażerów, ale z hasłem.
+func _ally_row(e: Dictionary) -> Control:
+	var t := K.ticket()
+	var row := K.hbox(10)
+	t.add_child(row)
+	var present := bool(e.get("present", false))
+	var por := K.portrait(e.get("look", {}), 40, not present, str(e.get("bg", "")))
+	por.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(por)
+	var mid := K.vbox(2)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hd := K.hbox(6)
+	hd.add_child(K.head(str(e.get("name", ""))))
+	if not present:
+		hd.add_child(K.tag("już nie jedzie", ""))
+	mid.add_child(hd)
+	mid.add_child(K.ink("„%s”" % str(e.get("a", ""))))
+	mid.add_child(K.lbl("„%s”" % str(e.get("b", "")), 13, Pal.GRACZ, "maszyna", true))
+	row.add_child(mid)
+	return t
 
 
 ## Odpowiedź autorki: monitor konduktora. Krótko: nagłówek, najwyżej trzy zdania, dziwne zdjęcie.
@@ -873,6 +960,8 @@ func _make(what: String) -> Control:
 			return S.drone(rf)
 		"notes":
 			return S.notes()
+		"ally":
+			return _ally_view()
 	return Control.new()
 
 
@@ -1390,6 +1479,9 @@ func _journal_view(rf: Callable) -> Control:
 		"fabula":
 			for pg in V.ca("journal_story"):
 				items.append(_jpage(str(pg.get("title", "")), str(pg.get("text", ""))))
+		"sojusznicy":
+			for e in Cond.ally_list():
+				items.append(_ally_row(e))
 		"pasazerowie", "demon":
 			if ui != null and "panels" in ui and ui.panels != null and ui.panels.has_method("journal_specs"):
 				for spec in ui.panels.journal_specs(jcat):

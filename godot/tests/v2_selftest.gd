@@ -307,6 +307,7 @@ func _p26_29() -> void:
 	ok(float(r.v2.talkT) >= 25.0 and float(r.v2.talkT) <= 50.0, "odpowiedź autorki: rozmowy w tle częściej (co 25–50 s)")
 
 func _run_all() -> void:
+	_allies()
 	_p26_29()
 	_p30_states()
 	_prompt7()
@@ -1328,6 +1329,92 @@ func _prompt7() -> void:
 	ok(Cond.pax_noted(pj), "pasażer oznaczony jako wpisany")
 
 
+# ---------------------------------------------------------------- sojusznicy z hasłami (odpowiedź autorki)
+
+func _allies() -> void:
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	var plain := []
+	for p in r.passengers:
+		if not Cond.is_traveler(p) and not bool(p.get("scientist", false)) and not bool(p.get("bear", false)):
+			plain.append(p)
+	var p: Dictionary = plain[0]
+	var p2: Dictionary = plain[1]
+	var q: Dictionary = plain[2]
+	ok(not Cond.can_ally(p), "Sojusznicy: tylko z notatnika")
+	Cond.pax_note_add(p.id)
+	Cond.pax_note_add(p2.id)
+	ok(Cond.can_ally(p) and Cond.journal_counts().get("sojusznicy", 0) == 0, "Sojusznicy: można zrobić sojusznika, karty jeszcze nie ma")
+	ok(Cond.ally_pairs_free().size() >= 1, "Sojusznicy: hasło z listy (przykład autorki)")
+	ok(Cond.ally_add(p.id, "Zjadłem kromkę.", "Wolę z dżemem.") == "", "Sojusznicy: hasło zapisane")
+	ok(Cond.ally_pairs_free().is_empty(), "Sojusznicy: zajęte hasło znika z listy")
+	ok(Cond.ally_add(p2.id, "zjadłem kromkę", "Coś innego.") == "used", "Sojusznicy: hasła nie mogą się powtarzać")
+	ok(Cond.ally_add(p2.id, "Raz.", "raz") == "same" and Cond.ally_add(p2.id, "", "Dwa.") == "empty", "Sojusznicy: dwa różne zdania")
+	ok(Cond.ally_add(p2.id, "Pada deszcz.", "Mam parasol.") == "", "Sojusznicy: drugi sojusznik z własnym hasłem")
+	ok(int(Cond.journal_counts().get("sojusznicy", 0)) == 2 and Cond.ally_list().size() == 2, "Sojusznicy: karta w dzienniku")
+	# sojusznik podchodzi i mówi swoje zdanie; gracz wybiera odpowiedź
+	p.allyCall = true
+	p.chat = true
+	var d := Cond.speak(p.id)
+	var ids := []
+	for o in d.options:
+		ids.append(String(o.id))
+	ok(String(d.text) == "Zjadłem kromkę." and ids.size() == 2 and String(ids[0]).begins_with("ally_b"), "Sojusznicy: sojusznik mówi hasło, do wyboru odpowiedzi")
+	var right := int(p.allyOpts.find("Wolę z dżemem."))
+	var res := Cond.dialog_choose(p.id, "ally_b%d" % right)
+	ok(bool(res.close) and not bool(p.allyCall) and not bool(p.chat), "Sojusznicy: dobra odpowiedź, rozmawiają")
+	p.allyCall = true
+	p.chat = true
+	Cond.speak(p.id)
+	res = Cond.dialog_choose(p.id, "ally_b%d" % (1 - int(p.allyOpts.find("Wolę z dżemem."))))
+	ok(String(res.text) == "" and bool(res.close), "Sojusznicy: zła odpowiedź, bez rozmowy")
+	# konduktor mówi hasło: sojusznik odpowiada
+	p.chat = true
+	d = Cond.speak(p.id)
+	var has_ask := false
+	for o in d.options:
+		if String(o.id) == "ally_ask":
+			has_ask = true
+	ok(has_ask, "Sojusznicy: konduktor może powiedzieć hasło")
+	res = Cond.dialog_choose(p.id, "ally_ask")
+	ok(String(res.text) == "Wolę z dżemem.", "Sojusznicy: sojusznik odpowiada na hasło")
+	# podobny z wyglądu nie zna hasła: Zostaw albo Wywal
+	q.liar = true
+	q.chat = true
+	q.need = null
+	q.impost = int(p.id)
+	q.look = (p.look as Dictionary).duplicate(true)
+	d = Cond.speak(q.id)
+	ok(not d.get("noteBtn", false) or bool(d.get("noted", false)), "Sojusznicy: podszywający się nie ma przycisku zapisu, którego sojusznik nie ma")
+	res = Cond.dialog_choose(q.id, "ally_ask")
+	d = Cond.speak(q.id)
+	ids = []
+	for o in d.options:
+		ids.append(String(o.id))
+	ok(String(res.text) == "…" and ids == ["ally_keep", "ally_out"], "Sojusznicy: podszywający się nie odpowiada, Zostaw albo Wywal")
+	Cond.dialog_choose(q.id, "ally_out")
+	ok(not r.passengers.has(q), "Sojusznicy: Wywal wyrzuca z pociągu")
+	# na czarnym przystanku kłamca albo zdrajca upodabnia się do sojusznika
+	var keep := float(Data.v2.allies.impostChance)
+	Data.v2.allies.impostChance = 1.0
+	for x in r.passengers:
+		x.erase("impost")
+	plain[3].liar = true
+	Cond._ally_arrive()
+	var imp := {}
+	for x in r.passengers:
+		if x.has("impost"):
+			imp = x
+	Data.v2.allies.impostChance = keep
+	ok(not imp.is_empty() and S_look_same(imp.look, Cond.ally_of(int(imp.impost)).look), "Sojusznicy: podszywający się wygląda jak sojusznik")
+
+
+func S_look_same(a: Dictionary, b: Dictionary) -> bool:
+	return Sprites.look_hash(a) == Sprites.look_hash(b)
+
+
 # ---------------------------------------------------------------- Prompt 8: pierwszy demon, podróżnik, zdrajcy
 
 func _pax_by(key: String, val) -> Dictionary:
@@ -1853,7 +1940,9 @@ func _prompt9() -> void:
 	Game.meta.loops = 0
 	ok(Cond._next_cnote() != "kn_sen", "Autorka: w pierwszej grze nie ma kartki o tabletkach")
 	Game.meta.loops = 1
-	ok(Cond._next_cnote() == "kn_sen", "Autorka: kartka o tabletkach w drugiej grze")
+	for k in ["kn_kier", "kn_tory", "kn_zupa", "kn_demon", "kn_zdr", "kn_pax"]:
+		Game.meta.v2.found[k] = true
+	ok(Cond._next_cnote() == "kn_sen", "Autorka: kartka o tabletkach w drugiej grze (po kartkach z pierwszej)")
 	Game.meta.loops = 0
 
 

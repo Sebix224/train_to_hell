@@ -1484,6 +1484,10 @@ func _input(e: InputEvent) -> void:
 		return
 	if mode != "game" or pause.visible:
 		return
+	# pisanie w polu tekstowym (imię zwierzęcia, hasło sojusznika) nie uruchamia skrótów gry
+	var fo := vp.gui_get_focus_owner()
+	if fo is LineEdit or fo is TextEdit:
+		return
 	if e.is_action_pressed("zapisz"):
 		save_manual()
 		vp.set_input_as_handled()

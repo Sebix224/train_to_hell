@@ -663,12 +663,13 @@ func _p7_tour(main) -> void:
 	check(Game.run.passengers.size() >= 40, "na starcie co najmniej 40 pasażerów (jest %d)" % r.passengers.size())
 	check(int(Game.S.capacity) <= 200, "limit pociągu najwyżej 200")
 	check(not String(r.passengers[0].name).contains(" ") or String(r.passengers[0].name).begins_with("Pasaż"), "pasażer bez imienia: %s" % r.passengers[0].name)
-	# wszyscy w jednym wagonie: tłum na stojąco
+	# pierwszy wagon pełny (wszyscy siedzą, odpowiedź autorki), reszta w następnych
 	Cond.set_wagon(0)
 	var i := 0
+	var per := Cond.seats_per_wagon()
 	for p in r.passengers:
-		p.wagon = 0
-		p.seat = i
+		p.wagon = i / per
+		p.seat = i % per
 		p.ticket = false
 		p.need = null
 		p.chat = false
@@ -678,13 +679,13 @@ func _p7_tour(main) -> void:
 	r.t = 0.0
 	main.set_tab("wagon")
 	main.clear_log()
-	# tłum od razu na miejscach (bez wchodzenia przez drzwi), żeby zrzut pokazał 40 osób
+	# tłum od razu na miejscach (bez wchodzenia przez drzwi), żeby zrzut pokazał pełny wagon
 	var crowd = main.stage.train.crowd
 	crowd.map.clear()
 	crowd.first = true
 	await _wait(0.5)
 	await shot("p7_wagon_tlum")
-	check(crowd.map.size() >= 38, "w wagonie widać tłum (%d osób)" % crowd.map.size())
+	check(crowd.map.size() >= per - 2, "w wagonie widać tłum (%d osób)" % crowd.map.size())
 	check(not _has_text(main._scroll, String(r.passengers[5].name)), "pasażerowie nie są wypisani w zakładce Wagon")
 	# wykrzyknik: rozmowa z fachem i pochodzeniem, wpis do dziennika
 	var p1: Dictionary = r.passengers[2]
@@ -693,9 +694,13 @@ func _p7_tour(main) -> void:
 	main.open_dialog(int(p1.id))
 	await _wait(0.3)
 	await shot("p7_rozmowa_info")
-	check(main.dialog_open() and _has_text(main, Cond.job_name(String(p1.job), true)), "rozmowa pokazuje fach")
+	# Prompt 26/28 i odpowiedź autorki: w rozmowie bez fachu; do dziennika tylko przyciskiem „Zapisz w notatniku”
+	check(main.dialog_open() and _btn(main._dialog, "Zapisz w notatniku") != null, "rozmowa z przyciskiem Zapisz w notatniku")
+	var nb := _btn(main._dialog, "Zapisz w notatniku")
+	if nb != null:
+		nb.emit_signal("pressed")
 	main.close_dialog()
-	check(r.v2.paxLog.has(str(int(p1.id))), "wpis w dzienniku po kliknięciu wykrzyknika")
+	check(r.v2.get("paxLog", {}).has(str(int(p1.id))), "wpis w dzienniku po przycisku")
 	# kłamca w prośbie: oddane przepada, notes sam zaznacza kłamcę
 	var p2: Dictionary = r.passengers[3]
 	p2.need = {"item": "pieniadze", "n": 5, "t": 40.0, "lie": true}
@@ -714,6 +719,61 @@ func _p7_tour(main) -> void:
 	await shot("p7_dziennik_pasazerowie")
 	check(_has_text(main, "Wyrzuć z pociągu"), "w dzienniku można wyrzucić kłamcę albo zdrajcę")
 	main.hud.close()
+	# sojusznicy (odpowiedź autorki): hasło z listy albo własne, karta w dzienniku, sojusznik podchodzi z hasłem
+	var pa: Dictionary = r.passengers[5]
+	var pb: Dictionary = r.passengers[6]
+	Cond.pax_note_add(int(pa.id))
+	Cond.pax_note_add(int(pb.id))
+	main.hud.open_ally(int(pa.id))
+	await _wait(0.4)
+	await shot("sojusznik_haslo")
+	var pair := _btn(main._overlay, "„Zjadłem kromkę.”")
+	check(pair != null, "hasło do wyboru z listy (przykład autorki)")
+	if pair != null:
+		pair.emit_signal("pressed")
+	await _wait(0.4)
+	check(Cond.allies().size() == 1 and _has_text(main, "Sojusznicy"), "po wyborze hasła karta Sojusznicy w dzienniku")
+	main.hud.open_ally(int(pb.id))
+	await _wait(0.4)
+	var ea = main._overlay.find_child("AllyA", true, false)
+	var eb = main._overlay.find_child("AllyB", true, false)
+	var sv = main._overlay.find_child("AllySave", true, false)
+	check(ea != null and eb != null and sv != null and _btn(main._overlay, "„Zjadłem") == null, "własne hasło; zajęte znika z listy")
+	if ea != null and eb != null and sv != null:
+		ea.text = "Zjadłem kromkę."
+		eb.text = "Coś innego."
+		sv.emit_signal("pressed")
+		await _wait(0.2)
+		check(Cond.allies().size() == 1 and _has_text(main, "Takie hasło już jest."), "hasła się nie powtarzają")
+		ea.text = "Pada deszcz."
+		eb.text = "Mam parasol."
+		sv.emit_signal("pressed")
+		await _wait(0.4)
+	check(Cond.allies().size() == 2, "drugi sojusznik z własnym hasłem")
+	await shot("dziennik_sojusznicy")
+	check(_has_text(main, "„Wolę z dżemem.”") and _has_text(main, "„Mam parasol.”"), "karta Sojusznicy pokazuje hasła")
+	main.hud.close()
+	pa.allyCall = true
+	pa.chat = true
+	pa.need = null
+	main.open_dialog(int(pa.id))
+	await _wait(0.3)
+	await shot("sojusznik_podchodzi")
+	check(_has_text(main, "Zjadłem kromkę.") and _btn(main._dialog, "Wolę z dżemem.") != null, "sojusznik mówi hasło, gracz wybiera odpowiedź")
+	main.close_dialog()
+	var fake: Dictionary = r.passengers[7]
+	fake.liar = true
+	fake.need = null
+	fake.chat = true
+	fake.impost = int(pa.id)
+	fake.look = (pa.look as Dictionary).duplicate(true)
+	main.open_dialog(int(fake.id))
+	await _wait(0.2)
+	main._dialog_pick("ally_ask")
+	await _wait(0.3)
+	await shot("podszywa_sie")
+	check(_btn(main._dialog, "Zostaw") != null and _btn(main._dialog, "Wywal") != null, "podobny bez hasła: Zostaw albo Wywal")
+	main.close_dialog()
 	var n0: int = r.passengers.size()
 	check(not Cond.throw_off(int(r.passengers[10].id)).size() > 0, "nie da się wyrzucić kogoś bez oznaczenia")
 	check(not Cond.throw_off(int(p2.id)).is_empty() and r.passengers.size() == n0 - 1, "wyrzucenie kłamcy z notesu")
@@ -723,6 +783,7 @@ func _p7_tour(main) -> void:
 	p3.ticket = true
 	p3.gapa = false
 	p3.boardS = int(r.stats.stations) - 3
+	p3.toWork = false   # Prompt 32: wraca z pracy do domu
 	r.v2.auto.on = false
 	r.v2.punching = []
 	check(Cond.punch_start(int(p3.id)), "kasowanie biletu z żółtą diodą")
@@ -902,11 +963,14 @@ func _p16_tour(main) -> void:
 	Game.meta.v2.facOpen = true
 	px.spoke = false
 	Cond.speak(px.id)
+	# wpis (i jego frakcja) powstaje tylko przyciskiem „Zapisz w notatniku”
+	Cond.pax_note_add(px.id)
 	main.close_dialog()
 	# maszyny: odkryte od pasażerów (Prompt 19) i zrobione przepisy z tym, z czego są
 	Cond.journal_made("czesci")
 	Cond.journal_made("proteza")
-	Game.meta.v2.mKnown = {}
+	# odpowiedź autorki: maszyny po kolei (piec, foremki, destylator, maszyna do soli…)
+	Game.meta.v2.mKnown = {"piec": true, "foremki": true, "destylator": true}
 	r.v2.erase("mFoundAt")
 	r.workers.append(Game._new_worker(Game.make_passenger("kucharz")))
 	check(Cond.machine_discover() and Cond.machine_known("sol"), "P19: kucharz uczy maszyny do soli")
@@ -922,6 +986,7 @@ func _p16_tour(main) -> void:
 	await shot("p16_frakcje")
 	r.items.kartki = 60.0
 	r.items.nic = 30.0
+	r.items.igla = 1.0   # odpowiedź autorki: stronę doszywa się igłą
 	hud.open_journal("frakcje")
 	await _wait(0.2)
 	var sew = main._overlay.find_child("JournalSew", true, false)
@@ -1033,7 +1098,7 @@ func _p8_tour(main) -> void:
 		main.open_dialog(int(woman.id))
 		await _wait(0.3)
 		await shot("p8_kobieta_pyta")
-		check(_has_text(main, "walizk"), "pyta o lekarza z walizką")
+		check(_has_text(main, "opask"), "pyta o lekarza z opaską na walizce")
 		main._dialog_pick("ft_remember")
 		await _wait(0.3)
 		await shot("p8_wspomnienie_walizka")
@@ -1335,6 +1400,7 @@ func _p11_tour(main) -> void:
 	main.close_dialog()
 	if main.hud.is_modal_open():
 		main.hud.close()
+	main._hold = 0.0   # bez 5-sekundowej pauzy po dzienniku z poprzedniej części wycieczki
 	r.eventId = null
 	r.timers.event = 999.0
 	r.demon = null
@@ -1347,8 +1413,8 @@ func _p11_tour(main) -> void:
 	r.pet = null
 	r.petFind = "wait"
 	r.phase = "travel"
-	r.station = 3
-	r.turn = true
+	# trasa 17 przystanków: licznik przystanków rośnie o 1 przy każdym przyjeździe
+	r.station = 1
 	Game.arrive()
 	await _wait(2.4)
 	check(int(r.station) == 2 and Cond.pet_holds(), "P11: na 2. przystanku pojawiają się zwierzęta")
@@ -1563,7 +1629,7 @@ func _p13_tour(main) -> void:
 		main.demon.on_changed(r.demon)
 		await _wait(0.3)
 	await shot("p14_po_wyborze_zjada")
-	check(_has_text(main.demon, "staje się kartą") and _has_text(main.demon, "zjada"), "P14: po wyborze widać kartę i zjedzonego")
+	check(_has_text(main.demon, "Karta:") and _has_text(main.demon, "Zjedzony"), "P14: po wyborze widać kartę i zjedzonego")
 	Demon.test_phase = 0
 	dm.hpSeen = hp_was
 	r.demon = null

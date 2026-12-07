@@ -360,7 +360,8 @@
    "demon": "Opisy demona",
    "frakcje": "Frakcje",
    "maszyny": "Maszyny",
-   "przystanki": "Przystanki"
+   "przystanki": "Przystanki",
+   "sojusznicy": "Sojusznicy"
   },
   "new": "Dziennik: nowy wpis ({cat}).",
   "sew": "Doszywasz stronę.",
@@ -697,12 +698,6 @@
  },
  "conductorNotes": [
   {
-   "id": "kn_sen",
-   "title": "Kartka",
-   "needLoops": 1,
-   "text": "Odkryłem coś, co pomagało mi przetrwać pracę bez spania. Nie wiem, jak to działa, nie mam zielonego pojęcia, nie jestem naukowcem, ale wklejam kartkę z przepisem dla następnych, bo ja chyba nie dotrwam. Przepis jest na tabletki, które pomogą na zmęczenie, na zero snu. O Boże, gdybym wcześniej wiedział… Nie jest jednak mi pisane spotkać się z powrotem z siostrą. Nie zobaczę narodzin jej córki. Mam nadzieję, że urodziłaś się zdrowa, Mei. Na pewno jesteś przepiękną perełką."
-  },
-  {
    "id": "kn_kier",
    "title": "Kartka",
    "text": "Sprawdzałem kilka razy: nie ma kierowcy. Jakim cudem jedziemy?"
@@ -732,6 +727,12 @@
    "title": "Kartka",
    "text": "Na początku byłam bardzo zdezorientowana. Ludzie czasem wyglądali tak samo, chociaż ubierali się zupełnie inaczej, jakby u każdego moda pochodziła z innej epoki i innej rzeczywistości. To wszystko jest absurdalne i zabawne jednocześnie: ten typ wygląda na biznesmena, a siedzący obok ma dwumetrową czapkę. Naprawdę absurdalny widok. Zaczęłam zapisywać, kto jest kim i jak wygląda, dzięki czemu wiem, który z pasażerów mi pomaga. Czasem zaczynam się gubić, podchodzę do podobnych z wyglądu ludzi i twarze, ubrania i frakcje mi się mieszają. Za dużo wszystkiego naraz. Dzięki zapiskom mam większe szanse znaleźć sojuszników. Gorzej, że nie wiem, który z nich kłamie. To jeszcze trzeba odkryć, jak znaleźć schemat.",
    "unlocks": "pasazerowie"
+  },
+  {
+   "id": "kn_sen",
+   "title": "Kartka",
+   "needLoops": 1,
+   "text": "Odkryłem coś, co pomagało mi przetrwać pracę bez spania. Nie wiem, jak to działa, nie mam zielonego pojęcia, nie jestem naukowcem, ale wklejam kartkę z przepisem dla następnych, bo ja chyba nie dotrwam. Przepis jest na tabletki, które pomogą na zmęczenie, na zero snu. O Boże, gdybym wcześniej wiedział… Nie jest jednak mi pisane spotkać się z powrotem z siostrą. Nie zobaczę narodzin jej córki. Mam nadzieję, że urodziłaś się zdrowa, Mei. Na pewno jesteś przepiękną perełką."
   },
   {
    "id": "kn12",
@@ -1582,5 +1583,28 @@
   "lod": "Czarny kolor, lubią też biały. Mocne diamentowe akcenty: stworzyli materiał, który wygląda, jakby ktoś nosił na sobie diament. Pięknie odbija światło, jest lekki i subtelny. To tylko ozdoba, nie całe ubrania: duże kapelusze, buty na długich i krótkich obcasach. Czasem widać w nim odcienie tęczy jak w diamencie.",
   "lawa": "Czarny, brązowy, czerwony, żółty, ciepłe kolory. Zawsze musi być akcent na tasiemkach: gradient żółto-czerwony albo pomarańczowy, wyglądający jak popękana ziemia. Delikatny, subtelny."
  },
- "tutorial": "Szukaj wskazówek, a wszystko stanie się jaśniejsze"
+ "tutorial": "Szukaj wskazówek, a wszystko stanie się jaśniejsze",
+ "allies": {
+  "_": "Odpowiedź autorki: karta „Sojusznicy” w dzienniku. Hasło wybiera się z listy albo wpisuje własne; para nie może się powtórzyć. Lista par do uzupełnienia przez autorkę (jest tylko jej przykład).",
+  "pairs": [
+   {
+    "a": "Zjadłem kromkę.",
+    "b": "Wolę z dżemem."
+   }
+  ],
+  "make": "Sojusznik",
+  "title": "Sojusznik",
+  "pick": "Hasło",
+  "own": "Własne hasło",
+  "placeA": "Co mówi sojusznik",
+  "placeB": "Co odpowiadasz",
+  "save": "Zapisz",
+  "ask": "Hasło",
+  "keep": "Zostaw",
+  "out": "Wywal",
+  "noAnswer": "…",
+  "errEmpty": "Wpisz oba zdania.",
+  "errUsed": "Takie hasło już jest.",
+  "errSame": "Zdania muszą być różne."
+ }
 }

@@ -1798,7 +1798,7 @@ func journal_pages() -> int:
 
 # ---------------------------------------------------------------- Prompt 16: dziennik
 
-const J_CATS := ["fabula", "informacje", "pasazerowie", "demon", "frakcje", "maszyny", "przystanki"]
+const J_CATS := ["fabula", "informacje", "pasazerowie", "sojusznicy", "demon", "frakcje", "maszyny", "przystanki"]
 var _jsync := 0.0
 
 
@@ -2005,6 +2005,7 @@ func journal_counts() -> Dictionary:
 	out.fabula = journal_story().size()
 	out.informacje = info_list().size()
 	out.pasazerowie = pax_log().size() if journal_pax_open() else -1
+	out.sojusznicy = allies().size()
 	out.demon = Demon.observations().size() + Demon.saved().size()
 	out.frakcje = journal_factions().size()
 	out.maszyny = journal_machines().size()
@@ -2868,6 +2869,9 @@ func on_arrive(kind: String) -> void:
 		maybe_flower()
 		maybe_suitcase()
 	chest_theft()
+	# na czarnym przystanku wyglądy i tak się zmieniają, więc podobieństwo do sojusznika nie rzuca się w oczy
+	if kind == "black":
+		_ally_arrive()
 	if n == 3:
 		find_note("kartka2")
 	if n == SCIENTIST_STATION:
@@ -3060,6 +3064,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_sabotage(dt)
 	_tick_room()
 	_tick_pickups(dt)
+	_tick_allies(dt)
 	_jsync -= real
 	if _jsync <= 0.0:
 		_jsync = 2.0
@@ -3936,6 +3941,8 @@ func speak(pid) -> Dictionary:
 	_band_learn(p)
 	out.useful = useful(p)
 	_note_btn(p, out)
+	if _ally_speak(p, out):
+		return out
 	if p.need != null and String(p.need.get("kind", "")) != "":
 		out.kind = "trade"
 		out.text = String(p.get("needLine", ""))
@@ -3956,6 +3963,9 @@ func speak(pid) -> Dictionary:
 		out.options.append({"id": "close", "label": "Innym razem", "ok": true})
 	if photo_ok(p):
 		out.options.insert(out.options.size() - 1, {"id": "photo", "label": "Zdjęcie", "ok": true})
+	# konduktor mówi hasło temu, kto wygląda jak sojusznik (raz na przejazd)
+	if not ally_face(p).is_empty() and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
+		out.options.insert(maxi(0, out.options.size() - 1), {"id": "ally_ask", "label": _ally_say("ask", "Hasło"), "ok": true})
 	return out
 
 
@@ -4002,6 +4012,8 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _ft_choose(p, opt)
 	if opt.begins_with("tv_"):
 		return _tv_choose(p, opt)
+	if opt.begins_with("ally_"):
+		return _ally_choose(p, opt)
 	match opt:
 		"sell_meat", "sell_sandwich", "buy", "sell_food", "sell_paper", "ebook_give":
 			if p.need == null:
@@ -5064,7 +5076,8 @@ func _note_btn(p: Dictionary, out: Dictionary) -> void:
 	if bool(p.get("scientist", false)) or not journal_pax_open():
 		return
 	out.noteBtn = true
-	out.noted = pax_noted(p)
+	# podszywający się wygląda jak sojusznik, więc i przycisk jest jak u sojusznika
+	out.noted = pax_noted(p) or p.has("impost")
 
 
 func pax_noted(p: Dictionary) -> bool:
@@ -5200,6 +5213,235 @@ func throw_off(pid) -> Dictionary:
 	_ev("throw", {"pid": int(p.id), "guilty": guilty, "text": text})
 	Bus.sfx.emit("thunk")
 	return {"guilty": guilty, "text": text}
+
+
+# ---------------------------------------------------------------- sojusznicy (odpowiedź autorki)
+# Karta „Sojusznicy” w dzienniku. Każdy sojusznik ma własne hasło: zdanie, które mówi, i odpowiedź konduktora;
+# hasła się nie powtarzają. Sojusznik podchodzi i mówi swoje zdanie, gracz wybiera odpowiedź. Gdy konduktor
+# podchodzi i mówi hasło, sojusznik odpowiada; kto wygląda jak sojusznik i nie odpowie, podszywa się
+# (kłamca albo zdrajca): Zostaw albo Wywal. Bez tekstów, kto kim jest; gracz domyśla się sam.
+
+func ally_rule(key: String, def = null):
+	return _rule(["allies", key], def)
+
+
+func _ally_say(key: String, fb: String) -> String:
+	var a = Data.story.get("allies", {})
+	return String(a.get(key, fb)) if typeof(a) == TYPE_DICTIONARY else fb
+
+
+func allies() -> Array:
+	var v = _v()
+	if v == null:
+		return []
+	if typeof(v.get("allies")) != TYPE_ARRAY:
+		v.allies = []
+	return v.allies
+
+
+func ally_of(pid) -> Dictionary:
+	for a in allies():
+		if int(a.pid) == int(pid):
+			return a
+	return {}
+
+
+## Sojusznik, którym ktoś jest albo pod którego się podszywa (ten sam wygląd).
+func ally_face(p: Dictionary) -> Dictionary:
+	if p.is_empty():
+		return {}
+	var a := ally_of(p.get("id", -1))
+	if not a.is_empty():
+		return a
+	if p.has("impost"):
+		return ally_of(int(p.impost))
+	return {}
+
+
+func can_ally(p: Dictionary) -> bool:
+	if p.is_empty() or not journal_pax_open() or not pax_noted(p):
+		return false
+	for k in ["scientist", "bear", "lady", "ftWoman"]:
+		if bool(p.get(k, false)):
+			return false
+	return ally_face(p).is_empty() and not is_traveler(p)
+
+
+func _pw_norm(s) -> String:
+	var n := String(s).strip_edges().to_lower()
+	while n.length() > 0 and ".!?…,".contains(n.right(1)):
+		n = n.left(n.length() - 1)
+	return n.strip_edges()
+
+
+func _pw_used(s: String) -> bool:
+	var n := _pw_norm(s)
+	for a in allies():
+		if _pw_norm(a.a) == n or _pw_norm(a.b) == n:
+			return true
+	return false
+
+
+## Hasła z listy, których nikt jeszcze nie ma.
+func ally_pairs_free() -> Array:
+	var out := []
+	for pr in Data.story.get("allies", {}).get("pairs", []):
+		if not _pw_used(String(pr.a)) and not _pw_used(String(pr.b)):
+			out.append(pr)
+	return out
+
+
+## Nowy sojusznik z hasłem. Zwraca "" albo powód: no | empty | same | used.
+func ally_add(pid, a: String, b: String) -> String:
+	var p := _passenger(pid)
+	if not can_ally(p):
+		return "no"
+	a = a.strip_edges()
+	b = b.strip_edges()
+	if a == "" or b == "":
+		return "empty"
+	if _pw_norm(a) == _pw_norm(b):
+		return "same"
+	if _pw_used(a) or _pw_used(b):
+		return "used"
+	allies().append({"pid": int(p.id), "a": a, "b": b, "look": (p.look as Dictionary).duplicate(true), "name": speaker(p), "bg": portrait_bg(p)})
+	_ev("ally", {"pid": int(p.id), "text": ""})
+	Bus.sfx.emit("card")
+	return ""
+
+
+func ally_err_text(err: String) -> String:
+	match err:
+		"empty":
+			return _ally_say("errEmpty", "")
+		"same":
+			return _ally_say("errSame", "")
+		"used":
+			return _ally_say("errUsed", "")
+	return ""
+
+
+## Do karty w dzienniku: [{pid, name, look, bg, a, b, present}].
+func ally_list() -> Array:
+	var out := []
+	for a in allies():
+		var p := _passenger(int(a.pid))
+		out.append({"pid": int(a.pid), "name": String(a.get("name", "")), "look": a.get("look", {}), "bg": String(a.get("bg", "")),
+			"a": String(a.a), "b": String(a.b), "present": not p.is_empty()})
+	return out
+
+
+## Sojusznik czasem sam podchodzi (wykrzyknik) i mówi swoje zdanie.
+func _tick_allies(dt: float) -> void:
+	var r = Game.run
+	if allies().is_empty() or r.phase != "travel":
+		return
+	var v: Dictionary = r.v2
+	if not v.has("allyT"):
+		v.allyT = _rand_range(ally_rule("callEvery", [150, 300]))
+	v.allyT = float(v.allyT) - dt
+	if float(v.allyT) > 0.0:
+		return
+	v.allyT = _rand_range(ally_rule("callEvery", [150, 300]))
+	var opts := []
+	for a in allies():
+		var p := _passenger(int(a.pid))
+		if not p.is_empty() and p.get("need") == null and not bool(p.get("chat", false)) and pax_visible(p):
+			opts.append(p)
+	if opts.is_empty():
+		return
+	var q: Dictionary = Rng.pick(opts)
+	q.allyCall = true
+	q.chat = true
+	q.chatT = 50.0
+
+
+## Na przystanku kłamca albo zdrajca czasem upodabnia się do sojusznika.
+func _ally_arrive() -> void:
+	if allies().is_empty() or not Rng.chance(float(ally_rule("impostChance", 0.15))):
+		return
+	var n := 0
+	var cands := []
+	for p in Game.run.passengers:
+		if p.has("impost"):
+			n += 1
+		elif (bool(p.get("traitor", false)) or bool(p.get("liar", false))) and ally_face(p).is_empty() and not bool(p.get("scientist", false)) and not bool(p.get("bear", false)) and not is_traveler(p):
+			cands.append(p)
+	if n >= int(ally_rule("maxImpost", 2)) or cands.is_empty():
+		return
+	var imp: Dictionary = Rng.pick(cands)
+	var a: Dictionary = Rng.pick(allies())
+	imp.impost = int(a.pid)
+	imp.look = (a.look as Dictionary).duplicate(true)
+	imp.changedAt = int(Game.run.station)
+	# podchodzi do konduktora, jakby był sojusznikiem
+	imp.chat = true
+	imp.chatT = 50.0
+
+
+func _ally_speak(p: Dictionary, out: Dictionary) -> bool:
+	var af := ally_face(p)
+	if af.is_empty():
+		return false
+	if bool(p.get("allyFake", false)):
+		out.text = _ally_say("noAnswer", "…")
+		out.options = [{"id": "ally_keep", "label": _ally_say("keep", "Zostaw"), "ok": true}, {"id": "ally_out", "label": _ally_say("out", "Wywal"), "ok": true}]
+		return true
+	if bool(p.get("allyCall", false)) and bool(p.get("chat", false)) and int(af.pid) == int(p.id):
+		out.text = String(af.a)
+		var bs := []
+		for a in allies():
+			bs.append(String(a.b))
+		for i in range(bs.size() - 1, 0, -1):
+			var j := int(Rng.next() * float(i + 1)) % (i + 1)
+			var tmp = bs[i]
+			bs[i] = bs[j]
+			bs[j] = tmp
+		p.allyOpts = bs
+		for i in bs.size():
+			out.options.append({"id": "ally_b%d" % i, "label": String(bs[i]), "ok": true})
+		return true
+	return false
+
+
+func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
+	var af := ally_face(p)
+	if opt.begins_with("ally_b"):
+		var bs: Array = p.get("allyOpts", [])
+		var i := int(opt.substr(6))
+		p.allyCall = false
+		p.chat = false
+		p.erase("allyOpts")
+		if af.is_empty() or int(af.pid) != int(p.id) or i >= bs.size() or _pw_norm(bs[i]) != _pw_norm(af.b):
+			return {"text": "", "close": true}
+		# hasło się zgadza: rozmawiają
+		var res: Dictionary = Ext.talk(p.id) if Ext.can_talk(p.id) else {}
+		var text := String(res.get("text", ""))
+		if text == "":
+			text = chat_line(p)
+		return {"text": text, "close": true}
+	match opt:
+		"ally_ask":
+			if af.is_empty():
+				return {"text": "", "close": true}
+			if int(af.pid) == int(p.id):
+				p.allyLeg = int(Game.run.stats.stations)
+				return {"text": String(af.b), "close": false}
+			p.allyFake = true
+			return {"text": _ally_say("noAnswer", "…"), "close": false}
+		"ally_keep":
+			p.allyFake = false
+			p.allyLeg = int(Game.run.stats.stations)
+			return {"text": "", "close": true}
+		"ally_out":
+			var r = Game.run
+			p.allyFake = false
+			r.passengers.erase(p)
+			Ext._respect(float(pax_rule("throwGuilty", -1.0)))
+			_ev("throw", {"pid": int(p.id), "guilty": true, "text": ""})
+			Bus.sfx.emit("thunk")
+			return {"text": "", "close": true}
+	return {"text": "", "close": true}
 
 
 # ---------------------------------------------------------------- kłamcy w prośbach
