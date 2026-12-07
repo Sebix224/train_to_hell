@@ -130,9 +130,9 @@
   "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "mascStations": 2, "fearTime": 10, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12
  },
  "luggage": {
-  "_": "Prompt 30: każdy pasażer ma walizkę, czasem duży plecak. Czarna walizka na sprzęt tylko dla fachów, które wożą sprzęt; kolor opaski to zawód. Fachy bez koloru od autorki nie mają czarnej walizki.",
+  "_": "Prompt 30: każdy pasażer ma walizkę, czasem duży plecak. Czarna walizka na sprzęt tylko dla fachów, które wożą sprzęt; kolor opaski to zawód. Odpowiedź autorki: sześć kolorów, każdy dla podgrupy pokrewnych fachów. Fachy bez sprzętu nie mają czarnej walizki.",
   "pack": 0.2,
-  "bands": {"green": ["lekarz", "straznik"], "blue": ["inzynier", "uczony", "biochemik", "chemik", "biolog", "historyk"], "yellow": ["kucharz", "rzeznik"], "red": ["spawacz", "kowal"], "brown": ["podroznik", "lowca"]},
+  "bands": {"green": ["lekarz", "straznik", "chemik", "biochemik"], "blue": ["inzynier", "mechanik", "zlomiarz", "uczony", "historyk", "biolog"], "yellow": ["kucharz", "rzeznik"], "red": ["spawacz", "kowal"], "brown": ["podroznik", "lowca"], "white": ["krawiec", "fotograf"]},
   "firstTestCases": 6
  },
  "suitcase": {"chance": 0.3, "perLost": 0.15, "max": 0.85, "ttl": 20, "rolls": [2, 3], "tierAt": [10, 20], "travelerTier": 1,

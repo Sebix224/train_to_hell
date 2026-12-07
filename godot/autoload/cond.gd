@@ -42,7 +42,8 @@ func _ensure_meta() -> void:
 
 ## Odpowiedź autorki: dziennik „Informacje”. Wpis pojawia się po pierwszym omdleniu, stresie, chorobie itp.;
 ## gracz klika znak zapytania i czyta jedno krótkie zdanie, swój komentarz. Wiedza zostaje po śmierci.
-func info_unlock(id: String) -> void:
+## `vars` wstawia słowa w {klucz} (np. kto i jaki fach przy czarnych walizkach).
+func info_unlock(id: String, vars: Dictionary = {}) -> void:
 	_ensure_meta()
 	var m: Dictionary = Game.meta.v2
 	if typeof(m.get("info")) != TYPE_DICTIONARY:
@@ -50,6 +51,10 @@ func info_unlock(id: String) -> void:
 	if m.info.has(id) or not Data.story.get("info", {}).has(id):
 		return
 	m.info[id] = m.info.size() + 1
+	if not vars.is_empty():
+		if typeof(m.get("infoVars")) != TYPE_DICTIONARY:
+			m.infoVars = {}
+		m.infoVars[id] = vars
 	m.infoNew = true
 	_ev("info", {"id": id})
 
@@ -68,7 +73,11 @@ func info_list() -> Array:
 	var out := []
 	for id in ids:
 		var e: Dictionary = Data.story.get("info", {}).get(id, {})
-		out.append({"id": String(id), "topic": String(e.get("topic", "")), "text": String(e.get("text", ""))})
+		var txt := String(e.get("text", ""))
+		var vars: Dictionary = Game.meta.v2.get("infoVars", {}).get(id, {}) if typeof(Game.meta.v2.get("infoVars")) == TYPE_DICTIONARY else {}
+		for k in vars.keys():
+			txt = txt.replace("{%s}" % k, String(vars[k]))
+		out.append({"id": String(id), "topic": String(e.get("topic", "")), "text": txt})
 	return out
 
 
@@ -3690,6 +3699,7 @@ func speak(pid) -> Dictionary:
 		return out
 	# Prompt 7: informacje o pasażerze pojawiają się dopiero po kliknięciu wykrzyknika (i trafiają do dziennika)
 	out.info = pax_info(p)
+	_band_learn(p)
 	out.useful = useful(p)
 	_note_btn(p, out)
 	if p.need != null and String(p.need.get("kind", "")) != "":
@@ -4128,8 +4138,10 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 				pax_note(dy, _ft_say("factF" if _fem(dy) else "fact", "Zmarł w wagonie."))
 				r.passengers.erase(dy)
 			ft.stage = "done"
-			# Prompt 30: po historii z umierającym pasażerem gracz wie, co znaczą kolory opasek
-			info_unlock("bands")
+			# odpowiedź autorki: nie lista kolorów, tylko wpis o tym, co się stało (zielona opaska = lekarz)
+			var doc: Dictionary = ft.get("doc", {})
+			info_unlock("bandGreen", band_vars("lekarz", bool(doc.get("f", false))))
+			info_unlock("bandAsk")
 			_log(_ft_say("dieLog", "{name} umiera w wagonie.").replace("{name}", nm), "bad")
 			_ev("first_test", {"stage": "done"})
 			Bus.sfx.emit("heartbeat")
@@ -5677,7 +5689,7 @@ func suit_rule(key: String, def = null):
 # ---------------------------------------------------------------- bagaż pasażerów (Prompt 30)
 
 ## Kolory opasek na czarnych walizkach ze sprzętem, w kolejności z `luggage.bands`.
-const BANDS := ["green", "blue", "yellow", "red", "brown"]
+const BANDS := ["green", "blue", "yellow", "red", "brown", "white"]
 
 
 func lug_rule(key: String, def = null):
@@ -5715,9 +5727,37 @@ func give_luggage(p: Dictionary) -> void:
 		L.bagV = Rng.irange(0, 5)
 
 
-## Czy gracz zna znaczenie kolorów opasek (po historii z umierającym pasażerem).
+## Czy gracz zna znaczenie choć jednego koloru opaski (wpisy w „Informacjach” po sytuacjach).
 func bands_known() -> bool:
-	return info_known("bands")
+	for c in BANDS:
+		if info_known(band_info_id(String(c))):
+			return true
+	return false
+
+
+func band_info_id(color: String) -> String:
+	return "band" + color.capitalize()
+
+
+## Słowa do wpisu: kto ({who}), {verb} i fach w narzędniku ({job}).
+func band_vars(job: String, f: bool) -> Dictionary:
+	var forms: Array = Data.story.get("bandJob", {}).get(job, [job_name(job), job_name(job)])
+	return {"who": "Kobieta" if f else "Facet", "verb": "okazała" if f else "okazał", "job": String(forms[1 if f else 0])}
+
+
+## Odpowiedź autorki: kolor opaski gracz poznaje, gdy dowie się, jaki fach ma ktoś z czarną walizką
+## (w pierwszej grze zielony najpierw z historii z umierającym pasażerem). Bez listy wszystkich kolorów.
+func _band_learn(p: Dictionary) -> void:
+	var L: Dictionary = p.get("look", {})
+	if int(L.get("bag", 0)) != 3:
+		return
+	# w pierwszej grze zielony kolor gracz poznaje dopiero z historii z umierającym
+	if not info_known(band_info_id("green")) and not bool(Game.meta.v2.get("firstTestDone", false)) and int(Game.meta.loops) == 0:
+		return
+	var b := job_band(String(p.get("job", "")))
+	if b < 0 or b != int(L.get("band", -1)):
+		return
+	info_unlock(band_info_id(String(BANDS[b])), band_vars(String(p.job), _fem(p)))
 
 
 ## Poziom walizek: 0 na start, +1 za każdy próg najdalszego przystanku albo za każde podejście po śmierci.

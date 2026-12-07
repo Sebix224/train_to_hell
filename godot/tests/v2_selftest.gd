@@ -1251,7 +1251,14 @@ func _prompt8() -> void:
 	var cook := Game.make_passenger("kucharz")
 	var smith := Game.make_passenger("kowal")
 	var tailor := Game.make_passenger("krawiec")
-	ok(int(cook.look.bag) == 3 and int(cook.look.band) == 2 and int(smith.look.band) == 3 and int(tailor.look.bag) != 3, "P30: kucharz żółta, kowal czerwona, krawiec bez czarnej walizki")
+	var pick := Game.make_passenger("kieszonkowiec")
+	ok(int(cook.look.bag) == 3 and int(cook.look.band) == 2 and int(smith.look.band) == 3 and int(tailor.look.band) == 5 and int(pick.look.bag) != 3, "odp.: kucharz żółta, kowal czerwona, krawiec biała, kieszonkowiec bez czarnej walizki")
+	var groups: Dictionary = Data.v2.luggage.bands
+	ok(groups.size() == 6 and (groups.green as Array).has("lekarz") and (groups.green as Array).has("chemik") and not (groups.green as Array).has("kucharz"), "odp.: sześć kolorów, podgrupy pokrewnych fachów (lekarz z chemikiem, kucharz osobno)")
+	var med := Game.make_passenger("mechanik")
+	med.look.gender = "m"
+	Cond._band_learn(med)
+	ok(not Cond.info_known("bandBlue"), "w pierwszej grze kolory dopiero po historii z umierającym")
 	ok(not Cond.journal_unlocked(), "P8: w pierwszej grze nie ma dziennika")
 	Game.enter_demon()
 	Game.demon_act("continue")
@@ -1277,7 +1284,7 @@ func _prompt8() -> void:
 	var woman := _pax_by("ftWoman", true)
 	ok(not woman.is_empty() and String(woman.look.gender) == "f" and bool(woman.chat), "P8: po następnym przystanku kobieta pyta o lekarza")
 	var sp := Cond.speak(woman.id)
-	ok(String(sp.kind) == "story" and String(sp.text).contains("walizk"), "P8: pyta o lekarza z walizką")
+	ok(String(sp.kind) == "story" and String(sp.text).contains("zieloną opaską"), "odp.: kobieta pyta o lekarza i o pasażerów z zieloną opaską")
 	Cond.dialog_choose(woman.id, "ft_remember")
 	sp = Cond.speak(woman.id)
 	ok(String(sp.name) == String(r.v2.ft.doc.name), "P8: gracz przypomina sobie oddaną osobę")
@@ -1286,7 +1293,11 @@ func _prompt8() -> void:
 	ok(not dying.is_empty(), "P8: kobieta prowadzi do umierającego")
 	var res := Cond.dialog_choose(woman.id, "ft_kneel")
 	ok(not r.passengers.has(dying) and String(r.v2.ft.stage) == "done" and String(res.text) != "", "P8: pasażer umiera w wagonie")
-	ok(Cond.bands_known() and String(Cond.info_list()[0].id) == "bands" and String(Cond.info_list()[0].text).contains("zielony"), "P30: po historii z umierającym gracz zna kolory opasek")
+	var il := Cond.info_list()
+	var t0 := String(il[0].text) if il.size() > 0 else ""
+	ok(Cond.bands_known() and il.size() == 2 and String(il[0].id) == "bandGreen" and (t0 == "Facet z czarną walizką i zieloną opaską okazał się lekarzem." or t0 == "Kobieta z czarną walizką i zieloną opaską okazała się lekarką.") and String(il[1].id) == "bandAsk", "odp.: wpis o lekarzu z zieloną opaską i o kobiecie, która pytała (bez listy kolorów): " + t0)
+	Cond._band_learn(med)
+	ok(Cond.info_known("bandBlue") and not Cond.info_known("bandYellow") and String(Cond.info_list()[2].text) == "Facet z czarną walizką i niebieską opaską okazał się mechanikiem.", "odp.: kolejny kolor, gdy gracz pozna fach kogoś z czarną walizką")
 
 	# --- Podróżnik
 	_fresh()

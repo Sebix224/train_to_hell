@@ -843,7 +843,7 @@ static func bag_kind(look: Dictionary) -> int:
 ## Odcienie walizek i plecaków (paleta gry) i kolory opasek zawodu (wyjątek od palety, Prompt 30).
 const SUIT_C := [Color("#3d3446"), Color("#4b4a53"), Color("#5a4a6e"), Color("#2c2a31"), Color("#6c6677")]
 const PACK_C := [Color("#5d566a"), Color("#454950"), Color("#6a5a7c"), Color("#3a3640"), Color("#77707f")]
-const BAND_C := [Color("#3f9a58"), Color("#3e70d6"), Color("#dcb53a"), Color("#c83d3d"), Color("#8e5a2c")]
+const BAND_C := [Color("#3f9a58"), Color("#3e70d6"), Color("#dcb53a"), Color("#c83d3d"), Color("#8e5a2c"), Color("#e9e6ee")]
 
 
 func _draw_bag(ci: CanvasItem, e: Pax, o: Dictionary, anchor: Vector2, mod: Color, standing: bool, bag: int) -> void:

@@ -1137,6 +1137,13 @@
   "masc": "Maść spowalnia krwawienie, ale go nie zatrzymuje.",
   "noNeed": "Teraz nie potrzebujesz tego zastrzyku."
  },
+ "bandJob": {
+  "_": "Narzędnik fachu we wpisach o czarnych walizkach: [mężczyzna, kobieta].",
+  "lekarz": ["lekarzem", "lekarką"], "straznik": ["strażnikiem", "strażniczką"], "chemik": ["chemikiem", "chemiczką"], "biochemik": ["biochemikiem", "biochemiczką"],
+  "inzynier": ["inżynierem", "inżynierką"], "mechanik": ["mechanikiem", "mechaniczką"], "zlomiarz": ["złomiarzem", "złomiarką"], "uczony": ["uczonym", "uczoną"], "historyk": ["historykiem", "historyczką"], "biolog": ["biologiem", "biolożką"],
+  "kucharz": ["kucharzem", "kucharką"], "rzeznik": ["rzeźnikiem", "rzeźniczką"], "spawacz": ["spawaczem", "spawaczką"], "kowal": ["kowalem", "kowalką"],
+  "podroznik": ["podróżnikiem", "podróżniczką"], "lowca": ["łowcą", "łowczynią"], "krawiec": ["krawcem", "krawcową"], "fotograf": ["fotografem", "fotografką"]
+ },
  "info": {
   "_": "Odpowiedź autorki: dziennik „Informacje”, jedno krótkie zdanie jako komentarz gracza pod znakiem zapytania.",
   "faint": {"topic": "Omdlenie", "text": "Bolała mnie wtedy głowa. Straciłem chyba przytomność, bo nic nie pamiętam. Wygląda to, jakbym ominął przystanek."},
@@ -1145,17 +1152,23 @@
   "green": {"topic": "Krwawienie", "text": "Zielony zastrzyk zatrzymuje krwawienie."},
   "press": {"topic": "Presja", "text": "Kiedy wszystko drży, żółty zastrzyk pomaga mi zebrać myśli."},
   "illness": {"topic": "Choroba", "text": "Na każdą chorobę działa inny lek."},
-  "bands": {"topic": "Czarne walizki", "text": "Kolor opaski na czarnej walizce to zawód: zielony – lekarz albo mundurowy, niebieski – inżynier albo naukowiec, żółty – kucharz, czerwony – spawacz albo kowal, brązowy – ktoś taki jak podróżnik."}
+  "bandGreen": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i zieloną opaską {verb} się {job}."},
+  "bandAsk": {"topic": "Czarne walizki", "text": "Kobieta, która prowadziła mnie do rannego, pytała, czy w pociągu są pasażerowie z zieloną opaską."},
+  "bandBlue": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i niebieską opaską {verb} się {job}."},
+  "bandYellow": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i żółtą opaską {verb} się {job}."},
+  "bandRed": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i czerwoną opaską {verb} się {job}."},
+  "bandBrown": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i brązową opaską {verb} się {job}."},
+  "bandWhite": {"topic": "Czarne walizki", "text": "{who} z czarną walizką i białą opaską {verb} się {job}."}
  },
  "firstTest": {
   "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",
   "wait": "Demon czeka, aż wybierzesz {n}.",
   "laugh": "Demon patrzy na nich długo. Potem wybucha śmiechem.",
   "askLog": "Ktoś w wagonie woła: „Czy ktoś widział lekarza?”",
-  "ask": "Przepraszam… czy ktoś widział lekarza? Pana z okutą walizką. Ktoś potrzebuje pomocy.",
-  "askF": "Przepraszam… czy ktoś widział lekarkę? Panią z okutą walizką. Ktoś potrzebuje pomocy.",
+  "ask": "Przepraszam… czy ktoś widział lekarza? Czy w pociągu są pasażerowie z zieloną opaską na walizce? Ktoś potrzebuje pomocy.",
+  "askF": "Przepraszam… czy ktoś widział lekarkę? Czy w pociągu są pasażerowie z zieloną opaską na walizce? Ktoś potrzebuje pomocy.",
   "remember": "Przypominam sobie…",
-  "memory": "Pamiętasz tę okutą walizkę. Przed chwilą oddałeś jej właściciela demonowi.",
+  "memory": "Pamiętasz czarną walizkę z zieloną opaską. Przed chwilą oddałeś jej właściciela demonowi.",
   "lead": "Prowadź",
   "leadText": "Przy oknie na podłodze leży {name}. Oddycha coraz rzadziej.",
   "kneel": "Uklęknij przy nim",
@@ -1164,8 +1177,8 @@
   "dieLog": "{name} umiera w wagonie. Lekarza już nie ma.",
   "fact": "Zmarł w wagonie. Lekarz został oddany demonowi.",
   "factF": "Zmarła w wagonie. Lekarz został oddany demonowi.",
-  "docFact": "Lekarz z okutą walizką. Oddany demonowi przy pierwszym spotkaniu.",
-  "docFactF": "Lekarka z okutą walizką. Oddana demonowi przy pierwszym spotkaniu."
+  "docFact": "Lekarz z czarną walizką. Oddany demonowi przy pierwszym spotkaniu.",
+  "docFactF": "Lekarka z czarną walizką. Oddana demonowi przy pierwszym spotkaniu."
  },
  "traveler": {
   "board": [
