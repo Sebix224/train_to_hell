@@ -48,7 +48,21 @@ func make_look() -> Dictionary:
 	look.glasses = 1 if Rng.chance(0.2) else 0
 	look.beard = 1 if gender == "m" and Rng.chance(0.3) else 0
 	_style_look(look)
+	_roll_marks(look)
 	return look
+
+
+## Odpowiedź autorki: dużo znaków szczególnych, żeby odróżniać osoby (blizny, kolczyki, tatuaże…).
+## Bity look.marks w kolejności Sprites.MARKS; najczęściej 1–2 znaki, czasem 0 albo 3. Wąsy tylko u mężczyzn bez brody.
+func _roll_marks(look: Dictionary) -> void:
+	var n: int = Rng.weighted([0, 1, 2, 3], func(k): return [1, 4, 4, 2][k])
+	var ids: Array = range(Sprites.MARKS.size())
+	if String(look.gender) == "f" or int(look.get("beard", 0)) == 1:
+		ids.erase(Sprites.MARKS.find("moustache"))
+	var m := 0
+	for i in Rng.shuffle(ids).slice(0, n):
+		m |= 1 << int(i)
+	look.marks = m
 
 
 ## Prompt 7: w wieloświecie każdy ubiera się w innej epoce. look.era: 0 zwykły, 1 gotyk, 2 barok, 3 punk,

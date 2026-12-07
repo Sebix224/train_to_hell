@@ -28,6 +28,11 @@ const HATS := [
 	[Color("#7f4fa0"), Color("#5b3674")],
 	[Color("#d2cbd9"), Color("#693c87")],
 ]
+## Znaki szczególne (odpowiedź autorki: dużo, żeby odróżniać osoby). Bity look.marks w tej kolejności;
+## słowa w story_v2.pax.details.marks (ta sama kolejność).
+const MARKS := ["scarCheek", "scarBrow", "earrings", "noseRing", "browPierce", "lipRing", "tattooTear", "tattooStar", "freckles", "mole", "moustache"]
+const METAL := Color("#dcd8e6")
+const TATTOO := Color("#3b2f57")
 const INK := Color("#19171a")
 const WHITE_EYE := Color("#eae3f2")
 const SHOE := Color("#161517")
@@ -195,7 +200,146 @@ func look_hash(L: Dictionary) -> int:
 		+ (1 if str(L.get("gender", "m")) == "f" else 0) * 2419200 + _li(L, "era") * 4838400
 		+ _li(L, "suitcase") * 48384000 + _li(L, "gear") * 96768000
 		+ _li(L, "bag") * 193536000 + _li(L, "bagV") * 774144000 + _li(L, "bagC") * 4644864000
-		+ _li(L, "band") * 23224320000 + (FASHION_IDS.find(str(L.get("fac", ""))) + 1) * 300000000000)
+		+ _li(L, "band") * 23224320000 + (FASHION_IDS.find(str(L.get("fac", ""))) + 1) * 300000000000
+		+ _li(L, "marks") * 2400000000000)
+
+
+func has_mark(L: Dictionary, id: String) -> bool:
+	var i := MARKS.find(id)
+	return i >= 0 and (_li(L, "marks") >> i) & 1 == 1
+
+
+## Kolczyk na twarzy: ciemny metal na jasnej skórze, jasny na ciemnej (kolczyki w uszach zawsze jasne).
+func _ring_c(L: Dictionary) -> Color:
+	return Color("#6f6a7c") if _li(L, "skin") < 2 else METAL
+
+
+func _dot_c(L: Dictionary, skin: Color) -> Color:
+	return shade(skin, -0.32 if _li(L, "skin") < 3 else -0.5)
+
+
+## Blizna: jaśniejsza na ciemnej skórze, różowofioletowa na jasnej.
+func _scar_c(L: Dictionary, skin: Color) -> Color:
+	return shade(skin, 0.3) if _li(L, "skin") >= 2 else Color("#a77a95")
+
+
+## Znaki szczególne na małej głowie postaci. view: F przód, P profil, B tył; sh przesunięcie twarzy (patrzy w lewo).
+func _head_marks(img: Image, L: Dictionary, g: Dictionary, view: String, sh: int = 0) -> void:
+	if _li(L, "marks") == 0:
+		return
+	var cx: int = g.cx
+	var ey: int = g.ey
+	var skin: Color = g.skin
+	var dot := _dot_c(L, skin)
+	var ring := _ring_c(L)
+	if view == "B":
+		if has_mark(L, "earrings"):
+			R(img, METAL, cx - 6, ey + 3, 1, 1)
+			R(img, METAL, cx + 6, ey + 3, 1, 1)
+		return
+	var sc := _scar_c(L, skin)
+	if view == "P":
+		if has_mark(L, "freckles"):
+			R(img, dot, cx + 2, ey + 2, 1, 1)
+			R(img, dot, cx + 4, ey + 3, 1, 1)
+		if has_mark(L, "scarCheek"):
+			R(img, sc, cx + 1, ey + 3, 1, 1)
+			R(img, sc, cx + 2, ey + 4, 1, 1)
+		if has_mark(L, "scarBrow"):
+			R(img, sc, cx + 3, ey - 2, 1, 2)
+		if has_mark(L, "tattooTear"):
+			R(img, TATTOO, cx + 3, ey + 2, 1, 1)
+		if has_mark(L, "tattooStar"):
+			R(img, TATTOO, cx + 2, ey + 3, 1, 1)
+		if has_mark(L, "mole"):
+			R(img, shade(skin, -0.6), cx + 3, ey + 5, 1, 1)
+		if has_mark(L, "moustache"):
+			R(img, g.hc, cx + 3, ey + 3, 3, 1)
+		if has_mark(L, "noseRing"):
+			R(img, ring, cx + 6, ey + 3, 1, 1)
+		if has_mark(L, "lipRing"):
+			R(img, ring, cx + 5, ey + 5, 1, 1)
+		if has_mark(L, "browPierce"):
+			R(img, ring, cx + 5, ey - 2, 1, 1)
+		if has_mark(L, "earrings"):
+			R(img, METAL, cx, ey + 3, 1, 1)
+		return
+	var lx := cx - 4 + sh
+	var rx := cx + 2 + sh
+	if has_mark(L, "freckles"):
+		R(img, dot, cx - 2 + sh, ey + 2, 1, 1)
+		R(img, dot, cx + 2 + sh, ey + 2, 1, 1)
+	if has_mark(L, "scarCheek"):
+		R(img, sc, cx - 3 + sh, ey + 2, 1, 1)
+		R(img, sc, cx - 4 + sh, ey + 3, 1, 1)
+	if has_mark(L, "scarBrow"):
+		R(img, sc, lx + 1, ey - 2, 1, 2)
+	if has_mark(L, "tattooTear"):
+		R(img, TATTOO, rx + 1, ey + 3, 1, 1)
+	if has_mark(L, "tattooStar"):
+		R(img, TATTOO, cx + 4 + sh, ey + 4, 1, 1)
+	if has_mark(L, "mole"):
+		R(img, shade(skin, -0.6), cx - 3 + sh, ey + 4, 1, 1)
+	if has_mark(L, "moustache"):
+		R(img, g.hc, cx - 2 + sh, ey + 3, 5, 1)
+	if has_mark(L, "noseRing"):
+		R(img, ring, cx + 1 + sh, ey + 3, 1, 1)
+	if has_mark(L, "lipRing"):
+		R(img, ring, cx + 1 + sh, ey + 5, 1, 1)
+	if has_mark(L, "browPierce"):
+		R(img, ring, rx + 2, ey - 1, 1, 1)
+	if has_mark(L, "earrings"):
+		R(img, METAL, cx - 6, ey + 3, 1, 1)
+		R(img, METAL, cx + 6, ey + 3, 1, 1)
+
+
+## Znaki szczególne na portrecie (twarz 18×19 px, ey = wiersz oczu). Kolczyki w uszach osobno, na wierzchu.
+func _bust_marks(g0: Image, L: Dictionary, cx: int, ey: int, skin: Color, hc: Color, f: bool) -> void:
+	if _li(L, "marks") == 0:
+		return
+	var dot := _dot_c(L, skin)
+	var ring := _ring_c(L)
+	var sc := _scar_c(L, skin)
+	var scD := shade(skin, -0.3)
+	if has_mark(L, "freckles"):
+		for q in [Vector2i(-6, 5), Vector2i(-4, 4), Vector2i(-2, 5), Vector2i(1, 5), Vector2i(3, 4), Vector2i(6, 5), Vector2i(-7, 6), Vector2i(5, 6)]:
+			R(g0, dot, cx + q.x, ey + q.y, 1, 1)
+	if has_mark(L, "scarCheek"):
+		for i in 4:
+			R(g0, sc, cx - 3 - i, ey + 5 + i, 1, 1)
+		for q in [Vector2i(-5, 5), Vector2i(-3, 7), Vector2i(-6, 6), Vector2i(-4, 8)]:
+			R(g0, scD, cx + q.x, ey + q.y, 1, 1)
+	if has_mark(L, "scarBrow"):
+		R(g0, sc, cx - 6, ey - 5, 1, 5)
+	if has_mark(L, "tattooTear"):
+		R(g0, TATTOO, cx + 5, ey + 5, 1, 2)
+	if has_mark(L, "tattooStar"):
+		R(g0, TATTOO, cx + 6, ey + 7, 1, 3)
+		R(g0, TATTOO, cx + 5, ey + 8, 3, 1)
+	if has_mark(L, "mole"):
+		R(g0, shade(skin, -0.6), cx - 7, ey + 9, 2, 2)
+	if has_mark(L, "moustache"):
+		R(g0, hc, cx - 4, ey + 7, 9, 2)
+		R(g0, shade(hc, -0.3), cx - 4, ey + 8, 1, 1)
+		R(g0, shade(hc, -0.3), cx + 4, ey + 8, 1, 1)
+	if has_mark(L, "noseRing"):
+		R(g0, ring, cx + 1, ey + 7, 2, 1)
+		R(g0, ring, cx + 2, ey + 6, 1, 1)
+	if has_mark(L, "lipRing"):
+		R(g0, ring, cx + 1, ey + (11 if f else 10), 2, 1)
+	if has_mark(L, "browPierce"):
+		R(g0, ring, cx + 6, ey - 5, 1, 1)
+		R(g0, ring, cx + 6, ey - 1, 1, 1)
+
+
+func _bust_earrings(g0: Image, L: Dictionary, cx: int, ey: int) -> void:
+	if not has_mark(L, "earrings"):
+		return
+	for x in [cx - 10, cx + 9]:
+		R(g0, METAL, x, ey + 4, 1, 2)
+		R(g0, METAL, x - 1, ey + 6, 1, 1)
+		R(g0, METAL, x + 1, ey + 6, 1, 1)
+		R(g0, METAL, x, ey + 7, 1, 1)
 
 
 func _fashion(L: Dictionary) -> Dictionary:
@@ -853,6 +997,7 @@ func _head_front(img: Image, L: Dictionary, g: Dictionary, dir: String, eyes: St
 			R(img, gc, gx, ey - 1, 1, 4)
 			R(img, gc, gx + 3, ey - 1, 1, 4)
 		R(img, gc, cx - 1 + sh, ey, 2, 1)
+	_head_marks(img, L, g, "F", sh)
 
 
 func _hat_front(img: Image, hat: int, cx: int, ht: int) -> void:
@@ -951,6 +1096,7 @@ func _head_back(img: Image, L: Dictionary, g: Dictionary) -> void:
 		var gc := Color("#e0dae8") if _li(L, "skin") >= 3 else Color("#161517")
 		R(img, gc, cx - 6, ey - 1, 1, 1)
 		R(img, gc, cx + 6, ey - 1, 1, 1)
+	_head_marks(img, L, g, "B")
 
 
 ## Profil twarzą w prawo.
@@ -1074,6 +1220,7 @@ func _head_profile(img: Image, L: Dictionary, g: Dictionary, eyes: String, mouth
 		R(img, gc, cx + 2, ey - 1, 1, 4)
 		R(img, gc, cx + 5, ey - 1, 1, 4)
 		R(img, gc, cx - 1, ey, 3, 1)
+	_head_marks(img, L, g, "P")
 
 
 ## Rekwizyty (niezależne od wyglądu): paper, paperS, book, bookS, food, z
@@ -1240,6 +1387,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 		R(g0, hd, cx - 9, ht + 12, 1, 7)
 		R(g0, lip, cx - 3, ey + 9, 7, 1)
 		R(g0, skin, cx - 4, ey + 7, 9, 1)
+	_bust_marks(g0, L, cx, ey, skin, hc, f)
 
 	var hat := _li(L, "hat", -1)
 	var style := _li(L, "hairStyle")
@@ -1317,6 +1465,7 @@ func _paint_bust(g0: Image, L: Dictionary) -> void:
 			R(g0, gc, lx, ey - 2, 1, 7)
 			R(g0, gc, lx + 6, ey - 2, 1, 7)
 		R(g0, gc, cx - 2, ey, 4, 1)
+	_bust_earrings(g0, L, cx, ey)
 
 	var edge := Color("#191a1c")
 	R(g0, edge, 0, 0, 40, 1)

@@ -372,6 +372,30 @@ func _p26_29() -> void:
 	var det := Cond.look_details(lk)
 	ok(det.begins_with("Znaki szczególne:") and det.contains("siwe włosy") and det.contains("okulary") and det.contains("broda") and det.contains("cylinder") and det.contains("plecak"), "znaki szczególne z wyglądu: " + det)
 	ok(not Cond.look_details({"hair": 0}).contains("okulary"), "bez okularów nie ma okularów w opisie")
+	# odpowiedź autorki: dużo znaków szczególnych, także nowe (blizny, kolczyki, tatuaże)
+	var mk_all := (1 << Sprites.MARKS.size()) - 1
+	var det_all := Cond.look_details({"marks": mk_all})
+	ok(det_all.contains("blizna") and det_all.contains("kolczyk") and det_all.contains("tatuowana") and det_all.contains("piegi"), "znaki szczególne: blizny, kolczyki, tatuaże, piegi")
+	ok((Data.story.pax.details.marks as Array).size() == Sprites.MARKS.size(), "każdy znak ma słowo w opisie")
+	ok(Sprites.look_hash({"marks": 1}) != Sprites.look_hash({"marks": 2}), "inne znaki to inny wygląd (nowe zdjęcie)")
+	var with_marks := 0
+	var mous_f := 0
+	for i in 200:
+		var lkm: Dictionary = Game.make_look()
+		if int(lkm.get("marks", 0)) != 0:
+			with_marks += 1
+		if Sprites.has_mark(lkm, "moustache") and (String(lkm.gender) == "f" or int(lkm.get("beard", 0)) == 1):
+			mous_f += 1
+	ok(with_marks > 150, "większość osób ma znak szczególny (%d/200)" % with_marks)
+	ok(mous_f == 0, "wąsy tylko u mężczyzn bez brody")
+	var img_a := Sprites.new_img(40, 40)
+	var img_b := Sprites.new_img(40, 40)
+	var lk_base := {"gender": "f", "age": 1, "skin": 1, "hair": 0, "hairStyle": 0, "top": 0, "topStyle": 0, "pants": 0, "hat": -1, "glasses": 0, "beard": 0, "era": 0}
+	var lk_mk := lk_base.duplicate()
+	lk_mk.marks = mk_all
+	Sprites._paint_bust(img_a, lk_base)
+	Sprites._paint_bust(img_b, lk_mk)
+	ok(img_a.get_data() != img_b.get_data(), "znaki szczególne widać na portrecie")
 	r.items.aparat = 0.0
 	Game.meta.v2.journalOpen = false
 	ok(not Cond.camera_due(), "aparat dopiero po dzienniku")
@@ -1477,7 +1501,9 @@ func _allies() -> void:
 	ok(Game.photo(p.id) and not (Cond.ally_list()[0].get("photo", {}) as Dictionary).is_empty(), "Sojusznicy: zdjęcie wkleja się też na kartę sojusznika")
 	var eng := {"id": "rama_x", "final": false}
 	var al_keep: Array = Cond.allies().duplicate()
+	var lj_keep: Dictionary = Cond.learned_jobs().duplicate()
 	Cond.allies().clear()
+	Cond.learned_jobs().clear()
 	ok(Game.part_block(eng) == "Potrzebny sojusznik: inżynier", "budowę w Warsztacie odblokowuje sojusznik inżynier")
 	var ep: Dictionary = Game.make_passenger("inzynier")
 	Cond.allies().append({"pid": int(ep.id), "a": "", "b": "", "look": ep.look, "name": "", "bg": "black", "job": "inzynier", "home": "", "age": 30})
@@ -1489,8 +1515,21 @@ func _allies() -> void:
 	if not plyn.is_empty():
 		ok(String(plyn.why).begins_with("Potrzebny sojusznik") or String(plyn.why) == "Brakuje składników" or bool(plyn.ok), "przepis z fachem: sojusznik zamiast Albumu (" + String(plyn.why) + ")")
 	Cond.allies().clear()
+	Cond.learned_jobs().clear()
 	ok(not Cond.lab_ok().ok and String(Cond.lab_ok().why).contains("sojusznik"), "laboratorium bez sojusznika lekarza albo chemika")
 	Cond.allies().append_array(al_keep)
+	Cond.learned_jobs().merge(lj_keep)
+	# odpowiedź autorki: czego konduktor nauczył się od sojusznika, zostaje po śmierci
+	var lj_run: Dictionary = Game.run
+	var lj_m: Dictionary = Game.meta.duplicate(true)
+	Cond.learned_jobs().clear()
+	_ally_with("lekarz")
+	ok(Cond.lab_ok().ok and bool(Cond.learned_jobs().get("lekarz", false)), "Nauka: sojusznik lekarz uczy laboratorium")
+	Game.start_run({"pet": "dog"})
+	ok(Cond.allies().is_empty() and Cond.lab_ok().ok, "Nauka: po śmierci sojuszników nie ma, laboratorium konduktor dalej umie")
+	ok(not Cond.ally_job("kowal") or bool(lj_m.v2.get("learned", {}).get("kowal", false)), "Nauka: fachu, którego nikt nie uczył, nie ma")
+	Game.meta = lj_m
+	Game.run = lj_run
 	# sojusznik podchodzi i mówi swoje zdanie; gracz wybiera odpowiedź
 	p.allyCall = true
 	p.chat = true

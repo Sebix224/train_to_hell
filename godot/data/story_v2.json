@@ -1033,7 +1033,7 @@
    "watch": "Zegarek tyka."
   },
   "details": {
-   "_": "Znaki szczególne w opisie pasażera (odpowiedź autorki: szczegóły, żeby odróżniać osoby). Słowa od Claude, do poprawy przez autorkę. Kolejność jak w grafice: włosy 0–6, nakrycia głowy 0–3, bagaż 1 walizka, 2 plecak, 3 czarna walizka.",
+   "_": "Znaki szczególne w opisie pasażera (odpowiedzi autorki: szczegóły, żeby odróżniać osoby; dużo znaków szczególnych, także nowe: blizny, kolczyki, tatuaże). Słowa od Claude, do poprawy przez autorkę. Kolejność jak w grafice: włosy 0–6, nakrycia głowy 0–3, bagaż 1 walizka, 2 plecak, 3 czarna walizka; marks w kolejności Sprites.MARKS (blizna na policzku, blizna przez brew, kolczyki w uszach, kolczyk w nosie, kolczyk w brwi, kolczyk w wardze, łza pod okiem, gwiazdka na policzku, piegi, pieprzyk, wąsy).",
    "head": "Znaki szczególne:",
    "hair": [
     "czarne włosy",
@@ -1046,6 +1046,19 @@
    ],
    "glasses": "okulary",
    "beard": "broda",
+   "marks": [
+    "blizna na policzku",
+    "blizna przez brew",
+    "kolczyki w uszach",
+    "kolczyk w nosie",
+    "kolczyk w brwi",
+    "kolczyk w wardze",
+    "wytatuowana łza pod okiem",
+    "wytatuowana gwiazdka na policzku",
+    "piegi",
+    "pieprzyk przy ustach",
+    "wąsy"
+   ],
    "hat": [
     "czapka z daszkiem",
     "czarny cylinder",

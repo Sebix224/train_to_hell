@@ -5418,6 +5418,11 @@ func look_details(look: Dictionary) -> String:
 		out.append(String(D.get("glasses", "")))
 	if int(look.get("beard", 0)) > 0:
 		out.append(String(D.get("beard", "")))
+	var marks: Array = D.get("marks", [])
+	var mk := int(look.get("marks", 0))
+	for i in mini(marks.size(), Sprites.MARKS.size()):
+		if (mk >> i) & 1 == 1:
+			out.append(String(marks[i]))
 	var hats: Array = D.get("hat", [])
 	var ht := int(look.get("hat", -1))
 	if ht >= 0 and ht < hats.size():
@@ -5715,13 +5720,26 @@ func ally_of(pid) -> Dictionary:
 ## Odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem (sojusznik dalej jest pasażerem).
 ## Sojusznicy pomagają, nie pracują dla konduktora. Liczy się każdy sojusznik z tego życia z tym fachem:
 ## konduktor nauczył się od niego i ma już własne narzędzia, więc wiedza zostaje, gdy sojusznik wysiądzie.
+## Odpowiedź autorki: czego konduktor nauczył się od sojusznika z fachem, zostaje też po śmierci
+## (meta.v2.learned: fach → true). Uczy się, gdy osoba z tym fachem zostaje sojusznikiem.
 func ally_job(job: String) -> bool:
-	if Game.run == null:
+	if Game.run == null or job == "":
 		return false
+	if bool(learned_jobs().get(job, false)):
+		return true
 	for a in allies():
 		if String(a.get("job", "")) == job:
+			learned_jobs()[job] = true
 			return true
 	return false
+
+
+func learned_jobs() -> Dictionary:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("learned")) != TYPE_DICTIONARY:
+		m.learned = {}
+	return m.learned
 
 
 ## Sojusznik, którym ktoś jest albo pod którego się podszywa (ten sam wygląd).
@@ -5821,6 +5839,8 @@ func _ally_new(p: Dictionary, a: String, b: String) -> void:
 		v.allyFirstS = int(Game.run.stats.stations)
 	allies().append({"pid": int(p.id), "a": a, "b": b, "look": (p.look as Dictionary).duplicate(true), "name": speaker(p), "bg": portrait_bg(p),
 		"job": String(p.get("job", "")), "home": String(p.get("home", "")), "age": int(p.get("age", 30))})
+	if String(p.get("job", "")) != "":
+		learned_jobs()[String(p.job)] = true
 	_ev("ally", {"pid": int(p.id), "text": ""})
 	Bus.sfx.emit("card")
 
