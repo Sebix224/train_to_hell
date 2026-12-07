@@ -589,7 +589,7 @@ func render() -> void:
 	if wide != _wide:
 		_wide = wide
 		_fit()
-	_meta.text = "Stacja %d · %s" % [int(r.station), Demon.speaker()]
+	_meta.text = "Stacja %d · %s" % [Data.stop_no(int(r.station)), Demon.speaker()]
 	_render_hp()
 	_show_bar(who, say, save)
 	_last_stage = stage

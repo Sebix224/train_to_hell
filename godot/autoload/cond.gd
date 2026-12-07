@@ -1705,7 +1705,13 @@ func journal() -> Array:
 	_ensure_meta()
 	var out := []
 	var src: Dictionary = Data.story.get("journal", {}).get("stations", {})
-	for st in Data.stations:
+	# Prompt 32: przystanki są stałe, światy wokół losowe, więc dziennik zbiera fragmenty o światach
+	var wl: Array = Data.v2.get("route", {}).get("worlds", []).duplicate()
+	if not wl.has("kosci"):
+		wl.append("kosci")
+	var names: Dictionary = Data.v2.get("route", {}).get("worldNames", {})
+	for wid in wl:
+		var st := {"world": String(wid), "name": String(names.get(wid, wid))}
 		var lines: Array = src.get(st.world, [])
 		var total := lines.size()
 		var pages := mini(total, journal_pages())
@@ -2806,7 +2812,7 @@ func on_arrive(kind: String) -> void:
 	_tv_roll()
 	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
 	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
-	if n >= 2 and (n - 2) % 5 == 0:
+	if n >= Data.route_first() and (n - Data.route_first()) % Data.day_len() == 0:
 		v.cycle = int(v.cycle) + 1
 		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "Ktoś w wagonie mówi: „Nowy dzień”. Nikt nie wie, skąd to wie.")})
 		Bus.sfx.emit("bell")
@@ -2856,7 +2862,7 @@ func on_arrive(kind: String) -> void:
 
 ## Pierwsza połowa dnia: ludzie jadą do pracy. Druga: wracają do domu.
 func day_half(n: int) -> String:
-	return "work" if ((n - 2) % 5 + 5) % 5 <= 2 else "home"
+	return "work" if Data.route_dir(n) > 0 else "home"
 
 
 func _commute(n: int) -> void:
@@ -4894,9 +4900,11 @@ func decorate_pax(p: Dictionary) -> void:
 	# Prompt 12: zwykły stres (np. z podróży), który pies odróżnia od strachu kłamcy
 	if not p.has("stressN"):
 		p.stressN = Rng.chance(float(_rule(["pet", "stressNormal"], 0.2)))
-	# Dojazd: wsiada tu i tu wysiądzie po jednym cyklu tam i z powrotem. Gapowicz wiadomy od wejścia.
+	# Dojazd (Prompt 32): każdy ma swój przystanek domu i pracy i zawsze na nich wsiada i wysiada. Gapowicz wiadomy od wejścia.
 	if not p.has("boardS"):
 		p.boardS = int(Game.run.stats.get("stations", 0)) if Game.run != null else 0
+	if not p.has("stopH"):
+		_set_commute(p, _here_stop(), true)
 	if not p.has("gapa"):
 		p.gapa = Rng.chance(float(pax_rule("stowBoard", 0.08)))
 	# Podróżnik wygląda jak podróżnik: plecak, karimata, lina
@@ -5791,9 +5799,39 @@ func pax_rode(p: Dictionary) -> int:
 	return int(Game.run.stats.get("stations", 0)) - int(p.get("boardS", Game.run.stats.get("stations", 0)))
 
 
-## Druga połowa cyklu: wraca z pracy do domu.
+## Wraca z pracy do domu (dioda żółta).
 func commute_home(p: Dictionary) -> bool:
+	if p.has("toWork"):
+		return not bool(p.toWork)
 	return pax_rode(p) >= int(pax_rule("homeFrom", 2))
+
+
+## Numer przystanku na rozkładzie, na którym stoi albo do którego jedzie pociąg.
+func _here_stop() -> int:
+	var r = Game.run
+	if r == null:
+		return Data.route_first()
+	return Data.stop_no(int(r.station) if String(r.get("phase", "")) != "travel" else Game.next_station_n())
+
+
+## Stałe przystanki pasażera: wsiada na `from` (dom, jeśli jedzie do pracy), wysiada na drugim.
+func _set_commute(p: Dictionary, from: int, to_work: bool) -> void:
+	var stops: Array = Data.commute_stops()
+	if stops.is_empty():
+		return
+	if not stops.has(from):
+		from = int(Rng.pick(stops))
+	var other := stops.duplicate()
+	other.erase(from)
+	var to: int = int(Rng.pick(other)) if not other.is_empty() else from
+	p.toWork = to_work
+	p.stopH = from if to_work else to
+	p.stopW = to if to_work else from
+
+
+## Przystanek, na którym pasażer wysiądzie.
+func pax_dest(p: Dictionary) -> int:
+	return int(p.get("stopW", 0)) if bool(p.get("toWork", true)) else int(p.get("stopH", 0))
 
 
 ## none: nie oddał sekundy życia (gapowicz) · home: wraca do domu · paid: jedzie do pracy
@@ -5805,27 +5843,80 @@ func ticket_kind(p: Dictionary) -> String:
 	return "home" if commute_home(p) else "paid"
 
 
-## Na przystanku wysiadają ci, którzy wrócili tam, gdzie wsiedli. Zdrajcy nie wysiadają: nie mają domu.
+## Prompt 32: na przystanku wysiadają ci, dla których to przystanek pracy albo domu. Czekają tam (praca albo noc)
+## do następnego przejazdu pociągu i wsiadają z powrotem (commute_board). Zdrajcy nie wysiadają: nie mają domu.
 func commute_leave() -> int:
 	var r = Game.run
-	var ride := int(pax_rule("ride", 5))
+	if not r.has("offTrain"):
+		r.offTrain = []
+	var here := _here_stop()
+	var now := int(r.stats.get("stations", 0))
 	var n := 0
 	for i in range(r.passengers.size() - 1, -1, -1):
 		var p: Dictionary = r.passengers[i]
 		if pax_special(p) or bool(p.get("traitor", false)) or _is_punching(p.id):
 			continue
-		if pax_rode(p) >= ride:
-			r.passengers.remove_at(i)
-			n += 1
+		if not p.has("stopH"):
+			if pax_rode(p) < int(pax_rule("ride", 5)):
+				continue
+		elif pax_dest(p) != here:
+			continue
+		r.passengers.remove_at(i)
+		n += 1
+		if not p.has("stopH"):
+			continue
+		# wraca do domu: czasem przestaje jeździć (zmiana pracy, przeprowadzka)
+		if not bool(p.toWork) and Rng.chance(float(_rule(["route", "retire"], 0.08))):
+			continue
+		p.toWork = not bool(p.toWork)
+		p.offAt = now
+		r.offTrain.append(p)
+	var cap := int(Data.v2.get("route", {}).get("offMax", 160))
+	while r.offTrain.size() > cap:
+		r.offTrain.remove_at(0)
 	return n
 
 
-## Pasażerowie na starcie wsiedli wcześniej, na różnych przystankach.
+## Wsiadają ci, którzy czekają na tym przystanku od poprzedniego przejazdu pociągu.
+func commute_board() -> int:
+	var r = Game.run
+	if not r.has("offTrain"):
+		return 0
+	var here := _here_stop()
+	var now := int(r.stats.get("stations", 0))
+	var n := 0
+	for i in range(r.offTrain.size() - 1, -1, -1):
+		if r.passengers.size() >= int(Game.S.capacity):
+			break
+		var p: Dictionary = r.offTrain[i]
+		var at := int(p.stopH) if bool(p.toWork) else int(p.stopW)
+		if at != here or now <= int(p.get("offAt", now)):
+			continue
+		r.offTrain.remove_at(i)
+		p.boardS = now
+		p.gapa = Rng.chance(float(pax_rule("stowBoard", 0.08)))
+		p.need = null
+		place(p)
+		r.passengers.append(p)
+		n += 1
+	return n
+
+
+## Pasażerowie na starcie wsiedli wcześniej, na różnych przystankach, i jadą do pracy albo do domu.
 func stagger_start() -> void:
 	var ride := int(pax_rule("ride", 5))
 	var now := int(Game.run.stats.get("stations", 0))
+	var here := _here_stop()
 	for p in Game.run.passengers:
 		p.boardS = now - Rng.irange(0, ride - 1)
+		var stops: Array = Data.commute_stops()
+		stops.erase(here)
+		if stops.size() < 2:
+			continue
+		_set_commute(p, int(Rng.pick(stops)), Rng.chance(0.5))
+		# wysiada gdzieś dalej, nie tam, gdzie właśnie stoi pociąg
+		if pax_dest(p) == here:
+			p.toWork = not bool(p.toWork)
 
 
 ## red: nie dał sekundy życia · green: dał · yellow: wraca do domu

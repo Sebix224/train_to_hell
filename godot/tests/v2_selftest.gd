@@ -125,7 +125,14 @@ func _p30_states() -> void:
 func _restart_station() -> void:
 	Game.meta = Game.new_meta()
 	Game.start_run({"pet": "dog"})
-	ok(int(Game.run.station) == 3 and Game.next_station_n() == 2, "pierwsza gra: start na 3., pociąg zawraca na 2.")
+	ok(int(Game.run.station) == 0 and Data.stop_no(0) == 4 and Data.stop_no(Game.next_station_n()) == 3 and Data.stop_no(2) == 2 and Data.stop_no(3) == 3, "Prompt 32: pierwsza gra: start na 4., potem 3., zawraca na 2., potem 3, 4…")
+	ok(Data.stop_no(17) == 17 and Data.stop_no(18) == 16 and Data.stop_no(32) == 2 and Data.stop_no(33) == 3 and Data.day_len() == 30, "Prompt 32: przystanki 2–17 tam i z powrotem")
+	ok(String(Data.station_at(5).name) == "Stacja Kości" and String(Data.station_at(10).name) == "Zapomniane Akty" and String(Data.station_at(24).kind) == "demon" and String(Data.station_at(29).name) == "Stacja Kości", "Prompt 32: demon tylko na 5. i 10. przystanku, w obie strony")
+	var demon_n := 0
+	for i in range(2, 32):
+		if String(Data.station_at(i).kind) == "demon":
+			demon_n += 1
+	ok(demon_n == 4 and String(Data.station_at(6).name) == "P6" and String(Data.station_at(11).name) == "P11", "Prompt 32: w jednym dniu demon 4 razy; P6–P17 bez nazw")
 	Game.meta.loops = 1
 	Game.start_run({"pet": "dog"})
 	ok(int(Game.run.station) == 2 and Game.next_station_n() == 3 and Cond.room_open(), "po śmierci: start na 2., dalej 3, pokój otwarty do pierwszego przyjazdu")
@@ -309,13 +316,17 @@ func _run_all() -> void:
 	# --- Start: 3. przystanek, zawrót na 2., kartki poprzedniego konduktora
 	_fresh({}, true)
 	r = Game.run
-	ok(int(r.station) == 3 and r.phase == "stop", "budzisz się na 3. przystanku")
-	ok(Game.next_station_n() == 2 and Cond.cycle() == 0, "jedziesz na 2. przystanek, koniec trwającego cyklu")
+	ok(Data.stop_no(int(r.station)) == 4 and r.phase == "stop", "budzisz się na 4. przystanku")
+	ok(Data.stop_no(Game.next_station_n()) == 3 and Cond.cycle() == 0, "jedziesz na 3. przystanek, koniec trwającego cyklu")
 	ok(Cond.notes().is_empty(), "na starcie w kieszeni nie ma kartek")
 	Cond.find_note("kartka1")
 	ok(Cond.notes().size() == 1 and String(Cond.notes()[0].text).find("Coco") >= 0, "kartka 1 znaleziona w pokoju")
 	_tick(15.0)
-	ok(r.phase == "travel", "pociąg rusza z 3. przystanku")
+	ok(r.phase == "travel", "pociąg rusza z 4. przystanku")
+	r.t = 999.0
+	_tick(0.2)
+	ok(Data.stop_no(int(r.station)) == 3 and Cond.cycle() == 0, "3. przystanek, ten sam cykl")
+	r.phase = "travel"
 	r.t = 999.0
 	_tick(0.2)
 	ok(int(r.station) == 2 and Cond.cycle() == 1, "przystanek 2: nowy cykl")
@@ -721,11 +732,12 @@ func _run_all() -> void:
 		cats0.append(String(c.id))
 	ok(cats0 == ["fabula"], "P16: na początku tylko fabuła (%s)" % str(cats0))
 	var c6 := Cond.cycle()
+	r.station = 31
 	r.phase = "travel"
 	r.t = 999.0
 	_tick(0.2)
-	ok(int(r.station) == 7 and Cond.cycle() == c6 + 1, "nowy dzień na drugim przystanku cyklu (stacja 7)")
-	ok(Cond.day_half(3) == "work" and Cond.day_half(6) == "home", "do pracy i z powrotem")
+	ok(int(r.station) == 32 and Data.stop_no(32) == 2 and Cond.cycle() == c6 + 1, "Prompt 32: nowy dzień na 2. przystanku, po jeździe do 17. i z powrotem")
+	ok(Cond.day_half(3) == "work" and Cond.day_half(20) == "home", "do pracy i z powrotem")
 	ok(Cond.journal()[0].total == 1 and int(Cond.journal()[0].locked) >= 1, "P16: dziennik: jedna strona na przystanek na start")
 	r.items.kartki = 10.0
 	r.items.nic = 0.0
@@ -880,7 +892,7 @@ func _run_all() -> void:
 	_tick(15.0)
 	r.t = 999.0
 	_tick(0.2)
-	ok(int(r.station) == 2 and not Cond.room_open() and Cond.location() == "wagon", "po zawrocie pokój się zamyka, gracz wraca do wagonu")
+	ok(Data.stop_no(int(r.station)) == 3 and not Cond.room_open() and Cond.location() == "wagon", "po pierwszym przyjeździe pokój się zamyka, gracz wraca do wagonu")
 	var locked := [false]
 	var cb_lock := func(kind, _i): if kind == "room_locked": locked[0] = true
 	Bus.v2_event.connect(cb_lock)
@@ -1210,27 +1222,37 @@ func _prompt7() -> void:
 	var grn: Dictionary = r.passengers[1]
 	grn.gapa = false
 	grn.boardS = now
+	grn.toWork = true
 	grn.ticket = true
 	Ext.punch(grn.id, null, null)
 	ok(Cond.led_state() == "green" and Cond.ticket_kind(grn) == "paid", "P7: zielona dioda: wsiadł tu, jedzie do pracy")
 	var yel: Dictionary = r.passengers[2]
 	yel.gapa = false
 	yel.boardS = now - 3
+	yel.toWork = false
 	yel.ticket = true
 	Ext.punch(yel.id, null, null)
 	ok(Cond.led_state() == "yellow", "P7: żółta dioda: w drugiej połowie cyklu wraca z pracy")
 	ok(Cond.ticket_kind(grn) == Cond.ticket_kind(grn) and Cond.ticket_kind(yel) == "home", "P7: dioda bez losowania (zawsze ta sama dla tej samej osoby)")
-	# wysiada tam, gdzie wsiadł: po pełnym cyklu
+	# Prompt 32: każdy wysiada na swoim przystanku pracy albo domu
+	var here := Cond._here_stop()
 	for q1 in r.passengers:
 		q1.boardS = now
 		q1.traitor = false
-	yel.boardS = now - 5
+		q1.toWork = true
+		q1.stopH = 0
+		q1.stopW = 0
+	yel.stopW = here
 	var trq: Dictionary = r.passengers[3]
-	trq.boardS = now - 5
+	trq.stopW = here
 	trq.traitor = true
 	var n1: int = r.passengers.size()
-	ok(Cond.commute_leave() == 1 and r.passengers.size() == n1 - 1 and Ext._passenger(yel.id).is_empty(), "P7: wysiada na swoim przystanku po cyklu tam i z powrotem")
+	ok(Cond.commute_leave() == 1 and r.passengers.size() == n1 - 1 and Ext._passenger(yel.id).is_empty(), "Prompt 32: wysiada na swoim przystanku pracy")
 	ok(not Ext._passenger(trq.id).is_empty(), "P7: zdrajca nie wysiada (nie ma domu)")
+	ok(not r.offTrain.is_empty() and int(r.offTrain[-1].id) == int(yel.id) and not bool(yel.toWork), "Prompt 32: czeka na przystanku pracy na powrót pociągu")
+	ok(Cond.commute_board() == 0, "Prompt 32: nie wsiada od razu z powrotem")
+	r.stats.stations = int(r.stats.stations) + 1
+	ok(Cond.commute_board() >= 1 and not Ext._passenger(yel.id).is_empty() and Cond.ticket_kind(yel) == "home", "Prompt 32: przy następnym przejeździe wsiada na tym samym przystanku i jedzie do domu (dioda żółta)")
 	_fresh()
 	r = Game.run
 	var spread := {}
@@ -1882,7 +1904,9 @@ func _prompt11() -> void:
 	Bus.v2_event.connect(on_ev)
 	ok(r.pet == null and Cond.pet_find_state() == "wait" and Cond.pet_name() == "", "P11: na starcie pętli nie ma zwierzęcia")
 	ok(String(Game.view().v2.petKind) == "none", "P11: widok bez zwierzęcia")
-	# dojazd na 2. przystanek (czarny): gracz woła i wybiera
+	# Prompt 32: start na 4., przez 3. na 2. przystanek (czarny): gracz woła i wybiera
+	Game.arrive()
+	ok(Data.stop_no(int(r.station)) == 3 and r.pet == null, "Prompt 32: na 3. przystanku jeszcze bez zwierzęcia")
 	Game.arrive()
 	ok(int(r.station) == 2 and String(r.phase) == "black", "P11: pierwszy przystanek pętli to 2. (czarny)")
 	_tick(8.0)

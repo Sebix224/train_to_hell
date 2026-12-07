@@ -661,7 +661,7 @@ func _draw_out2(ci: CanvasItem) -> void:
 		_draw_outside_fx(ci, String(w.def.fx))
 		_draw_world_layer(ci, w.near, scroll * 1.4)
 		if plat_shown:
-			ci.draw_texture(w.platform, Vector2(roundf(plat_x), SY))
+			ci.draw_texture(art.platform(cur_world, String(v.get("stopName", ""))), Vector2(roundf(plat_x), SY))
 			_draw_walkers(ci)
 		if loc == "wagon":
 			life.draw_out2(ci)

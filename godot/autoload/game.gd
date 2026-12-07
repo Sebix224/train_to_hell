@@ -216,10 +216,12 @@ func new_run(opts: Dictionary) -> Dictionary:
 
 	# Odpowiedź autorki: po śmierci gracz budzi się od razu na 2. przystanku (2 → 3, 4, 5 = demon), bez zawracania
 	var again := meta != null and int(meta.get("loops", 0)) > 0
+	var R: Dictionary = Data.v2.get("route", {})
 	var r := {
-		# Pierwsza gra: gracz budzi się na 3. przystanku pod koniec trwającego cyklu (przystanku 1 nie ma).
-		# Pociąg jedzie najpierw na 2. przystanek (nowy cykl), potem 3, 4, 5…
-		"station": 2 if again else 3, "turn": not again, "wake": again, "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
+		# Prompt 32 (autorka): pierwsza gra zaczyna się na 4. przystanku, jedzie na 3., zawraca na 2., potem 3, 4, 5…
+		# station to licznik przejechanych przystanków (0 = start na 4.); numer na rozkładzie daje Data.stop_no.
+		"station": int(R.get("startAgain", 2)) if again else int(R.get("startFirst", 0)), "turn": not again, "wake": again,
+		"worldSeed": Rng.irange(1, 999999), "offTrain": [], "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
 		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
@@ -1284,11 +1286,11 @@ func depart_now() -> void:
 		depart()
 
 
-## Numer następnego przystanku: z 3. (start) pociąg zawraca na 2., potem liczy dalej.
+## Licznik następnego przystanku (numer na rozkładzie: Data.stop_no).
 func next_station_n() -> int:
 	if run == null:
 		return 2
-	return 2 if bool(run.get("turn", false)) else int(run.station) + 1
+	return int(run.station) + 1
 
 
 func arrive() -> void:
@@ -1333,7 +1335,9 @@ func enter_stop() -> void:
 	var off := Cond.commute_leave()
 	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(floor(worker_levels("konduktor") * 0.5)) + int(round(om("board"))))
 	var n0: int = r.passengers.size()
-	var on := add_passengers(maxi(0, off + on_n - Rng.irange(0, 2)))
+	# Prompt 32: ci sami ludzie wracają na swoje przystanki (z pracy, do pracy); nowi uzupełniają ubytek
+	var back := Cond.commute_board()
+	var on := back + add_passengers(maxi(0, on_n - Rng.irange(0, 2) + maxi(0, off - back)))
 	var boarders := []
 	for bi in range(n0, r.passengers.size()):
 		boarders.append(r.passengers[bi].id)
@@ -1391,7 +1395,8 @@ func apply_black() -> void:
 	var appear_n: int = Rng.weighted([0, 1, 2, 3, 4, 5], func(n): return [2, 4, 5, 4, 2, 1][n])
 	var home_off := Cond.commute_leave()
 	var gone := home_off + remove_random_passengers(vanish_n)
-	var came := add_passengers(appear_n + home_off)
+	var back := Cond.commute_board()
+	var came := back + add_passengers(appear_n + maxi(0, home_off - back))
 	Ext.on_black(came)
 	Cond.on_pet_stop("black")
 
@@ -2382,6 +2387,8 @@ func view():
 		"phase": r.phase,
 		"stationKind": kind,
 		"worldId": st.world,
+		"stopName": String(st.get("name", "")),
+		"stopNo": int(st.get("no", 0)),
 		"travelT": travel_t,
 		"dayT": fmod(float(r.time) / 18.0, 1.0),
 		"blackout": blackout,

@@ -94,7 +94,7 @@ func _render() -> void:
 	_box.add_child(K.title("Pauza", 48, Pal.KARTON_3))
 	var r = Game.run
 	if r != null and not r.get("over", false):
-		_box.add_child(K.lbl("Stacja %d · podróż %d · zapis %d" % [int(r.station), int(r.journey), int(Save.current)], 13, Pal.KARTON_2))
+		_box.add_child(K.lbl("Stacja %d · podróż %d · zapis %d" % [Data.stop_no(int(r.station)), int(r.journey), int(Save.current)], 13, Pal.KARTON_2))
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 6)
 	_box.add_child(sp)

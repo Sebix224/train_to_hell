@@ -67,9 +67,88 @@ func _init() -> void:
 	_load_v2()
 
 
-## Stacja o numerze absolutnym n (1, 2, 3...). Cykl pięciu stacji.
+# ---------------------------------------------------------------- trasa (Prompt 32, 17 przystanków)
+## Stałe przystanki 2–17 (v2_rules.route), pociąg jedzie od pierwszego do ostatniego i dalej, nagle znowu
+## od ostatniego do pierwszego. 1 i 18 są tylko na urwanym rozkładzie. n to licznik przejechanych przystanków w pętli.
+var route := {}
+
+
+func _load_route() -> void:
+	route.clear()
+	for s in v2.get("route", {}).get("stops", []):
+		route[int(s.no)] = s
+	if route.is_empty():
+		return
+	var list := []
+	for no in range(route_first(), route_last() + 1):
+		list.append(stop_info(no))
+	stations = list
+
+
+func route_first() -> int:
+	return int(v2.get("route", {}).get("first", 2))
+
+
+func route_last() -> int:
+	return int(v2.get("route", {}).get("last", 17))
+
+
+## Dzień: od pierwszego przystanku do ostatniego i z powrotem.
+func day_len() -> int:
+	return maxi(2, 2 * (route_last() - route_first()))
+
+
+## Numer przystanku na rozkładzie dla licznika n (pierwsza gra: 0 = 4., 1 = 3., 2 = 2., potem 3, 4, 5…).
+func stop_no(n: int) -> int:
+	var a := route_first()
+	var b := route_last()
+	if n < a:
+		return mini(b, a + (a - n))
+	var k := (n - a) % day_len()
+	return a + k if k <= b - a else a + day_len() - k
+
+
+## 1: pociąg jedzie w stronę ostatniego przystanku, -1: z powrotem.
+func route_dir(n: int) -> int:
+	if n < route_first():
+		return -1
+	return 1 if (n - route_first()) % day_len() < route_last() - route_first() else -1
+
+
+func stop_info(no: int) -> Dictionary:
+	return route.get(no, {"no": no, "name": "P%d" % no, "kind": "safe"})
+
+
+## Przystanek dla licznika n: zawsze ten sam, świat wokół losowy (stały w obrębie jednej wizyty).
 func station_at(n: int) -> Dictionary:
-	return stations[((n - 1) % 5 + 5) % 5]
+	if route.is_empty():
+		return stations[((n - 1) % 5 + 5) % 5]
+	var no := stop_no(n)
+	var s: Dictionary = stop_info(no).duplicate()
+	s.no = no
+	s.world = world_at(n, s)
+	s.table = String(v2.route.get("tables", {}).get(s.world, s.world)) if String(s.kind) == "safe" else null
+	return s
+
+
+func world_at(n: int, s: Dictionary) -> String:
+	if s.has("world"):
+		return String(s.world)
+	var pool: Array = v2.get("route", {}).get("worlds", ["mosiadz"])
+	var seed_v := 0
+	var r = Game.get("run")
+	if typeof(r) == TYPE_DICTIONARY:
+		seed_v = int(r.get("worldSeed", 0))
+	return String(pool[posmod(hash("%d:%d" % [seed_v, n]), pool.size())])
+
+
+## Przystanki, na których ludzie wsiadają i wysiadają (bez stołów demona).
+func commute_stops() -> Array:
+	var out := []
+	for no in range(route_first(), route_last() + 1):
+		if String(stop_info(no).kind) != "demon":
+			out.append(no)
+	return out
 
 
 func find_by_id(arr: Array, id: String) -> Dictionary:
@@ -140,6 +219,7 @@ func _load_v2() -> void:
 				meta_upgrades.append(n)
 	var r = _read_json("res://data/v2_rules.json")
 	v2 = r if typeof(r) == TYPE_DICTIONARY else {}
+	_load_route()
 	for k in v2.get("jobs", {}).keys():
 		jobs[k] = v2.jobs[k]
 	# Nowa fabuła zastępuje całą starą (łącznie z tematami z rozbudowy), gdy plik istnieje

@@ -18,6 +18,8 @@ const FONT := {
 	"M": "101111111101101", "N": "110101101101101", "O": "010101101101010", "P": "110101110100100", "Q": "010101101111011", "R": "110101110101101",
 	"S": "011100010001110", "T": "111010010010010", "U": "101101101101111", "V": "101101101101010", "W": "101101111111101", "X": "101101010101101",
 	"Y": "101101010010010", "Z": "111001010100111", "Ł": "100110100100111",
+	"0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001011001111", "4": "101101111001001",
+	"5": "111100111001111", "6": "111100111101111", "7": "111001010010010", "8": "111101111101111", "9": "111101111001111",
 }
 const DIACRITIC := {"Ę": ["E", 2, 5], "Ą": ["A", 2, 5], "Ż": ["Z", 1, -1], "Ź": ["Z", 2, -1], "Ś": ["S", 2, -1], "Ó": ["O", 2, -1], "Ć": ["C", 2, -1], "Ń": ["N", 2, -1]}
 
@@ -418,8 +420,26 @@ func _paint_kosci(l: Dictionary, r: RandomNumberGenerator) -> void:
 		S.E(n, C("#c9c4cf"), fx + 2, SH - 9, 4, 3)
 
 
-func _paint_platform(img: Image, id: String) -> void:
-	var s: Dictionary = SIGNS[id]
+## Prompt 32: przystanek ma stałą nazwę, świat wokół jest losowy, więc tablica bierze nazwę przystanku.
+var _plats := {}
+
+
+func platform(id: String, stop_name: String) -> Texture2D:
+	var key := id if SIGNS.has(id) else "mosiadz"
+	if stop_name == "":
+		return world(key).platform
+	var k := key + "|" + stop_name
+	if not _plats.has(k):
+		var img: Image = S.new_img(480, SH)
+		_paint_platform(img, key, stop_name.to_upper())
+		_plats[k] = S.tex(img)
+	return _plats[k]
+
+
+func _paint_platform(img: Image, id: String, name_override: String = "") -> void:
+	var s: Dictionary = SIGNS[id].duplicate()
+	if name_override != "":
+		s.name = name_override
 	var ground := SH - 16
 	var floor_c := C(s.floor)
 	S.R(img, floor_c, 0, ground, 480, 16)

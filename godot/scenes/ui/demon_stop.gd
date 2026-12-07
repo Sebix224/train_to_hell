@@ -45,13 +45,30 @@ func _init() -> void:
 
 func _ready() -> void:
 	_art = ArtScript.new()
+	_sign = _stop_sign()
 	_bg = Sprites.tex(_build_bg())
 	_back = Sprites.tex(_build_back())
 	_front = Sprites.tex(_build_front())
 	_sun = _art.sun_parts("#d8c4ff", true)
 
 
+## Prompt 32: demon siedzi na dwóch przystankach (Stacja Kości i Zapomniane Akty); tablica pokazuje bieżący.
+var _sign := "STACJA KOŚCI"
+
+
+func _stop_sign() -> String:
+	var r = Game.run
+	if r == null:
+		return "STACJA KOŚCI"
+	var st: Dictionary = Data.station_at(int(r.station))
+	return String(st.get("name", "Stacja Kości")).to_upper() if String(st.get("kind", "")) == "demon" else "STACJA KOŚCI"
+
+
 func set_state(p: String, m: String, o: String) -> void:
+	var sign := _stop_sign()
+	if sign != _sign:
+		_sign = sign
+		_bg = Sprites.tex(_build_bg())
 	var changed := p != portal or m != mood or o != outfit
 	portal = p if p != "" else "ziemia"
 	mood = m
@@ -165,8 +182,19 @@ func _build_bg() -> Image:
 		S.R(img, Color("#693c87"), x, FRONT + 1, 2, 1)
 	for x in range(0, W, 24):
 		S.R(img, Color("#21152a"), x, FRONT + 8, 12, 4)
+	# Zapomniane Akty: stosy teczek z aktami na peronie zamiast kostek
+	var akty := _sign.find("AKTY") >= 0
+	for spec in ([] if not akty else [[118, 152, 16], [344, 148, 18], [424, 174, 24]]):
+		var ax: int = spec[0]
+		var ay: int = spec[1]
+		var aw: int = spec[2]
+		S.R(img, Color(0, 0, 0, 0.35), ax - 1, ay + 11, aw + 4, 3)
+		for k in 4:
+			var col := Color("#d3ced9") if k % 2 == 0 else Color("#a9a2b3")
+			S.R(img, col, ax + (k % 2), ay + k * 3, aw - 1, 3)
+			S.R(img, Color("#4d3b5c"), ax + (k % 2), ay + k * 3 + 2, aw - 1, 1)
 	# kostki z kości stoją na peronie jak na zwykłej Stacji Kości
-	for spec in [[124, 150, 12], [348, 146, 14], [430, 176, 18]]:
+	for spec in ([] if akty else [[124, 150, 12], [348, 146, 14], [430, 176, 18]]):
 		var bx: int = spec[0]
 		var by: int = spec[1]
 		var bs: int = spec[2]
@@ -191,7 +219,7 @@ func _build_bg() -> Image:
 		S.R(img, Color("#c9c4cf"), cx - 2, HORIZON - 3, 11, 4)
 		S.E(img, Color("#c9c4cf"), cx + 3, 16, 5, 3)
 	# tablica z nazwą przystanku nad stołem
-	var name := "STACJA KOŚCI"
+	var name := _sign
 	var tw: int = _art.text_w(name)
 	var sx: int = 240 - (tw >> 1) - 4
 	var sw: int = tw + 8

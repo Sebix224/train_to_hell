@@ -589,7 +589,7 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 
 
 func _on_arrived(e: Dictionary) -> void:
-	banner(e.st.name, "%s · stacja %d" % [KIND_LABEL.get(e.kind, ""), int(e.station)])
+	banner(e.st.name, "%s · stacja %d" % [KIND_LABEL.get(e.kind, ""), Data.stop_no(int(e.station))])
 	if e.kind == "demon":
 		get_tree().create_timer(1.8).timeout.connect(func():
 			if Game.run != null and Game.run.get("demon") != null and not Game.run.over:
@@ -641,7 +641,7 @@ func _update_hud() -> void:
 	var rx = r.get("x")
 	var resp := int(rx.get("respect", 30)) if typeof(rx) == TYPE_DICTIONARY else 30
 	var ptv := int(rx.get("pt", 0)) if typeof(rx) == TYPE_DICTIONARY else 0
-	var vals := [str(int(r.station)), str(int(r.journey)), "%d/%d" % [r.passengers.size(), int(S.get("capacity", 24))], str(resp), str(ptv)]
+	var vals := [str(Data.stop_no(int(r.station))), str(int(r.journey)), "%d/%d" % [r.passengers.size(), int(S.get("capacity", 24))], str(resp), str(ptv)]
 	for i in vals.size():
 		if _stat_labels[i].text != vals[i]:
 			_stat_labels[i].text = vals[i]
