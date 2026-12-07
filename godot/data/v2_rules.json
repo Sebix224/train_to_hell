@@ -130,6 +130,7 @@
   "_": "Odpowiedź autorki: krwotok (nóż zdrajcy), stres i strach (czarne plamy, bez zastrzyku utrata przytomności), presja (drżenie ekranu). Maść zatrzymuje krwawienie częściowo i na chwilę, zastrzyk całkowicie. Igła strzykawki się zużywa (jedno użycie).",
   "bleedDrain": 1.2, "mascPart": 0.5, "mascTime": 90, "mascStations": 2, "fearTime": 10, "pressTime": 30, "pressAt": 0.8, "pressUnpunched": 0.5, "pressChance": 0.12
  },
+ "randomEvents": false,
  "screens": {"_": "Odpowiedź autorki: ekraniki przy stolikach (pasażer płaci sekundą życia, dla Unmei to czas) i monitor w pokoju konduktora.", "every": [18, 40], "time": 6, "cost": 1},
  "luggage": {
   "_": "Prompt 30: każdy pasażer ma walizkę, czasem duży plecak. Czarna walizka na sprzęt tylko dla fachów, które wożą sprzęt; kolor opaski to zawód. Odpowiedź autorki: sześć kolorów, każdy dla podgrupy pokrewnych fachów. Fachy bez sprzętu nie mają czarnej walizki.",

@@ -166,6 +166,11 @@ func _listen_more() -> void:
 func _screens() -> void:
 	_fresh()
 	var r = Game.run
+	# odpowiedź autorki (pkt 13): bez starych okienek-zdarzeń z wersji przeglądarkowej
+	r.eventId = null
+	r.timers.event = 0.0
+	Game.maybe_event(1.0)
+	ok(r.eventId == null, "stare losowe zdarzenia wyłączone")
 	Cond.ensure()
 	var v: Dictionary = r.v2
 	r.phase = "travel"

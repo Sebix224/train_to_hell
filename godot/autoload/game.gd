@@ -1196,6 +1196,9 @@ func photo_free(pid) -> void:
 
 
 func maybe_event(dt: float) -> void:
+	# Odpowiedź autorki (pkt 13): stare zdarzenia z wersji przeglądarkowej to nie jej teksty; wyłączone w v2_rules
+	if not bool(Data.v2.get("randomEvents", false)):
+		return
 	var r = run
 	r.timers.event = float(r.timers.event) - dt
 	if r.timers.event > 0.0:

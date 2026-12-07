@@ -10,28 +10,12 @@
   ]
  },
  "loopWake": [
-  "Budzisz się w tym samym łóżku. Jest ciepłe. Masz wrażenie, że już kiedyś tak się budziłeś.",
-  "Numer 17 znowu jest ciepły. Masz wszystkie palce, choć pamiętasz, że nie powinieneś.",
-  "Ktoś właśnie z tego łóżka wstał. Ty.",
   "Obok kreski na nadgarstku pojawiła się nowa, cieńsza.",
-  "Ręce są całe. Pamięć nie. Nie wiesz, która z nich kłamie.",
-  "Twój zwierzak trąca cię nosem, jakbyście długo się nie widzieli.",
-  "Znów rozkład na ścianie. Ołówkiem dopisano: miło znów widzieć.",
-  "Stukot kół układa się w znajomy rytm. Twoje palce już go wybijają.",
-  "Gdzieś z tyłu wagonu ktoś cicho się śmieje. Liczy coś. Dodaje jeden.",
   "Na stole znowu leży cudza kartka. Ta sama plama po herbacie."
  ],
  "tunnel": [
-  "Światła dwa razy przygasają i wagon zaczyna wyć cienko, jak szklanka pod palcem.",
-  "Tunel zamyka się za składem. Stacje, które były, mogły nie być.",
-  "Szyby robią się mleczne. Przez chwilę za oknem jedzie drugi pociąg, a w nim ktoś podnosi rękę.",
   "Księżyc wschodzi, choć słońce jeszcze nie zaszło.",
-  "Uszy zatyka cisza. Kiedy wraca dźwięk, stuk kół jest o pół tonu niżej.",
-  "Jedna podróż się skończyła. Nikt nie klaszcze. Nikt nie wysiada.",
-  "Ściany tunelu lśnią czernią.",
-  "Ktoś w sąsiednim przedziale mówi: już blisko. Nikt nie wie, do czego.",
-  "Tunel łączy światy tak, jak szew łączy dwa kawałki skóry.",
-  "W ciemności twoja twarz w szybie mruga o chwilę za późno."
+  "Ściany tunelu lśnią czernią."
  ],
  "topics": [
   {
@@ -158,138 +142,94 @@
  ],
  "lines": {
   "greet": [
-   "Demon siedzi już przy stole. Na twój widok wybucha śmiechem, głośnym i pustym.",
-   "„G117.” Demon śmieje się, jakby to był dobry żart.",
-   "Demon kładzie na suknie dwie fioletowe kości i się śmieje.",
-   "Demon czeka przy stole. Śmieje się, zanim zdążysz usiąść.",
-   "Demon wita cię śmiechem. Nic więcej."
+   "Demon się śmieje.",
+   "„G117.” Demon się śmieje."
   ],
   "greet1": [
-   "„G117.” Demon uśmiecha się. Wygląda na rozbawionego.",
-   "Demon bębni palcami w stół. Jest dziś zirytowany i nie próbuje tego ukryć.",
-   "Demon mierzy cię wzrokiem od butów po czapkę i parska śmiechem.",
-   "Demon śmieje się na twój widok. Tym razem prawie szczerze.",
-   "„G117.” Demon odchyla się na krześle i patrzy na ciebie z kpiną."
+   "„G117.”",
+   "Demon się uśmiecha.",
+   "Demon jest dziś zirytowany."
   ],
   "greetHurt": [
-   "Demon patrzy na to, czego ci brakuje, i się śmieje.",
-   "Demon liczy wzrokiem twoje palce. Śmieje się.",
-   "„G117.” Demon śmieje się, patrząc na twój pusty rękaw."
+   "Demon patrzy na twoje rany i się śmieje."
   ],
   "greetHurt1": [
-   "Demon patrzy na to, czego ci brakuje. Śmiech przychodzi mu trochę później niż zwykle.",
-   "Demon kręci głową nad twoimi ranami i parska śmiechem.",
-   "„G117.” Demon przygląda się twoim ranom z kpiną."
+   "Demon patrzy na twoje rany."
   ],
   "rollLow": [
-   "Mała liczba. Demon śmieje się mimo to.",
-   "Kości ledwo się toczą. Demon wzrusza ramionami.",
-   "Demon patrzy na oczka i się śmieje."
+   "Mało oczek. Demon się śmieje."
   ],
   "rollLow1": [
-   "Mała liczba. Demon krzywi się, jakby ktoś zjadł mu deser.",
-   "Kości ledwo się toczą. Demon jest wyraźnie zawiedziony.",
-   "Demon prycha na oczka, jakby go obraziły."
+   "Mało oczek. Demon jest zawiedziony."
   ],
   "rollMid": [
-   "Zwykła liczba. Demon się śmieje.",
-   "Kości zatrzymują się. Demon kiwa głową i się śmieje.",
-   "Demon patrzy na oczka dłużej, niż trzeba."
+   "Demon się śmieje."
   ],
   "rollMid1": [
-   "Zwykła liczba. Demon ziewa ostentacyjnie.",
-   "Kości zatrzymują się. Demon uśmiecha się półgębkiem.",
-   "Demon stuka palcem w kość, jakby chciał ją jeszcze obrócić."
+   "Demon ziewa."
   ],
   "rollHigh": [
-   "Duża liczba. Demon śmieje się głośno.",
-   "Kości długo wirują. Demon śmieje się, zanim się zatrzymają.",
-   "Demon patrzy na oczka i śmieje się tak, że drżą szyby."
+   "Dużo oczek. Demon śmieje się głośno."
   ],
   "rollHigh1": [
-   "Duża liczba. Demon klaszcze, naprawdę rozbawiony.",
-   "Kości długo wirują. Demon śmieje się z wyraźną przyjemnością.",
-   "Demon pochyla się nad kośćmi i parska śmiechem."
+   "Dużo oczek. Demon klaszcze."
   ],
   "meatYes": [
-   "Demon patrzy na mięso i kiwa głową.",
-   "Demon przesuwa mięso na swoją stronę stołu."
+   "Demon bierze mięso."
   ],
   "meatYes1": [
-   "Demon wącha mięso i robi minę. Przyjmuje je mimo to.",
-   "Demon przesuwa mięso na swoją stronę stołu z wyraźnym obrzydzeniem."
+   "Demon bierze mięso z obrzydzeniem."
   ],
   "meatNo": [
-   "Demon odsuwa mięso. Kręci głową i się śmieje.",
-   "Demon nawet nie patrzy na mięso."
+   "Demon odsuwa mięso."
   ],
   "meatNo1": [
-   "Demon odsuwa mięso jednym palcem i prycha.",
-   "Demon patrzy na mięso z kpiną i odsuwa je od siebie."
+   "Demon odsuwa mięso i prycha."
   ],
   "paid": [
-   "Demon patrzy na tych, których mu oddałeś, i się śmieje.",
-   "Demon kiwa głową. Śmieje się.",
-   "Demon zgarnia daninę ze stołu."
+   "Demon zgarnia daninę i się śmieje."
   ],
   "paid1": [
-   "Demon przygląda się tym, których mu oddałeś. Jest rozbawiony.",
-   "Demon kiwa głową i się uśmiecha. Prawie szczerze.",
-   "Demon zgarnia daninę i parska śmiechem na widok czyjegoś kapelusza."
+   "Demon zgarnia daninę."
   ],
   "shortPaid": [
-   "Za mało. Demon się śmieje.",
-   "Demon liczy jeszcze raz. Śmieje się."
+   "Za mało. Demon się śmieje."
   ],
   "shortPaid1": [
-   "Za mało. Demon jest zirytowany i tego nie ukrywa.",
-   "Demon liczy jeszcze raz i stuka palcami w stół."
+   "Za mało. Demon jest zirytowany."
   ],
   "gameInvite": [
-   "Demon odsuwa kości na bok i się śmieje.",
-   "Demon kładzie na stole grę. Śmieje się."
+   "Demon kładzie na stole grę."
   ],
   "gameInvite1": [
-   "Demon odsuwa kości na bok. Wygląda na rozbawionego.",
-   "Demon kładzie na stole grę i zaciera ręce."
+   "Demon kładzie na stole grę."
   ],
   "win": [
-   "Demon patrzy na wynik. Śmieje się mimo to.",
    "Wygrywasz. Demon się śmieje."
   ],
   "win1": [
-   "Wygrywasz. Demon jest wyraźnie zirytowany.",
-   "Demon patrzy na wynik i prycha."
+   "Wygrywasz. Demon prycha."
   ],
   "lose": [
-   "Przegrywasz. Demon się śmieje.",
-   "Demon patrzy na wynik i śmieje się głośno."
+   "Przegrywasz. Demon się śmieje."
   ],
   "lose1": [
-   "Przegrywasz. Demon śmieje się z wyraźną przyjemnością.",
-   "Demon patrzy na wynik i parska śmiechem."
+   "Przegrywasz. Demon śmieje się głośno."
   ],
   "traitor": [
-   "Demon kładzie na stole zdjęcie z twojego Albumu. Śmieje się.",
-   "Demon pokazuje ci donos napisany twoim atramentem. Śmieje się."
+   "Demon kładzie na stole zdjęcie z twojego Albumu."
   ],
   "rescue": [
-   "Demon patrzy, jak ratujesz to, co straciłeś. Śmieje się.",
-   "Demon przygląda się temu z kpiną."
+   "Demon się przygląda."
   ],
   "finalInvite": [
-   "Demon patrzy na Ładunek. Przestaje się śmiać.",
-   "Demon waży Ładunek wzrokiem. Śmieje się cicho."
+   "Demon patrzy na Ładunek i przestaje się śmiać."
   ],
   "farewell": [
-   "Demon wstaje od stołu i odchodzi, śmiejąc się.",
-   "Demon śmieje się i znika w przejściu.",
-   "Demon odchodzi. Jego śmiech słychać jeszcze przez chwilę."
+   "Demon odchodzi, śmiejąc się."
   ],
   "farewell1": [
-   "Demon wstaje od stołu. Odwraca się jeszcze w drzwiach, rozbawiony.",
-   "Demon odchodzi, śmiejąc się z czegoś, czego nie widzisz.",
-   "Demon wychodzi i trzaska drzwiami, wyraźnie zadowolony."
+   "Demon odchodzi."
   ],
   "roll": [
    "Demon bierze do ręki dwie fioletowe kości."
@@ -673,12 +613,7 @@
  },
  "aging": [
   "{name} wygląda dziś starzej.",
-  "{name} pyta, ile ma lat. Nikt nie wie. Wczoraj na skroniach była siwizna, dziś jej nie ma.",
-  "{name} wygląda młodziej niż rano.",
-  "{name} znajduje nową zmarszczkę i liczy na palcach. Wychodzi dziesięć lat w jedną noc.",
-  "Nikt tu nie wie, jak ludzie się starzeją. {name} na wszelki wypadek nie patrzy już w szybę.",
-  "Komuś zginęło kilka lat. {name} szuka ich pod siedzeniem, jakby wypadły razem z drobnymi.",
-  "Wczoraj {name} miał twój wiek. Dziś już nie."
+  "{name} wygląda młodziej niż rano."
  ],
  "barman": {
   "honest": [
