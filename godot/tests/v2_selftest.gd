@@ -116,6 +116,20 @@ func _p30_states() -> void:
 	Bus.v2_event.disconnect(cb2)
 	ok(not warn.is_empty() and warn[0] == "Boli mnie głowa.", "Odp.: przed omdleniem gracz mówi „Boli mnie głowa.”")
 	_syringes()
+	_restart_station()
+
+
+## Odpowiedź autorki: pierwsza gra 3 → 2 → 3, 4, 5 (demon); po śmierci od razu 2 → 3, 4, 5.
+func _restart_station() -> void:
+	Game.meta = Game.new_meta()
+	Game.start_run({"pet": "dog"})
+	ok(int(Game.run.station) == 3 and Game.next_station_n() == 2, "pierwsza gra: start na 3., pociąg zawraca na 2.")
+	Game.meta.loops = 1
+	Game.start_run({"pet": "dog"})
+	ok(int(Game.run.station) == 2 and Game.next_station_n() == 3 and Cond.room_open(), "po śmierci: start na 2., dalej 3, pokój otwarty do pierwszego przyjazdu")
+	Game.arrive()
+	ok(int(Game.run.station) == 3 and (not Cond.room_open() or Cond.worker_stop()), "po pierwszym przyjeździe pokój zamknięty")
+	ok(Game.kind_of(Data.station_at(5)) == "demon", "demon na 5. przystanku")
 
 
 ## Odpowiedzi autorki: strach krótko, strzykawki białe, zielone i żółte, z walizek i z laboratorium,

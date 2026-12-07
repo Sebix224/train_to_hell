@@ -3299,7 +3299,7 @@ func room_open() -> bool:
 	var r = Game.run
 	if r == null:
 		return false
-	return worker_stop() or bool(r.get("turn", false))
+	return worker_stop() or bool(r.get("turn", false)) or bool(r.get("wake", false))
 
 
 func _tick_room() -> void:

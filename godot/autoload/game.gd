@@ -214,10 +214,12 @@ func new_run(opts: Dictionary) -> Dictionary:
 	for k in flags.get("startLost", []):
 		body[k] = "lost"
 
+	# Odpowiedź autorki: po śmierci gracz budzi się od razu na 2. przystanku (2 → 3, 4, 5 = demon), bez zawracania
+	var again := meta != null and int(meta.get("loops", 0)) > 0
 	var r := {
-		# Gracz budzi się na 3. przystanku pod koniec trwającego cyklu (przystanku 1 nie ma).
+		# Pierwsza gra: gracz budzi się na 3. przystanku pod koniec trwającego cyklu (przystanku 1 nie ma).
 		# Pociąg jedzie najpierw na 2. przystanek (nowy cykl), potem 3, 4, 5…
-		"station": 3, "turn": true, "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
+		"station": 2 if again else 3, "turn": not again, "wake": again, "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
 		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
@@ -1290,6 +1292,7 @@ func arrive() -> void:
 	var r = run
 	r.station = next_station_n()
 	r.turn = false
+	r.erase("wake")
 	r.stats.stations += 1
 	meta.stats.stations += 1
 	meta.bestStation = maxi(int(meta.bestStation), int(r.station))
