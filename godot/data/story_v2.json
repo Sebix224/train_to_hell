@@ -680,9 +680,7 @@
  ],
  "workerStop": {
   "start": [
-   "Postój dla pracowników. Pokój jest otwarty.",
-   "Zmiana pracowników. Możesz zajrzeć do pokoju.",
-   "„Zmiana!” Pokój jest otwarty."
+   "Dłuższy postój. Pokój jest otwarty."
   ],
   "end": [
    "Gwizd. Pokój się zamyka.",
@@ -690,7 +688,6 @@
   ],
   "locked": [
    "Pokój jest zamknięty do dłuższego postoju.",
-   "Zamknięte. Otworzy się na postoju dla pracowników.",
    "Zamknięte. Wejdziesz na dłuższym postoju."
   ]
  },

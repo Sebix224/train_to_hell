@@ -227,7 +227,10 @@ func show_event(ev: Dictionary) -> void:
 func _event_choice(i: int) -> void:
 	var out = Game.event_choice(i)
 	if out != null:
-		show_outcome(out.text)
+		if String(out.get("text", "")) == "":
+			ui.hide_overlay()
+		else:
+			show_outcome(out.text)
 
 
 func show_outcome(text: String) -> void:
@@ -357,7 +360,7 @@ func show_offline(time: String, gains: Dictionary) -> void:
 	var s := _sheet(false)
 	var v: VBoxContainer = s[1]
 	v.add_child(_h2("Bocznica", false))
-	v.add_child(_p("Nie było cię %s. Pociąg stał, ale twoi mali pracownicy nie spali." % time, false))
+	v.add_child(_p("Nie było cię %s." % time, false))
 	var t := K.ticket(true, Pal.KARTON)
 	var col := K.vbox(2)
 	t.add_child(col)

@@ -424,6 +424,7 @@ func _run_all() -> void:
 	_allies()
 	_mixer()
 	_ending()
+	_ending_nopw()
 	_p26_29()
 	_p30_states()
 	_prompt7()
@@ -516,7 +517,7 @@ func _run_all() -> void:
 	r.station = 11
 	r.phase = "stop"
 	Cond.door(-1)
-	ok(Cond.location() == "pokoj", "na postoju dla pracowników: drzwi lewe z wagonu 1 → pokój")
+	ok(Cond.location() == "pokoj", "na dłuższym postoju: drzwi lewe z wagonu 1 → pokój")
 	Cond.door(1)
 	ok(Cond.location() == "wagon" and Cond.wagon() == 0, "z pokoju do wagonu 1")
 	r.phase = "travel"
@@ -1026,7 +1027,7 @@ func _run_all() -> void:
 	ok(Cond.end_active() and not Cond.charge_ready(), "po skrawku trwa koniec gry, Ładunku jeszcze nie ma")
 	ok(Cond.found_notes().size() == 1 and String(Cond.found_notes()[0].back) == "Szukaj więcej notek.", "notatka: z tyłu „Szukaj więcej notek.”")
 
-	# --- Dłuższy postój dla pracowników i pokój (Prompt 4)
+	# --- Dłuższy postój i pokój (Prompt 4)
 	_fresh({}, true)
 	r = Game.run
 	ok(Cond.room_open(), "na starcie pokój otwarty")
@@ -1041,7 +1042,7 @@ func _run_all() -> void:
 	Cond.go("pokoj")
 	Bus.v2_event.disconnect(cb_lock)
 	ok(locked[0] and Cond.location() == "wagon", "pokój zamknięty: komunikat")
-	ok(Cond.is_worker_station(11) and Cond.is_worker_station(21) and not Cond.is_worker_station(10) and not Cond.is_worker_station(12), "postój dla pracowników co 10 przystanków (11, 21…)")
+	ok(Cond.is_worker_station(11) and Cond.is_worker_station(21) and not Cond.is_worker_station(10) and not Cond.is_worker_station(12), "dłuższy postój co 10 przystanków (11, 21…)")
 	r.station = 10
 	r.phase = "travel"
 	r.t = 999.0
@@ -1054,7 +1055,7 @@ func _run_all() -> void:
 		r.t = 999.0
 		_tick(0.2)
 	ok(int(r.station) == 11 and Cond.worker_stop() and Cond.room_open(), "przystanek 11: dłuższy postój, pokój otwarty")
-	ok(float(r.stopDur) >= float(Game.S.stopDur) * 2.9, "postój dla pracowników trwa dłużej")
+	ok(float(r.stopDur) >= float(Game.S.stopDur) * 2.9, "dłuższy postój trwa dłużej")
 	Cond.go("pokoj")
 	ok(Cond.location() == "pokoj", "wejście do pokoju [K]")
 	# Prompt 28: zanim pociąg ruszy, jest zamknięty i trzeba skasować bilety wsiadających
@@ -2439,12 +2440,12 @@ func _prompt12() -> void:
 	r.station = 3
 	r.phase = "stop"
 	var rare0 := 0.0
-	for k in ["zloto", "film", "drugi_bilet"]:
+	for k in ["zloto", "film"]:
 		rare0 += float(r.items.get(k, 0.0))
 	var rd := 0.0
 	for i in 20:
 		Cond.on_pet_stop("safe")
-	for k in ["zloto", "film", "drugi_bilet"]:
+	for k in ["zloto", "film"]:
 		rd += float(r.items.get(k, 0.0))
 	ok(rd > rare0, "P12: poz. 4 kot poluje na przystanku i przynosi rzadką zdobycz")
 	# --- królik: zbieranie
@@ -2917,6 +2918,32 @@ func _ending() -> void:
 	ok(float(Cond.pstate().scratch) > 0.0, "Koniec: zadrapanie")
 	ok(Game.meta.v2.info.has("headache") and Game.meta.v2.info.has("scratch"), "Koniec: wpisy w Informacjach")
 
+
+
+## Naukowiec-sojusznik sprzed pomysłu z hasłami też mówi, co zebrać (inaczej koniec gry by stanął).
+func _ending_nopw() -> void:
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	Game.meta.v2.found["scientist"] = true
+	var sci: Dictionary = {}
+	for p in r.passengers:
+		if not Cond.is_traveler(p) and not bool(p.get("scientist", false)) and not bool(p.get("bear", false)):
+			sci = p
+			break
+	sci.job = "inzynier"
+	sci.need = null
+	Cond.pax_note_add(sci.id)
+	ok(not Cond.ally_pw_open() and Cond.ally_add(sci.id) == "", "Koniec bez haseł: sojusznik bez hasła")
+	ok(_opt_ids(Cond.speak(sci.id)).has("end_scrap"), "Koniec bez haseł: skrawek pokazujesz od razu")
+	Cond.dialog_choose(sci.id, "end_scrap")
+	sci.allyLeg = -1
+	var d := Cond.speak(sci.id)
+	ok(String(d.text).begins_with("Najpierw dwie cewki") and Cond.end_learned("nawijarka"), "Koniec bez haseł: naukowiec mówi, co zebrać")
+	Cond._give("cewki", 2.0)
+	Cond._give("przewody_wn", 1.0)
+	ok(_opt_ids(Cond.speak(sci.id)).has("end_give"), "Koniec bez haseł: zebrane części można oddać")
 
 func _opt_ids(d: Dictionary) -> Array:
 	var out := []

@@ -1368,7 +1368,7 @@ func move_place(d: int) -> void:
 
 
 ## K / U: do pokoju albo toalety, a drugi raz z powrotem do wagonu. Pokój otwiera się tylko na
-## dłuższym postoju dla pracowników (Cond sam odmawia i wysyła „room_locked”).
+## dłuższym postoju (Cond sam odmawia i wysyła „room_locked”).
 func go_place(loc: String) -> void:
 	Cond.go("wagon" if _loc() == loc else loc)
 
@@ -1772,7 +1772,7 @@ func dialog_open() -> bool:
 	return _dialog != null and _dialog.visible
 
 
-## Wykrzyknik nad głową pasażera (albo pracownika, albo kogokolwiek innego): otwiera rozmowę.
+## Wykrzyknik nad głową pasażera: otwiera rozmowę.
 func open_dialog(pid: int) -> void:
 	var d := _speak(pid)
 	if d.is_empty():

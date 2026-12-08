@@ -1091,7 +1091,7 @@ func _action_key(action: String, fallback: int) -> int:
 	return fallback
 
 
-## Pierwszy przystanek z dłuższym postojem dla pracowników (Cond.is_worker_station).
+## Pierwszy przystanek z dłuższym postojem (Cond.is_worker_station).
 func _worker_station() -> int:
 	if Cond.has_method("is_worker_station"):
 		for n in range(2, 80):
@@ -1100,7 +1100,7 @@ func _worker_station() -> int:
 	return 11
 
 
-## Dojazd na dłuższy postój dla pracowników (prawdziwy przyjazd, z banerem i tostem).
+## Dojazd na dłuższy dłuższy postój (prawdziwy przyjazd, z banerem i tostem).
 func _arrive_worker_stop() -> void:
 	var r = Game.run
 	var n := _worker_station()
@@ -1121,7 +1121,7 @@ func _has_toast(part: String) -> bool:
 	return false
 
 
-## Q/E/K/U i turbo (sprawdzane, gdy pełny Cond już jest). Pokój: tylko na postoju dla pracowników.
+## Q/E/K/U i turbo (sprawdzane, gdy pełny Cond już jest). Pokój: tylko na dłuższym postoju.
 func _place_keys() -> void:
 	if not _cond_ready():
 		print("PLACES pominięte: Cond to jeszcze zaślepka")
@@ -1153,11 +1153,11 @@ func _place_keys() -> void:
 		if not _has_toast("postoj") and not _has_toast("pokój"):
 			errors.append("brak tostu przy zamkniętym pokoju")
 		await shot("room_locked")
-		# Dłuższy postój dla pracowników: pokój otwarty
+		# Dłuższy postój: pokój otwarty
 		await _arrive_worker_stop()
 		print("ROOM worker station=%d stop=%s open=%s" % [int(r.station), str(Cond.worker_stop()), str(Cond.room_open())])
 		if not Cond.worker_stop() or not Cond.room_open():
-			errors.append("na postoju dla pracowników (przystanek %d) pokój się nie otworzył" % int(r.station))
+			errors.append("na dłuższym postoju (przystanek %d) pokój się nie otworzył" % int(r.station))
 		await shot("worker_stop")
 	Cond.go("wagon")
 	Cond.set_wagon(0)

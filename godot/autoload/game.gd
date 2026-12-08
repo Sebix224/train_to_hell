@@ -208,8 +208,6 @@ func new_run(opts: Dictionary) -> Dictionary:
 	items.film = 2.0 + mu("m_film")
 	items.mieso = 80.0 + 60 * mu("m_meat")  # mięso liczone w małych kawałkach (Prompt 7: 1 s życia = 10 kawałków)
 	items.pieniadze = 30.0
-	if mu("m_ticket") > 0:
-		items.drugi_bilet = 1.0
 	for k in meta.pending.keys():
 		items[k] = float(items.get(k, 0)) + float(meta.pending[k])
 	meta.pending = {}
@@ -581,7 +579,7 @@ func click_pet() -> void:
 
 
 # =====================================================================
-# Pasażerowie: prośby, zdjęcia, pracownicy
+# Pasażerowie: prośby, zdjęcia
 # =====================================================================
 
 func click_need(id) -> void:
@@ -1203,7 +1201,7 @@ func arrive() -> void:
 func enter_stop() -> void:
 	var r = run
 	r.phase = "stop"
-	# Co 10 przystanków dłuższy postój dla pracowników (wtedy otwiera się pokój konduktora)
+	# Co 10 przystanków dłuższy postój (wtedy otwiera się pokój konduktora)
 	var stop_dur := float(S.stopDur) * (Cond.WORKER_MULT if Cond.is_worker_station(int(r.station)) else 1.0)
 	r.stopDur = stop_dur
 	r.stopLeft = stop_dur
@@ -1558,11 +1556,7 @@ func apply_stake_loss() -> void:
 		d.stage = "tribute"
 		return
 	if s.kind == "life":
-		if float(r.items.drugi_bilet) >= 1.0:
-			d.rescue = {"item": "drugi_bilet", "stake": s}
-			d.stage = "rescue"
-		else:
-			die("life")
+		die("life")
 		return
 	if s.kind == "train":
 		r.train[s.id].broken = true
@@ -1894,11 +1888,7 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				Save.save()
 				Bus.ending.emit()
 			elif int(d.final.losses) >= 2:
-				if float(r.items.drugi_bilet) >= 1.0:
-					d.rescue = {"item": "drugi_bilet", "stake": d.stake}
-					d.stage = "rescue"
-				else:
-					die("life")
+				die("life")
 			else:
 				d.line = say("win") if p.get("win", false) else say("lose")
 				d.stage = "final_between"

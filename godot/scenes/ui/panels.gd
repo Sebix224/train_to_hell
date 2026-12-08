@@ -442,7 +442,7 @@ func _body() -> Array:
 	if ill:
 		out.append(_section("v2_med_t", "Choroba i apteczka"))
 		out.append({"key": "v2_med", "sig": S2.cabinet_sig(), "make": func(): return S2.cabinet(func(): ui.refresh_panel(true))})
-	var sig := "%d|%d|%d|%d" % [body.hash(), int(_cnt("proteza")), int(_cnt("organ")), int(_cnt("drugi_bilet"))]
+	var sig := "%d|%d|%d" % [body.hash(), int(_cnt("proteza")), int(_cnt("organ"))]
 	out.append({"key": "body_head", "sig": sig, "make": func(): return _body_head(body)})
 	for k in Data.body_parts.keys():
 		var d: Dictionary = Data.body_parts[k]
@@ -465,7 +465,7 @@ func _body_head(body: Dictionary) -> Control:
 	bg.add_child(K.tex(Sprites.body(body, 260), 130))
 	bg.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(bg)
-	h.add_child(K.lbl("Protezę i organ zrobisz w Warsztacie. Użyte tuż po przegranej ratują stratę.\n\nProtezy: %s\nOrgany: %s\nDrugie bilety: %s" % [Pal.fmt(floorf(_cnt("proteza"))), Pal.fmt(floorf(_cnt("organ"))), Pal.fmt(floorf(_cnt("drugi_bilet")))], 12, Pal.KARTON_2, "maszyna", true))
+	h.add_child(K.lbl("Protezę i organ zrobisz w Warsztacie. Użyte tuż po przegranej ratują stratę.\n\nProtezy: %s\nOrgany: %s" % [Pal.fmt(floorf(_cnt("proteza"))), Pal.fmt(floorf(_cnt("organ")))], 12, Pal.KARTON_2, "maszyna", true))
 	return h
 
 

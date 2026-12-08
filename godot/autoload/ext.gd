@@ -523,11 +523,10 @@ func punch(pid, x, y) -> void:
 		Bus.sfx.emit("bad")
 		return
 	# Bilet to nie papierek, tylko sekunda życia pasażera (bilet tam i z powrotem)
-	var tool := 1.0 + 0.25 * Game.mu("k_tool")
 	Cond.add_energy(1)
 	r.stats.tickets = int(r.stats.get("tickets", 0)) + 1
-	_respect(0.5 * tool)
-	_pt(int(round(5 * tool)))
+	_respect(0.5)
+	_pt(5)
 	var g := {"item": "energia", "n": 1, "x": x, "y": y, "kind": "energy", "source": "energy", "pid": pid}
 	if x == null and Cond.location() == "wagon":
 		g.u = clampf(0.08 + float(int(p.get("seat", 0)) % 12) * 0.075, 0.05, 0.95)
@@ -1386,15 +1385,10 @@ func _expire(d: Dictionary) -> void:
 	var text := ""
 	match String(d.target):
 		"heart":
-			if float(r.items.drugi_bilet) >= 1.0:
-				Game.add("drugi_bilet", -1)
-				r.x.heart = "ok"
-				text = "Serce nie wróciło na czas. Drugi bilet przepala się w kieszeni i serce znów bije."
-			else:
-				text = "Serce nie wróciło na czas."
-				_ev("deficit", {"key": d.key, "event": "expired", "text": text})
-				Game.die("life")
-				return
+			text = "Serce nie wróciło na czas."
+			_ev("deficit", {"key": d.key, "event": "expired", "text": text})
+			Game.die("life")
+			return
 		"train":
 			if r.train.has(d.part):
 				r.train[d.part] = {"level": 0, "broken": false}

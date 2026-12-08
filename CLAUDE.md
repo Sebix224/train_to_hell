@@ -10,8 +10,11 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 - Sprzeczności (odpowiedź autorki): prompty to jej zdania spisane przez Claude, a gra rozwija się z każdym podejściem, fabułą i notatkami. Gdy coś zgrzyta, wybierz opcję najlepszą dla gry przechodzonej wiele razy i w raporcie wypisz w punktach, dokładnie jak to się dzieje w grze, żeby autorka mogła poprawić.
 - Teksty bardzo krótkie, większość opisów ma nie być (gracz się domyśla); rozmowy do gry (np. wspomnienie z baru) najpierw do przeczytania autorce, dopiero potem do gry. Nigdy opisów, kto co robi i jak (np. „wyciera szklanki”, „śmieje się”, „nie spodziewał się”): mina i ruch będą w animacji, którą autorka zrobi po zbudowaniu całej gry. W świecie jest tylko jeden konduktor; tajemnica tunelu dopiero na samym końcu.
 - Trasa (Prompt 32 i odpowiedź po nim): stałe przystanki 2–17 (`v2_rules.route`), pociąg jeździ od 2. do 17. i z powrotem w kółko; pierwsza gra startuje na 4., po śmierci na 2.; demon na 5. i 10. Liczba przystanków w promptach to liczba przejechanych przystanków, nie różnych. Nie twórz nowych przystanków ani nazw (P6, P7… czekają na autorkę); światy wokół przystanków są losowe przy każdej wizycie.
-- To kliker; grafika i dźwięki później (dźwięki wyłączone, `Audio.SOUND_OFF`). W pociągu pracuje tylko konduktor. Gdy autorka pyta, odpowiadaj tak albo nie.
+- To kliker; grafika i dźwięki później (dźwięki wyłączone, `Audio.SOUND_OFF`).
+- **NIE MA PRACOWNIKÓW POCIĄGU POZA KONDUKTOREM** (autorka powtarzała to kilka razy, zapamiętaj). Nie dodawaj, nie opisuj i nie pytaj o żadnych pracowników pociągu. Kucharz, lekarz itd. to pasażerowie jadący do swojej pracy w swoim świecie. „Dłuższy postój” co 10 przystanków (pokój otwarty) to postój, na którym pasażerowie wysiadają do pracy, nie postój „dla pracowników”. Gdy autorka pyta, odpowiadaj tak albo nie.
 - Pytania do autorki: kolejka w `PRZEKAZANIE.md`, „Kolejka pytań”, od najważniejszych. Zadawaj po 3 naraz, z krótkim opisem, jak jest teraz w grze. Nie domyślaj się i nie wdrażaj niczego, czego autorka nie powiedziała; pytaj. Mechaniki z wersji 0.1, których nie ma w jej promptach (np. Album), zgłaszaj jako pytanie, nie rozwijaj.
+- Ulepszenia kasowania biletów (autorka): tylko szybkość kasowania i liczba pasażerów kasowanych naraz. Drugiego biletu („Bilet w zapasie”, dodatkowe życie) nie ma.
+- Paska „Siły” nie ma (autorka); wytrzymałość i omdlenia (Prompt 6) działają bez liczby na ekranie.
 - Zdjęcie (autorka): nigdy nie zabiera pasażera. Gracz klika „Zrób zdjęcie” przy wybranej osobie, zdjęcie (jak wygląda i skąd jest) wkleja się do wpisu w dzienniku; bez zdjęcia wpis ma postać z pytajnikiem. Albumu nie ma. Kto uczy robić rzeczy (laboratorium w walizce, maszyny, budowa, przepisy z fachem), musi być sojusznikiem; sojusznik dalej jest pasażerem i tylko pomaga, nie pracuje dla konduktora (`Cond.ally_job`, `Game.has_job`). Czego konduktor nauczył się od sojusznika, zostaje też po śmierci (`meta.v2.learned`). Zdjęcie kosztuje 1 kliszę. Dużo znaków szczególnych: z wyglądu i nowe, dorysowane (blizny, kolczyki, tatuaże, piegi, pieprzyk, wąsy; `look.marks`, `Sprites.MARKS`).
 - Schematy do wypełnienia przez autorkę (światy, notatki o przystankach, rozmowy w tle, monitor, wydruki): `SCHEMATY.md`. Gra łączy jej zdania losowo (`Cond.mix_text`); nie dopisuj treści od siebie.
 - Główny język świata to angielski, ale na razie wszystko po polsku; zmiana języka później, nie teraz.
@@ -37,7 +40,10 @@ Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/compile_chec
 Godot_v4.4-stable_win64_console.exe --path . res://tests/ui_tour.tscn -- --shot=<folder> --tour   # 0 linii TOUR_ERR
 Godot_v4.4-stable_win64_console.exe --path . res://tests/ui_v2_tour.tscn -- --shot=<folder>       # V2TOUR_DONE errors=0
 Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/sim.tscn -- --loops=8 --seed=7 --cps=4   # balans
+Godot_v4.4-stable_win64_console.exe --headless --path . res://tests/sim.tscn -- --loops=3 --seed=7 --rich=0.76 --enddbg   # szybki test końca gry (start z drzewkiem 76%)
 ```
+
+Bot w `tests/sim.gd` gra całą grę jak gracz, także koniec: skrawek, naukowiec-sojusznik, kroki s1–s8 (wytwarza, buduje maszyny, kupuje ołów od pasażerów po rozmowie z mężczyzną w niedźwiedzim polarze), Ładunek przy stole demona. Gdy życie trwa ponad ok. 665 min, naciska „Zakończ”.
 
 W sesji Claude Code w chmurze (Linux) to samo robi `bash dev/godot.sh test` (logika i kompilacja), `bash dev/godot.sh tour <folder>` (zrzuty w wirtualnym ekranie) i `bash dev/godot.sh sim`; skrypt sam pobiera Godota 4.4, a `.claude/settings.json` pozwala go uruchamiać bez pytania.
 

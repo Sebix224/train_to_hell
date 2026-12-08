@@ -28,7 +28,7 @@
   "ubrania": {
    "name": "Ubrania",
    "group": "pasazer",
-   "desc": "Pasażerowie o nie proszą. Pracownicy też."
+   "desc": "Pasażerowie o nie proszą."
   },
   "pieniadze": {
    "name": "Pieniądze",
@@ -81,12 +81,6 @@
    "name": "Części zapasowe",
    "group": "ratunek",
    "desc": "Ratują element pociągu albo naprawiają uszkodzenie."
-  },
-  "drugi_bilet": {
-   "name": "Drugi bilet",
-   "group": "ratunek",
-   "desc": "Jedno życie więcej. Demon szanuje dokumenty.",
-   "rare": true
   }
  },
  "resourceBar": [
@@ -789,15 +783,6 @@
     "kable": 4,
     "pieniadze": 15
    }
-  },
-  {
-   "id": "drugi_bilet",
-   "name": "Drugi bilet",
-   "cost": {
-    "osobliwosci": 3,
-    "zloto": 5,
-    "kartki": 40
-   }
   }
  ],
  "metaUpgrades": [
@@ -872,14 +857,6 @@
    "base": 12,
    "growth": 1.65,
    "max": 6
-  },
-  {
-   "id": "m_ticket",
-   "name": "Bilet w zapasie",
-   "desc": "Każda pętla zaczyna się z Drugim biletem.",
-   "base": 70,
-   "growth": 3,
-   "max": 1
   },
   {
    "id": "m_boon",
@@ -2716,7 +2693,6 @@
     "Zwierzę warczy cicho w stronę albumu.",
     "Jedna z fotografii wygląda inaczej, niż ją pamiętasz.",
     "Album jest cięższy o kilka gramów.",
-    "Jeden z twoich małych pracowników unika twojego wzroku.",
     "Ktoś ze zdjęcia poprawia kołnierz, kiedy się odwracasz.",
     "Zdjęcia w albumie szepczą i cichną, gdy go otwierasz."
    ]
@@ -2866,10 +2842,6 @@
        "w": 1,
        "text": "Ktoś płacze, ktoś się śmieje, ktoś czyta list od samego siebie. W wagonie robi się cieplej.",
        "fx": [
-        {
-         "t": "loyalty",
-         "n": 6
-        },
         {
          "t": "item",
          "id": "kartki",
@@ -3037,10 +3009,6 @@
         {
          "t": "passengers",
          "n": 2
-        },
-        {
-         "t": "loyalty",
-         "n": 4
         }
        ]
       }
@@ -3061,10 +3029,6 @@
          "t": "item",
          "id": "pieniadze",
          "n": 25
-        },
-        {
-         "t": "loyalty",
-         "n": -5
         }
        ]
       }
@@ -3436,12 +3400,8 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Pasażerowie zamykają oczy. Twoi mali pracownicy też.",
+       "text": "Pasażerowie zamykają oczy.",
        "fx": [
-        {
-         "t": "loyalty",
-         "n": 5
-        },
         {
          "t": "buff",
          "id": "calm",
@@ -3670,10 +3630,6 @@
        "text": "Rana zamknięta. Lekarz wygląda na zadowolonego. To pierwsza taka mina w tym pociągu.",
        "fx": [
         {
-         "t": "loyalty",
-         "n": 8
-        },
-        {
          "t": "passengers",
          "n": 1
         }
@@ -3686,16 +3642,12 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Dobre buty. Sprzedają się dobrze. Pracownicy w albumie odwracają głowy.",
+       "text": "Dobre buty. Sprzedają się dobrze.",
        "fx": [
         {
          "t": "item",
          "id": "pieniadze",
          "n": 15
-        },
-        {
-         "t": "loyalty",
-         "n": -5
         }
        ]
       }
@@ -3776,10 +3728,6 @@
          "t": "item",
          "id": "zloto",
          "n": 1
-        },
-        {
-         "t": "loyalty",
-         "n": -2
         }
        ]
       }
@@ -3791,12 +3739,7 @@
       {
        "w": 1,
        "text": "Pasażer ściska ci dłoń. Wieści o takich rzeczach szybko rozchodzą się po wagonie.",
-       "fx": [
-        {
-         "t": "loyalty",
-         "n": 6
-        }
-       ]
+       "fx": []
       }
      ]
     }
@@ -3827,10 +3770,6 @@
          "id": "calm",
          "dur": 45,
          "mag": 0.4
-        },
-        {
-         "t": "loyalty",
-         "n": 3
         }
        ]
       }
@@ -4258,10 +4197,6 @@
          "t": "item",
          "id": "film",
          "n": 2
-        },
-        {
-         "t": "loyalty",
-         "n": 4
         }
        ]
       }
@@ -4288,10 +4223,6 @@
         {
          "t": "passengers",
          "n": -1
-        },
-        {
-         "t": "loyalty",
-         "n": 3
         }
        ]
       }
@@ -4735,13 +4666,8 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Pracownicy w albumie patrzą na ciebie trochę inaczej.",
-       "fx": [
-        {
-         "t": "loyalty",
-         "n": 5
-        }
-       ]
+       "text": "",
+       "fx": []
       }
      ]
     }
@@ -4768,10 +4694,6 @@
          "id": "calm",
          "dur": 45,
          "mag": 0.5
-        },
-        {
-         "t": "loyalty",
-         "n": -3
         }
        ]
       }
@@ -4932,10 +4854,6 @@
        "text": "Przebiera się w toalecie i wraca z cudzą młodością oraz dobrą pamięcią do twarzy.",
        "fx": [
         {
-         "t": "loyalty",
-         "n": 6
-        },
-        {
          "t": "passengers",
          "n": 1
         }
@@ -5062,10 +4980,6 @@
        "w": 1,
        "text": "„Szkoda”. Ten sam głos słychać potem w kilku innych wagonach. Twoi ludzie słyszeli, co mówisz.",
        "fx": [
-        {
-         "t": "loyalty",
-         "n": 5
-        },
         {
          "t": "favor",
          "n": -1
@@ -5294,13 +5208,8 @@
      "outcomes": [
       {
        "w": 1,
-       "text": "Starcza dla całego wagonu. Pracownicy dostają najgrubsze porcje.",
-       "fx": [
-        {
-         "t": "loyalty",
-         "n": 10
-        }
-       ]
+       "text": "Starcza dla całego wagonu.",
+       "fx": []
       }
      ]
     },
@@ -5312,10 +5221,6 @@
        "w": 1,
        "text": "Kucharz próbuje, krzywi się i bierze sprawy w swoje ręce. Jest lepiej i jest więcej.",
        "fx": [
-        {
-         "t": "loyalty",
-         "n": 12
-        },
         {
          "t": "item",
          "id": "mieso",
@@ -5352,12 +5257,7 @@
       {
        "w": 1,
        "text": "Mówisz do fotografii. To nie jest najdziwniejsze, co się tu dzieje.",
-       "fx": [
-        {
-         "t": "loyalty",
-         "n": 6
-        }
-       ]
+       "fx": []
       }
      ]
     },
@@ -5367,12 +5267,7 @@
       {
        "w": 5,
        "text": "Szelest ustaje.",
-       "fx": [
-        {
-         "t": "loyalty",
-         "n": -3
-        }
-       ]
+       "fx": []
       },
       {
        "w": 1,
@@ -5407,10 +5302,6 @@
          "t": "item",
          "id": "pieniadze",
          "n": 10
-        },
-        {
-         "t": "loyalty",
-         "n": 3
         }
        ]
       },
@@ -5437,10 +5328,6 @@
          "t": "item",
          "id": "pieniadze",
          "n": 30
-        },
-        {
-         "t": "loyalty",
-         "n": -3
         }
        ]
       }
@@ -5470,10 +5357,6 @@
          "id": "calm",
          "dur": 90,
          "mag": 0.5
-        },
-        {
-         "t": "loyalty",
-         "n": 5
         }
        ]
       }
@@ -5658,51 +5541,6 @@
          "t": "item",
          "id": "kable",
          "n": 6
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "bilet_z_data",
-   "title": "Bilet na następny cykl",
-   "weight": 1,
-   "phase": "any",
-   "minStation": 25,
-   "once": true,
-   "text": "Z wymazanej rubryki twojego biletu wysuwa się drugi, cieniutki jak bibuła. Ktoś oczekuje za niego czegoś nie z tego świata.",
-   "choices": [
-    {
-     "label": "Zapłać osobliwością",
-     "cost": {
-      "osobliwosci": 1
-     },
-     "outcomes": [
-      {
-       "w": 1,
-       "text": "Drugi bilet ma twoje miejsce i numer cyklu, który jeszcze się nie zaczął. Trzymasz go bardzo ostrożnie.",
-       "fx": [
-        {
-         "t": "item",
-         "id": "drugi_bilet",
-         "n": 1
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "label": "Wsuń go z powrotem",
-     "outcomes": [
-      {
-       "w": 1,
-       "text": "Wchodzi z lekkim oporem. Ktoś to odnotowuje i zostawia ci mały rabat.",
-       "fx": [
-        {
-         "t": "favor",
-         "n": 1
         }
        ]
       }

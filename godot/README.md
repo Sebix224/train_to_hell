@@ -30,7 +30,7 @@ Zapis gry: `%APPDATA%\Godot\app_userdata\Train to Hell\save.json`.
 - **Szacunek** pasażerów rośnie za dobre decyzje. Podnosi wpływy z biletów, sprawia, że pasażerowie szepczą o zdrajcach, i ściąga nowych pasażerów.
 - **Okno** wpuszcza ptaki (mięso) i liście, ale za szybą czasem coś nadciąga. Pasek zagrożenia pokazuje, kiedy je zamknąć.
 - **Ekwipunek** otwiera się na stacji 3 i pozwala łączyć przedmioty: 6 kartek daje notes, 8 notesów książkę, z liści robi się herbatę, a z butelek szkło na fiolki i sznur.
-- **Rozmowy** z pasażerami odkrywają ich miasta i wsie (Atlas, 7 żywiołów), plotki i tropy zdrajców. Rozmowy z pracownikami budują relację, a naukowcy (biolog, lekarz, inżynier) budują wtedy zamienniki.
+- **Rozmowy** z pasażerami odkrywają ich miasta i wsie (Atlas, 7 żywiołów), plotki i tropy zdrajców. Kto uczy robić rzeczy (laboratorium, maszyny, budowa), musi być sojusznikiem.
 - **Brak ludzi przy daninie:** demon bierze część pociągu albo ciała, czasem serce. Do następnej stacji trzeba to zatrzymać fiolką stazy albo zbudować naukowy zamiennik.
 - **Zdrajcy:** złapanego można związać (dla demona liczy się za pół pasażera), wsadzić do więzienia (przesłuchania odsłaniają, kim są zdrajcy) albo puścić.
 - **Karty:** każdy oddany demonowi pasażer staje się kartą w talii. Przy daninie możesz zagrać kartami: k6 × punkty trasy, k9 decyduje o losie, a dwie małe kości zmieniają wiek karty.

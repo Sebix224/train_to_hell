@@ -76,7 +76,6 @@ func _ready() -> void:
 	r = Game.run
 	r.x.heart = "deficit"
 	Ext._add_deficit("heart", "serce", "heart", "Serce")
-	r.items.drugi_bilet = 0.0
 	arrive_n(1)
 	ok(r.over and Game.death != null and Game.death.reason == "life", "brak serca po terminie zabija")
 

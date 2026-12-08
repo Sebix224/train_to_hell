@@ -112,7 +112,7 @@ To nie jest część gry. To program, który gra sam (bot), żeby zmierzyć dłu
 
 Miejsca, w których naraz dzieje się mało:
 1. Czwarte przesłuchanie zdrajcy po zd1–zd3 (dziennik „Fabuła”, temat „Zdrajcy”). Przesłuchania przychodzą pojedynczo i rzadko. zd1 mówi już, że zdrajcy kiedyś sprzedawali bilety.
-2. Kartka poprzedniego konduktora na postoju dla pracowników (11., 21., 31. przejazd), gdy pociąg dłużej stoi i pokój jest otwarty.
+2. Kartka poprzedniego konduktora na dłuższym postoju (11., 21., 31. przejazd), gdy pociąg dłużej stoi i pokój jest otwarty.
 3. Wydruk z monitora w pokoju, późno w grze (po zbudowaniu maszyny do przekładania książek).
 
 Czekam, które miejsce i na jakich zasadach.

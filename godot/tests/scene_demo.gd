@@ -333,7 +333,7 @@ func _build_gallery() -> Control:
 	row1.add_child(_tr(Sprites.portrait(looks[1], 80, true)))
 	var row2 := HBoxContainer.new()
 	grid.add_child(row2)
-	for id in ["kartki", "gwozdzie", "sprezyny", "plyty", "kable", "ubrania", "pieniadze", "zloto", "film", "mieso", "osobliwosci", "proteza", "organ", "czesci", "drugi_bilet", "echa"]:
+	for id in ["kartki", "gwozdzie", "sprezyny", "plyty", "kable", "ubrania", "pieniadze", "zloto", "film", "mieso", "osobliwosci", "proteza", "organ", "czesci", "echa"]:
 		row2.add_child(_tr(Sprites.item_icon(id, 40)))
 	var row3 := HBoxContainer.new()
 	grid.add_child(row3)

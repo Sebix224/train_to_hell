@@ -193,8 +193,7 @@
    {"item": "lisc", "n": [4, 8], "price": 1.5},
    {"item": "fiolka", "n": [1, 2], "price": 7},
    {"item": "zloto", "n": [1, 1], "price": 9},
-   {"item": "osobliwosci", "n": [1, 2], "price": 6},
-   {"item": "drugi_bilet", "n": [1, 1], "price": 40, "w": 0.3}
+   {"item": "osobliwosci", "n": [1, 2], "price": 6}
   ],
   "priceMul": 2.5, "growthStation": 0.03, "growthJourney": 0.5,
   "values": {"plyty": 3, "szklo": 2, "czesci": 6, "proteza": 30, "masc": 8, "tabl_usp": 6, "tabl_gor": 6, "tabl_mdl": 6, "oklad": 3, "krople": 10, "masc_kwiat": 12,

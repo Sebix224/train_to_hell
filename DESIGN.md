@@ -29,9 +29,9 @@ Klik w wagon = rzut na tabelę łupów. Trafienie krytyczne ×5. Na podłodze bi
 
 ## 3. Kluczowe systemy
 
-- **Pasażerowie** — na miejscach w wagonie. Danina, bilety, potrzeby, kandydaci na pracowników. Czarne stacje: znikają i pojawiają się, wygląd lekko się zmienia.
-- **Pracownicy** — zdjęcie (1 klisza) zamyka osobę w Albumie jako małego pracownika. Zawód = umiejętność. Lojalność; utrzymanie; awans za Osobliwości.
-- **Zdrada** — na czarnej stacji pracownik może zostać Podmieńcem (zmienia się mu wygląd względem zdjęcia). Gracz porównuje zdjęcie z obecnym wyglądem i demaskuje. Niezdemaskowany sprzedaje gracza przy demonie. Czujność (zwierzę, strażnik, lampy) obniża szansę.
+- **Pasażerowie** — na miejscach w wagonie. Danina, bilety, potrzeby. Czarne stacje: znikają i pojawiają się, wygląd lekko się zmienia.
+- ~~**Pracownicy**~~ (usunięte w 0.2: pracowników pociągu poza konduktorem nie ma, Albumu nie ma) — zdjęcie (1 klisza) zamyka osobę w Albumie jako małego pracownika. Zawód = umiejętność. Lojalność; utrzymanie; awans za Osobliwości.
+- ~~**Zdrada** z Albumu~~ (usunięte w 0.2) — na czarnej stacji pracownik może zostać Podmieńcem (zmienia się mu wygląd względem zdjęcia). Gracz porównuje zdjęcie z obecnym wyglądem i demaskuje. Niezdemaskowany sprzedaje gracza przy demonie. Czujność (zwierzę, strażnik, lampy) obniża szansę.
 - **Demon** — 2k6 = liczba pasażerów, od drugiej podróży mnożona przez głód demona (+0,7 za podróż). Czasem przyjmie mięso. Czasem gra zamiast daniny. Stawki: kończyna, element pociągu, wnętrzności, życie. Po przegranej można odratować stratę przedmiotem.
 - **Zwierzę** — kot/pies/królik, trzy gałęzie: `collect`, `hunt`, `watch`. Punkty Więzi za głaskanie i karmienie; koszt poziomów rośnie wykładniczo.
 - **Ciało** — `prawa_reka`, `lewa_reka`, `prawa_noga`, `lewa_noga`, `zoladek`, `watroba`, `pluco`. Stan: `ok` | `lost` | `proteza`.

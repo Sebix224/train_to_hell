@@ -1,5 +1,5 @@
 extends Control
-## HUD wersji 0.2 nad sceną wagonu (V2.md §6): miejsca i wagony, cykl, siły (stamina), choroba,
+## HUD wersji 0.2 nad sceną wagonu (V2.md §6): miejsca i wagony, cykl, choroba,
 ## sloty kasownika, autokliker, turbo, pech, skróty do dziennika, kartek, drona i handlu,
 ## nakładka QTE omdlenia oraz open(what) dla nakładek z treścią.
 ## Main dodaje go nad sceną: preload("res://scenes/ui/v2_hud.gd").new(main).
@@ -43,8 +43,6 @@ var _turbo_tag: Label
 var _status_row2: HBoxContainer
 # stan
 var _cycle_lbl: Label
-var _stam_meter
-var _stam_lbl: Label
 var _energy_lbl: Label
 var _ill_btn: Button
 var _pech_lbl: Label
@@ -173,7 +171,7 @@ func _build_loc() -> void:
 	add_child(_loc)
 
 
-## Stan: cykl, siły (stamina), a pod spodem choroba, pech i turbo.
+## Stan: cykl, a pod spodem choroba, pech, energia i turbo.
 func _build_status() -> Control:
 	var chip := V.chip(7, 4)
 	chip.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -188,23 +186,6 @@ func _build_status() -> Control:
 	_cycle_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cycle_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr.add_child(_cycle_lbl)
-	var st := K.hbox(4)
-	st.tooltip_text = "Siły"
-	st.mouse_filter = Control.MOUSE_FILTER_STOP
-	var cap := K.lbl("Siły", 11, Pal.KARTON_2)
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	st.add_child(cap)
-	_stam_meter = K.meter(1.0, Pal.KARTON_3)
-	_stam_meter.back = Pal.SCIANA_3
-	_stam_meter.custom_minimum_size = Vector2(46, 7)
-	_stam_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stam_meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	st.add_child(_stam_meter)
-	_stam_lbl = K.lbl("100", 15, Pal.KARTON_3, "dane")
-	_stam_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	st.add_child(_stam_lbl)
-	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sr.add_child(st)
 	_ill_btn = V.hbtn("", func(): open("cabinet"), "Choroba")
 	_ill_btn.visible = false
 	sr2.add_child(_ill_btn)
@@ -353,7 +334,7 @@ func _update(_force: bool) -> void:
 	_next.text = _side_mark(info, w + 1, n - 1) + "▶"
 	_room_open = V.cb("room_open", [], bool(vv.get("roomOpen", true)))
 	_worker = V.cb("worker_stop", [], bool(vv.get("workerStop", false)))
-	var to_room := ("Pokój [Q]" if _room_open else "Pokój zamknięty do postoju dla pracowników")
+	var to_room := ("Pokój [Q]" if _room_open else "Pokój zamknięty do dłuższego postoju")
 	_prev.tooltip_text = (to_room if in_wagon and w == 0 else "W lewo [Q]") + _side_tip(info, 0, w - 1)
 	_set_text(_room_btn, "[%s]" % _key("pokoj", "K"))
 	_room_btn.tooltip_text = ("%s [%s]" % [ROOM_TIP_OPEN, _key("pokoj", "K")]) if (_room_open or loc == "pokoj") else ROOM_TIP_LOCKED
@@ -374,12 +355,7 @@ func _update(_force: bool) -> void:
 	# stan
 	var cyc := int(V.c("cycle", [], vv.get("cycle", 0)))
 	_set_lbl(_cycle_lbl, "Cykl %d" % cyc if cyc > 0 else "Koniec cyklu")
-	var stam := clampf(V.cf("stamina", [], float(vv.get("stamina", 100.0))), 0.0, 100.0)
-	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
-	_stam_meter.frac = stam / 100.0
-	_stam_meter.fill = Pal.KARTON_3 if stam >= 35.0 else Pal.ZLE
-	_stam_meter.queue_redraw()
-	_set_lbl(_stam_lbl, ("%d" % int(stam)) + (" zzz" if resting else ""))
+	# paska „Siły” nie ma (autorka): zmęczenie widać tylko po rozmyciu ekranu
 	var en := int(V.c("energy", [], vv.get("energy", 0)))
 	_set_lbl(_energy_lbl, "Energia %d s" % en)
 	var il := V.cd("illness")
@@ -550,7 +526,7 @@ func _step_wagon(d: int) -> void:
 	_update(true)
 
 
-## Ikonka pokoju: przygaszona, gdy pokój zamknięty; pulsuje na dłuższym postoju dla pracowników.
+## Ikonka pokoju: przygaszona, gdy pokój zamknięty; pulsuje na dłuższym postoju.
 func _pulse_room(delta: float) -> void:
 	if _room_btn == null or not V.run_ok():
 		return
@@ -1147,10 +1123,10 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 					# po banerze z nazwą stacji (przyjazd), żeby się nie nałożyły
 					get_tree().create_timer(2.6).timeout.connect(func():
 						if ui != null and is_instance_valid(ui) and V.cb("worker_stop"):
-							ui.banner("Postój dla pracowników", "Pokój otwarty [%s]" % _key("pokoj", "K")))
+							ui.banner("Dłuższy postój", "Pokój otwarty [%s]" % _key("pokoj", "K")))
 				_toast(sub)
 			else:
-				var sub2 := txt if txt != "" else "Koniec postoju dla pracowników. Pokój zamyka się do następnego."
+				var sub2 := txt if txt != "" else "Koniec postoju. Pokój zamknięty."
 				if ui != null and ui.has_method("banner"):
 					ui.banner("Odjazd", sub2)
 				_toast(sub2)

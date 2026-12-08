@@ -7,10 +7,16 @@ const JOB_PRIORITY := ["inzynier", "zlomiarz", "rzeznik", "straznik", "mechanik"
 const GAME_WIN := {"dice": 0.5, "highlow": 0.42, "oczko": 0.43, "koperty": 0.66, "bilety": 0.6}
 
 var cps := 4.0
+var rich := 0.0      # --rich=0.76: na start punkty, żeby drzewko miało tyle (szybki test końca gry)
+var enddbg := false  # --enddbg: wypisuje zmiany stanu końca gry
+var _end_sig := ""
+var quit_run := false
 var loops := 40
 var betrayals := 0
 var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, "caught": 0}
 var react := 0.7   # jak często bot reaguje na nowe rzeczy w wagonie
+var endlog := []   # [krok, minuta całej gry]
+var game_t := 0.0   # czas całej gry (wszystkie pętle)
 var v2s := {"faints": 0, "saved": 0, "ill": 0, "meds": 0, "theory": 0, "banknotes": 0, "punched": 0, "rest": 0.0, "trade": 0, "smelt": 0}
 
 
@@ -22,6 +28,8 @@ func _ready() -> void:
 	cps = float(args.get("cps", "4"))
 	Bus.v2_event.connect(_on_v2)
 	loops = int(args.get("loops", "40"))
+	rich = float(args.get("rich", "0"))
+	enddbg = args.has("enddbg")
 	Rng.set_seed(int(args.get("seed", "1234")))
 	if args.has("selftest"):
 		selftest()
@@ -84,10 +92,17 @@ func bot_v2() -> void:
 			if not o.sold and float(r.items.pieniadze) > float(o.price) * 3.0 and (not ill.is_empty() and o.item == ill.get("cure", "") or o.item == "lisc"):
 				if Cond.trade_buy(o.oid):
 					v2s.trade += 1
-	if Cond.machine_start("piec", "czesci"):
+	# pod koniec gry piec robi to, czego chcą naukowcy (inaczej kolejka stoi zapchana częściami)
+	if not (Cond.end_active() and not Cond.charge_ready()) and Cond.machine_start("piec", "czesci"):
 		v2s.smelt += 1
 	if Cond.drone_ready():
 		Cond.drone_launch()
+	# Prompt 5: mężczyzna w niedźwiedzim polarze na 17. przystanku (zegarek za darmowe przejazdy, potem handel)
+	for p in r.passengers:
+		if bool(p.get("bear", false)) and int(p.get("bearStep", 0)) < 3:
+			for opt in ["bear_ask", "bear_what", "bear_ok"]:
+				Cond.speak(p.id)
+				Cond.dialog_choose(p.id, opt)
 	# Gracz klika to, co leży na podłodze (dziennik, kartki, kwiat)
 	for q in Cond.pickups_here():
 		if Rng.chance(react):
@@ -201,8 +216,6 @@ func bot_economy() -> void:
 	for c in ["proteza", "organ", "czesci"]:
 		if float(r.items[c]) < 1.0:
 			Game.craft(c)
-	if float(r.items.drugi_bilet) < 1.0 and float(r.items.osobliwosci) >= 8.0:
-		Game.craft("drugi_bilet")
 	for k in r.body.keys():
 		Game.fit_body(k)
 	for i in range(r.quests.size() - 1, -1, -1):
@@ -212,24 +225,33 @@ func bot_economy() -> void:
 
 ## Odpowiedź autorki: Albumu nie ma; kto uczy robić rzeczy, jest sojusznikiem. Bot zapisuje w dzienniku
 ## i bierze za sojusznika po jednej osobie z potrzebnym fachem, a sojusznikom robi zdjęcia.
+var _pw_n := 0
 const ALLY_JOBS := ["inzynier", "lekarz", "biochemik", "chemik", "kowal", "spawacz", "kucharz", "uczony"]
 
 func bot_allies() -> void:
 	var r = Game.run
 	if not Cond.journal_pax_open():
 		return
+	var need_sci := Cond.end_active() and not Cond.charge_ready() and _end_sci().is_empty()
 	for p in r.passengers.duplicate():
 		var job := String(p.get("job", ""))
-		if not ALLY_JOBS.has(job) or Cond.ally_job(job) or bool(p.get("traitor", false)):
+		var want := ALLY_JOBS.has(job) and not Cond.ally_job(job)
+		if need_sci and Cond.is_scientist(p) and int(p.wagon) == Cond.wagon():
+			want = true
+		if not want or bool(p.get("traitor", false)) or p.has("impost"):
 			continue
 		if not Cond.pax_noted(p):
 			Cond.pax_note_add(p.id)
 		if not Cond.can_ally(p):
 			continue
 		if Cond.ally_pw_open():
+			# gracz bierze hasło z listy albo wpisuje własne
 			var pairs: Array = Cond.ally_pairs_free()
 			if not pairs.is_empty():
 				Cond.ally_add(p.id, String(pairs[0].a), String(pairs[0].b))
+			else:
+				_pw_n += 1
+				Cond.ally_add(p.id, "Pytanie %d" % _pw_n, "Odzew %d" % _pw_n)
 		else:
 			Cond.ally_add(p.id)
 		break
@@ -240,11 +262,153 @@ func bot_allies() -> void:
 			break
 
 
+# ---------------------------------------------------------------- koniec gry (odpowiedź autorki)
+# Skrawek o maszynie przy ~75% drzewka, naukowiec-sojusznik mówi, co zebrać (kroki s1–s8),
+# gracz wytwarza, buduje, kupuje i oddaje części, a gotowy Ładunek pokazuje przy stole demona.
+
+## Naukowiec-sojusznik, który jedzie teraz pociągiem (prawdziwy, nie podszywający się).
+func _end_sci() -> Dictionary:
+	for a in Cond.allies():
+		var p := Cond._passenger(int(a.pid))
+		if not p.is_empty() and Cond.is_scientist(p) and not p.has("impost"):
+			return p
+	return {}
+
+
+func _ids(d: Dictionary) -> Array:
+	var out := []
+	for o in d.get("options", []):
+		if bool(o.get("ok", true)):
+			out.append(String(o.id))
+	return out
+
+
+func _end_debug() -> void:
+	var e: Dictionary = Game.meta.get("v2", {}).get("endg", {})
+	var sci := _end_sci()
+	var sig := "sci=%s known=%s given=%s said=%s step=%s ally=%s scis_on_board=%d" % [String(Cond._sci().stage), str(Cond.explosion_known()), str(e.get("given", "-")), str(e.get("said", "-")), str(e.get("step", "-")), "tak" if not sci.is_empty() else "nie", Game.run.passengers.filter(func(q): return Cond.is_scientist(q)).size()]
+	var s := Cond.end_step()
+	if not s.is_empty():
+		var hv := []
+		for k in s.get("need", {}).keys():
+			hv.append("%s %d/%d" % [k, int(Cond._have_n(String(k))), int(s.need[k])])
+		if s.has("build"):
+			hv.append("%s %s" % [s.build, str(Cond.machine_built(String(s.build)))])
+		sig += " " + ", ".join(hv)
+	if sig != _end_sig:
+		_end_sig = sig
+		var inv := []
+		for k in ["gwozdzie", "plyty", "stal", "sruby", "kola", "lozyska", "smar", "olej", "mieso", "kable", "szklo", "butelka", "osobliwosci", "zloto", "sprezyny", "czesci"]:
+			inv.append("%s %d" % [k, int(Cond._have_n(k))])
+		var ms := []
+		for d in Cond.machine_defs():
+			if Cond.machine_known(String(d.id)):
+				ms.append(String(d.id) + ("+" if Cond.machine_built(String(d.id)) else ""))
+		sig += "\n      piec=%s maszyny: %s | %s" % [str(Cond.machine_ready("piec")), " ".join(ms), ", ".join(inv)]
+		print("  [koniec %d min] %s" % [int(game_t / 60.0), sig])
+
+
+func bot_end() -> void:
+	if enddbg:
+		_end_debug()
+	if not Cond.end_active() or Cond.charge_ready() or Game.run.phase == "demon":
+		return
+	var sci := _end_sci()
+	if not sci.is_empty():
+		if Cond.location() == "wagon" and int(sci.wagon) != Cond.wagon():
+			Cond.set_wagon(int(sci.wagon))
+		var d := Cond.speak(sci.id)
+		var ids := _ids(d)
+		if ids.has("end_scrap"):
+			Cond.dialog_choose(sci.id, "end_scrap")
+			endlog.append(["skrawek", int(game_t / 60.0)])
+		elif sci.has("allyOpts"):
+			# naukowiec podszedł sam i mówi hasło: gracz wybiera odzew z dziennika
+			var af := Cond.ally_face(sci)
+			var bs: Array = sci.allyOpts
+			for i in bs.size():
+				if Cond._pw_norm(bs[i]) == Cond._pw_norm(af.get("b", "")):
+					Cond.dialog_choose(sci.id, "ally_b%d" % i)
+					break
+		elif ids.has("ally_ask"):
+			Cond.dialog_choose(sci.id, "ally_ask")
+		if _ids(Cond.speak(sci.id)).has("end_give"):
+			var st := String(Cond.end_step().get("id", ""))
+			Cond.dialog_choose(sci.id, "end_give")
+			endlog.append([st, int(game_t / 60.0)])
+	# zbieranie tego, co kazali naukowcy
+	var e: Dictionary = Game.meta.v2.get("endg", {})
+	var s := Cond.end_step()
+	if s.is_empty() or int(e.get("said", -1)) < int(e.get("step", 0)):
+		return
+	if s.has("build"):
+		_want_machine(String(s.build), 0)
+	for k in s.get("need", {}).keys():
+		_want(String(k), float(s.need[k]), 0)
+	# pasażerowie sprzedający to, czego brakuje (ołów)
+	for p in Game.run.passengers.duplicate():
+		if p.need != null and String(p.need.get("kind", "")) == "sell" and _wanted.has(String(p.need.item)):
+			Cond.dialog_choose(p.id, "buy")
+	_wanted.clear()
+
+
+var _wanted := {}
+
+## Zdobywa przedmiot jak gracz: przepis z ekwipunku, maszyna (piec, warsztat) albo zakup od pasażera.
+func _want(item: String, n: float, depth: int) -> void:
+	if depth > 7 or Cond._have_n(item) >= n:
+		return
+	_wanted[item] = true
+	for rc in Ext.recipes():
+		var def: Dictionary = rc.def
+		if not def.out.has(item):
+			continue
+		if rc.ok:
+			Ext.combine(String(def.id))
+			return
+		if def.has("machine") and not Cond.machine_built(String(def.machine)):
+			_want_machine(String(def.machine), depth + 1)
+		for t in def.get("tools", {}).keys():
+			_want(String(t), float(def.tools[t]), depth + 1)
+		for k in def.in.keys():
+			_want(String(k), float(def.in[k]), depth + 1)
+		return
+	var M: Dictionary = Data.v2.get("machines", {})
+	for mid in M.keys():
+		for def in M[mid]:
+			if not (def.get("out", {}) as Dictionary).has(item):
+				continue
+			if def.has("machine") and not Cond.machine_built(String(def.machine)):
+				_want_machine(String(def.machine), depth + 1)
+			if Cond.machine_ready(String(mid)) and Cond.machine_start(String(mid), String(def.id)):
+				return
+			for k in def.get("in", {}).keys():
+				_want(String(k), float(def["in"][k]), depth + 1)
+			return
+
+
+func _want_machine(id: String, depth: int) -> void:
+	if Cond.machine_built(id) or not Cond.machine_known(id):
+		return
+	var cost: Dictionary = Cond.machine_def(id).get("cost", {})
+	if Ext._have(cost):
+		Cond.machine_build(id)
+		return
+	for k in cost.keys():
+		_want(String(k), float(cost[k]), depth + 1)
+
+
 func bot_demon() -> void:
 	var r = Game.run
 	var d: Dictionary = r.demon
 	match String(d.stage):
 		"greet":
+			if enddbg and Cond.charge_ready():
+				var miss := []
+				for t in Game.BASE_TOPICS:
+					if not Game.known(t):
+						miss.append(t)
+				print("  [demon %d min] canFinal=%s brak tematów: %s" % [int(game_t / 60.0), str(d.canFinal), str(miss)])
 			Game.demon_act("final" if d.canFinal else "continue")
 		"betrayal":
 			betrayals += 1
@@ -333,6 +497,7 @@ func play_loop():
 				r.eventId = null
 			continue
 		Game.tick(dt)
+		game_t += dt
 		if r.over:
 			break
 		# Omdlenie: szybkie rozcieranie liści (człowiek ~7 kliknięć na sekundę)
@@ -367,15 +532,28 @@ func play_loop():
 			bot_economy()
 			bot_ext()
 			bot_v2()
+			bot_end()
 		if m.part1Done:
 			break
+	# życie trwa za długo (limit bota): gracz naciska „Zakończ” (w grze to samo co Game.die("tribute"))
+	quit_run = not r.over and not m.part1Done
+	if quit_run:
+		Game.die("tribute")
 	return r
 
 
 func simulate() -> void:
 	Game.meta = Game.new_meta()
+	if rich > 0.0:
+		var guard := 0
+		while Cond.tree_frac() < rich and guard < 1000:
+			guard += 1
+			Game.meta.echoes = 1000000
+			_buy_tree()
+		Game.meta.echoes = 0
+		print("Na start drzewko: ", snappedf(Cond.tree_frac(), 0.01))
 	var total := 0.0
-	print("loop st j min gain why pass wrk meat osob click lost seen kn won lostG")
+	print("loop st j min gain why pass ally meat osob click lost seen kn won lostG tree end")
 	for i in loops:
 		if Game.meta.part1Done:
 			break
@@ -386,14 +564,15 @@ func simulate() -> void:
 			if s == "lost":
 				lost += 1
 		var row := [i + 1, r.station, r.journey, snappedf(float(r.time) / 60.0, 0.1),
-			Game.death.gain if Game.death != null else 0, Game.death.reason if Game.death != null else "END",
+			0 if Game.meta.part1Done else (Game.death.gain if Game.death != null else 0), "KONIEC_GRY" if Game.meta.part1Done else (("zakoncz" if quit_run else Game.death.reason) if Game.death != null else "END"),
 			r.passengers.size(), Cond.allies().size(), int(r.items.mieso), int(r.items.osobliwosci),
 			snappedf(float(Game.S.click), 0.1), lost, Game.meta.story.seen.size(), Game.meta.knowledge.size(),
-			r.stats.gamesWon, r.stats.gamesLost]
+			r.stats.gamesWon, r.stats.gamesLost, snappedf(Cond.tree_frac(), 0.01), int(Game.meta.get("v2", {}).get("endg", {}).get("step", -1))]
 		print(" ".join(row.map(func(x): return str(x))))
 	var deck_n: int = Ext.deck().size()
 	print("Rozbudowa: ", xstats, " talia=", deck_n, " szacunek końcowy=", snappedf(Ext.respect(), 0.1))
 	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknotes().size(), " cykl=", Cond.cycle())
+	print("Koniec gry (krok, minuta całej gry): ", endlog, " Ładunek=", Cond.charge_ready(), " wszystkie tematy=", Game._all_known())
 	print("Łącznie jazdy: %d min, koniec gry: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])
 
 

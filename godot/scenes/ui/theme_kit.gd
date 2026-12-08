@@ -106,7 +106,7 @@ static func build_theme() -> Theme:
 		t.set_color(c, "TabOn", Pal.LAMPA)
 	t.set_font("font", "TabOn", Pal.font("maszyna_b"))
 	t.set_font_size("font_size", "TabOn", 11)
-	# portrety do wyboru (danina, pracownicy)
+	# portrety do wyboru (danina)
 	_button(t, "Person", Pal.PAPIER_3, Pal.PAPIER_HOVER, Pal.PAPIER_2, Pal.INK, Pal.BIEL, Pal.INK_2, Pal.PAPIER_3, 4, 4, 11)
 	_button(t, "PersonOn", Pal.FIOLET_2, Pal.FIOLET_2, Pal.FIOLET, Pal.BIEL, Pal.BIEL, Pal.INK_2, Pal.LAMPA, 4, 4, 11)
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:

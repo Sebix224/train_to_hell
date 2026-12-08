@@ -19,7 +19,7 @@ Strona na itch.io (z dobrowolnymi wpłatami): materiały i instrukcja publikacji
 | LPM na oknie / W | Otwórz albo zamknij okno (ryzykowne) |
 | Spacja | Skasuj bilet najbliższego pasażera |
 | Q / E | Poprzedni / następny wagon (za pierwszym jest twój pokój, za ostatnim toaleta) |
-| K | Pokój (łóżko, dziennik, twój zwierzak), otwarty tylko na dłuższym postoju dla pracowników co 10 przystanków |
+| K | Pokój (łóżko, dziennik, twój zwierzak), otwarty tylko na dłuższym postoju co 10 przystanków |
 | U | Toaleta (lustro, apteczka) |
 | T | Turbo ×3 (po odblokowaniu w drzewku) |
 | 1–9 | Zakładki panelu |

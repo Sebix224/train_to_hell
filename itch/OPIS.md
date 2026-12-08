@@ -28,13 +28,13 @@ Gotowe teksty do wklejenia (wersja 0.2). Sformatowaną wersję opisu najłatwiej
 ### Kasownik w twojej dłoni
 - Kasuj bilety. Bilet to nie papierek, tylko sekunda życia pasażera. Kasowanie trwa kilka sekund, a ulepszenia skracają ten czas i pozwalają kasować kilku pasażerów naraz.
 - Klikasz tylko to, co naprawdę się pojawia: znaleziska, zwierzęta pod ławkami, biegające dzieci, ptaki i liście z okna, wykrzyknik nad głową pasażera, który chce porozmawiać.
-- Pilnuj sił. Gdy ciemnieje ci przed oczami, szybko rozcieraj liście na skroniach. Odpoczywasz na łóżku w swoim pokoju, gdy co dziesięć przystanków pociąg staje na dłużej dla pracowników.
+- Gdy ciemnieje ci przed oczami, szybko rozcieraj liście na skroniach. Odpoczywasz na łóżku w swoim pokoju, gdy co dziesięć przystanków pociąg staje na dłużej.
 - Skoki między światami męczą ciało: oparzenia, bezsenność, gorączka, mdłości. Pasażerowie znają sposoby, trzeba tylko z nimi rozmawiać.
 
 ### Pasażerowie
 - Wyłapuj gapowiczów. Lata za barem nauczyły cię słuchać ludzi, ale przeczucie nie zawsze ma rację.
 - Uspokajaj pijących, rozdzielaj kłótnie i sadzaj biegające dzieci. Szacunek pasażerów to waluta.
-- Rób zdjęcia, a zostaną w albumie jako mali pracownicy: inżynier, biochemik, historyk, lekarz, łowca...
+- Rób zdjęcia pasażerów do dziennika. Sojusznicy z fachem (inżynier, biochemik, lekarz…) uczą cię budować i tworzyć.
 - Na czarnych przystankach ludzie znikają, pojawiają się nowi, a niektórzy wracają z inną twarzą. Znajdź zdrajców, zanim sprzedadzą cię demonowi.
 
 ### Demon losu

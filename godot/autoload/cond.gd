@@ -107,6 +107,9 @@ func ensure() -> void:
 	for k in defs.keys():
 		if not v.has(k):
 			v[k] = defs[k]
+	# odpowiedź autorki: drugiego biletu nie ma (stare zapisy)
+	if typeof(r.get("items")) == TYPE_DICTIONARY:
+		r.items.erase("drugi_bilet")
 	for p in r.passengers:
 		if not p.has("wagon"):
 			p.wagon = 0
@@ -171,7 +174,7 @@ func go(loc: String) -> void:
 	if String(v.location) == loc:
 		return
 	if loc == "pokoj" and not room_open():
-		var t := _say(["workerStop", "locked"], "Drzwi do pokoju są zamknięte. Klucz działa tylko na dłuższym postoju dla pracowników.")
+		var t := _say(["workerStop", "locked"], "Pokój jest zamknięty do dłuższego postoju.")
 		_ev("room_locked", {"text": t})
 		Bus.sfx.emit("thunk")
 		return
@@ -2893,7 +2896,7 @@ func on_arrive(kind: String) -> void:
 		var th: Array = Data.story.get("illness", {}).get(String(v.illness.id), {}).get("theory", [])
 		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "")
 	if kind == "safe" and is_worker_station(n):
-		var ws := _say(["workerStop", "start"], "Dłuższy postój dla pracowników. Ludzie wysiadają na zmianę, a ty masz chwilę dla siebie. Pokój jest otwarty [K].")
+		var ws := _say(["workerStop", "start"], "Dłuższy postój. Pokój jest otwarty.")
 		_ev("worker_stop", {"on": true, "text": ws})
 		_log(ws, "good")
 	if kind == "safe" and bool(_plan(n).get("trader", false)):
@@ -2978,7 +2981,7 @@ func on_depart() -> void:
 		if String(v.pickups[i].where) == "stop":
 			v.pickups.remove_at(i)
 	if is_worker_station(int(Game.run.station)):
-		_ev("worker_stop", {"on": false, "text": _say(["workerStop", "end"], "Gwizdek. Postój dla pracowników się kończy.")})
+		_ev("worker_stop", {"on": false, "text": _say(["workerStop", "end"], "Koniec postoju. Pokój zamknięty.")})
 	if drone_unlocked() and float(v.drone.anim) <= 0.0:
 		v.drone.cd = 0.0
 		drone_launch()
@@ -3560,7 +3563,7 @@ func end_attack(kind: String) -> void:
 
 
 # =====================================================================
-# Pokój konduktora i dłuższy postój dla pracowników (Prompt 4)
+# Pokój konduktora i dłuższy postój (Prompt 4; pasażerowie wysiadają do pracy, pracowników pociągu poza konduktorem nie ma)
 # =====================================================================
 
 ## Co 10 przystanków (11, 21, 31… — przystanki 10, 20, 30 to zawsze Stacja Kości z demonem).
@@ -3578,7 +3581,7 @@ func worker_stop() -> bool:
 	return r != null and r.phase == "stop" and is_worker_station(int(r.station))
 
 
-## Pokój jest otwarty na dłuższym postoju dla pracowników i na samym starcie gry (do pierwszego przyjazdu).
+## Pokój jest otwarty na dłuższym postoju i na samym starcie gry (do pierwszego przyjazdu).
 func room_open() -> bool:
 	var r = Game.run
 	if r == null:
@@ -4365,6 +4368,13 @@ func speak(pid) -> Dictionary:
 	if String(ally_face(p).get("a", "")) != "" and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
 		out.options.insert(maxi(0, out.options.size() - 1), {"id": "ally_ask", "label": _ally_say("ask", "Hasło"), "ok": true})
 	elif not ally_of(p.get("id", -1)).is_empty():
+		# sojusznik bez hasła (sprzed pomysłu z hasłami): naukowiec mówi o maszynie od razu, raz na przejazd
+		if String(ally_face(p).get("a", "")) == "" and int(p.get("allyLeg", -1)) != int(Game.run.stats.stations):
+			var et := _end_talk_text(p)
+			if et != "":
+				p.allyLeg = int(Game.run.stats.stations)
+				p.endRide = int(p.get("boardS", -1))
+				out.text = et
 		for o in _end_options(p):
 			out.options.insert(maxi(0, out.options.size() - 1), o)
 	return out

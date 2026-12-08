@@ -337,7 +337,7 @@ func _tour() -> void:
 	if Cond.has_method("scene") and Cond.has_method("_sci_board"):
 		await _scientist_tour(hud)
 
-	# Prompt 4: ikonka pokoju, postój dla pracowników, kartki w wagonie i za oknem
+	# Prompt 4: ikonka pokoju, dłuższy postój, kartki w wagonie i za oknem
 	if Cond.has_method("room_open") and Cond.has_method("spawn_pickup"):
 		await _room_tour(hud)
 
@@ -407,7 +407,7 @@ func _room_tour(hud) -> void:
 	var lt := _last_toast()
 	check(lt.findn("pokoj") >= 0 or lt.findn("pokój") >= 0 or lt.findn("postoj") >= 0 or lt.findn("drzwi") >= 0, "tost przy zamkniętym pokoju: " + lt)
 	await shot("pokoj_zamkniety")
-	# postój dla pracowników: pokój otwarty, ikonka pulsuje
+	# dłuższy postój: pokój otwarty, ikonka pulsuje
 	var n := 11
 	for k in range(2, 80):
 		if Cond.is_worker_station(k):
@@ -418,9 +418,9 @@ func _room_tour(hud) -> void:
 	r.stopLeft = 60.0
 	Bus.v2_event.emit("worker_stop", {"on": true, "text": ""})
 	await _wait(0.6)
-	check(Cond.worker_stop() and Cond.room_open(), "postój dla pracowników otwiera pokój (przystanek %d)" % n)
+	check(Cond.worker_stop() and Cond.room_open(), "dłuższy postój otwiera pokój (przystanek %d)" % n)
 	check(hud._room_btn.modulate.a > 0.6, "ikonka pokoju wyraźna na postoju")
-	await shot("postoj_pracownikow")
+	await shot("dluzszy_postoj")
 	Cond.go("pokoj")
 	await _wait(0.3)
 	check(Cond.location() == "pokoj", "na postoju można wejść do pokoju")

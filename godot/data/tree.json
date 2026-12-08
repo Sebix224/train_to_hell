@@ -35,7 +35,7 @@
  ],
  "place": {
   "m_click": {
-   "branch": "kasownik",
+   "branch": "pociag",
    "max": 10
   },
   "m_crit": {
@@ -69,12 +69,6 @@
   "m_offline": {
    "branch": "automaty",
    "hidden": true
-  },
-  "m_ticket": {
-   "branch": "cialo",
-   "requires": [
-    "v_rebuild"
-   ]
   },
   "m_boon": {
    "branch": "los",
@@ -158,15 +152,6 @@
    "requires": [
     "k_speed"
    ]
-  },
-  {
-   "id": "k_tool",
-   "branch": "kasownik",
-   "name": "Lepszy kasownik",
-   "desc": "+25% szacunku i punktów trasy za każdy skasowany bilet.",
-   "base": 10,
-   "growth": 1.7,
-   "max": 6
   },
   {
    "id": "v_auto",
