@@ -292,6 +292,9 @@ func _end_debug() -> void:
 		var hv := []
 		for k in s.get("need", {}).keys():
 			hv.append("%s %d/%d" % [k, int(Cond._have_n(String(k))), int(s.need[k])])
+			for rc in Ext.recipes():
+				if String(rc.def.id) == String(k) and not bool(rc.ok):
+					hv.append("(%s)" % String(rc.why))
 		if s.has("build"):
 			hv.append("%s %s" % [s.build, str(Cond.machine_built(String(s.build)))])
 		sig += " " + ", ".join(hv)

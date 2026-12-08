@@ -2913,6 +2913,19 @@ func _ending() -> void:
 		res = Cond.dialog_choose(sci.id, "ally_ask")
 		ok(String(res.text).begins_with("Wolę z dżemem.\n") and String(res.text).length() > 30, "Koniec: krok %d powiedziany po haśle" % (i + 1))
 		var st: Dictionary = steps[i]
+		if String(st.id) == "s6":
+			# osłona poszła do s5, a rdzeń potrzebuje drugiej: ołów dalej na sprzedaż
+			var pt0 = Game.meta.v2.get("paxTrade", false)
+			Game.meta.v2.paxTrade = true
+			var nd0 = plain.need
+			var lead := false
+			for j in 400:
+				if Cond.trade_need(plain) and plain.need != null and String(plain.need.get("item", "")) == "olow":
+					lead = true
+					break
+			plain.need = nd0
+			Game.meta.v2.paxTrade = pt0
+			ok(lead, "Koniec: w kroku z rdzeniem pasażerowie dalej sprzedają ołów (druga osłona)")
 		if st.has("build"):
 			r.v2.built[String(st.build)] = true
 		for k in st.get("need", {}).keys():

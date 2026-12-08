@@ -6517,8 +6517,11 @@ func trade_need(p: Dictionary) -> bool:
 	if roll < float(T.get("food", 0.35)) + float(T.get("sell", 0.25)):
 		var offers: Array = (T.get("offers", []) as Array).duplicate()
 		# koniec gry: to, co naukowcy kazali wyhandlować, pasażerowie sprzedają częściej
+		# (ołów w s5 i s6: osłona idzie do s5, a rdzeń w s6 potrzebuje drugiej)
+		var sid := String(end_step().get("id", ""))
 		for eo in end_rule("offers", []):
-			if end_learned(String(eo.item)) and String(end_step().get("id", "")) == String(eo.get("step", "")):
+			var steps: Array = eo.get("steps", [eo.get("step", "")])
+			if end_learned(String(eo.item)) and sid != "" and steps.has(sid):
 				offers.append(eo)
 				offers.append(eo)
 				offers.append(eo)
