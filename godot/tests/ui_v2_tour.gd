@@ -562,6 +562,7 @@ func _scientist_tour(hud) -> void:
 	ns.chat = false
 	Cond.pax_note_add(ns.id)
 	Game.meta.v2.allyPw = true
+	Game.meta.v2.allyOpen = true
 	Cond.ally_add(ns.id, "Gdzie jest kreda?", "W kieszeni płaszcza.")
 	ns.allyLeg = int(r.stats.stations)
 	# rozmowa ze zrzutami jest w wycieczce --main (tu nie ma okienka rozmowy)
@@ -649,6 +650,17 @@ func _main_tour() -> void:
 	main.set_tab("work")
 	await _wait(0.4)
 	await shot("main_warsztat_tost")
+	# odpowiedź autorki: sojusznicy później; zanim są, Warsztat mówi tylko, że konduktor tego nie umie
+	if not Cond.ally_open():
+		check(_has_text(main, "Nie umiesz tego zrobić.") and not _has_text(main, "Potrzebny sojusznik"), "main: przed sojusznikami Warsztat bez słowa „sojusznik”")
+		var nl := _find_text(main, "Nie umiesz tego zrobić.")
+		var up: Node = nl
+		while up != null and not (up is ScrollContainer):
+			up = up.get_parent()
+		if up != null and nl != null:
+			(up as ScrollContainer).ensure_control_visible(nl)
+		await _wait(0.3)
+		await shot("warsztat_przed_sojusznikami")
 	main._hud_open("cabinet")
 	await _wait(0.3)
 	await shot("main_apteczka")
@@ -769,6 +781,37 @@ func _p7_tour(main) -> void:
 	var sec := _find_text(main._overlay, "Pasażerowie")
 	check(sec != null, "dziennik ma kategorię Pasażerowie")
 	await shot("p7_dziennik_pasazerowie")
+	# odpowiedź autorki: sojusznicy później (na chwilę gra bez nich, żeby pokazać wpis sprzed nich)
+	var m2: Dictionary = Game.meta.v2
+	var keep_open := bool(m2.get("allyOpen", false))
+	var keep_pw := bool(m2.get("allyPw", false))
+	var keep_learn: Dictionary = (m2.get("learned", {}) as Dictionary).duplicate()
+	var keep_al: Array = Cond.allies().duplicate()
+	var keep_def: Dictionary = (r.x.deficits as Dictionary).duplicate(true)
+	m2.erase("allyOpen")
+	m2.erase("allyPw")
+	m2.learned = {}
+	Cond.allies().clear()
+	r.x.deficits.clear()
+	main.hud.close()
+	main.hud.open_journal("pasazerowie")
+	await _wait(0.4)
+	check(not Cond.ally_open() and main._overlay.find_child("AllyMake", true, false) == null, "dziennik: przed sojusznikami nie ma przycisku Sojusznik")
+	await shot("dziennik_przed_sojusznikami")
+	# demon zabrał rękę: trzeba zbudować nową, a konduktor tego nie umie — są sojusznicy
+	Ext.on_body_taken("lewa_reka")
+	main.hud.close()
+	main.hud.open_journal("pasazerowie")
+	await _wait(0.4)
+	check(Cond.ally_open() and main._overlay.find_child("AllyMake", true, false) != null, "dziennik: po zabraniu ręki jest przycisk Sojusznik")
+	await shot("sojusznicy_otwarci")
+	r.x.deficits = keep_def
+	m2.learned = keep_learn
+	if keep_pw:
+		m2.allyPw = true
+	if keep_open:
+		m2.allyOpen = true
+	Cond.allies().append_array(keep_al)
 	check(_has_text(main, "Wyrzuć z pociągu"), "w dzienniku można wyrzucić kłamcę albo zdrajcę")
 	# odpowiedź autorki: bez zdjęcia postać z pytajnikiem; „Zrób zdjęcie” wkleja zdjęcie, pasażer jedzie dalej
 	check(main._overlay.find_child("PaxNoPhoto", true, false) != null, "wpis bez zdjęcia: postać z pytajnikiem")

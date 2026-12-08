@@ -9,6 +9,11 @@ const GAME_WIN := {"dice": 0.5, "highlow": 0.42, "oczko": 0.43, "koperty": 0.66,
 var cps := 4.0
 var rich := 0.0      # --rich=0.76: na start punkty, żeby drzewko miało tyle (szybki test końca gry)
 var enddbg := false  # --enddbg: wypisuje zmiany stanu końca gry
+var storylog := false  # --storylog: pierwsze wystąpienie każdej rzeczy fabularnej (życie, minuta całej gry)
+var _story_seen := {}
+const STORY_KINDS := ["demon_scene", "note", "lore", "info", "journal", "pet_found", "pet_named", "bear_done", "ally", "ally_pw",
+	"ally_open", "machine_found", "scientist", "end_scrap", "end_step", "deficit", "illness", "traveler", "traitor", "caught",
+	"first_test", "unlock", "theory", "tale"]
 var _end_sig := ""
 var quit_run := false
 var loops := 40
@@ -30,6 +35,8 @@ func _ready() -> void:
 	loops = int(args.get("loops", "40"))
 	rich = float(args.get("rich", "0"))
 	enddbg = args.has("enddbg")
+	storylog = args.has("storylog")
+	Bus.knowledge.connect(func(t): _story("temat", String(t.get("id", t.get("name", "")))))
 	Rng.set_seed(int(args.get("seed", "1234")))
 	if args.has("selftest"):
 		selftest()
@@ -41,7 +48,25 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## Pierwsze wystąpienie rzeczy fabularnej: życie, minuta całej gry, rodzaj i id.
+func _story(kind: String, id: String) -> void:
+	if not storylog:
+		return
+	var key := kind + ":" + id
+	if _story_seen.has(key):
+		return
+	_story_seen[key] = true
+	print("  [fabuła życie %d, %d min] %s %s" % [int(Game.meta.loops) + 1, int(game_t / 60.0), kind, id])
+
+
 func _on_v2(kind: String, info: Dictionary) -> void:
+	if storylog and STORY_KINDS.has(kind):
+		var id := ""
+		for f in ["id", "key", "what", "why", "topic", "step", "kind", "item"]:
+			if info.has(f) and str(info[f]) != "":
+				id = str(info[f])
+				break
+		_story(kind, id)
 	match kind:
 		"demon_say":
 			# gracz zapisuje w notatniku śmiech demona, gdy może (Prompt 15: trzy zapisane śmiechy to temat)

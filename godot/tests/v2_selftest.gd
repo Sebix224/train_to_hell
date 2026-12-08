@@ -422,6 +422,7 @@ func _p26_29() -> void:
 
 func _run_all() -> void:
 	_allies()
+	_tales()
 	_mixer()
 	_ending()
 	_ending_nopw()
@@ -601,6 +602,9 @@ func _run_all() -> void:
 	var cure: String = ill.cure
 	ok(not Cond.use_med(cure), "bez leku nie da się leczyć")
 	var recs := Cond.machine_recipes("lab")
+	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why) == "Nie umiesz tego zrobić.", "laboratorium: przed sojusznikami konduktor nie umie")
+	Game.meta.v2.allyOpen = true
+	recs = Cond.machine_recipes("lab")
 	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why).find("lekarz") >= 0, "laboratorium wymaga lekarza albo chemika")
 	Cond.learn_cure(ill.id)
 	ok(Cond.illness().known, "pasażer zdradził sposób")
@@ -1473,7 +1477,63 @@ func _prompt7() -> void:
 
 # ---------------------------------------------------------------- sojusznicy z hasłami (odpowiedź autorki)
 
+## Odpowiedź autorki: sojusznicy są później, gdy w fabule przyda się pomoc w budowaniu (np. ręki)
+## czy części, których konduktor jeszcze nie umie zrobić.
+func _ally_gate() -> void:
+	_fresh()
+	var r = Game.run
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	for k in r.items.keys():
+		if typeof(r.items[k]) == TYPE_FLOAT or typeof(r.items[k]) == TYPE_INT:
+			r.items[k] = 0.0
+	var p := {}
+	for x in r.passengers:
+		if not Cond.is_traveler(x) and not Cond.pax_special(x) and not bool(x.get("traitor", false)) and not bool(x.get("liar", false)) and x.get("stow") == null:
+			p = x
+			break
+	Cond.pax_note_add(p.id)
+	ok(not Cond.ally_open() and Cond.ally_need_now() == "" and not Cond.ally_open_check(), "Sojusznicy później: na początku ich nie ma")
+	ok(not Cond.can_ally(p) and Cond.ally_add(p.id) == "no", "Sojusznicy później: w dzienniku nie ma jeszcze przycisku")
+	var eng := {"id": "rama_x", "final": false}
+	ok(Game.part_block(eng) == "Nie umiesz tego zrobić." and not String(Cond.lab_ok().why).contains("sojusznik") and not Cond.machine_why("piec").contains("sojusznik"), "Sojusznicy później: przed nimi bez słowa „sojusznik”")
+	# części pociągu z Warsztatu nie otwierają sojuszników (materiały na nie są od pierwszej minuty)
+	var part: Dictionary = Data.train_parts[0]
+	for k in Game.part_cost(part).keys():
+		r.items[k] = float(Game.part_cost(part)[k])
+	ok(Cond.ally_need_now() == "", "Sojusznicy później: materiały na część pociągu to jeszcze za mało")
+	# złącze (część ręki zastępczej): konduktor ma składniki, brakuje tylko fachu
+	Cond._give("stal", 1.0)
+	Cond._give("kable", 1.0)
+	var why := [""]
+	var cb := func(k, i):
+		if k == "ally_open":
+			why[0] = String(i.get("why", ""))
+	Bus.v2_event.connect(cb)
+	_tick(2.5)
+	ok(Cond.ally_open() and why[0] == "recipe", "Sojusznicy później: otwierają się, gdy jest z czego zrobić część, a konduktor nie umie")
+	ok(Cond.can_ally(p) and Game.part_block(eng) == "Potrzebny sojusznik: inżynier", "Sojusznicy później: teraz przycisk i powód z sojusznikiem")
+	Game.start_run({"pet": "dog"})
+	ok(Cond.ally_open(), "Sojusznicy później: zostają otwarci w kolejnych życiach")
+	# ręka: demon zabrał część ciała
+	_fresh()
+	why[0] = ""
+	Ext.on_body_taken("prawa_reka")
+	ok(Cond.ally_open() and why[0] == "deficit", "Sojusznicy później: otwierają się, gdy trzeba zbudować rękę")
+	# skrawek naukowca: potrzeba kogoś, kto umie budować
+	_fresh()
+	why[0] = ""
+	Game.meta.v2.found["scientist"] = true
+	ok(Cond.ally_open_check() and why[0] == "end", "Sojusznicy później: otwierają się przy skrawku o maszynie")
+	Bus.v2_event.disconnect(cb)
+	# stare zapisy z sojusznikami
+	_fresh()
+	Cond.learned_jobs()["lekarz"] = true
+	ok(Cond.ally_open(), "Sojusznicy później: stary zapis z nauką od sojusznika ma ich otwartych")
+
+
 func _allies() -> void:
+	_ally_gate()
 	_allies_before_pw()
 	_fresh()
 	var r = Game.run
@@ -1605,6 +1665,7 @@ func _allies_before_pw() -> void:
 	var r = Game.run
 	Game.meta.v2.journalOpen = true
 	Game.meta.v2.found["kn_pax"] = true
+	Game.meta.v2.allyOpen = true
 	var plain := []
 	for x in r.passengers:
 		if not Cond.is_traveler(x) and not Cond.pax_special(x) and not bool(x.get("traitor", false)) and not bool(x.get("liar", false)) and x.get("stow") == null:
@@ -1656,6 +1717,7 @@ func _allies_before_pw() -> void:
 	var res := Cond.dialog_choose(imp.id, "talk")
 	ok(bool(res.close) and String(res.text) == "" and bool(r.over) and Game.death != null and String(Game.death.reason) == "impost" and not bool(imp.get("impFirst", false)), "Hasła: kłamca w twarzy sojusznika zabija konduktora")
 	ok(not Cond.ally_pw_open() and bool(Game.meta.v2.get("pwNext", false)), "Hasła: myśl konduktora dopiero w następnym życiu")
+	ok(bool(Game.meta.v2.get("tales", {}).get("liar", false)) and int(Game.death.gain) >= 6, "Punkty +5: kłamca w twarzy sojusznika")
 	# dalej ten sam wagon jako tło testu (tak jak następne życie)
 	r.over = false
 	Game.death = null
@@ -1704,6 +1766,62 @@ func _allies_before_pw() -> void:
 	# kolejna gra: konduktor pamięta o hasłach, sojuszników zbiera od nowa
 	Game.start_run({"pet": "dog"})
 	ok(Cond.ally_pw_open() and Cond.allies().is_empty(), "Hasła: w kolejnej grze od razu z hasłem")
+
+
+## Odpowiedź autorki: +5 punktów raz na całą grę za sytuacje z małą historią (bez komunikatu w trakcie gry).
+func _tales() -> void:
+	_fresh()
+	var r = Game.run
+	var seen := []
+	var cb := func(k, i):
+		if k == "tale":
+			seen.append(String(i.id))
+	Bus.v2_event.connect(cb)
+	# niedźwiedź: układ dobity
+	var bear: Dictionary = Game.make_passenger()
+	bear.bear = true
+	Cond._bear_choose(bear, "bear_ok")
+	Cond._bear_choose(bear, "bear_ok")
+	ok(Cond.tale_points() == 5 and seen == ["bear"], "Punkty +5: niedźwiedź, raz")
+	# rzut podróżnika przeżyty (liczba 2: dwie kości zawsze dają co najmniej 2)
+	Cond._v().curse = {"n": 2, "name": ""}
+	Cond._tv_roll()
+	ok(Cond.tale_points() == 10 and seen.has("dice"), "Punkty +5: przeżyty rzut podróżnika")
+	# pierwszy zdrajca wyrzucony (inny zdrajca nic nie daje)
+	var other: Dictionary = Game.make_passenger()
+	other.traitor = true
+	other.trWhy = "chat"
+	other.marks = {"traitor": true}
+	r.passengers.append(other)
+	Cond.throw_off(other.id)
+	ok(Cond.tale_points() == 10, "Punkty +5: zwykły zdrajca nic nie daje")
+	var t: Dictionary = Game.make_passenger()
+	t.traitor = true
+	t.trWhy = "first"
+	t.marks = {"traitor": true}
+	r.passengers.append(t)
+	Cond.throw_off(t.id)
+	ok(Cond.tale_points() == 15 and seen.has("traitor"), "Punkty +5: pierwszy zdrajca wyrzucony")
+	# gapowicz zatrzymany w pociągu i oddany w daninie
+	var g: Dictionary = Game.make_passenger()
+	Cond.on_tribute_given([g])
+	ok(Cond.tale_points() == 15, "Punkty +5: zwykły pasażer w daninie nic nie daje")
+	g.stowTaken = true
+	Cond.on_tribute_given([g])
+	ok(Cond.tale_points() == 20 and seen.has("stow"), "Punkty +5: zatrzymany gapowicz oddany demonowi")
+	Bus.v2_event.disconnect(cb)
+	# po śmierci: doliczone bez mnożnika
+	var pts := Cond.run_points()
+	var base := maxi(1, int(round(float(pts.total) * float(Game.S.echoMul))))
+	Game.die("tribute")
+	ok(Game.death != null and int(Game.death.gain) == base + 20, "Punkty +5: doliczone po śmierci, bez mnożnika")
+	# raz na całą grę: w kolejnym życiu te same sytuacje nic nie dają
+	Game.start_run({"pet": "dog"})
+	Cond.tale("bear")
+	Cond.tale("dice")
+	ok(Cond.tale_points() == 0, "Punkty +5: raz na całą grę")
+	Cond.tale("liar")
+	ok(Cond.tale_points() == 5, "Punkty +5: kłamca liczy się osobno")
 
 
 func S_look_same(a: Dictionary, b: Dictionary) -> bool:
@@ -2961,6 +3079,7 @@ func _ending_nopw() -> void:
 	Game.meta.v2.journalOpen = true
 	Game.meta.v2.found["kn_pax"] = true
 	Game.meta.v2.found["scientist"] = true
+	_tick(2.5)
 	var sci: Dictionary = {}
 	for p in r.passengers:
 		if not Cond.is_traveler(p) and not bool(p.get("scientist", false)) and not bool(p.get("bear", false)):
@@ -2969,6 +3088,7 @@ func _ending_nopw() -> void:
 	sci.job = "inzynier"
 	sci.need = null
 	Cond.pax_note_add(sci.id)
+	ok(Cond.ally_open(), "Koniec: skrawek otwiera sojuszników")
 	ok(not Cond.ally_pw_open() and Cond.ally_add(sci.id) == "", "Koniec bez haseł: sojusznik bez hasła")
 	ok(_opt_ids(Cond.speak(sci.id)).has("end_scrap"), "Koniec bez haseł: skrawek pokazujesz od razu")
 	Cond.dialog_choose(sci.id, "end_scrap")

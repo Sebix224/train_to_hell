@@ -879,6 +879,7 @@ func accuse(pid) -> bool:
 	if p.is_empty() or bool(p.get("scientist", false)):
 		return false
 	if p.traitor:
+		Cond.tale_traitor(p)
 		r.passengers.erase(p)
 		Cond.journal_traitor(p)
 		caught_add(p, "passenger")
@@ -1120,7 +1121,7 @@ func recipes() -> Array:
 			why = "Potrzebne ulepszenie medyczne"
 		elif def.has("needs") and not Cond.ally_job(String(def.needs.job)):
 			# odpowiedź autorki: kto uczy robić rzeczy, musi być sojusznikiem
-			why = "Potrzebny sojusznik: %s" % Cond.job_name(String(def.needs.job))
+			why = Cond.job_why(Cond.job_name(String(def.needs.job)))
 		elif def.has("machine") and not Cond.machine_built(String(def.machine)):
 			why = "Potrzebne: " + Cond.machine_name(String(def.machine))
 		elif not _have(def.get("tools", {})):
@@ -1179,6 +1180,8 @@ func _add_deficit(key: String, part: String, target: String, label: String) -> v
 	var text := "%s: do następnej stacji musisz to zatrzymać fiolką stazy albo naukowym zamiennikiem." % label
 	_log(text, "bad")
 	_ev("deficit", {"key": key, "event": "new", "text": text})
+	# odpowiedź autorki: sojusznicy są wtedy, gdy przyda się pomoc w budowaniu (np. ręki)
+	Cond.ally_open_check()
 
 
 func try_take_heart() -> bool:
@@ -1323,7 +1326,7 @@ func builds_for(key: String) -> Array:
 		else:
 			for job in b.needs.keys():
 				if not Cond.ally_job(String(job)):
-					why = "Potrzebny sojusznik: %s" % Cond.job_name(String(job))
+					why = Cond.job_why(Cond.job_name(String(job)))
 					break
 			if why == "" and not _have(b.cost):
 				why = "Brakuje materiałów"

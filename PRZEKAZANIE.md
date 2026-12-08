@@ -168,7 +168,8 @@ Zasada autorki: po 3 pytania naraz, nic nie zgadywać. Po odpowiedzi wdrożyć t
 
 **B. Fabuła**
 8. ~~Hasła~~ ZROBIONE (autorka): pierwszy fałszywy sojusznik to kłamca, który zabija konduktora; w następnym życiu myśl autorki i hasła.
-8a. Punkty za małe sytuacje fabularne (autorka: +5 pkt do drzewka po śmierci): lista 5 sytuacji czeka na jej zatwierdzenie (raport z 8 grudnia); dopiero potem wdrożyć, razem z +5 za kłamcę w twarzy sojusznika.
+8a. ~~Punkty za małe sytuacje~~ ZROBIONE (autorka: +5 raz na całą grę; z listy zatwierdziła 1, 2, 3 i 5, warczenie zwierzaka odrzuciła): kłamca w twarzy sojusznika, układ z mężczyzną w niedźwiedzim polarze, przeżyty rzut podróżnika, pierwszy zdrajca wyrzucony albo złapany, gapowicz zatrzymany w pociągu i oddany w daninie zamiast kogoś ważnego (gracz ma się domyślić sam, bez podpowiedzi). Autorka prosi o jeszcze jeden przykład w miejsce warczenia (propozycja w raporcie z 8 grudnia, druga część).
+8b. ~~Sojusznicy później~~ ZROBIONE (autorka: „gdy w fabule przyda się pomoc w budowaniu, np. ręki czy części, których gracz nie umie jeszcze”): `meta.v2.allyOpen` przy pierwszym ubytku (demon zabrał część ciała albo pociągu), przy składnikach na część z fachem (złącze, płyn) albo przy skrawku naukowca (~75%). Przed tym „Nie umiesz tego zrobić.” zamiast „Potrzebny sojusznik”. Części pociągu z Warsztatu nie otwierają sojuszników (materiały na nie bot ma w 1. minucie). Kłamca przesuwa się razem z sojusznikami.
 9. Pies: czujność 2–4 zawsze pokazuje strach, kłamcę, zdrajcę nad głową; nowa zasada mówi o szansie. Zostają oba?
 10. Kartki o tunelu (kn_tu*) mogą wypaść przed ostatnią teorią naukowców o tunelu.
 11. ~~Naukowiec w pociągu~~ nieaktualne: naukowców (uczony, inżynier, chemik, biochemik, biolog) jedzie dużo, bot widział ich 14–60 naraz; bot przechodzi zakończenie.

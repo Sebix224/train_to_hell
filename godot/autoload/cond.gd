@@ -1464,7 +1464,7 @@ func lab_ok() -> Dictionary:
 		return {"ok": false, "why": ""}
 	# odpowiedź autorki: laboratorium w walizce; robić leki uczy sojusznik (lekarz, chemik albo biochemik)
 	if not Game.has_job("biochemik") and not Game.has_job("lekarz") and not Game.has_job("chemik"):
-		return {"ok": false, "why": "Potrzebny sojusznik: lekarz albo chemik."}
+		return {"ok": false, "why": job_why("lekarz albo chemik.")}
 	return {"ok": true, "why": ""}
 
 
@@ -1586,7 +1586,7 @@ func machine_ready(id: String) -> bool:
 
 func machine_why(id: String) -> String:
 	if id == "piec":
-		return "Potrzebny sojusznik: spawacz albo kowal."
+		return job_why("spawacz albo kowal.")
 	return "Maszyna nie jest zbudowana."
 
 
@@ -3006,6 +3006,34 @@ func story_point(big: bool) -> void:
 	v.storyPts = float(v.get("storyPts", 0.0)) + (1.0 if big else 0.5)
 
 
+## Odpowiedź autorki: +5 punktów raz na całą grę za sytuację z małą historią (kłamca podszywający się
+## pod sojusznika, niedźwiedź, rzut podróżnika, pierwszy zdrajca, zatrzymany gapowicz oddany w daninie).
+## Liczą się po śmierci, bez mnożnika i bez komunikatu w trakcie gry (Prompt 24). meta.v2.tales: id → true.
+func tale(id: String) -> void:
+	var v = _v()
+	if v == null or id == "":
+		return
+	_ensure_meta()
+	if typeof(Game.meta.v2.get("tales")) != TYPE_DICTIONARY:
+		Game.meta.v2.tales = {}
+	if bool(Game.meta.v2.tales.get(id, false)):
+		return
+	Game.meta.v2.tales[id] = true
+	v.talePts = int(v.get("talePts", 0)) + int(_rule(["points", "tale"], 5))
+	_ev("tale", {"id": id})
+
+
+## Pierwszy zdrajca (ten, który pojawia się sam w każdym życiu) wyrzucony albo złapany.
+func tale_traitor(p: Dictionary) -> void:
+	if bool(p.get("traitor", false)) and String(p.get("trWhy", "")) == "first":
+		tale("traitor")
+
+
+func tale_points() -> int:
+	var v = _v()
+	return int(v.get("talePts", 0)) if v != null else 0
+
+
 ## Punkty biegu: przystanki, +50% przy rekordzie, części fabularne, nagroda od gapowicza.
 func run_points() -> Dictionary:
 	var r = Game.run
@@ -3076,6 +3104,7 @@ func tick(dt: float, real: float) -> void:
 	if _jsync <= 0.0:
 		_jsync = 2.0
 		journal_counts_sync()
+		ally_open_check()
 	_tick_chat(dt)
 	_tick_talk(dt)
 	_tick_talk_reply(dt)
@@ -3275,6 +3304,8 @@ func _tick_sci() -> void:
 	_ensure_meta()
 	var first := not explosion_known()
 	Game.meta.v2.found["scientist"] = true
+	# kartka: „Potrzebujesz kogoś, kto umie budować” — od teraz są sojusznicy (jeśli jeszcze ich nie było)
+	ally_open_check()
 	var n := _note_def("scientist")
 	# Prompt 22: sama kartka, bez tytułu i bez okienka z narracją
 	_ev("note", {"id": "scientist", "title": "", "front": n.front, "back": n.back, "first": first, "pocket": ""})
@@ -5186,6 +5217,8 @@ func _tv_roll() -> void:
 	Bus.sfx.emit("dice")
 	if not ok:
 		v.curseDie = float(_rule(["traveler", "curse", "delay"], 2.5))
+	else:
+		tale("dice")
 
 
 ## Wołane z Game.tick także u demona (zwykły czas wtedy stoi).
@@ -5695,6 +5728,7 @@ func throw_off(pid) -> Dictionary:
 	if p.is_empty() or not can_throw(p) or r.over or String(r.phase) == "demon":
 		return {}
 	var guilty: bool = bool(p.get("traitor", false)) or bool(p.get("liar", false))
+	tale_traitor(p)
 	pax_note(p, _pax_say(["facts", "thrown"], "Wyrzucono z pociągu."))
 	r.passengers.erase(p)
 	Ext._respect(float(pax_rule("throwGuilty" if guilty else "throwInnocent", -1.0)))
@@ -5774,12 +5808,74 @@ func ally_face(p: Dictionary) -> Dictionary:
 
 
 func can_ally(p: Dictionary) -> bool:
-	if p.is_empty() or not journal_pax_open() or not pax_noted(p):
+	if p.is_empty() or not ally_open() or not journal_pax_open() or not pax_noted(p):
 		return false
 	for k in ["scientist", "bear", "lady", "ftWoman"]:
 		if bool(p.get(k, false)):
 			return false
 	return ally_face(p).is_empty() and not is_traveler(p)
+
+
+## Odpowiedź autorki: sojusznicy są dopiero wtedy, gdy w fabule przyda się pomoc w budowaniu, np. ręki
+## (demon zabrał część ciała albo pociągu) czy części, których konduktor jeszcze nie umie zrobić
+## (ma wszystko do części pociągu albo przepisu, brakuje tylko fachu), albo gdy naukowiec pisze, że potrzeba
+## kogoś, kto umie budować (skrawek przy ~75% drzewka). Raz otwarte zostają na całą grę (meta.v2.allyOpen).
+func ally_open() -> bool:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if bool(m.get("allyOpen", false)):
+		return true
+	# stare zapisy: kto miał już sojusznika albo hasła, ma sojuszników otwartych
+	if bool(m.get("allyPw", false)) or not (m.get("learned", {}) as Dictionary).is_empty() or (Game.run != null and not allies().is_empty()):
+		m.allyOpen = true
+		return true
+	return false
+
+
+## Powód „brakuje fachu”: przed sojusznikami bez słowa „sojusznik” (P31: nic przed swoim etapem).
+func job_why(jobs: String) -> String:
+	if ally_open():
+		return "Potrzebny sojusznik: " + jobs
+	return "Nie umiesz tego zrobić."
+
+
+## Co teraz wymaga pomocy w budowaniu: deficit | end | part | recipe | "" (nic).
+func ally_need_now() -> String:
+	if Game.run == null:
+		return ""
+	if explosion_known():
+		return "end"
+	if not Ext.deficits().is_empty():
+		return "deficit"
+	for def in Data.x.get("recipes", []):
+		if not def.has("needs") or ally_job(String(def.needs.job)):
+			continue
+		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
+			continue
+		if bool(def.get("endLearn", false)) and not end_learned(String(def.id)):
+			continue
+		var up: Dictionary = def.get("needsUp", {})
+		var up_ok := true
+		for k in up.keys():
+			if Game.mu(String(k)) < int(up[k]):
+				up_ok = false
+		if not up_ok or (def.has("machine") and not machine_built(String(def.machine))):
+			continue
+		if Ext._have(def.get("tools", {})) and Ext._have(def.in):
+			return "recipe"
+	return ""
+
+
+## Otwiera sojuszników (raz na całą grę), gdy coś wymaga pomocy w budowaniu.
+func ally_open_check() -> bool:
+	if Game.run == null or ally_open():
+		return false
+	var why := ally_need_now()
+	if why == "":
+		return false
+	Game.meta.v2.allyOpen = true
+	_ev("ally_open", {"why": why})
+	return true
 
 
 ## Odpowiedź autorki: hasła są dopiero od chwili, gdy ktoś wyglądający dokładnie jak sojusznik okazał się zdrajcą.
@@ -6026,6 +6122,7 @@ func _impost_betray(p: Dictionary) -> void:
 	v.impDone = true
 	Game.meta.v2.pwNext = true
 	Game.meta.v2.pwNextF = bool(v.get("pwF", false))
+	tale("liar")
 	Game.die("impost")
 
 
@@ -6753,6 +6850,7 @@ func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
 			if yes:
 				m.watch = true
 				p.freeRide = true
+				tale("bear")
 			var text := _pax_say(["bear", "yes" if yes else "no"], "")
 			if first:
 				text += "\n" + _pax_say(["bear", "trade"], "Od tej rozmowy pasażerowie chętniej z tobą handlują.")
@@ -6931,7 +7029,13 @@ func stow_from_ticket(p: Dictionary) -> bool:
 ## Oddani demonowi: wpis w dzienniku zostaje, z dopiskiem.
 func on_tribute_given(given: Array) -> void:
 	var v = _v()
-	if v == null or not v.has("paxLog"):
+	if v == null:
+		return
+	# odpowiedź autorki: gapowicz zatrzymany w pociągu i oddany demonowi zamiast kogoś ważnego (+5 raz na grę)
+	for p in given:
+		if bool(p.get("stowTaken", false)):
+			tale("stow")
+	if not v.has("paxLog"):
 		return
 	for p in given:
 		if v.paxLog.has(str(int(p.id))):

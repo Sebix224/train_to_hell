@@ -143,7 +143,7 @@
  "banknotes": {"chance": 0.025, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
  "pech": {"dur": 40, "power": 0.3},
- "points": {"record": 0.5},
+ "points": {"record": 0.5, "tale": 5},
  "energyFull": 100,
  "elements": {"beats": {"woda": "ogien", "ogien": "powietrze", "ziemia": "blyskawica", "powietrze": "lawa", "blyskawica": "woda", "lod": "ziemia", "lawa": "lod"},
   "beatMul": 1.5, "loseMul": 0.5, "comboMul": 1.3,

@@ -691,13 +691,13 @@ func part_block(def: Dictionary) -> String:
 		return "Odblokuj w Pamięci: " + Data.find_by_id(Data.meta_upgrades, def.needsMeta).get("name", "")
 	# odpowiedź autorki: budować uczy sojusznik (inżynier); nikt nie buduje za konduktora
 	if not has_job("inzynier"):
-		return "Potrzebny sojusznik: inżynier"
+		return Cond.job_why("inżynier")
 	if def.get("final", false):
 		for t in BASE_TOPICS:
 			if not known(t):
 				return "Musisz lepiej poznać demona"
 		if not has_job("uczony") and not has_job("biochemik"):
-			return "Potrzebny sojusznik: uczony albo biochemik"
+			return Cond.job_why("uczony albo biochemik")
 	return ""
 
 
@@ -1682,6 +1682,8 @@ func die(reason: String) -> void:
 	# Prompt 20 i 24: punkty biegu, liczone w tle i widoczne dopiero po przegranej
 	var pts := Cond.run_points()
 	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul))))
+	# sytuacje z małą historią: +5 raz na całą grę, bez mnożnika
+	gain += Cond.tale_points()
 	var energy := Cond.energy()
 	var energy_echoes := 0
 	meta.echoes += gain
