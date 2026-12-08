@@ -181,7 +181,7 @@ Zasada autorki: po 3 pytania naraz, nic nie zgadywać. Po odpowiedzi wdrożyć t
 16. Wydruki: gdzie gracz czyta treść i jak działa wskazówka o kłamcy/zdrajcy?
 17. Ekraniki przy stolikach: od którego etapu (teraz od początku)?
 18. Tabletki na zmęczenie i serum na sen: propozycja przepisu czeka na akceptację.
-19. Długość gry: bot kończy grę po 11 życiach i 4873 min jazdy (ok. 81 h; życie 199–665 min, koniec po 75% drzewka w ok. 300 min). Skracać?
+19. Długość gry (autorka: 11 żyć jest OK, godziny skrócić do 60 bez usuwania czegokolwiek i bez zmiany logiki; najpierw powiedzieć jak): teraz bot kończy grę po 14 życiach i 5325 min jazdy (ok. 89 h; 1. życie kończy kłamca po 10 min; ziarno 7, czas jazdy bez turbo i bez wizyt u demona). Plan czeka na zgodę: tempo trasy ×0,7 (przejazd 15–24 s zamiast 22–34 s, postój 7 s zamiast 10 s, dłuższy postój też ×0,7). Próba w symulacji na kopii: 11 żyć, 3350 min (ok. 56 h), koniec gry przechodzi. Po zgodzie: wdrożyć jedną liczbą w `v2_rules`, sprawdzić 3 ziarnami.
 
 **D. Czytelność i praktyczność**
 20. Panel po prawej: „Gorączka”, „Pech 15,6 s”, „Energia” z paskiem, „Kasownik 2,8 s ×2”, „Autoklik 3/s: wł.” bez objaśnień.
