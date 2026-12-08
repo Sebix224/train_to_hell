@@ -799,7 +799,7 @@ func _p7_tour(main) -> void:
 	var pb: Dictionary = r.passengers[6]
 	Cond.pax_note_add(int(pa.id))
 	Cond.pax_note_add(int(pb.id))
-	# odpowiedź autorki: zanim są hasła, sojusznik jest bez hasła; raz ktoś wygląda dokładnie jak on i okazuje się zdrajcą
+	# odpowiedź autorki: zanim są hasła, sojusznik jest bez hasła; raz kłamca wygląda dokładnie jak on i zabija konduktora
 	Game.meta.v2.erase("allyPw")
 	check(Cond.ally_add(int(pa.id)) == "" and String(Cond.ally_of(int(pa.id)).get("a", "x")) == "", "main: sojusznik najpierw bez hasła")
 	main.hud.open_journal("sojusznicy")
@@ -809,26 +809,33 @@ func _p7_tour(main) -> void:
 	main.hud.close()
 	var imp1: Dictionary = r.passengers[8]
 	imp1.need = null
-	imp1.traitor = true
-	imp1.trWhy = "impost"
+	imp1.liar = true
 	Cond._impost(imp1, Cond.ally_of(int(pa.id)))
 	imp1.impFirst = true
 	r.v2.impFirst = int(imp1.id)
-	var tr0 := int(r.v2.get("trAttacks", 0))
-	r.v2.trAttacks = 0
 	main.open_dialog(int(imp1.id))
 	await _wait(0.3)
 	check(_has_text(main._dialog, Cond.speaker(pa)), "main: wygląda dokładnie jak sojusznik")
 	await shot("pierwszy_podszywa_sie")
+	var loops0 := int(Game.meta.loops)
+	var echoes0 := int(Game.meta.echoes)
+	var tot0 := int(Game.meta.totalEchoes)
 	main._dialog_pick("talk")
-	await _wait(0.4)
-	check(int(r.v2.get("trAttacks", 0)) == 1 and not bool(imp1.get("impFirst", false)), "main: okazuje się zdrajcą")
-	main.close_dialog()
+	await _wait(0.5)
+	check(bool(r.over) and Game.death != null and String(Game.death.reason) == "impost" and main.overlay_visible() and not main.dialog_open(), "main: kłamca zabija konduktora (ekran śmierci)")
+	await shot("klamca_zabija")
+	# dalej ten sam wagon, tak jak następne życie (konduktor myśli chwilę po starcie)
+	main.hide_overlay()
+	r.over = false
+	Game.death = null
+	Game.meta.loops = loops0
+	Game.meta.echoes = echoes0
+	Game.meta.totalEchoes = tot0
+	Cond._tick_allies(0.0)
 	Cond._tick_allies(float(Data.v2.allies.get("pwSayAfter", 3.5)) + 0.1)
 	await _wait(0.4)
-	check(Cond.ally_pw_open() and _has_text(main, "mam hasła"), "main: konduktor wymyśla hasła")
+	check(Cond.ally_pw_open() and _has_text(main, "Muszę coś wymyślić"), "main: w następnym życiu konduktor wymyśla hasła")
 	await shot("konduktor_wymysla_hasla")
-	r.v2.trAttacks = tr0 + 1
 	r.passengers.erase(imp1)
 	main.hud.open_journal("sojusznicy")
 	await _wait(0.4)
@@ -1415,6 +1422,16 @@ func _p8_tour(main) -> void:
 	check(r.pet == null, "zdrajca zabija zwierzaka")
 	await _wait(0.4)
 	await shot("p8_zdrajca_zwierzak")
+	# autorka: pasek energii; przy 100 s fioletowe światło i pasek od 0
+	r.v2.energy = Cond.energy_full() - 1
+	await _wait(0.4)
+	await shot("energia_99")
+	Cond.add_energy(1)
+	check(Cond.energy() == 0, "pasek energii: przy 100 s demon zabiera sekundy")
+	await _wait(0.2)
+	await shot("energia_swiatlo")
+	await _wait(1.2)
+	await shot("energia_od_zera")
 	for k in keep2.keys():
 		TR[k] = keep2[k]
 

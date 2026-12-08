@@ -3789,6 +3789,11 @@ func energy() -> int:
 	return int(v.get("energy", 0)) if v != null else 0
 
 
+## Ile sekund mieści pasek energii (autorka: 100 s, potem demon je zabiera).
+func energy_full() -> int:
+	return int(_rule(["energyFull"], 100))
+
+
 func add_energy(n: int) -> void:
 	var v = _v()
 	if v == null:
@@ -3796,6 +3801,11 @@ func add_energy(n: int) -> void:
 	v.energy = int(v.get("energy", 0)) + n
 	# Prompt 9: demon leczy się sekundami, które zbiera gracz
 	Demon.on_energy(n)
+	# autorka: pasek do 100 s; przy 100 s demon zabiera te sekundy i pasek liczy od 0
+	var full := energy_full()
+	while full > 0 and int(v.energy) >= full:
+		v.energy = int(v.energy) - full
+		_ev("energy_full", {})
 
 
 ## Echa z zebranej energii przy śmierci: 1 Echo za każde 25 sekund.
@@ -3815,7 +3825,7 @@ func _tick_chat(dt: float) -> void:
 				p.chat = false
 				if bool(p.get("impFirst", false)):
 					_impost_betray(p)
-					continue
+					return
 				Ext._respect(float(pax_rule("ignoreChat", -0.5)))
 				_tr_neglect_chat(p)
 	if not (r.phase == "travel" or r.phase == "stop"):
@@ -4429,11 +4439,10 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _ft_choose(p, opt)
 	if opt.begins_with("tv_"):
 		return _tv_choose(p, opt)
-	# odpowiedź autorki: pierwszy, który wygląda jak sojusznik, okazuje się zdrajcą
+	# autorka: pierwszy, który wygląda jak sojusznik, to kłamca i zabija konduktora
 	if bool(p.get("impFirst", false)) and (opt == "talk" or opt == "close"):
-		var line := chat_line(p) if opt == "talk" else ""
 		_impost_betray(p)
-		return {"text": line, "close": true}
+		return {"text": "", "close": true}
 	if opt.begins_with("ally_"):
 		return _ally_choose(p, opt)
 	if opt.begins_with("end_"):
@@ -5894,7 +5903,12 @@ func ally_list() -> Array:
 func _tick_allies(dt: float) -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
-	# chwilę po zdradzie podszywającego się konduktor wymyśla hasła
+	# autorka: kłamca w twarzy sojusznika zabił; w następnym życiu, chwilę po starcie, konduktor wymyśla hasła
+	if bool(Game.meta.get("v2", {}).get("pwNext", false)) and not bool(r.get("over", false)) and not v.has("pwSayT"):
+		Game.meta.v2.erase("pwNext")
+		v.pwF = bool(Game.meta.v2.get("pwNextF", false))
+		Game.meta.v2.erase("pwNextF")
+		v.pwSayT = float(ally_rule("pwSayAfter", 3.5))
 	if v.has("pwSayT"):
 		v.pwSayT = float(v.pwSayT) - dt
 		if float(v.pwSayT) <= 0.0:
@@ -5964,7 +5978,7 @@ func _impost(imp: Dictionary, a: Dictionary) -> void:
 	imp.chatT = 50.0
 
 
-## Odpowiedź autorki: raz, zanim są hasła, ktoś wygląda dokładnie jak sojusznik z dziennika i okazuje się zdrajcą.
+## Odpowiedź autorki: raz, zanim są hasła, kłamca wygląda dokładnie jak sojusznik z dziennika i zabija konduktora.
 func _ally_first_impost() -> void:
 	var v = _v()
 	if allies().is_empty() or bool(v.get("impDone", false)):
@@ -5977,22 +5991,21 @@ func _ally_first_impost() -> void:
 		v.erase("impFirst")
 	if int(Game.run.stats.stations) < int(v.get("allyFirstS", 0)) + int(ally_rule("firstAfter", 1)):
 		return
-	var traitors := []
+	var liars := []
 	var fresh := []
 	for p in Game.run.passengers:
-		if not ally_face(p).is_empty() or pax_special(p) or is_traveler(p) or p.get("stow") != null:
+		if not ally_face(p).is_empty() or pax_special(p) or is_traveler(p) or p.get("stow") != null or bool(p.get("traitor", false)):
 			continue
-		if bool(p.get("traitor", false)) and String(p.get("trWhy", "")) != "first":
-			traitors.append(p)
-		elif _tr_ok(p) and p.need == null and not bool(p.get("liar", false)):
+		if bool(p.get("liar", false)):
+			liars.append(p)
+		elif _tr_ok(p) and p.need == null:
 			fresh.append(p)
 	var imp: Dictionary = {}
-	if not traitors.is_empty():
-		imp = Rng.pick(traitors)
+	if not liars.is_empty():
+		imp = Rng.pick(liars)
 	elif not fresh.is_empty():
-		var q: Dictionary = Rng.pick(fresh)
-		if make_traitor(q, "impost"):
-			imp = q
+		imp = Rng.pick(fresh)
+		imp.liar = true
 	if imp.is_empty():
 		return
 	var a: Dictionary = Rng.pick(allies())
@@ -6002,15 +6015,18 @@ func _ally_first_impost() -> void:
 	v.pwF = String(a.get("look", {}).get("gender", "m")) == "f"
 
 
-## Pierwszy podszywający się zdradza (zwykły atak zdrajcy, zawsze widoczny); po chwili konduktor wymyśla hasła.
+## Autorka: pierwszy podszywający się to kłamca i po prostu zabija konduktora; hasła konduktor wymyśla w następnym życiu.
 func _impost_betray(p: Dictionary) -> void:
 	if not bool(p.get("impFirst", false)):
 		return
 	p.erase("impFirst")
 	p.chat = false
-	traitor_attack(p, true)
-	_v().impDone = true
-	_v().pwSayT = float(ally_rule("pwSayAfter", 3.5))
+	_ensure_meta()
+	var v = _v()
+	v.impDone = true
+	Game.meta.v2.pwNext = true
+	Game.meta.v2.pwNextF = bool(v.get("pwF", false))
+	Game.die("impost")
 
 
 func _ally_pw_idea() -> void:

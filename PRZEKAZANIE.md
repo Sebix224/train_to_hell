@@ -39,7 +39,7 @@ Wersja 0.2.3 zawiera całą przebudowę 0.2 i pierwsze pięć części specyfika
 
 | System | Jak działa |
 | --- | --- |
-| Kasowanie biletów | Bilet = sekunda życia. 3 s (ulepszenia skracają, kilka naraz), +1 s energii, szacunek, punkty trasy. Energia → Echa przy śmierci (1 za 25 s). |
+| Kasowanie biletów | Bilet = sekunda życia. 3 s (ulepszenia skracają, kilka naraz), +1 s energii, szacunek, punkty trasy. Energia to pasek do 100 s (autorka): przy 100 s fioletowe światło na pasku, demon zabiera te 100 s i pasek liczy od 0 (`v2_rules.energyFull`, zdarzenie `energy_full`). |
 | Klikanie | Tylko to, co się pojawia (znaleziska, zwierzęta, bilety, dzieci, ptaki, kartki, „!”). Pusty wagon nic nie daje. Bez nagród offline. |
 | Wagony, pokój, toaleta | Q/E między wagonami. Pokój tylko na dłuższym postoju (11, 21, 31…) i na starcie (K). Toaleta: lustro, apteczka. |
 | Wytrzymałość i omdlenia | Klikanie męczy; omdlenie zaczyna się objawem (ból głowy); ratunek: przycisk, litera albo strzałka; lek: liść, potem krople z kwiatu; przegapione zabiera część sekund; pobudka w wagonie. |
@@ -133,7 +133,7 @@ Polecenia w `CLAUDE.md`. W sesji Claude Code w chmurze: `bash dev/godot.sh test`
 - Kolejne prompty od autora (od 33).
 - Schematy w `SCHEMATY.md` (światy, notatki o przystankach, rozmowy w tle, monitor, wydruki, miejsce na „zdrajcy to poprzedni konduktorzy”) czekają na odpowiedzi autorki; listy w `story_v2` (`talks`, `monitor`, `prints`) są puste.
 - Przepis na tabletki na zmęczenie i serum na sen: propozycja w raporcie, w grze tylko kartka `kn_sen` bez przepisu.
-- Skąd hasła (odpowiedź autorki): sojusznik najpierw bez hasła; raz zdrajca wygląda dokładnie jak sojusznik z dziennika i atakuje, potem konduktor wymyśla hasła (`meta.v2.allyPw`, zostaje na kolejne gry). Zwierzę z czujnością daje szansę na warczenie na podszywającego się (`allies.petSniff`). Moje teksty czekają na autorkę: myśl konduktora (`allies.pwIdea`, `pwIdeaF`), „{pet} warczy.” (`allies.growl`) i wpis `info.allyPw`.
+- Skąd hasła (autorka): sojusznik najpierw bez hasła; raz kłamca wygląda dokładnie jak sojusznik z dziennika i zabija konduktora (śmierć `impost`, ekran punktów). W następnym życiu, chwilę po starcie, konduktor myśli zdanie autorki „Muszę coś wymyślić, aby nie dać się znowu nabrać.. raczej nie wiedział po co się spotykamy..” (przed nim moje „To nie był on.”; `meta.v2.pwNext`) i od tej chwili są hasła (`meta.v2.allyPw`, zostaje na kolejne gry). Zwierzę z czujnością daje szansę na warczenie na podszywającego się (`allies.petSniff`). Moje teksty czekają na autorkę: „To nie był on.”/„To nie była ona.” i żeńska forma zdania autorki (`allies.pwIdeaF`), „{pet} warczy.” (`allies.growl`) i wpis `info.allyPw`.
 - Pytania do autorki: sekcja „Pytania na jutro” niżej (autorka: „Pytania i resztę rzeczy zrobimy jutro od kategorii czego potrzebuje do zakończenia”).
 - Po odpowiedziach do Promptów 30–31: przeniesione do „Pytań na jutro”.
 - Wiedza ukryta, nie do gry (autorka, „żebyś nie zapełniał luk”): siedem frakcji nie jest na jednej planecie i nic o sobie nie wiedzą; tylko konduktor ma w pociągu gazety ze wszystkich frakcji i może wydrukować książkę z frakcji (wychodzą elektronicznie tylko w pociągu) i sprzedać ją pasażerowi. Gazety w grze: luka (np. wojna polityczna, przez którą nie kupi się leków na podróż, i wyłapywanie, kto nie jest z frakcji).
@@ -164,10 +164,11 @@ Zasada autorki: po 3 pytania naraz, nic nie zgadywać. Po odpowiedzi wdrożyć t
 4. ~~Klisza~~ ZROBIONE (odpowiedź autorki: tak): zdjęcie kosztuje 1 kliszę.
 5. ~~Drugi bilet~~ ZROBIONE (odpowiedź autorki: nie chce go; ulepszenia biletów to tylko szybkość i liczba kasowanych naraz): usunięte „Bilet w zapasie”, przedmiot Drugi bilet (z Warsztatu, od podróżnika, ze zdarzenia „Bilet na następny cykl”, ratunek przy demonie i przy sercu) i „Lepszy kasownik” (+25% szacunku i punktów). „Pamięć mięśni” (siła kliknięcia, więcej łupu na przystanku) przeniesiona z biletów do „Pociąg i wagony”.
 6. ~~Pracownicy~~ ZROBIONE (autorka: NIE MA PRACOWNIKÓW POCIĄGU POZA KONDUKTOREM; nie pytać o to więcej): z tekstów zniknęło „dla pracowników”; dłuższy postój co 10 przejazdów z otwartym pokojem zostaje (Prompt 4), pasażerowie wysiadają wtedy do pracy.
-7. ~~Siły~~ ZROBIONE (autorka: usunąć): paska „Siły” nie ma; wytrzymałość (omdlenia z Promptu 6, ulepszenie „Wytrzymałość”) działa bez liczby na ekranie. NOWE 7a: autorka mówi, że pasek życia i energii życiowej zabranej od pasażerów „byłby spoko”; czy „Energia N s” ma być paskiem i do ilu?
+7. ~~Siły~~ ZROBIONE (autorka: usunąć): paska „Siły” nie ma; wytrzymałość (omdlenia z Promptu 6, ulepszenie „Wytrzymałość”) działa bez liczby na ekranie. 7a. ~~Pasek energii~~ ZROBIONE (autorka): pasek do 100 s; przy 100 s fioletowe światło, demon zabiera te 100 s, pasek od 0; nic więcej w tej sprawie.
 
 **B. Fabuła**
-8. Hasła: skąd konduktor wie, że to nie był sojusznik (teraz tylko jego myśl po ataku)?
+8. ~~Hasła~~ ZROBIONE (autorka): pierwszy fałszywy sojusznik to kłamca, który zabija konduktora; w następnym życiu myśl autorki i hasła.
+8a. Punkty za małe sytuacje fabularne (autorka: +5 pkt do drzewka po śmierci): lista 5 sytuacji czeka na jej zatwierdzenie (raport z 8 grudnia); dopiero potem wdrożyć, razem z +5 za kłamcę w twarzy sojusznika.
 9. Pies: czujność 2–4 zawsze pokazuje strach, kłamcę, zdrajcę nad głową; nowa zasada mówi o szansie. Zostają oba?
 10. Kartki o tunelu (kn_tu*) mogą wypaść przed ostatnią teorią naukowców o tunelu.
 11. ~~Naukowiec w pociągu~~ nieaktualne: naukowców (uczony, inżynier, chemik, biochemik, biolog) jedzie dużo, bot widział ich 14–60 naraz; bot przechodzi zakończenie.
@@ -183,7 +184,7 @@ Zasada autorki: po 3 pytania naraz, nic nie zgadywać. Po odpowiedzi wdrożyć t
 19. Długość gry: bot kończy grę po 11 życiach i 4873 min jazdy (ok. 81 h; życie 199–665 min, koniec po 75% drzewka w ok. 300 min). Skracać?
 
 **D. Czytelność i praktyczność**
-20. Panel po prawej: „Gorączka”, „Pech 15,6 s”, „Energia 4 s”, „Kasownik 2,8 s ×2”, „Autoklik 3/s: wł.” bez objaśnień.
+20. Panel po prawej: „Gorączka”, „Pech 15,6 s”, „Energia” z paskiem, „Kasownik 2,8 s ×2”, „Autoklik 3/s: wł.” bez objaśnień.
 21. Warsztat: jedna długa lista (narzędzia, przepisy, maszyny); nowe rzeczy na dole.
 22. Sojusznika i hasło robi się tylko przez dziennik → Pasażerowie → wpis, nie z rozmowy.
 23. Myśl konduktora zostaje na ekranie i przesuwa się nad okno rozmowy (dwa teksty naraz).

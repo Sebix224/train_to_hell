@@ -1142,8 +1142,17 @@ func _run_all() -> void:
 	ok(Cond.speak(cp.id).kind == "chat", "pasażer chce porozmawiać")
 	ok(String(Cond.dialog_choose(cp.id, "talk").text) != "" and not bool(cp.chat), "rozmowa na dole ekranu")
 	# energia życiowa zostaje jako Echa
-	Cond.add_energy(100)
-	ok(Cond.energy_echoes() >= 4, "energia życiowa daje Echa")
+	Cond.add_energy(99)
+	ok(Cond.energy_echoes() >= 3, "energia życiowa daje Echa")
+	# autorka: przy 100 s demon zabiera sekundy, pasek liczy od 0
+	var efull := [0]
+	var ef_cb := func(k, _i):
+		if k == "energy_full":
+			efull[0] += 1
+	Bus.v2_event.connect(ef_cb)
+	Cond.add_energy(3)
+	ok(Cond.energy() == 2 and efull[0] == 1, "pasek energii: przy 100 s demon zabiera, liczy od 0 (%d s)" % Cond.energy())
+	Bus.v2_event.disconnect(ef_cb)
 	# autokliker otwiera okno (późniejsze ulepszenie)
 	Game.meta.upgrades.v_auto = 1
 	Game.meta.upgrades.v_auto_window = 1
@@ -1630,7 +1639,7 @@ func _allies_before_pw() -> void:
 		if x.has("impost"):
 			imp = x
 			n += 1
-	ok(n == 1 and bool(imp.get("impFirst", false)) and bool(imp.get("traitor", false)) and S_look_same(imp.look, p.look) and bool(imp.get("chat", false)), "Hasła: raz ktoś wygląda dokładnie jak sojusznik i podchodzi")
+	ok(n == 1 and bool(imp.get("impFirst", false)) and bool(imp.get("liar", false)) and not bool(imp.get("traitor", false)) and S_look_same(imp.look, p.look) and bool(imp.get("chat", false)), "Hasła: raz kłamca wygląda dokładnie jak sojusznik i podchodzi")
 	imp.need = null
 	d = Cond.speak(imp.id)
 	ok(String(d.name) == Cond.speaker(p) and String(d.info) == Cond.pax_info(p) and String(d.bg) == Cond.portrait_bg(p), "Hasła: ten sam opis co sojusznik w dzienniku")
@@ -1643,12 +1652,24 @@ func _allies_before_pw() -> void:
 		if x.has("impost"):
 			n += 1
 	ok(n == 1, "Hasła: tylko jeden taki")
-	var att := int(r.v2.get("trAttacks", 0))
+	var loops0 := int(Game.meta.loops)
 	var res := Cond.dialog_choose(imp.id, "talk")
-	ok(bool(res.close) and int(r.v2.get("trAttacks", 0)) == att + 1 and not bool(imp.get("impFirst", false)), "Hasła: okazuje się zdrajcą (atak)")
-	ok(not Cond.ally_pw_open(), "Hasła: myśl konduktora chwilę później")
+	ok(bool(res.close) and String(res.text) == "" and bool(r.over) and Game.death != null and String(Game.death.reason) == "impost" and not bool(imp.get("impFirst", false)), "Hasła: kłamca w twarzy sojusznika zabija konduktora")
+	ok(not Cond.ally_pw_open() and bool(Game.meta.v2.get("pwNext", false)), "Hasła: myśl konduktora dopiero w następnym życiu")
+	# dalej ten sam wagon jako tło testu (tak jak następne życie)
+	r.over = false
+	Game.death = null
+	Game.meta.loops = loops0
+	var said := [""]
+	var pw_cb := func(k, i):
+		if k == "ally_pw":
+			said[0] = String(i.get("say", ""))
+	Bus.v2_event.connect(pw_cb)
+	Cond._tick_allies(0.0)
+	ok(not Cond.ally_pw_open(), "Hasła: myśl chwilę po starcie")
 	Cond._tick_allies(float(Data.v2.allies.pwSayAfter) + 0.1)
-	ok(Cond.ally_pw_open() and Cond.info_known("allyPw"), "Hasła: konduktor wymyśla hasła (wpis w Informacjach)")
+	Bus.v2_event.disconnect(pw_cb)
+	ok(Cond.ally_pw_open() and Cond.info_known("allyPw") and said[0].begins_with("To nie był") and said[0].contains("Muszę coś wymyślić, aby nie dać się znowu nabrać..") and not Game.meta.v2.has("pwNext"), "Hasła: konduktor wymyśla hasła (zdanie autorki, wpis w Informacjach)")
 	Cond._ally_arrive()
 	ok(not Cond._v().has("impFirst") or not bool(Cond._passenger(int(Cond._v().impFirst)).get("impFirst", false)), "Hasła: scena się nie powtarza")
 	# teraz dawny sojusznik dostaje hasło

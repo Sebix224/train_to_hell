@@ -595,7 +595,7 @@ func give_need(id) -> bool:
 		return false
 	var c := {p.need.item: p.need.n}
 	if not has(c):
-		_log("%s prosi o: %s ×%s. Nie masz tyle." % [p.name, Data.items[p.need.item].name, str(int(p.need.n))], "bad")
+		_log("%s prosi o: %s ×%s. Nie masz tyle." % [p.name, Cond.item_name(String(p.need.item)), str(int(p.need.n))], "bad")
 		Bus.sfx.emit("bad")
 		return false
 	spend(c)

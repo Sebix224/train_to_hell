@@ -44,6 +44,10 @@ var _status_row2: HBoxContainer
 # stan
 var _cycle_lbl: Label
 var _energy_lbl: Label
+var _energy_bar: Control
+## autorka: przy 100 s na pasku fioletowe światło, potem pasek od 0
+var _en_flash := 0.0
+const EN_FLASH := 0.9
 var _ill_btn: Button
 var _pech_lbl: Label
 # prawa kolumna
@@ -195,11 +199,21 @@ func _build_status() -> Control:
 	_pech_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_pech_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_pech_lbl)
-	_energy_lbl = K.lbl("Energia 0 s", 11, Pal.LILIA, "maszyna_b")
+	# autorka: energia to pasek do 100 s
+	var eb := K.hbox(5)
+	eb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_energy_lbl = K.lbl("Energia", 11, Pal.LILIA, "maszyna_b")
 	_energy_lbl.tooltip_text = "Energia"
 	_energy_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	_energy_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sr2.add_child(_energy_lbl)
+	eb.add_child(_energy_lbl)
+	_energy_bar = K.meter(0.0, Pal.FIOLET)
+	_energy_bar.back = Pal.SCIANA_3
+	_energy_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_energy_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_energy_bar.custom_minimum_size = Vector2(72, 7)
+	eb.add_child(_energy_bar)
+	sr2.add_child(eb)
 	_turbo_tag = K.lbl("×3", 13, Pal.KARTON_3, "maszyna_b")
 	_turbo_tag.tooltip_text = "Przyspieszenie [T]"
 	_turbo_tag.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -266,6 +280,20 @@ func _build_right() -> void:
 
 # ================================================================ aktualizacja
 
+## Pasek energii przy 100 s: pełny z fioletowym światłem, które gaśnie; potem pasek liczy od 0.
+func _tick_energy(delta: float) -> void:
+	if _energy_bar == null or _en_flash <= 0.0:
+		return
+	_en_flash = maxf(0.0, _en_flash - delta)
+	var k := _en_flash / EN_FLASH
+	_energy_bar.glow = k
+	if _en_flash <= 0.0:
+		_t = 0.0
+	else:
+		_energy_bar.frac = 1.0
+	_energy_bar.queue_redraw()
+
+
 func _process(delta: float) -> void:
 	_t -= delta
 	var fd := V.cd("faint")
@@ -286,6 +314,7 @@ func _process(delta: float) -> void:
 			show_note(pn)
 	_update_punch()
 	_pulse_room(delta)
+	_tick_energy(delta)
 	if _t > 0.0:
 		return
 	_t = 0.2
@@ -357,7 +386,10 @@ func _update(_force: bool) -> void:
 	_set_lbl(_cycle_lbl, "Cykl %d" % cyc if cyc > 0 else "Koniec cyklu")
 	# paska „Siły” nie ma (autorka): zmęczenie widać tylko po rozmyciu ekranu
 	var en := int(V.c("energy", [], vv.get("energy", 0)))
-	_set_lbl(_energy_lbl, "Energia %d s" % en)
+	_energy_lbl.tooltip_text = "Energia %d s" % en
+	if _en_flash <= 0.0:
+		_energy_bar.frac = float(en) / float(maxi(1, int(V.c("energy_full", [], 100))))
+		_energy_bar.queue_redraw()
 	var il := V.cd("illness")
 	_ill_btn.visible = not il.is_empty()
 	if not il.is_empty():
@@ -1052,6 +1084,9 @@ func _toast(text: String) -> void:
 func _on_v2(kind: String, info: Dictionary) -> void:
 	var txt := str(info.get("text", ""))
 	match kind:
+		"energy_full":
+			_en_flash = EN_FLASH
+			_t = 0.0
 		"pet_find":
 			open_pet_find()
 		"pet_name":
