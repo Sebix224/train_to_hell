@@ -870,18 +870,23 @@ func _lobby_tour() -> void:
 	if main.lobby.sub != "":
 		errors.append("Esc nie zamknął Ustawień")
 
-	# Nowa gra w pustym slocie (albo w 4., jeśli wszystkie zajęte; zapis i tak jest wyłączony)
-	var slot := 4
+	# autorka: „Nowa gra” w menu; gdy wszystkie zapisy są zajęte, pyta, czy zastąpić ostatnio grany
+	main.lobby.show_sub("new")
+	await _wait(0.2)
+	await shot("lobby_new_game_full")
+	if _all_texts(main.lobby._panel_body).find("Wszystkie zapisy są zajęte") < 0:
+		errors.append("nowa gra: brak pytania o zastąpienie zapisu")
+	await press_in(main.lobby, "Zostaw")
+	if main.lobby.sub != "":
+		errors.append("nowa gra: „Zostaw” nie zamknął pytania")
+	# „Nowa gra”: w pierwszym pustym zapisie (zapis i tak jest wyłączony); gdy pustego nie ma, w 4.
+	var has_empty := false
 	for s in Save.slots():
 		if s.empty:
-			slot = int(s.slot)
-			break
-	await press_in(main.lobby, "Zapisy")
-	var empty_btn := _find_button(main.lobby, "puste")
-	if empty_btn != null:
-		empty_btn.emit_signal("pressed")
-	else:
-		main.lobby_new_game(slot)
+			has_empty = true
+	await press_in(main.lobby, "Nowa gra")
+	if not has_empty:
+		main.lobby_new_game(4)
 	await _wait(0.4)
 	# odpowiedź autorki: przed pobudką wspomnienie z baru (animacja z rozmową, bez opisów)
 	if main.mode != "memory" or main._bar == null:

@@ -1,13 +1,13 @@
 extends Control
 ## Lobby: pokój konduktora w tle (rusza się tylko widok za oknem) i menu
-## Graj · Zapisy · Kolekcja · Ustawienia · Wyjdź. Podekrany otwierają się w panelu po prawej.
+## Graj · Nowa gra · Zapisy · Kolekcja · Ustawienia · Wyjdź. Podekrany otwierają się w panelu po prawej.
 
 const K = preload("res://scenes/ui/theme_kit.gd")
 const SettingsScript = preload("res://scenes/ui/menu_settings.gd")
 const SavesScript = preload("res://scenes/ui/menu_saves.gd")
 const CollectionScript = preload("res://scenes/ui/menu_collection.gd")
 const ROOM_PATH := "res://scenes/train/room_view.tscn"
-const TITLES := {"saves": "Zapisy", "collection": "Kolekcja", "settings": "Ustawienia"}
+const TITLES := {"new": "Nowa gra", "saves": "Zapisy", "collection": "Kolekcja", "settings": "Ustawienia"}
 
 var ui
 var bg: Control
@@ -106,6 +106,8 @@ func _build() -> void:
 	pm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pm.add_child(_play_sub)
 	_menu.add_child(pm)
+	# autorka: „Nowa gra”, żeby zagrać od początku (main.lobby_fresh)
+	_menu_btns["new"] = _menu_item("Nowa gra", func(): ui.lobby_fresh())
 	_menu_btns["saves"] = _menu_item("Zapisy", func(): show_sub("saves"))
 	_menu_btns["collection"] = _menu_item("Kolekcja", func(): show_sub("collection"))
 	_menu_btns["settings"] = _menu_item("Ustawienia", func(): show_sub("settings"))
@@ -244,6 +246,16 @@ func show_sub(id: String) -> void:
 		c.queue_free()
 	_panel_title.text = TITLES.get(id, "")
 	match id:
+		"new":
+			# wszystkie zapisy zajęte: nowa gra zastępuje ostatnio grany, po potwierdzeniu
+			var li := int(Save.last_slot())
+			_panel_body.add_child(K.lbl("Wszystkie zapisy są zajęte. Zacząć od nowa w zapisie %d (ostatnio grany)? Ta gra zniknie na zawsze." % li, 14, Pal.KARTON_3, "maszyna", true))
+			var nh := K.hbox(8)
+			nh.add_child(K.btn("Zostaw", "ghost_light", func(): close_sub()))
+			nh.add_child(K.btn("Zacznij od nowa", "dark", func():
+				close_sub()
+				ui.lobby_restart_slot(li)))
+			_panel_body.add_child(nh)
 		"saves":
 			_panel_body.add_child(SavesScript.new(ui))
 		"collection":

@@ -1140,6 +1140,21 @@ func lobby_load_slot(i: int) -> void:
 		lobby.refresh()
 
 
+## „Nowa gra” (autorka): gra od początku (wspomnienie z baru, życie 0). Zaczyna się w pierwszym pustym zapisie,
+## stare gry zostają w „Zapisach”; gdy wszystkie są zajęte, lobby pyta, czy zastąpić ostatnio grany.
+func lobby_fresh() -> void:
+	for s in Save.slots():
+		if bool(s.get("empty", true)):
+			lobby_new_game(int(s.slot))
+			return
+	lobby.show_sub("new")
+
+
+func lobby_restart_slot(i: int) -> void:
+	lobby_delete_slot(i)
+	lobby_new_game(i)
+
+
 func lobby_new_game(i: int) -> void:
 	Save.new_game(i)
 	_sync_settings()
