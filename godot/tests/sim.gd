@@ -426,6 +426,28 @@ func _want_machine(id: String, depth: int) -> void:
 		_want(String(k), float(cost[k]), depth + 1)
 
 
+## Życie 0 (samouczek z duchem): bot robi to, o co prosi napis, i pyta ludzi z wykrzyknikiem;
+## kasowanie i podnoszenie z podłogi robi zwykły bot (bot_v2 i klikanie).
+func bot_life0() -> void:
+	var l: Dictionary = Cond._l0()
+	if l.is_empty():
+		return
+	if Cond.location() == "pokoj" and l.said.has("think1"):
+		Cond.set_wagon(0)
+	if String(l.get("hint", "")) == "window" and Rng.chance(react * 0.2):
+		Ext.toggle_window(-1)
+	for p in Game.run.passengers:
+		if bool(p.get("l0q", false)) and Rng.chance(react * 0.2):
+			Cond.speak(p.id)
+			Cond.dialog_choose(p.id, "l0_ask")
+	if String(Cond._ft().get("stage", "")) == "ask":
+		for p in Game.run.passengers:
+			if bool(p.get("ftWoman", false)):
+				for opt in ["ft_remember", "ft_lead", "ft_kneel"]:
+					Cond.speak(p.id)
+					Cond.dialog_choose(p.id, opt)
+
+
 func bot_demon() -> void:
 	var r = Game.run
 	var d: Dictionary = r.demon
@@ -537,6 +559,8 @@ func play_loop():
 			continue
 		if fs == "fainted":
 			continue
+		if Cond.life0():
+			bot_life0()
 		# Zmęczony bot idzie się położyć
 		if Cond.stamina() < 12.0 and Cond.location() == "wagon":
 			Cond.rest()

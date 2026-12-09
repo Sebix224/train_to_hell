@@ -515,7 +515,8 @@ func render() -> void:
 			_act("Odratuj", "lamp_big", _da("use"))
 			_act("Zostaw", "ghost_big", _da("decline"))
 		"laugh":
-			mood = "grin"
+			# życie 0: demon milczy (bez śmiechu)
+			mood = "calm" if Cond.life0() else "grin"
 			say = str(Data.story.get("firstTest", {}).get("laugh", ""))
 			_act("Dalej" if Demon.scene_due("after") != "" else "Wracaj do wagonu", "lamp_big", _da("continue"))
 		"scene":
@@ -576,6 +577,9 @@ func render() -> void:
 		_fit()
 	_meta.text = "Stacja %d · %s" % [Data.stop_no(int(r.station)), Demon.speaker()]
 	_render_hp()
+	# życie 0: przy stole mówi tylko konduktor („Czy muszę to robić?”, „Dlaczego mnie wybrałeś?”)
+	if who == "" and say != "" and str(d.get("lineWho", "")) == "player" and say == str(d.get("line", "")):
+		who = Demon.player_name()
 	_show_bar(who, say, save)
 	_last_stage = stage
 

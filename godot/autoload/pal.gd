@@ -46,6 +46,8 @@ const MOWI_TLO := Color("#bdb8c8")
 const MOWI_ROZMOWA := Color("#c8a8ff")
 const INFO_ROZMOWA := Color("#9cc8f0")
 const GRACZ := Color("#ffb36b")
+## Życie 0 (odpowiedź autorki): duch starszego konduktora, jego słowa i ekran „Nie uciekniesz.”
+const DUCH := Color("#d8efec")
 ## Prompt 22: jasny morski kolor mini samouczka (kółko wokół pierwszej kartki i napis na dole ekranu).
 const MORSKI := Color("#8fe3d8")
 

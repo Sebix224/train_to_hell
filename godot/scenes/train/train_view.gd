@@ -893,6 +893,8 @@ func _draw_top(ci: CanvasItem) -> void:
 		var a := demon_amt if reduced else ceilf(demon_amt * 5.0) / 5.0
 		ci.draw_texture(art.shadow_l, Vector2(DEMON_POS.x - 18, DEMON_POS.y - 3), Color(1, 1, 1, a))
 		ci.draw_texture(spr, Vector2(DEMON_POS.x - (S.DEMON_W >> 1) + slide, DEMON_POS.y - S.DEMON_H), Color(1, 1, 1, a))
+	if loc == "wagon" and bool(v.get("v2", {}).get("ghost", false)):
+		_draw_ghost(ci)
 	life.draw_top(ci)
 	var bo := float(v.get("blackout", 0.0))
 	if bo >= 0.01:
@@ -924,6 +926,28 @@ func _draw_post(ci: CanvasItem) -> void:
 		var c := flash_color
 		c.a = maxf(0.0, flash_t / flash_dur) * (0.2 if reduced else 0.75)
 		ci.draw_rect(Rect2(0, 0, W, H), c)
+
+
+## Życie 0 (odpowiedź autorki): duch starszego konduktora. Niewyraźny, półprzezroczysty, bez widocznego munduru
+## (wyraźniejszy dopiero przy późniejszym, jedynym pojawieniu się). Widzi go tylko gracz.
+func _draw_ghost(ci: CanvasItem) -> void:
+	var col := Pal.DUCH
+	var bob := 0.0 if reduced else sin(time * 1.3) * 1.5
+	var base := Vector2(92.0, 250.0 + bob)
+	var flick := 1.0 if reduced else 0.85 + 0.15 * sin(time * 7.0) * sin(time * 2.3)
+	# kilka przesuniętych kopii daje rozmycie
+	var offs := [Vector2(0, 0), Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(-1, 2), Vector2(1, -1)]
+	for i in offs.size():
+		var o: Vector2 = offs[i] * (1.0 if reduced else 1.0 + 0.4 * sin(time * 1.9 + i))
+		var a := (0.2 if i == 0 else 0.07) * flick
+		var c := Color(col, a)
+		var b := base + o
+		# głowa, ramiona, długa, rozmyta sylwetka zwężająca się ku dołowi (bez nóg)
+		ci.draw_circle(b + Vector2(0, -60), 7.0, c)
+		var body := PackedVector2Array([b + Vector2(-5, -53), b + Vector2(5, -53), b + Vector2(13, -45), b + Vector2(11, -20), b + Vector2(7, 0), b + Vector2(-7, 0), b + Vector2(-11, -20), b + Vector2(-13, -45)])
+		ci.draw_colored_polygon(body, c)
+	# blada poświata wokół
+	ci.draw_circle(base + Vector2(0, -32), 26.0, Color(col, 0.04 * flick))
 
 
 # ---------- podświetlenie klikalnych i iskry energii ----------

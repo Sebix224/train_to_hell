@@ -1231,6 +1231,54 @@
    "text": "Ktoś wyglądał dokładnie jak mój sojusznik z dziennika. Od teraz każdy sojusznik ma ze mną hasło."
   }
  },
+ "life0": {
+  "_": "Odpowiedź autorki: życie 0 (samouczek z duchem). Zdania autorki z poprawioną interpunkcją; napisy, jak się co klika, zaproponował Claude, autorka nie miała uwag.",
+  "think1": "Co tu się dzieje? Muszę zobaczyć, co się dzieje.",
+  "think2": "Dlaczego obudziłem się w pociągu i pracuję jako konduktor?",
+  "think3": "Muszę stąd uciec, nie chcę nikomu służyć.",
+  "ghost": {
+   "hello": "Tylko ty mnie widzisz.",
+   "punch": "Ignorujesz mnie.",
+   "pick": "Szukaj dobrze, rozglądaj się.",
+   "window": "Za oknem coś jest.",
+   "mercy": "Wiesz… Według pewnej teorii pamięć i nawyki ingerują w los… My nazywamy to miłosierdziem… Dlatego też wierny towarzysz to cud i błogosławieństwo dla takich jak ty.",
+   "serve": "Zapamiętuj, ucz się… I służ.",
+   "look": "Patrz, jak się gapią, może coś wiedzą.",
+   "talk": "Rozmawiaj, dużo rozmawiaj."
+  },
+  "hints": {
+   "punch": "{szukaj} albo klik w nadgarstek: skasuj bilet.",
+   "pick": "Podnoś, co leży na podłodze. Tu nic nie leży bez powodu.",
+   "window": "Klik w szybę albo {okno}: okno.",
+   "talk": "„!” nad głową: ktoś chce mówić.",
+   "wagon": "{wagon_lewo} i {wagon_prawo}: sąsiedni wagon."
+  },
+  "ask": [
+   {
+    "q": "Wiesz, dlaczego tu jestem?",
+    "a": "Nie wiem. Nikt nie wie."
+   },
+   {
+    "q": "Ktoś był tu przede mną?",
+    "a": "Ciągle jest ktoś nowy."
+   },
+   {
+    "q": "Kto tu jeszcze pracuje?",
+    "a": "Nikt. Tylko konduktor."
+   },
+   {
+    "q": "Dlaczego nikt o nic nie pyta?",
+    "a": "Taka niepisana zasada: konduktor to wysłannik losu. Jego decyzji się nie podważa."
+   },
+   {
+    "q": "Czy my w ogóle żyjemy?",
+    "a": "My tak, ale ty… Nie wiem, nie wiemy nic o tobie, tylko że okradasz nas z sekundy życia na przejazd. Tacy nie mogą być ludźmi. My jesteśmy, bo my podążamy za losem i żyjemy, póki jeszcze mamy szansę."
+   }
+  ],
+  "demonAsk": "Czy muszę to robić?",
+  "demonWhy": "Dlaczego mnie wybrałeś?",
+  "end": "Nie uciekniesz."
+ },
  "firstTest": {
   "cards": "Nic o nich nie wiesz. Wybierz, kogo oddajesz.",
   "wait": "Wybierz: {n}.",

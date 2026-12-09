@@ -20,6 +20,7 @@ var toasts := []
 func _ready() -> void:
 	var nostage := false
 	var in_main := false
+	var life0 := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			folder = a.substr(7)
@@ -27,6 +28,8 @@ func _ready() -> void:
 			nostage = true
 		elif a == "--main":
 			in_main = true
+		elif a == "--life0":
+			life0 = true
 	if folder == "":
 		folder = OS.get_user_data_dir() + "/shots_v2"
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -36,8 +39,17 @@ func _ready() -> void:
 	Data.v2.lives = {}
 	# nie każdy zgadza się zostać sojusznikiem (empatia); wycieczka pokazuje ekrany sojusznika, więc wszyscy się zgadzają
 	Data.v2.allies.empathy = 1.0
+	# życie 0 (samouczek z duchem) ma osobną wycieczkę (--life0)
+	Data.v2.life0.on = false
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
+	if life0:
+		await _life0_tour()
+		print("V2TOUR_DONE shots=%d errors=%d" % [n, errors.size()])
+		for e in errors:
+			print("V2TOUR_ERR ", e)
+		get_tree().quit()
+		return
 	if in_main:
 		await _main_tour()
 		print("V2TOUR_DONE shots=%d errors=%d" % [n, errors.size()])
@@ -1914,3 +1926,179 @@ func _p13_tour(main) -> void:
 	r.demon = null
 	r.phase = "travel"
 	main.hide_demon()
+
+
+## Odpowiedź autorki: życie 0 (samouczek z duchem) w prawdziwym main.tscn, od pokoju na 5. przystanku
+## do ekranu „Nie uciekniesz.” i startu 1. życia na 4. przystanku.
+var _l0_evs := []
+
+
+func _l0_seen(kind: String, part: String) -> bool:
+	for e in _l0_evs:
+		if String(e[0]) == kind and (part == "" or String(e[1]).contains(part)):
+			return true
+	return false
+
+
+## Czeka (w czasie gry), aż padną słowa danego rodzaju; potem chwilę, żeby było je widać na zrzucie.
+func _l0_wait_for(kind: String, part: String, max_s: float, what: String) -> void:
+	var t := 0.0
+	while not _l0_seen(kind, part) and t < max_s:
+		await _wait(0.1)
+		t += 0.1
+	check(_l0_seen(kind, part), "life0: " + what)
+	await _wait(0.5)
+
+
+func _life0_tour() -> void:
+	Data.v2.life0.on = true
+	Bus.v2_event.connect(func(k, i): _l0_evs.append([String(k), String(i.get("text", ""))]))
+	var main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await _wait(0.4)
+	Game.meta = Game.new_meta()
+	Game.meta["seenIntro"] = true
+	Game.meta["seenBar"] = true
+	main.start_run("", "", "")
+	await _wait(0.3)
+	check(Cond.life0() and Data.stop_no(int(Game.run.station)) == 5 and Cond.location() == "pokoj", "life0: pokój na 5. przystanku")
+	await _l0_wait_for("self_say", "Co tu się dzieje", 4.0, "pierwsza myśl")
+	await shot("l0_01_pokoj_mysl")
+	Cond.go("wagon")
+	await _l0_wait_for("ghost_say", "Tylko ty mnie widzisz", 3.0, "duch w wagonie")
+	check(Cond.l0_ghost_on(), "life0: duch widoczny")
+	await shot("l0_02_duch")
+	var t := 0.0
+	while not Cond.tutorial_text().contains("skasuj bilet") and t < 8.0:
+		await _wait(0.1)
+		t += 0.1
+	check(Cond.tutorial_text().contains("skasuj bilet"), "life0: napis o bilecie")
+	await _wait(0.4)
+	await shot("l0_03_napis_bilet")
+	for p in Game.run.passengers:
+		if bool(p.get("ticket", false)) and int(p.wagon) == Cond.wagon():
+			Cond.punch_start(p.id)
+			break
+	await _l0_wait_for("ghost_say", "Ignorujesz mnie", 8.0, "„Ignorujesz mnie.”")
+	await shot("l0_04_ignorujesz_mnie")
+	t = 0.0
+	while Game.run.loot.is_empty() and t < 8.0:
+		await _wait(0.1)
+		t += 0.1
+	check(not Game.run.loot.is_empty(), "life0: coś na podłodze")
+	await _wait(0.4)
+	await shot("l0_05_napis_podloga")
+	if not Game.run.loot.is_empty():
+		Game.click_loot(Game.run.loot[0].id, 0, 0)
+	await _l0_wait_for("ghost_say", "rozglądaj się", 3.0, "„Szukaj dobrze, rozglądaj się.”")
+	await shot("l0_06_szukaj_dobrze")
+	t = 0.0
+	while not Cond.tutorial_text().contains("okno") and t < 8.0:
+		await _wait(0.1)
+		t += 0.1
+	check(Cond.tutorial_text().contains("okno"), "life0: napis o oknie")
+	await _wait(0.4)
+	await shot("l0_07_napis_okno")
+	Ext.toggle_window(-1)
+	await _wait(0.3)
+	check(_l0_seen("scare", "") and not _l0_seen("ghost_say", "Za oknem"), "life0: najpierw plama w oknie")
+	await shot("l0_08_plama_w_oknie")
+	await _l0_wait_for("ghost_say", "Za oknem coś jest", 3.0, "„Za oknem coś jest.”")
+	await shot("l0_09_za_oknem")
+	await _l0_wait_for("ghost_say", "miłosierdziem", 10.0, "duch o miłosierdziu")
+	await shot("l0_10_milosierdzie")
+	await _l0_wait_for("ghost_say", "I służ", 15.0, "„Zapamiętuj, ucz się… I służ.”")
+	await shot("l0_11_i_sluz")
+	await _l0_wait_for("self_say", "Dlaczego obudziłem się", 8.0, "druga myśl")
+	await shot("l0_12_mysl_dlaczego")
+	await _l0_wait_for("ghost_say", "Patrz, jak się gapią", 8.0, "„Patrz, jak się gapią”")
+	await shot("l0_13_patrz_jak_sie_gapia")
+	await _l0_wait_for("ghost_say", "Rozmawiaj", 8.0, "„Rozmawiaj, dużo rozmawiaj.”")
+	var qs := []
+	for p in Game.run.passengers:
+		if bool(p.get("l0q", false)):
+			qs.append(p)
+	check(qs.size() == 5, "life0: pięciu z wykrzyknikiem (%d)" % qs.size())
+	await shot("l0_14_wykrzykniki")
+	for i in qs.size():
+		var p: Dictionary = qs[i]
+		if int(p.wagon) != Cond.wagon():
+			Cond.set_wagon(int(p.wagon))
+			await _wait(0.3)
+		main.open_dialog(int(p.id))
+		await _wait(0.4)
+		if i == 0 or i == 4:
+			await shot("l0_%d_pytanie_%d" % [15 + (i / 4) * 2, i + 1])
+		var opts: Array = Cond.speak(p.id).get("options", [])
+		var b: Button = _btn(main, String(opts[0].get("label", "?"))) if not opts.is_empty() else null
+		if b != null:
+			b.pressed.emit()
+		else:
+			Cond.dialog_choose(p.id, "l0_ask")
+			main.close_dialog()
+		await _wait(0.5)
+		if i == 0 or i == 4:
+			await shot("l0_%d_odpowiedz_%d" % [16 + (i / 4) * 2, i + 1])
+		main.close_dialog()
+		await _wait(0.2)
+	check(int(Cond._l0().get("asked", 0)) == 5, "life0: pięć pytań zadanych (%d)" % int(Cond._l0().get("asked", 0)))
+	Cond.set_wagon(0)
+	t = 0.0
+	while Game.run.phase != "demon" and t < 10.0:
+		await _wait(0.1)
+		t += 0.1
+	check(Game.run.phase == "demon", "life0: danina u demona")
+	await _wait(1.4)
+	await shot("l0_19_demon_czy_musze")
+	Game.demon_act("continue")
+	await _wait(0.5)
+	await shot("l0_20_demon_dlaczego_mnie")
+	Game.demon_act("roll")
+	await _wait(0.8)
+	Game.demon_act("continue")
+	await _wait(0.5)
+	await shot("l0_21_danina_na_slepo")
+	var ids := []
+	for p in Game.run.passengers.slice(0, int(Game.run.demon.need)):
+		ids.append(int(p.id))
+	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
+	await _wait(0.5)
+	await shot("l0_22_demon_milczy")
+	Game.demon_act("continue")
+	t = 0.0
+	var w := {}
+	while w.is_empty() and t < 12.0:
+		await _wait(0.1)
+		t += 0.1
+		for p in Game.run.passengers:
+			if bool(p.get("ftWoman", false)) and String(Cond._ft().get("stage", "")) == "ask":
+				w = p
+	check(not w.is_empty(), "life0: kobieta pyta o lekarza w jeździe 5 → 4")
+	await _wait(0.5)
+	if not w.is_empty():
+		if int(w.wagon) != Cond.wagon():
+			Cond.set_wagon(int(w.wagon))
+			await _wait(0.3)
+		await shot("l0_23_przejazd_kobieta")
+		main.open_dialog(int(w.id))
+		await _wait(0.4)
+		await shot("l0_24_kobieta_pyta")
+		main.close_dialog()
+		for opt in ["ft_remember", "ft_lead", "ft_kneel"]:
+			Cond.speak(w.id)
+			Cond.dialog_choose(w.id, opt)
+	await _l0_wait_for("self_say", "Muszę stąd uciec", 10.0, "myśl o ucieczce")
+	await shot("l0_25_mysl_ucieczka")
+	t = 0.0
+	while not _l0_seen("l0_end", "") and t < 20.0:
+		await _wait(0.1)
+		t += 0.1
+	check(Game.run.over and int(Game.meta.loops) == 0 and bool(Game.meta.v2.get("life0Done", false)), "life0: koniec bez zmiany numeru życia")
+	await _wait(2.6)
+	check(_has_label(main, "Nie uciekniesz."), "life0: ekran „Nie uciekniesz.”")
+	await shot("l0_26_nie_uciekniesz")
+	if main.get("_l0_end") != null:
+		main.get("_l0_end").finish()
+	await _wait(1.5)
+	check(not Cond.life0() and Data.stop_no(int(Game.run.station)) == 4, "life0: 1. życie na 4. przystanku")
+	await shot("l1_27_start")

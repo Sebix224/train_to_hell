@@ -267,7 +267,7 @@ func on_leave(d: Dictionary) -> void:
 ## Czy w tym miejscu spotkania wypada scena. point: "after" (po transakcji), "roll" (przy rzucie kośćmi).
 func scene_due(point: String) -> String:
 	var r = Game.run
-	if r == null or r.demon == null or String(r.demon.get("sceneDone", "")) != "":
+	if r == null or r.demon == null or String(r.demon.get("sceneDone", "")) != "" or Cond.life0():
 		return ""
 	var dm := st()
 	var gap := int(_rule("gap", 3))
@@ -354,7 +354,7 @@ func line(key: String) -> String:
 
 ## Jedna wypowiedź w dolnym pasku ekranu. save: czy można ją zapisać w notatniku.
 func _say(text: String, kind: String, save: bool) -> void:
-	if text == "" or Cond.demon_absent():
+	if text == "" or Cond.demon_quiet():
 		return
 	var can := save and Cond.journal_unlocked()
 	Bus.v2_event.emit("demon_say", {"who": speaker(), "text": text, "kind": kind, "save": can, "station": int(Game.run.station) if Game.run != null else 0})

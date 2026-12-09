@@ -141,9 +141,19 @@ func _tutorial_update(playing: bool) -> void:
 	if tut_lbl == null:
 		return
 	var on := playing and Cond.tutorial_on()
-	tut_lbl.visible = on and not (ui != null and ui.get("_speech") != null and ui._speech.visible)
-	if on and tut_lbl.text == "":
-		tut_lbl.text = Cond.tutorial_text()
+	var sp_vis: bool = ui != null and ui.get("_speech") != null and ui._speech.visible
+	# życie 0: napis, jak się co klika, zmienia się i stoi nad paskiem z czyimiś słowami (nie znika pod nim)
+	var l0 := Cond.life0()
+	tut_lbl.visible = on and (not sp_vis or l0)
+	if on:
+		var t := Cond.tutorial_text()
+		if tut_lbl.text != t:
+			tut_lbl.text = t
+	var lift := 0.0
+	if on and sp_vis and l0:
+		lift = maxf(0.0, size.y - (ui._speech.get_global_rect().position.y - global_position.y)) + 6.0
+	tut_lbl.offset_top = -46.0 - lift
+	tut_lbl.offset_bottom = -18.0 - lift
 
 
 ## Górna tabliczka: miejsca (pokój ◄ wagony ► toaleta), pod nimi stan konduktora, potem przyciski miejsca.

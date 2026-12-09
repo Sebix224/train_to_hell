@@ -415,13 +415,16 @@ func _attack() -> void:
 func toggle_window(_i: int = -1) -> void:
 	var r = Game.run
 	var x = _x()
-	if x == null or r.phase != "travel" or r.over:
+	# życie 0: okno otwiera się też na 5. przystanku (samouczek)
+	if x == null or (r.phase != "travel" and not (Cond.life0() and Cond.l0_reached("win"))) or r.over:
 		return
 	if not x.window.open and Cond.window_jammed():
 		_log("Okno ani drgnie." if bool(x.window.get("jamQuiet", false)) else Cond.say_line(["traitors", "windowJam"], "Okno ani drgnie."), "bad")
 		Bus.sfx.emit("bad")
 		return
 	x.window.open = not x.window.open
+	if x.window.open:
+		Cond.l0_on("window")
 	_ev("window", {"event": "open" if x.window.open else "close", "text": _line(["window", "open"], "Otwierasz okno. Wpada zimne powietrze.") if x.window.open else "Zamykasz okno."})
 	Bus.sfx.emit("door")
 

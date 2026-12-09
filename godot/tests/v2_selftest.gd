@@ -23,6 +23,9 @@ func _ready() -> void:
 	var keep_lives = Data.v2.get("lives")
 	var keep_gap = Data.v2.ending.get("stepGap")
 	var keep_emp = Data.v2.allies.get("empathy")
+	var keep_l0 = Data.v2.life0.get("on")
+	# życie 0 (samouczek z duchem) ma własny test (_life0); stare testy zaczynają od razu od 1. życia
+	Data.v2.life0.on = false
 	Data.v2.lives = {}
 	Data.v2.ending.stepGap = 0
 	# odpowiedź autorki: nie każdy może być sojusznikiem; stare testy zakładają, że każdy się zgadza (własny test niżej)
@@ -33,6 +36,8 @@ func _ready() -> void:
 	Data.v2.allies.empathy = keep_emp
 	_lives_table()
 	_people_pool()
+	Data.v2.life0.on = keep_l0
+	_life0()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -3380,3 +3385,110 @@ func _people_pool() -> void:
 			imp_n += 1
 			imp_first = imp_first or bool(p.get("impFirst", false))
 	ok(not Cond.ally_pw_open() and imp_n > 0 and not imp_first, "Kłamca: po jedynym zabójstwie przychodzi w twarzy sojusznika i tylko kłamie, także przed hasłami")
+
+
+## Odpowiedź autorki: życie 0, samouczek z duchem (5. przystanek → 4., „Nie uciekniesz.”), numer życia bez zmian.
+func _life0() -> void:
+	var evs := []
+	var rec := func(kind: String, info: Dictionary): evs.append([kind, String(info.get("text", ""))])
+	Bus.v2_event.connect(rec)
+	Game.meta = Game.new_meta()
+	Game.start_run({})
+	var r = Game.run
+	ok(Cond.life0() and Data.stop_no(int(r.station)) == 5 and r.phase == "stop" and Cond.location() == "pokoj", "Życie 0: start w pokoju na 5. przystanku")
+	_tick(2.0)
+	ok(_l0_said(evs, "self_say", "Co tu się dzieje"), "Życie 0: pierwsza myśl")
+	ok(Cond.view_v2().get("ghost", false) == false, "Życie 0: ducha nie ma, zanim konduktor wyjdzie z pokoju")
+	Cond.go("wagon")
+	_tick(0.5)
+	ok(Cond.view_v2().get("ghost", false) == true and _l0_said(evs, "ghost_say", "Tylko ty mnie widzisz"), "Życie 0: duch w wagonie")
+	_tick(4.0)
+	ok(Cond.tutorial_on() and Cond.tutorial_text().contains("skasuj bilet"), "Życie 0: napis o kasowaniu")
+	ok(r.phase == "stop" and Cond.train_closed(), "Życie 0: pociąg stoi na 5. przystanku")
+	for p in r.passengers:
+		if bool(p.get("ticket", false)) and int(p.wagon) == Cond.wagon():
+			Cond.punch_start(p.id)
+			break
+	_tick(5.0)
+	ok(_l0_said(evs, "ghost_say", "Ignorujesz mnie"), "Życie 0: po pierwszym bilecie duch")
+	_tick(4.0)
+	ok(not r.loot.is_empty() and Cond.tutorial_text().contains("podłodze"), "Życie 0: coś leży na podłodze")
+	Game.click_loot(r.loot[0].id, 0, 0)
+	_tick(0.5)
+	ok(_l0_said(evs, "ghost_say", "rozglądaj się"), "Życie 0: po podniesieniu duch")
+	_tick(4.0)
+	ok(Cond.tutorial_text().contains("okno"), "Życie 0: napis o oknie")
+	Ext.toggle_window(-1)
+	_tick(0.3)
+	ok(_l0_said(evs, "scare", "") and not _l0_said(evs, "ghost_say", "Za oknem"), "Życie 0: najpierw plama w oknie")
+	_tick(1.0)
+	ok(_l0_said(evs, "ghost_say", "Za oknem coś jest"), "Życie 0: sekundę później duch")
+	_tick(40.0)
+	ok(_l0_said(evs, "ghost_say", "miłosierdziem") and _l0_said(evs, "ghost_say", "I służ") and _l0_said(evs, "self_say", "Dlaczego obudziłem się") and _l0_said(evs, "ghost_say", "Patrz, jak się gapią"), "Życie 0: duch o miłosierdziu, myśl, „Patrz, jak się gapią”")
+	var qs := []
+	for p in r.passengers:
+		if bool(p.get("l0q", false)):
+			qs.append(p)
+	ok(qs.size() == 5 and _l0_said(evs, "ghost_say", "Rozmawiaj, dużo rozmawiaj"), "Życie 0: pięciu z wykrzyknikiem (%d)" % qs.size())
+	var answers := []
+	for p in qs:
+		var sp := Cond.speak(p.id)
+		var opt: Dictionary = sp.options[0] if not sp.get("options", []).is_empty() else {}
+		answers.append([String(opt.get("label", "")), String(Cond.dialog_choose(p.id, "l0_ask").get("text", ""))])
+	ok(answers.size() == 5 and answers[0][0] == "Wiesz, dlaczego tu jestem?" and answers[0][1] == "Nie wiem. Nikt nie wie." and answers[4][0] == "Czy my w ogóle żyjemy?" and answers[4][1].begins_with("My tak, ale ty"), "Życie 0: pytania po kolei i odpowiedzi")
+	_tick(5.0)
+	ok(r.phase == "demon" and Cond.first_test() and String(r.demon.get("line", "")) == "Czy muszę to robić?" and String(r.demon.get("lineWho", "")) == "player", "Życie 0: danina na ślepo, konduktor pyta")
+	ok(Game.say("roll") == "" and Demon.scene_due("after") == "", "Życie 0: demon milczy, bez sceny")
+	Game.demon_act("continue")
+	ok(String(r.demon.get("line", "")) == "Dlaczego mnie wybrałeś?", "Życie 0: „Dlaczego mnie wybrałeś?”")
+	Game.demon_act("roll")
+	Game.demon_act("continue")
+	var ids := []
+	for p in r.passengers.slice(0, int(r.demon.need)):
+		ids.append(int(p.id))
+	Game.demon_act("pay", {"ids": ids, "meat": 0, "bound": 0})
+	ok(String(r.demon.get("stage", "")) == "laugh" and String(r.demon.get("line", "")) == "", "Życie 0: po daninie demon nic nie mówi")
+	Game.demon_act("continue")
+	ok(r.phase == "travel" and String(Cond._l0().step) == "ride", "Życie 0: odjazd 5 → 4")
+	_tick(6.0)
+	var w: Dictionary = {}
+	for p in r.passengers:
+		if bool(p.get("ftWoman", false)):
+			w = p
+	ok(not w.is_empty(), "Życie 0: kobieta pyta o lekarza w tej jeździe")
+	if not w.is_empty():
+		for opt in ["ft_remember", "ft_lead", "ft_kneel"]:
+			Cond.speak(w.id)
+			Cond.dialog_choose(w.id, opt)
+	_tick(60.0)
+	ok(_l0_said(evs, "self_say", "Muszę stąd uciec"), "Życie 0: myśl o ucieczce")
+	ok(r.over and Game.death == null and _l0_said(evs, "l0_end", "Nie uciekniesz."), "Życie 0: na 4. przystanku „Nie uciekniesz.” bez ekranu punktów")
+	ok(int(Game.meta.loops) == 0 and bool(Game.meta.v2.life0Done) and int(Game.meta.v2.tutPt) == 1 and int(Game.meta.echoes) == 0, "Życie 0: numer życia bez zmian, punkt czeka na pierwszą śmierć")
+	var seen_ids := {}
+	for p in r.passengers:
+		seen_ids[int(p.id)] = true
+	Game.start_run({})
+	r = Game.run
+	Cond.place_first_note()
+	var back := 0
+	for p in r.passengers:
+		if seen_ids.has(int(p.id)):
+			back += 1
+	var has_note := false
+	for pu in r.v2.pickups:
+		if String(pu.get("note", "")) == "kartka1":
+			has_note = true
+	ok(not Cond.life0() and Data.stop_no(int(r.station)) == 4 and Cond.life_no() == 1 and has_note, "Życie 1: start na 4. przystanku z kartką 1")
+	ok(back > 0, "Życie 1: ci sami ludzie co w życiu 0 (%d)" % back)
+	ok(not Cond.first_test() and not Cond.demon_quiet(), "Życie 1: bez testu na ślepo, demon znowu mówi")
+	var e0 := int(Game.meta.echoes)
+	Game.die("tribute")
+	ok(int(Game.meta.loops) == 1 and int(Game.meta.v2.tutPt) == 0 and int(Game.death.gain) >= 2 and int(Game.meta.echoes) > e0, "Punkt za samouczek przy pierwszej prawdziwej śmierci")
+	Bus.v2_event.disconnect(rec)
+
+
+func _l0_said(evs: Array, kind: String, part: String) -> bool:
+	for e in evs:
+		if String(e[0]) == kind and (part == "" or String(e[1]).contains(part)):
+			return true
+	return false

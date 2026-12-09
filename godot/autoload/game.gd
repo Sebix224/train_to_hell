@@ -251,7 +251,8 @@ func new_run(opts: Dictionary) -> Dictionary:
 	var r := {
 		# Prompt 32 (autorka): pierwsza gra zaczyna się na 4. przystanku, jedzie na 3., zawraca na 2., potem 3, 4, 5…
 		# station to licznik przejechanych przystanków (0 = start na 4.); numer na rozkładzie daje Data.stop_no.
-		"station": int(R.get("startAgain", 2)) if again else int(R.get("startFirst", 0)), "turn": not again, "wake": again,
+		# odpowiedź autorki: nowa gra zaczyna się od życia 0 na 5. przystanku (licznik -1), numer życia się nie zmienia
+		"station": int(R.get("startAgain", 2)) if again else (int(Cond.l0_rule("start", -1)) if Cond.life0_due() else int(R.get("startFirst", 0))), "turn": not again, "wake": again,
 		"worldSeed": Rng.irange(1, 999999), "offTrain": [], "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
@@ -553,6 +554,7 @@ func click_loot(id, x, y) -> void:
 	run.loot.remove_at(i)
 	Cond.on_click()
 	collect_loot(l, x, y)
+	Cond.l0_on("pick")
 
 
 func hurt_vermin(v: Dictionary, dmg: float, x, y, by_player: bool) -> void:
@@ -950,6 +952,9 @@ func update_loot(dt: float) -> void:
 
 func update_needs(dt: float) -> void:
 	var r = run
+	# życie 0: wykrzyknik tylko u tych, z którymi samouczek każe rozmawiać
+	if Cond.life0():
+		return
 	r.timers.need = float(r.timers.need) - dt
 	if r.timers.need <= 0.0:
 		r.timers.need = float(Rng.irange(18, 36))
@@ -1177,7 +1182,7 @@ func depart() -> void:
 
 
 func depart_now() -> void:
-	if run != null and run.phase == "stop" and run.eventId == null and not Cond.pet_holds() and not Cond.train_closed():
+	if run != null and run.phase == "stop" and run.eventId == null and not Cond.pet_holds() and not Cond.train_closed() and not Cond.l0_holds():
 		depart()
 
 
@@ -1190,6 +1195,11 @@ func next_station_n() -> int:
 
 func arrive() -> void:
 	var r = run
+	# życie 0: na 4. przystanku konduktor wybiega z pociągu
+	if Cond.life0():
+		r.station = next_station_n()
+		Cond.life0_escape()
+		return
 	r.station = next_station_n()
 	r.turn = false
 	r.erase("wake")
@@ -1340,8 +1350,8 @@ func pick_stake(n: int = 0) -> Dictionary:
 ## Prompt 9: demon mówi tylko kwestie autorki ze scen. Tu jest wyłącznie narracja (śmiech, gesty),
 ## po scenie 1 w wersji z emocjami (Demon.line).
 func say(list_name: String) -> String:
-	# odpowiedź autorki: od połowy 9. części demon jest cichy, także w grach
-	if Cond.demon_absent():
+	# odpowiedź autorki: od połowy 9. części demon jest cichy, także w grach; w życiu 0 milczy
+	if Cond.demon_quiet():
 		return ""
 	return Demon.line(list_name)
 
@@ -1498,7 +1508,9 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 		d.short = 0
 		d.line = ""
 		d.stage = "laugh"
-		Bus.sfx.emit("laugh")
+		# życie 0: demon milczy, bez śmiechu
+		if not Cond.life0():
+			Bus.sfx.emit("laugh")
 		return
 	if not picks.is_empty():
 		d.cardPick = picks
@@ -1614,7 +1626,7 @@ func after_deal() -> void:
 		return
 	d.line = say("farewell")
 	# Czasem śmiech demona da się zapisać w notatniku (Prompt 9)
-	d.laughText = Demon.laugh_text() if Cond.journal_unlocked() and not Cond.demon_absent() and Rng.chance(float(Data.v2.get("demon", {}).get("saveLaugh", 0.5))) else ""
+	d.laughText = Demon.laugh_text() if Cond.journal_unlocked() and not Cond.demon_quiet() and Rng.chance(float(Data.v2.get("demon", {}).get("saveLaugh", 0.5))) else ""
 	d.stage = "farewell"
 
 
@@ -1640,6 +1652,10 @@ func to_roll() -> void:
 		start_scene(sc, "roll")
 		return
 	d.line = say("roll")
+	# życie 0: demon milczy, pyta konduktor
+	if Cond.life0():
+		d.line = Cond._l0_say(["demonWhy"], "Dlaczego mnie wybrałeś?")
+		d.lineWho = "player"
 	d.stage = "roll"
 
 
@@ -1711,6 +1727,8 @@ func die(reason: String) -> void:
 	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul) / Cond.point_cost())))
 	# sytuacje z małą historią: +5 raz na całą grę, bez mnożnika
 	gain += Cond.tale_points()
+	# punkt za samouczek (życie 0) dochodzi dopiero przy pierwszej prawdziwej śmierci
+	gain += Cond.tut_point()
 	var energy := Cond.energy()
 	var energy_echoes := 0
 	meta.echoes += gain
@@ -2063,6 +2081,8 @@ func start_run(opts: Dictionary = {}) -> void:
 	add_passengers(int(Cond.pax_rule("start", 40)) + 2 * mu("m_pass"))
 	Cond.stagger_start()
 	Cond.first_test_setup()
+	if Cond.life0_due():
+		Cond.life0_start()
 	var pool: Array = run.passengers
 	var has_ing := false
 	var has_zlom := false
@@ -2142,7 +2162,7 @@ func tick(dt: float) -> void:
 			update_vermin(dt)
 			update_needs(dt)
 			maybe_event(dt)
-			if r.eventId == null and r.t >= float(r.legDur):
+			if r.eventId == null and r.t >= float(r.legDur) and not Cond.l0_ride_hold():
 				arrive()
 		"stop":
 			r.stopLeft = maxf(0.0, float(r.stopLeft) - dt)
@@ -2150,7 +2170,7 @@ func tick(dt: float) -> void:
 			maybe_event(dt * 0.4)
 			# Prompt 11: na 2. przystanku pociąg czeka, aż gracz wybierze zwierzę
 			# Prompt 28: i aż skasuje bilety tych, którzy wsiedli (pociąg zamknięty)
-			if r.eventId == null and r.stopLeft <= 0.0 and not Cond.pet_holds() and not Cond.train_closed():
+			if r.eventId == null and r.stopLeft <= 0.0 and not Cond.pet_holds() and not Cond.train_closed() and not Cond.l0_holds():
 				depart()
 		"black":
 			r.blackT = float(r.blackT) + dt

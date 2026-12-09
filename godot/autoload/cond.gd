@@ -38,6 +38,10 @@ func _ensure_meta() -> void:
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
+	# życie 0 (samouczek z duchem): stare zapisy, już po pierwszych przystankach, do niego nie wracają
+	if not m.v2.has("life0Done"):
+		var st = m.get("stats", {})
+		m.v2.life0Done = int(m.get("loops", 0)) > 0 or bool(m.v2.get("firstTestDone", false)) or (typeof(st) == TYPE_DICTIONARY and int(st.get("stations", 0)) > 0)
 
 
 ## Odpowiedź autorki: dziennik „Informacje”. Wpis pojawia się po pierwszym omdleniu, stresie, chorobie itp.;
@@ -409,6 +413,7 @@ func _tick_punch(dt: float) -> void:
 			Ext.punch(e.pid, e.get("x"), e.get("y"))
 			maybe_banknote(String(p.get("world", _here_world())), 0.5)
 			_ev("punch", {"pid": e.pid, "done": true})
+			l0_on("punch")
 			if bool(p.get("scientist", false)):
 				_sci_grab(p)
 				return   # scena czyści listę kasowanych biletów
@@ -2204,7 +2209,8 @@ func notes() -> Array:
 ## a na dole ekranu jest napis samouczka. Kliknięcie pokazuje samą kartkę.
 func place_first_note() -> void:
 	var v = _v()
-	if v == null:
+	# kartka 1 czeka na 1. życie (po życiu 0)
+	if v == null or life0():
 		return
 	if typeof(v.get("notesRun")) == TYPE_DICTIONARY and v.notesRun.has("kartka1"):
 		return
@@ -2218,10 +2224,14 @@ func place_first_note() -> void:
 
 func tutorial_on() -> bool:
 	var v = _v()
-	return v != null and bool(v.get("tutorial", false))
+	return v != null and (bool(v.get("tutorial", false)) or l0_hint_text() != "")
 
 
 func tutorial_text() -> String:
+	# życie 0: napis, jak się co klika
+	var h := l0_hint_text()
+	if h != "":
+		return h
 	return _say(["tutorial"], "Szukaj wskazówek, a wszystko stanie się jaśniejsze")
 
 
@@ -2974,6 +2984,7 @@ func on_depart() -> void:
 	for p in Game.run.passengers:
 		p.erase("board")
 	_ft_depart()
+	_l0_depart()
 	v.trade = {"station": -1, "offers": []}
 	v.paxDepart = Game.run.passengers.size()
 	# kartki zostawione na peronie zostają na peronie
@@ -3091,6 +3102,7 @@ func tick(dt: float, real: float) -> void:
 	var v = _v()
 	if v == null or r.over:
 		return
+	_tick_l0(dt)
 	_tick_sci()
 	_tick_lady(dt)
 	_tick_pax(dt)
@@ -3168,6 +3180,7 @@ func view_v2() -> Dictionary:
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "pechRolls": int(v.pech.get("rolls", 0)), "journal": journal_unlocked(),
 		"energy": int(v.get("energy", 0)),
 		"scene": scene(),
+		"ghost": l0_ghost_on(),
 		"roomOpen": room_open(), "workerStop": worker_stop(), "idle": float(v.idle), "pickups": pickups_here(),
 	}
 
@@ -3870,7 +3883,7 @@ func _tick_chat(dt: float) -> void:
 					return
 				Ext._respect(float(pax_rule("ignoreChat", -0.5)))
 				_tr_neglect_chat(p)
-	if not (r.phase == "travel" or r.phase == "stop"):
+	if not (r.phase == "travel" or r.phase == "stop") or life0():
 		return
 	v.chatT = float(v.get("chatT", 20.0)) - dt
 	if float(v.chatT) > 0.0:
@@ -3896,7 +3909,7 @@ func _tick_chat(dt: float) -> void:
 func _tick_talk(dt: float) -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
-	if r.phase != "travel" or location() != "wagon" or scene_active():
+	if r.phase != "travel" or location() != "wagon" or scene_active() or life0():
 		return
 	v.talkT = float(v.get("talkT", 40.0)) - dt
 	if float(v.talkT) > 0.0:
@@ -4371,6 +4384,9 @@ func speak(pid) -> Dictionary:
 	var out := {"pid": p.id, "name": speaker(p), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false, "bg": portrait_bg(p)}
 	# Skąd ktoś jest (frakcja), gracz wie dopiero z rozmowy; z dziennikiem trafia to do „Frakcji”
 	p.spoke = true
+	if bool(p.get("l0q", false)) and life0():
+		_l0_speak(p, out)
+		return out
 	if bool(p.get("ftWoman", false)):
 		_ft_speak(p, out)
 		return out
@@ -4479,6 +4495,8 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _bear_choose(p, opt)
 	if bool(p.get("ftWoman", false)) and opt.begins_with("ft_"):
 		return _ft_choose(p, opt)
+	if opt.begins_with("l0_"):
+		return _l0_choose(p, opt)
 	if opt.begins_with("tv_"):
 		return _tv_choose(p, opt)
 	# autorka: pierwszy, który wygląda jak sojusznik, to kłamca i zabija konduktora
@@ -4780,7 +4798,15 @@ func _ft_arrive() -> void:
 ## Po następnym przystanku, w jeździe: kobieta szuka lekarza.
 func _ft_depart() -> void:
 	var ft := _ft()
-	if ft.is_empty() or String(ft.stage) != "given" or int(ft.arr) < 1:
+	# życie 0: kobieta pyta w dłuższym przejeździe 5 → 4 (_tick_l0)
+	if life0() or ft.is_empty() or String(ft.stage) != "given" or int(ft.arr) < 1:
+		return
+	_ft_ask()
+
+
+func _ft_ask() -> void:
+	var ft := _ft()
+	if ft.is_empty() or String(ft.stage) != "given":
 		return
 	var r = Game.run
 	var cand := []
@@ -7635,3 +7661,370 @@ func chest_theft() -> void:
 			c.erase(id)
 		_ev("chest_theft", {"item": id, "n": k})
 		return
+
+
+# =====================================================================
+# Życie 0 (odpowiedź autorki): samouczek z duchem przed pierwszym życiem
+# =====================================================================
+# Nowa gra: wspomnienie z baru, pokój na 5. przystanku (pociąg stoi), duch starszego konduktora (widzi go tylko gracz,
+# niewyraźny), napisy, jak się co klika, pytania do pięciu pasażerów, danina na ślepo (demon milczy), dłuższy przejazd
+# 5 → 4 z kobietą szukającą lekarza, ucieczka na 4. przystanku i ekran „Nie uciekniesz.” w kolorze ducha. Bez ekranu
+# punktów; numer życia się nie zmienia (meta.loops zostaje 0), 1. życie zaczyna się jak dotąd na 4. przystanku.
+# Punkt za samouczek (meta.v2.tutPt) dochodzi dopiero przy pierwszej prawdziwej śmierci.
+
+const L0_ASK_N := 5
+const L0_ORDER := ["room", "ghost", "punch", "pick0", "pick", "win0", "win", "win2", "mercy", "serve", "think2", "look", "talk0", "ask", "demon0", "demon", "ride", "woman", "think3", "out", "over"]
+
+
+## Życie 0: czy samouczek doszedł już do danego kroku (poza życiem 0 zawsze tak).
+## Okno pokazuje się dopiero przy napisie o oknie (Prompt 31: nic przed swoim etapem).
+func l0_reached(step: String) -> bool:
+	if not life0():
+		return true
+	return L0_ORDER.find(String(_l0().get("step", "room"))) >= L0_ORDER.find(step)
+
+
+func l0_rule(key: String, def = null):
+	return _rule(["life0", key], def)
+
+
+func _l0_say(path: Array, fallback: String) -> String:
+	return _say(["life0"] + path, fallback)
+
+
+## Czy nowa gra zaczyna się od życia 0 (zapis go jeszcze nie przeszedł).
+func life0_due() -> bool:
+	if Game.meta == null or not bool(l0_rule("on", false)):
+		return false
+	_ensure_meta()
+	return not bool(Game.meta.v2.get("life0Done", false)) and int(Game.meta.get("loops", 0)) == 0
+
+
+## Trwa życie 0.
+func life0() -> bool:
+	var l := _l0()
+	return not l.is_empty() and String(l.get("step", "")) != "over"
+
+
+func _l0() -> Dictionary:
+	var v = _v()
+	return v.l0 if v != null and typeof(v.get("l0")) == TYPE_DICTIONARY else {}
+
+
+## Start życia 0 (Game.start_run, gdy life0_due): pociąg stoi na 5. przystanku, konduktor budzi się w pokoju.
+func life0_start() -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.l0 = {"step": "room", "t": 0.0, "said": {}, "asked": 0, "hint": "", "ghost": false, "trig": {}}
+	v.location = "pokoj"
+
+
+## Pociąg nie odjeżdża sam z 5. przystanku: demon przychodzi, gdy samouczek dojdzie do daniny.
+func l0_holds() -> bool:
+	return life0()
+
+
+## Dłuższy przejazd 5 → 4: pociąg dojeżdża dopiero po rozmowie z kobietą i myśli o ucieczce.
+func l0_ride_hold() -> bool:
+	var l := _l0()
+	if l.is_empty() or String(l.step) == "over":
+		return false
+	return not (String(l.step) == "out" and float(l.t) >= float(l0_rule("endWait", 5.0)))
+
+
+## Demon milczy (życie 0) albo jest nieobecny (od połowy 9. części).
+func demon_quiet() -> bool:
+	return demon_absent() or life0()
+
+
+func _l0_step(step: String) -> void:
+	var l := _l0()
+	l.step = step
+	l.t = 0.0
+
+
+func _l0_ghost(key: String, fallback: String) -> void:
+	var l := _l0()
+	if l.said.has(key):
+		return
+	l.said[key] = true
+	_ev("ghost_say", {"text": _l0_say(["ghost", key], fallback)})
+
+
+func _l0_think(key: String, fallback: String) -> void:
+	var l := _l0()
+	if l.said.has(key):
+		return
+	l.said[key] = true
+	_ev("self_say", {"text": _l0_say([key], fallback)})
+
+
+func _l0_hint(key: String) -> void:
+	var l := _l0()
+	l.hint = key
+	_ev("l0_hint", {"key": key})
+
+
+## Coś, co samouczek czeka, aż gracz zrobi: punch | pick | window | talk.
+func l0_on(what: String) -> void:
+	var l := _l0()
+	if l.is_empty() or String(l.step) == "over":
+		return
+	l.trig[what] = true
+
+
+func _l0_trig(what: String) -> bool:
+	var l := _l0()
+	return bool(l.trig.get(what, false))
+
+
+## Bilety do skasowania w wagonie konduktora (na stole demona nikt nie wsiada, więc dostają je ci, którzy siedzą).
+func _l0_tickets() -> void:
+	var ids := []
+	for p in Rng.shuffle(Game.run.passengers.duplicate()):
+		if ids.size() >= int(l0_rule("tickets", 3)):
+			break
+		if int(p.get("wagon", 0)) == wagon() and pax_visible(p) and not pax_special(p):
+			ids.append(p.id)
+	board_tickets(ids)
+
+
+func _l0_loot() -> void:
+	var r = Game.run
+	for i in int(l0_rule("loot", 2)):
+		Game.spawn_loot("car")
+		var l: Dictionary = r.loot[r.loot.size() - 1]
+		l.ttl = 9999.0
+		l.maxTtl = 9999.0
+
+
+## Pięciu pasażerów z wykrzyknikiem; pytania idą po kolei, niezależnie od tego, kogo gracz zagada pierwszego.
+func _l0_marks() -> void:
+	var here := []
+	var other := []
+	for p in Rng.shuffle(Game.run.passengers.duplicate()):
+		if not pax_visible(p) or pax_special(p) or bool(p.get("ticket", false)):
+			continue
+		if int(p.get("wagon", 0)) == wagon():
+			here.append(p)
+		else:
+			other.append(p)
+	var pick := []
+	# jeśli pociąg ma więcej wagonów, dwie osoby czekają w sąsiednich (napis „Q i E”)
+	for p in other.slice(0, 2):
+		pick.append(p)
+	for p in here:
+		if pick.size() >= L0_ASK_N:
+			break
+		pick.append(p)
+	for p in pick:
+		p.chat = true
+		p.chatT = 99999.0
+		p.l0q = true
+		p.need = null
+
+
+func _tick_l0(dt: float) -> void:
+	var l := _l0()
+	if l.is_empty() or String(l.step) == "over":
+		return
+	l.t = float(l.t) + dt
+	var t := float(l.t)
+	var gap := float(l0_rule("gap", 3.5))
+	match String(l.step):
+		"room":
+			if t >= 1.0:
+				_l0_think("think1", "Co tu się dzieje? Muszę zobaczyć, co się dzieje.")
+			if l.said.has("think1") and location() == "wagon":
+				l.ghost = true
+				_l0_ghost("hello", "Tylko ty mnie widzisz.")
+				_l0_step("ghost")
+		"ghost":
+			if t >= gap:
+				_l0_tickets()
+				_l0_hint("punch")
+				l.trig.erase("punch")
+				_l0_step("punch")
+		"punch":
+			if _l0_trig("punch"):
+				_l0_hint("")
+				_l0_ghost("punch", "Ignorujesz mnie.")
+				_l0_step("pick0")
+		"pick0":
+			if t >= gap:
+				_l0_loot()
+				_l0_hint("pick")
+				l.trig.erase("pick")
+				_l0_step("pick")
+		"pick":
+			if _l0_trig("pick"):
+				_l0_hint("")
+				_l0_ghost("pick", "Szukaj dobrze, rozglądaj się.")
+				_l0_step("win0")
+		"win0":
+			if t >= gap:
+				_l0_hint("window")
+				l.trig.erase("window")
+				_l0_step("win")
+		"win":
+			if _l0_trig("window"):
+				_l0_hint("")
+				# sekundę przed słowami ducha przez szybę przebija się czarna plama z potworną twarzą
+				_ev("scare", {"big": true, "dur": float(l0_rule("scareDur", 1.1))})
+				_l0_step("win2")
+		"win2":
+			if t >= 1.0:
+				_l0_ghost("window", "Za oknem coś jest.")
+				_l0_step("mercy")
+		"mercy":
+			if t >= gap + 1.5:
+				_l0_ghost("mercy", "")
+				_l0_step("serve")
+		"serve":
+			if t >= float(l0_rule("longWait", 11.0)):
+				_l0_ghost("serve", "Zapamiętuj, ucz się… I służ.")
+				_l0_step("think2")
+		"think2":
+			if t >= gap + 1.0:
+				_l0_think("think2", "Dlaczego obudziłem się w pociągu i pracuję jako konduktor?")
+				_l0_step("look")
+		"look":
+			if t >= gap + 1.0:
+				_l0_ghost("look", "Patrz, jak się gapią, może coś wiedzą.")
+				_l0_marks()
+				_l0_step("talk0")
+		"talk0":
+			if t >= gap:
+				_l0_ghost("talk", "Rozmawiaj, dużo rozmawiaj.")
+				_l0_hint("talk")
+				_l0_step("ask")
+		"ask":
+			if int(l.asked) >= L0_ASK_N:
+				_l0_hint("")
+				l.ghost = false
+				_l0_step("demon0")
+			elif t >= gap * 2.0 and wagons() > 1 and String(l.hint) == "talk" and _l0_marks_away():
+				_l0_hint("wagon")
+		"demon0":
+			if t >= gap:
+				_l0_step("demon")
+				Game.enter_demon()
+				var d = Game.run.demon
+				if typeof(d) == TYPE_DICTIONARY:
+					d.line = _l0_say(["demonAsk"], "Czy muszę to robić?")
+					d.lineWho = "player"
+				_ev("l0_demon", {})
+		"ride":
+			if t >= float(l0_rule("rideWait", 5.0)):
+				var ft := _ft()
+				if ft.is_empty() or String(ft.stage) == "done":
+					_l0_step("think3")
+				else:
+					_ft_ask()
+					if String(ft.stage) == "ask":
+						_l0_step("woman")
+		"woman":
+			if String(_ft().get("stage", "")) == "done":
+				_l0_step("think3")
+		"think3":
+			if t >= gap:
+				_l0_think("think3", "Muszę stąd uciec, nie chcę nikomu służyć.")
+				_l0_step("out")
+
+
+## Czy ktoś z wykrzyknikiem czeka w innym wagonie niż konduktor.
+func _l0_marks_away() -> bool:
+	var here_left := 0
+	var away := 0
+	for p in Game.run.passengers:
+		if bool(p.get("l0q", false)):
+			if int(p.get("wagon", 0)) == wagon():
+				here_left += 1
+			else:
+				away += 1
+	return away > 0 and here_left == 0
+
+
+## Rozmowa z kimś z wykrzyknikiem w życiu 0: gracz pyta, pasażer odpowiada.
+func _l0_speak(p: Dictionary, out: Dictionary) -> void:
+	var l := _l0()
+	var qs: Array = Data.story.get("life0", {}).get("ask", [])
+	var i := clampi(int(l.get("asked", 0)), 0, maxi(0, qs.size() - 1))
+	out.kind = "story"
+	out.text = ""
+	if qs.is_empty():
+		out.options.append({"id": "close", "label": "Zamknij", "ok": true})
+		return
+	out.options.append({"id": "l0_ask", "label": String(qs[i].get("q", "")), "ok": true})
+
+
+func _l0_choose(p: Dictionary, opt: String) -> Dictionary:
+	var l := _l0()
+	if opt != "l0_ask" or not bool(p.get("l0q", false)):
+		return {"text": "", "close": true}
+	var qs: Array = Data.story.get("life0", {}).get("ask", [])
+	var i := clampi(int(l.get("asked", 0)), 0, maxi(0, qs.size() - 1))
+	p.l0q = false
+	p.chat = false
+	l.asked = int(l.asked) + 1
+	_ev("l0_ask", {"pid": int(p.id), "n": int(l.asked)})
+	# odpowiedź zostaje, aż gracz zamknie rozmowę (długie zdania); bez „Porozmawiaj”, którego w życiu 0 nie ma
+	return {"text": String(qs[i].get("a", "")) if not qs.is_empty() else "", "close": true, "stay": true}
+
+
+## Po daninie: odjazd z 5. przystanku, dłuższy przejazd.
+func _l0_depart() -> void:
+	var l := _l0()
+	if l.is_empty() or String(l.step) != "demon":
+		return
+	_l0_step("ride")
+	# kobieta zapyta o lekarza w tej jeździe, nie po następnym przystanku
+	var ft := _ft()
+	if not ft.is_empty():
+		ft.arr = 1
+
+
+## 4. przystanek: konduktor wybiega z pociągu. Ekran w kolorze ducha, bez punktów; potem 1. życie.
+func life0_escape() -> void:
+	var r = Game.run
+	var l := _l0()
+	if l.is_empty():
+		return
+	l.step = "over"
+	l.ghost = false
+	l.hint = ""
+	_ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.v2.tutPt = int(l0_rule("point", 1))
+	world_store()
+	r.over = true
+	r.demon = null
+	Game.death = null
+	Save.save()
+	_ev("l0_end", {"text": _l0_say(["end"], "Nie uciekniesz.")})
+
+
+## Punkt za samouczek, doliczany przy pierwszej prawdziwej śmierci (Game.die).
+func tut_point() -> int:
+	_ensure_meta()
+	var n := int(Game.meta.v2.get("tutPt", 0))
+	Game.meta.v2.tutPt = 0
+	return n
+
+
+## Napis na dole ekranu w życiu 0: jak się co klika (klawisze z ustawień).
+func l0_hint_text() -> String:
+	var l := _l0()
+	var key := String(l.get("hint", ""))
+	if key == "":
+		return ""
+	var t := _l0_say(["hints", key], "")
+	for a in ["szukaj", "okno", "wagon_lewo", "wagon_prawo"]:
+		t = t.replace("{%s}" % a, Settings.key_text(a))
+	return t
+
+
+func l0_ghost_on() -> bool:
+	var l := _l0()
+	return not l.is_empty() and bool(l.get("ghost", false)) and String(l.step) != "over"

@@ -587,6 +587,33 @@ func _connect_bus() -> void:
 	Bus.v2_event.connect(_on_v2_talk)
 
 
+## Odpowiedź autorki: krótki jumpscare (czarna plama z potworną twarzą przebija się przez szybę).
+func scare(big: bool = false, dur: float = 0.5) -> void:
+	var j = load("res://scenes/ui/jumpscare.gd").new()
+	j.big = big
+	j.dur = dur
+	add_child(j)
+	Audio.sfx("bad")
+
+
+## Życie 0: czarny ekran „Nie uciekniesz.” w kolorze ducha, bez punktów; kliknięcie zaczyna 1. życie.
+var _l0_end: Control = null
+
+
+func show_life0_end(text: String) -> void:
+	if _l0_end != null:
+		_l0_end.queue_free()
+	mode = "l0end"
+	_l0_end = load("res://scenes/ui/life0_end.gd").new()
+	if text != "":
+		_l0_end.text = text
+	_l0_end.finished.connect(func():
+		_l0_end.queue_free()
+		_l0_end = null
+		start_run("", "", ""))
+	add_child(_l0_end)
+
+
 ## Prompt 28: czerwona dioda zaczyna rozmowę; pasażerowie czasem mówią sami, w tle (gra się nie zatrzymuje).
 func _on_v2_talk(kind: String, info: Dictionary) -> void:
 	if mode != "game":
@@ -596,6 +623,20 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 			# słowa samego konduktora (jego kolor), np. po znalezieniu skrawka o maszynie
 			if str(info.get("text", "")) != "":
 				show_speech({"text": str(info.text), "kind": "player"})
+		"ghost_say":
+			# życie 0: duch starszego konduktora (widzi go tylko gracz)
+			if str(info.get("text", "")) != "":
+				show_speech({"text": str(info.text), "kind": "ghost"})
+		"scare":
+			scare(bool(info.get("big", false)), float(info.get("dur", 0.5)))
+		"l0_demon":
+			get_tree().create_timer(0.8).timeout.connect(func():
+				if Game.run != null and Game.run.get("demon") != null and not Game.run.over:
+					show_demon())
+		"l0_end":
+			hide_demon()
+			close_dialog()
+			show_life0_end(str(info.get("text", "")))
 		"stow":
 			var pid := int(info.get("pid", -1))
 			if pid >= 0:
@@ -700,7 +741,7 @@ func _update_hud() -> void:
 			label = "Między światami"
 	var tunnel: bool = r.phase == "tunnel"
 	_leg.set_data(label, "Tunel" if tunnel else st.name, "" if tunnel else KIND_LABEL[kind], "safe" if (kind == "safe" or tunnel) else kind, frac)
-	_depart.visible = r.phase == "stop" and not Cond.train_closed()
+	_depart.visible = r.phase == "stop" and not Cond.train_closed() and not Cond.l0_holds()
 
 	# Autorka: bez podpowiedzi na scenie (zadania są w zakładce Zadania)
 	var tip := ""
@@ -858,9 +899,10 @@ func show_speech(info: Dictionary) -> void:
 	_speech_who.visible = who != ""
 	# odpowiedź autorki: pasażer w tle ma swój kolor, słowa gracza tylko swój, informacje inny
 	var player := kind == "player"
+	var ghost := kind == "ghost"
 	_speech_who.add_theme_color_override("font_color", Pal.GRACZ if player else (Pal.MOWI_TLO if kind == "pax" else Pal.LAMPA))
-	_speech_text.add_theme_color_override("font_color", Pal.GRACZ if player else (Pal.KARTON_3 if who != "" else Pal.INFO_ROZMOWA))
-	_speech_text.text = TextFmt.lines("„%s”" % text if who != "" and not player else text)
+	_speech_text.add_theme_color_override("font_color", Pal.GRACZ if player else (Pal.DUCH if ghost else (Pal.KARTON_3 if who != "" else Pal.INFO_ROZMOWA)))
+	_speech_text.text = TextFmt.lines("„%s”" % text if (who != "" and not player) or ghost else text)
 	_speech_save.visible = can
 	_speech_save.disabled = false
 	_speech_save.text = str(Data.story.get("demon", {}).get("save", "Zapisz w notatniku"))
@@ -1606,12 +1648,12 @@ func _update_xbar() -> void:
 		return
 	var w: Dictionary = Ext.window()
 	var travel: bool = r.phase == "travel"
-	_xbar.visible = (travel or r.phase == "stop") and _loc() == "wagon"
+	_xbar.visible = (travel or r.phase == "stop") and _loc() == "wagon" and Cond.l0_reached("win")
 	var open: bool = w.get("open", false)
 	var txt := ("Zamknij okno  [W]" if open else "Otwórz okno  [W]")
 	if _win_btn.text != txt:
 		_win_btn.text = txt
-	_win_btn.disabled = not travel
+	_win_btn.disabled = not travel and not Cond.life0()
 	var thr := clampf(float(w.get("threat", 0.0)), 0.0, 1.0)
 	var warn: bool = w.get("warn", false)
 	_threat_fill.size = Vector2(120.0 * thr, 5)
@@ -1877,6 +1919,8 @@ func _dialog_pick(opt_id: String) -> void:
 		fin.options = [{"id": "close", "label": "Zamknij", "ok": true}]
 		_render_dialog(fin)
 		_dlg_token += 1
+		if bool(res.get("stay", false)):
+			return
 		var tok := _dlg_token
 		get_tree().create_timer(3.2).timeout.connect(func():
 			if tok == _dlg_token and dialog_open():
