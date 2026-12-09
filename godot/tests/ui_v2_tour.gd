@@ -34,6 +34,8 @@ func _ready() -> void:
 	# wycieczka pokazuje sceny bez czekania na kolejne życia; podział fabuły na życia
 	# (v2_rules.lives) sprawdza v2_selftest._lives_table
 	Data.v2.lives = {}
+	# nie każdy zgadza się zostać sojusznikiem (empatia); wycieczka pokazuje ekrany sojusznika, więc wszyscy się zgadzają
+	Data.v2.allies.empathy = 1.0
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
 	if in_main:

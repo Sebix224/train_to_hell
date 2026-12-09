@@ -146,6 +146,9 @@ func make_name(gender: String, no: int = 0) -> String:
 func next_pax_no() -> int:
 	if run == null:
 		return 0
+	# odpowiedź autorki: zawsze ci sami ludzie, więc numer jest na całą grę
+	if Cond.people_on():
+		return Cond.people_no()
 	var n := int(run.get("paxNo", 0)) + 1
 	run.paxNo = n
 	return n
@@ -157,20 +160,32 @@ func next_uid() -> int:
 	return id
 
 
-func make_passenger(forced_job: String = "") -> Dictionary:
-	var look := make_look()
+func make_passenger(forced_job: String = "", pooled: bool = true) -> Dictionary:
 	var job: String = forced_job
 	if job == "":
 		job = Cond.special_job()
+	# odpowiedź autorki: zawsze ci sami ludzie (pula na całą grę); nowa osoba, dopóki pula nie jest pełna
+	if pooled and run != null:
+		var back := Cond.people_draw(job)
+		if not back.is_empty():
+			return back
 	if job == "":
 		job = Rng.weighted(Data.jobs.keys(), func(j): return Data.jobs[j].weight)
 	# Podróżnicy nie od razu: przed `traveler.firstStation` nikt nie wsiada z tym fachem
 	if forced_job == "" and job == "podroznik" and not Cond.traveler_ok():
+		# pula: podróżnik i tak jest w świecie od początku, tylko wsiada później (inaczej pełna pula nie miałaby podróżników)
+		if pooled and run != null and Cond.people_on() and not Cond.people_full():
+			_new_passenger("podroznik", true)
 		var rest := []
 		for j in Data.jobs.keys():
 			if j != "podroznik":
 				rest.append(j)
 		job = Rng.weighted(rest, func(j): return Data.jobs[j].weight)
+	return _new_passenger(job, pooled)
+
+
+func _new_passenger(job: String, pooled: bool) -> Dictionary:
+	var look := make_look()
 	var a := int(look.age)
 	var age_num: int = Rng.irange(17, 29) if a == 0 else (Rng.irange(30, 58) if a == 1 else Rng.irange(59, 88))
 	var no := next_pax_no()
@@ -189,6 +204,10 @@ func make_passenger(forced_job: String = "") -> Dictionary:
 	}
 	Ext.decorate_passenger(p)
 	Cond.decorate_pax(p)
+	if pooled:
+		Cond.people_keep(p)
+	else:
+		p.noPool = true
 	return p
 
 
@@ -447,7 +466,9 @@ func remove_random_passengers(n: int) -> int:
 				pool.append(j)
 		if pool.is_empty():
 			break
-		run.passengers.remove_at(Rng.pick(pool))
+		var j: int = Rng.pick(pool)
+		Cond.people_gone(run.passengers[j])
+		run.passengers.remove_at(j)
 		removed += 1
 	return removed
 
@@ -1456,6 +1477,8 @@ func fill_tribute(ids: Array, meat_count: int, bound: int = 0) -> void:
 		else:
 			keep.append(p)
 	r.passengers = keep
+	for p in given:
+		Cond.people_gone(p)
 	# Prompt 7: demon nie dobiera ludzi sam. Brakujących nie losuje; brak rozlicza się w „shortage”.
 	# Prompt 14: kartą staje się tylko ten, kogo wybierze gracz (faza 3); resztą demon się bawi i je.
 	var picks := []
@@ -1693,6 +1716,8 @@ func die(reason: String) -> void:
 	meta.echoes += gain
 	meta.totalEchoes += gain
 	meta.loops = int(meta.loops) + 1
+	# odpowiedź autorki: świat się nie zmienia; ci sami ludzie, dziennik i sojusznicy w następnym życiu
+	Cond.world_store()
 	death = {
 		"reason": reason, "gain": gain, "station": r.station, "journey": r.journey, "energy": energy, "energyEchoes": energy_echoes, "points": pts,
 		"kills": r.stats.kills, "photos": r.stats.photos, "tribute": r.stats.tributePaid,
@@ -2033,6 +2058,7 @@ func start_run(opts: Dictionary = {}) -> void:
 	death = null
 	Ext.ensure()
 	Cond.remember_pet()
+	Cond.world_carry()
 	calc()
 	add_passengers(int(Cond.pax_rule("start", 40)) + 2 * mu("m_pass"))
 	Cond.stagger_start()
@@ -2045,8 +2071,8 @@ func start_run(opts: Dictionary = {}) -> void:
 			has_ing = true
 		if p.job == "zlomiarz":
 			has_zlom = true
-	# bez osób z walizką do pierwszego testu; bagaż (Prompt 30) idzie za nowym zawodem
-	var free := pool.filter(func(q): return int(q.get("look", {}).get("suitcase", 0)) != 1)
+	# bez osób z walizką do pierwszego testu; bagaż (Prompt 30) idzie za nowym zawodem; nie zmieniamy fachu tym, którzy wracają z puli
+	var free := pool.filter(func(q): return int(q.get("look", {}).get("suitcase", 0)) != 1 and not bool(q.get("poolBack", false)))
 	if not has_ing and free.size() > 0:
 		free[0].job = "inzynier"
 		Cond.give_luggage(free[0])

@@ -392,6 +392,7 @@ func _attack() -> void:
 			takeable.append(q)
 	if roll < 0.4 and not takeable.is_empty():
 		var p: Dictionary = Rng.pick(takeable)
+		Cond.people_gone(p)
 		r.passengers.erase(p)
 		text += " Zabiera: %s." % p.name
 		_respect(-3.0)
@@ -589,6 +590,7 @@ func judge(pid, let_pass: bool) -> Dictionary:
 		res.deal = Cond.stow_deal(p)
 		res.text = (String(res.text) + " " + String(res.deal)).strip_edges()
 	else:
+		Cond.people_gone(p)
 		r.passengers.erase(p)
 		res.truth = truth
 		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona; ludzie w wagonie mają swoje zdanie
@@ -686,6 +688,7 @@ func _ignored(inc: Dictionary) -> void:
 					q.fight = 0
 			var leaver := _passenger(Rng.pick(inc.pids))
 			if not leaver.is_empty():
+				Cond.people_gone(leaver)
 				r.passengers.erase(leaver)
 				_log("%s wysiada z rozbitym nosem i nie wraca." % leaver.name, "bad")
 			_respect(-5.0)
@@ -880,6 +883,7 @@ func accuse(pid) -> bool:
 		return false
 	if p.traitor:
 		Cond.tale_traitor(p)
+		Cond.people_gone(p)
 		r.passengers.erase(p)
 		Cond.journal_traitor(p)
 		caught_add(p, "passenger")

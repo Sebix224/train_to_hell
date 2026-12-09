@@ -22,12 +22,17 @@ func _ready() -> void:
 	# między krokami zakończenia. Tabela i odstęp mają własny test na końcu (_lives_table).
 	var keep_lives = Data.v2.get("lives")
 	var keep_gap = Data.v2.ending.get("stepGap")
+	var keep_emp = Data.v2.allies.get("empathy")
 	Data.v2.lives = {}
 	Data.v2.ending.stepGap = 0
+	# odpowiedź autorki: nie każdy może być sojusznikiem; stare testy zakładają, że każdy się zgadza (własny test niżej)
+	Data.v2.allies.empathy = 1.0
 	_run_all()
 	Data.v2.lives = keep_lives
 	Data.v2.ending.stepGap = keep_gap
+	Data.v2.allies.empathy = keep_emp
 	_lives_table()
+	_people_pool()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -1790,9 +1795,11 @@ func _allies_before_pw() -> void:
 	ok(String(d.text).contains("warczy") and ids == ["ally_keep", "ally_out"], "Zwierzę: warczy na podszywającego się, Zostaw albo Wywal")
 	Cond.dialog_choose(imp.id, "ally_out")
 	ok(not r.passengers.has(imp), "Zwierzę: Wywal wyrzuca podszywającego się")
-	# kolejna gra: konduktor pamięta o hasłach, sojuszników zbiera od nowa
+	# kolejna gra: konduktor pamięta o hasłach; odpowiedź autorki: świat się nie zmienia, sojusznicy zostają
+	var n_al := Cond.allies().size()
+	Cond.world_store()
 	Game.start_run({"pet": "dog"})
-	ok(Cond.ally_pw_open() and Cond.allies().is_empty(), "Hasła: w kolejnej grze od razu z hasłem")
+	ok(Cond.ally_pw_open() and Cond.allies().size() == n_al and n_al > 0, "Hasła: w kolejnej grze od razu z hasłem, sojusznicy zostają")
 
 
 ## Odpowiedź autorki: +5 punktów raz na całą grę za sytuacje z małą historią (bez komunikatu w trakcie gry).
@@ -2890,7 +2897,10 @@ func _prompt13() -> void:
 	ok(Demon.games_open().size() == 5, "Wszystkie minigry od 35. przystanku")
 	Game.meta.v2.journalOpen = false
 	r.station = 5
-	# podróżnicy nie od razu
+	# podróżnicy nie od razu (bez puli ludzi: tu pasażerowie nie siadają w wagonie, więc pula oddawałaby ciągle tę samą osobę;
+	# pula ma własny test w _people_pool)
+	var keep_pool = Data.v2.people.size
+	Data.v2.people.size = 0
 	var tv := 0
 	for i in 200:
 		if Cond.is_traveler(Game.make_passenger()):
@@ -2902,6 +2912,7 @@ func _prompt13() -> void:
 		if Cond.is_traveler(Game.make_passenger()):
 			tv += 1
 	ok(tv > 0, "Od 15. przystanku podróżnicy wsiadają (%d)" % tv)
+	Data.v2.people.size = keep_pool
 	r.station = 3
 
 	# --- faza 1: dwie fioletowe kości, tylu pasażerów, ile oczek; demon zjada jednego z oddanych
@@ -3283,3 +3294,89 @@ func _opt_ids(d: Dictionary) -> Array:
 	for o in d.get("options", []):
 		out.append(String(o.id))
 	return out
+
+
+## Odpowiedź autorki: zawsze ci sami ludzie (pula na całą grę); dziennik i sojusznicy zostają po śmierci.
+func _people_pool() -> void:
+	_fresh()
+	var r = Game.run
+	var P: Dictionary = Game.meta.v2.people
+	ok(r.passengers.size() > 0 and P.p.size() >= r.passengers.size(), "Pula: pasażerowie trafiają do puli")
+	var a: Dictionary = r.passengers[0]
+	var b: Dictionary = r.passengers[1]
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	ok(Cond.pax_note_add(int(a.id)), "Pula: wpis w dzienniku")
+	Cond.people_gone(b)
+	r.passengers.erase(b)
+	var nos := {}
+	for p in r.passengers:
+		nos[int(p.id)] = int(p.no)
+	for p in r.passengers.duplicate():
+		r.passengers.erase(p)
+		r.offTrain.append(p)
+	Game.die("tribute")
+	Game.start_run({"pet": "dog"})
+	var back := 0
+	var same_no := true
+	var b_back := false
+	for p in Game.run.passengers:
+		if nos.has(int(p.id)):
+			back += 1
+			same_no = same_no and nos[int(p.id)] == int(p.no)
+		if int(p.id) == int(b.id):
+			b_back = true
+	ok(back > 0 and same_no, "Pula: po śmierci wracają ci sami ludzie z tymi samymi numerami (%d)" % back)
+	ok(not b_back and P.gone.has(str(int(b.id))), "Pula: kto zginął, nie wraca")
+	ok(Cond.pax_noted(a), "Pula: wpis w dzienniku zostaje po śmierci")
+	var keep_size = Data.v2.people.size
+	Data.v2.people.size = P.p.size()
+	var before: int = P.p.size()
+	for p in Game.run.passengers.duplicate().slice(0, 8):
+		Game.run.passengers.erase(p)
+	Game.add_passengers(8)
+	ok(P.p.size() == before, "Pula: pełna, nikt nowy nie dochodzi")
+	Data.v2.people.size = keep_size
+	# podróżnik z puli nie wsiada przed swoim przystankiem
+	var tv_rec := {"id": 990001, "no": 990001, "job": "podroznik", "reg": true, "look": Game.make_look()}
+	P.p["990001"] = tv_rec
+	var keep_st = Game.run.station
+	Game.run.station = 5
+	var tv_early := false
+	for i in 60:
+		tv_early = tv_early or Cond.is_traveler(Cond.people_draw())
+	Game.run.station = keep_st
+	P.p.erase("990001")
+	ok(not tv_early, "Pula: podróżnik z puli nie wsiada przed 15. przystankiem")
+	# nie każdy może być sojusznikiem (empatia); kto odmówi, odmawia na całą grę
+	Game.meta.v2.allyOpen = true
+	var q: Dictionary = Game.run.passengers[3]
+	q.empathy = false
+	Cond.pax_note_add(int(q.id))
+	ok(Cond.can_ally(q) and Cond.ally_add(int(q.id)) == "refuse" and not Cond.can_ally(q) and Cond.ally_of(int(q.id)).is_empty(), "Sojusznik: bez empatii odmawia")
+	ok(str(Cond.pax_entry(q).get("facts", [])).contains("Odmówi"), "Sojusznik: odmowa we wpisie")
+	ok(bool(Game.meta.v2.people.p[str(int(q.id))].get("allyNo", false)), "Sojusznik: odmowa zostaje na całą grę")
+	var q2: Dictionary = Game.run.passengers[4]
+	q2.empathy = true
+	Cond.pax_note_add(int(q2.id))
+	ok(Cond.ally_add(int(q2.id), "Raz.", "Dwa.") == "" and not Cond.ally_of(int(q2.id)).is_empty(), "Sojusznik: z empatią się zgadza")
+	# kłamca zabił już raz: potem, także przed hasłami, kłamcy przychodzą w twarzy sojusznika i tylko kłamią
+	Game.meta.v2.erase("allyPw")
+	var tl: Dictionary = Game.meta.v2.get("tales", {})
+	tl["liar"] = true
+	Game.meta.v2.tales = tl
+	var keep_ic = Data.v2.allies.impostChance
+	Data.v2.allies.impostChance = 1.0
+	for p in Game.run.passengers:
+		if int(p.id) != int(q2.id) and not Cond.pax_special(p):
+			p.liar = true
+			break
+	Cond._ally_arrive()
+	Data.v2.allies.impostChance = keep_ic
+	var imp_n := 0
+	var imp_first := false
+	for p in Game.run.passengers:
+		if p.has("impost"):
+			imp_n += 1
+			imp_first = imp_first or bool(p.get("impFirst", false))
+	ok(not Cond.ally_pw_open() and imp_n > 0 and not imp_first, "Kłamca: po jedynym zabójstwie przychodzi w twarzy sojusznika i tylko kłamie, także przed hasłami")

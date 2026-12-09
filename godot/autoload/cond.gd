@@ -3199,7 +3199,7 @@ func _sci_board() -> void:
 	if String(s.stage) != "none":
 		return
 	var r = Game.run
-	var p: Dictionary = Game.make_passenger("uczony")
+	var p: Dictionary = Game.make_passenger("uczony", false)
 	p.name = String(Data.story.get("scientist", {}).get("name", "Naukowiec"))
 	var look: Dictionary = p.look.duplicate()
 	look.glasses = 1
@@ -4614,7 +4614,7 @@ func _lady_scratch() -> void:
 	_ev("scratch", {"text": text})
 	_log(text, "bad")
 	Bus.sfx.emit("bad")
-	var p: Dictionary = Game.make_passenger("")
+	var p: Dictionary = Game.make_passenger("", false)
 	# starsza pani nie może być podróżnikiem: jego oferta przykryłaby rozmowę o maści
 	if is_traveler(p):
 		p.job = "pomocnik"
@@ -4856,6 +4856,7 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 			var nm := String(dy.get("name", "Pasażer"))
 			if not dy.is_empty():
 				pax_note(dy, _ft_say("factF" if _fem(dy) else "fact", "Zmarł w wagonie."))
+				people_gone(dy)
 				r.passengers.erase(dy)
 			ft.stage = "done"
 			# odpowiedź autorki: nie lista kolorów, tylko wpis o tym, co się stało (zielona opaska = lekarz)
@@ -5248,7 +5249,7 @@ func _tv_board_due(o: Dictionary) -> bool:
 	var r = Game.run
 	if r.passengers.size() >= int(Game.S.capacity):
 		return false
-	var p := Game.make_passenger("podroznik")
+	var p := Game.make_passenger("podroznik", false)
 	p.name = String(o.name)
 	p.look = (o.look as Dictionary).duplicate(true)
 	if String(o.get("home", "")) != "":
@@ -5413,6 +5414,8 @@ func decorate_pax(p: Dictionary) -> void:
 		p.marks = {}
 	if not p.has("liar"):
 		p.liar = Rng.chance(liar_chance(p))
+	if not p.has("empathy"):
+		p.empathy = Rng.chance(float(ally_rule("empathy", 0.34)))
 	# Prompt 12: zwykły stres (np. z podróży), który pies odróżnia od strachu kłamcy
 	if not p.has("stressN"):
 		p.stressN = Rng.chance(float(_rule(["pet", "stressNormal"], 0.2)))
@@ -5741,6 +5744,7 @@ func throw_off(pid) -> Dictionary:
 	var guilty: bool = bool(p.get("traitor", false)) or bool(p.get("liar", false))
 	tale_traitor(p)
 	pax_note(p, _pax_say(["facts", "thrown"], "Wyrzucono z pociągu."))
+	people_gone(p)
 	r.passengers.erase(p)
 	Ext._respect(float(pax_rule("throwGuilty" if guilty else "throwInnocent", -1.0)))
 	# odpowiedź autorki: gracz wie, że kogoś wyrzucił, więc nie ma o tym tekstu
@@ -5819,7 +5823,7 @@ func ally_face(p: Dictionary) -> Dictionary:
 
 
 func can_ally(p: Dictionary) -> bool:
-	if p.is_empty() or not ally_open() or not journal_pax_open() or not pax_noted(p):
+	if p.is_empty() or not ally_open() or not journal_pax_open() or not pax_noted(p) or bool(p.get("allyNo", false)):
 		return false
 	for k in ["scientist", "bear", "lady", "ftWoman"]:
 		if bool(p.get(k, false)):
@@ -5964,6 +5968,8 @@ func ally_add(pid, a: String = "", b: String = "") -> String:
 	var old := ally_of(pid) if ally_needs_pw(p) else {}
 	if not can_ally(p) and old.is_empty():
 		return "no"
+	if old.is_empty() and not ally_try(pid):
+		return "refuse"
 	if not ally_pw_open():
 		_ally_new(p, "", "")
 		return ""
@@ -5983,6 +5989,23 @@ func ally_add(pid, a: String = "", b: String = "") -> String:
 		return ""
 	_ally_new(p, a, b)
 	return ""
+
+
+## Autorka: nie każdy może być sojusznikiem; nie każdy ma tyle empatii i chce wierzyć, że konduktor to też człowiek
+## zmuszony do strasznych rzeczy. Kto odmówi, odmawia na całą grę (zapisane w puli ludzi). false = odmawia.
+func ally_try(pid) -> bool:
+	var p := _passenger(pid)
+	if p.is_empty():
+		return false
+	if not p.has("empathy"):
+		p.empathy = Rng.chance(float(ally_rule("empathy", 0.34)))
+	if bool(p.empathy):
+		return true
+	p.allyNo = true
+	pax_note(p, _pax_say(["facts", "allyNoF" if _fem(p) else "allyNo"], "Odmówił."))
+	people_keep(p)
+	_ev("ally_no", {"pid": int(p.id)})
+	return false
 
 
 ## Wpis sojusznika: wygląd, opis z dziennika (fach, skąd jest, wiek) i hasło.
@@ -6085,9 +6108,10 @@ func _tick_allies(dt: float) -> void:
 	q.chatT = 50.0
 
 
-## Na przystanku kłamca albo zdrajca czasem upodabnia się do sojusznika (dopiero gdy są hasła; wcześniej raz, niżej).
+## Na przystanku kłamca albo zdrajca czasem upodabnia się do sojusznika. Autorka: kłamca zabija raz na całą grę
+## (niżej, przed hasłami), potem tylko kłamie, także zanim są hasła („na początku ma być mega trudno”).
 func _ally_arrive() -> void:
-	if not ally_pw_open():
+	if not ally_pw_open() and not bool((Game.meta.v2.get("tales", {}) as Dictionary).get("liar", false)):
 		_ally_first_impost()
 		return
 	if allies().is_empty() or not Rng.chance(float(ally_rule("impostChance", 0.15))):
@@ -6209,7 +6233,7 @@ func _ally_speak(p: Dictionary, out: Dictionary) -> bool:
 		return false
 	# gracz podchodzi do kogoś, kto wygląda jak sojusznik: raz na przejazd zwierzę może zawarczeć (tylko na podszywającego się)
 	var leg := int(Game.run.stats.stations)
-	if p.has("impost") and ally_pw_open() and not bool(p.get("allyFake", false)) and int(p.get("sniffLeg", -1)) != leg:
+	if p.has("impost") and not bool(p.get("impFirst", false)) and not bool(p.get("allyFake", false)) and int(p.get("sniffLeg", -1)) != leg:
 		p.sniffLeg = leg
 		if Rng.chance(pet_sniff()):
 			p.allyFake = true
@@ -6282,6 +6306,7 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 			var r = Game.run
 			p.allyFake = false
 			p.erase("petGrowl")
+			people_gone(p)
 			r.passengers.erase(p)
 			Ext._respect(float(pax_rule("throwGuilty", -1.0)))
 			_ev("throw", {"pid": int(p.id), "guilty": true, "text": ""})
@@ -6850,7 +6875,7 @@ func _bear_arrive() -> void:
 	_ensure_meta()
 	if bool(Game.meta.v2.get("watch", false)) or int(v.get("bearPid", 0)) != 0 or not life_ok("bear"):
 		return
-	var p := Game.make_passenger("pomocnik")
+	var p := Game.make_passenger("pomocnik", false)
 	p.name = _pax_say(["bear", "name"], "Mężczyzna w niedźwiedzim polarze")
 	p.look = bear_look()
 	p.bear = true
@@ -6977,6 +7002,197 @@ func ticket_kind(p: Dictionary) -> String:
 	return "home" if commute_home(p) else "paid"
 
 
+# ---------------------------------------------------------------- pula ludzi
+## Odpowiedź autorki: „Zawsze ci sami ludzie, jakby świat się nie zmienia; gracz umiera i wraca do życia z nowymi
+## rzeczami”. Pula ok. 1000 postaci (v2_rules.people), ok. 100 powtarza się często. Kto zginie, zostanie wyrzucony
+## albo zniknie, nie wraca. Wpisy z dziennika i sojusznicy zostają po śmierci (world_carry / world_store).
+const PEOPLE_KEYS := ["id", "no", "name", "job", "age", "world", "quirk", "look", "home", "marks", "liar", "liarKnown",
+	"stressN", "stopH", "stopW", "toWork", "traitor", "trKind", "trWhy", "spoke", "empathy", "allyNo", "reg"]
+const WORLD_KEYS := ["paxLog", "paxSeq", "markSeq", "allies"]
+
+
+func people_on() -> bool:
+	return Game.meta != null and int(_rule(["people", "size"], 0)) > 0
+
+
+func _people() -> Dictionary:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("people")) != TYPE_DICTIONARY:
+		m.people = {}
+	var P: Dictionary = m.people
+	for k in ["p", "gone"]:
+		if typeof(P.get(k)) != TYPE_DICTIONARY:
+			P[k] = {}
+	if not P.has("no"):
+		P.no = 0
+	if not P.has("regs"):
+		P.regs = 0
+	return P
+
+
+## Numer pasażera na całą grę (ta sama osoba ma zawsze ten sam numer).
+func people_no() -> int:
+	var P := _people()
+	P.no = int(P.no) + 1
+	return int(P.no)
+
+
+## Do puli trafiają zwykli pasażerowie (też podróżnicy); nie mężczyzna w polarze, naukowiec, starsza pani itp.
+func people_ok(p: Dictionary) -> bool:
+	if p.is_empty() or bool(p.get("noPool", false)) or pax_special(p):
+		return false
+	for k in ["scientist", "bear", "lady", "tvKeep", "ftWoman"]:
+		if bool(p.get(k, false)):
+			return false
+	return true
+
+
+func _people_rec(p: Dictionary, old: Dictionary = {}) -> Dictionary:
+	var rec := {}
+	for k in PEOPLE_KEYS:
+		if p.has(k):
+			var x = p[k]
+			rec[k] = x.duplicate(true) if typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY else x
+	if old.has("reg"):
+		rec.reg = old.reg
+	return rec
+
+
+## Nowa osoba trafia do puli od razu (część z nich to stali pasażerowie, „reg”).
+func people_keep(p: Dictionary) -> void:
+	if not people_on() or not people_ok(p):
+		return
+	var P := _people()
+	var key := str(int(p.id))
+	if P.gone.has(key):
+		return
+	if not P.p.has(key):
+		var reg := int(P.regs) < int(_rule(["people", "regular"], 100)) and Rng.chance(float(_rule(["people", "regMark"], 0.25)))
+		if reg:
+			P.regs = int(P.regs) + 1
+		p.reg = reg
+	P.p[key] = _people_rec(p, P.p.get(key, {}))
+
+
+## Osoba znika na zawsze (danina, wyrzucenie, ciemność na czarnym przystanku, więzienie, śmierć w wagonie).
+func people_gone(p: Dictionary) -> void:
+	if not people_on() or p.is_empty():
+		return
+	var P := _people()
+	var key := str(int(p.get("id", -1)))
+	if P.p.has(key) and bool(P.p[key].get("reg", false)):
+		P.regs = maxi(0, int(P.regs) - 1)
+	P.p.erase(key)
+	P.gone[key] = true
+
+
+func _present_ids() -> Dictionary:
+	var out := {}
+	var r = Game.run
+	if r == null:
+		return out
+	for p in r.passengers:
+		out[str(int(p.id))] = true
+	for p in r.get("offTrain", []):
+		out[str(int(p.id))] = true
+	if typeof(r.get("x")) == TYPE_DICTIONARY:
+		for c in r.x.get("prison", []):
+			out[str(int(c.get("id", -1)))] = true
+	return out
+
+
+## Ktoś z puli, kogo teraz nie ma w pociągu ani na przystankach; {} = nowa osoba (pula jeszcze niepełna).
+func people_draw(job: String = "") -> Dictionary:
+	if not people_on() or Game.run == null:
+		return {}
+	var P := _people()
+	var here := _present_ids()
+	var tr_full := traitor_count() >= int(pax_rule("maxTraitors", 6))
+	var regs := []
+	var rest := []
+	for key in P.p.keys():
+		if here.has(key):
+			continue
+		var rec: Dictionary = P.p[key]
+		if job != "" and String(rec.get("job", "")) != job:
+			continue
+		if job == "" and String(rec.get("job", "")) == "podroznik" and not traveler_ok():
+			continue
+		if bool(rec.get("traitor", false)) and (tr_full or not life_ok("traitors")):
+			continue
+		if bool(rec.get("reg", false)):
+			regs.append(rec)
+		else:
+			rest.append(rec)
+	var full := people_full()
+	if job != "" and not full and Rng.chance(float(_rule(["people", "sameJobNew"], 0.35))):
+		return {}
+	if not regs.is_empty() and (rest.is_empty() or Rng.chance(float(_rule(["people", "regularChance"], 0.5)))):
+		return _people_back(Rng.pick(regs))
+	if not full:
+		return {}
+	if not rest.is_empty():
+		return _people_back(Rng.pick(rest))
+	return {}
+
+
+func people_full() -> bool:
+	return _people().p.size() >= int(_rule(["people", "size"], 1000))
+
+
+func _people_back(rec: Dictionary) -> Dictionary:
+	var p: Dictionary = rec.duplicate(true)
+	p.seat = -1
+	p.need = null
+	p.changedAt = int(Game.run.station)
+	p.poolBack = true
+	Ext.decorate_passenger(p, true)
+	decorate_pax(p)
+	return p
+
+
+## Zapis wszystkich obecnych do puli (jak wyglądają, zdrajcy, co o nich wiadomo).
+func people_sync() -> void:
+	if not people_on() or Game.run == null:
+		return
+	var P := _people()
+	var all: Array = Game.run.passengers.duplicate()
+	all.append_array(Game.run.get("offTrain", []))
+	for p in all:
+		var key := str(int(p.get("id", -1)))
+		if P.p.has(key) and people_ok(p):
+			P.p[key] = _people_rec(p, P.p[key])
+
+
+## Na początku życia: dziennik „Pasażerowie” i sojusznicy z poprzedniego życia (świat się nie zmienia).
+func world_carry() -> void:
+	if not people_on():
+		return
+	var w = Game.meta.v2.get("world", {})
+	var v = _v()
+	if typeof(w) != TYPE_DICTIONARY or v == null:
+		return
+	for k in WORLD_KEYS:
+		if w.has(k):
+			var x = w[k]
+			v[k] = x.duplicate(true) if typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY else x
+
+
+## Przy śmierci: zapamiętaj ludzi, dziennik i sojuszników na następne życie.
+func world_store() -> void:
+	if not people_on() or Game.run == null:
+		return
+	people_sync()
+	var v = _v()
+	var w := {}
+	for k in WORLD_KEYS:
+		if v.has(k):
+			var x = v[k]
+			w[k] = x.duplicate(true) if typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY else x
+	Game.meta.v2.world = w
+
+
 ## Prompt 32: na przystanku wysiadają ci, dla których to przystanek pracy albo domu. Czekają tam (praca albo noc)
 ## do następnego przejazdu pociągu i wsiadają z powrotem (commute_board). Zdrajcy nie wysiadają: nie mają domu.
 func commute_leave() -> int:
@@ -7047,7 +7263,9 @@ func stagger_start() -> void:
 		stops.erase(here)
 		if stops.size() < 2:
 			continue
-		_set_commute(p, int(Rng.pick(stops)), Rng.chance(0.5))
+		# kto wraca z puli, ma swój dom i pracę (świat się nie zmienia)
+		if not bool(p.get("poolBack", false)) or not p.has("stopH"):
+			_set_commute(p, int(Rng.pick(stops)), Rng.chance(0.5))
 		# wysiada gdzieś dalej, nie tam, gdzie właśnie stoi pociąg
 		if pax_dest(p) == here:
 			p.toWork = not bool(p.toWork)

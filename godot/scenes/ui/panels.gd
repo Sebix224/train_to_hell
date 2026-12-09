@@ -743,7 +743,10 @@ func _pax_entry(e: Dictionary) -> Control:
 			var AL: Dictionary = Data.story.get("allies", {})
 			var need_pw := Cond.ally_needs_pw(p)
 			var make := func():
-				if Cond.ally_pw_open():
+				# autorka: nie każdy może być sojusznikiem; kto odmówi, ma o tym wpis, przycisk znika
+				if not need_pw and not Cond.ally_try(pid):
+					ui.refresh_panel(true)
+				elif Cond.ally_pw_open():
 					ui.hud.open_ally(pid)
 				elif Cond.ally_add(pid) == "" and ui.hud.has_method("open_journal"):
 					ui.hud.open_journal("sojusznicy")

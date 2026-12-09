@@ -1025,6 +1025,8 @@
   "ledYellow": "Dioda świeci na żółto: {name} wraca do domu.",
   "facts": {
    "thrown": "Wyrzucono z pociągu.",
+   "allyNo": "Odmówił.",
+   "allyNoF": "Odmówiła.",
    "lied": "Kłamał, że potrzebuje: {item}.",
    "liedF": "Kłamała, że potrzebuje: {item}.",
    "tribute": "Oddany demonowi.",
