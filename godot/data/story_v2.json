@@ -1231,7 +1231,8 @@
    "text": "Ktoś wyglądał dokładnie jak mój sojusznik z dziennika. Od teraz każdy sojusznik ma ze mną hasło."
   }
  },
- "life0": {
+ "achievements": {"_": "Nazwy osiągnięć w Kolekcji (menu).", "title": "Osiągnięcia", "pet20": "20 pogłaskań", "pet50": "50 pogłaskań"},
+	"life0": {
   "_": "Odpowiedź autorki: życie 0 (samouczek z duchem). Zdania autorki z poprawioną interpunkcją; napisy, jak się co klika, zaproponował Claude, autorka nie miała uwag.",
   "think1": "Co tu się dzieje? Muszę zobaczyć, co się dzieje.",
   "think2": "Dlaczego obudziłem się w pociągu i pracuję jako konduktor?",

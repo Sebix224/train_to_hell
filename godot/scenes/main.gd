@@ -588,6 +588,11 @@ func _connect_bus() -> void:
 
 
 ## Odpowiedź autorki: krótki jumpscare (czarna plama z potworną twarzą przebija się przez szybę).
+func scare_ok() -> bool:
+	var r = Game.run
+	return r != null and not r.over and mode == "game" and String(r.phase) != "demon" and not dialog_open() and not pause.visible
+
+
 func scare(big: bool = false, dur: float = 0.5) -> void:
 	var j = load("res://scenes/ui/jumpscare.gd").new()
 	j.big = big
@@ -628,7 +633,9 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 			if str(info.get("text", "")) != "":
 				show_speech({"text": str(info.text), "kind": "ghost"})
 		"scare":
-			scare(bool(info.get("big", false)), float(info.get("dur", 0.5)))
+			# mini jumpscare tylko w zwykłej grze: nie przy rozmowie, nie u demona, nie w menu
+			if not bool(info.get("mini", false)) or scare_ok():
+				scare(bool(info.get("big", false)), float(info.get("dur", 0.5)))
 		"l0_demon":
 			get_tree().create_timer(0.8).timeout.connect(func():
 				if Game.run != null and Game.run.get("demon") != null and not Game.run.over:

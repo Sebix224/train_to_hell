@@ -597,6 +597,9 @@ func click_pet() -> void:
 		return
 	var p: Dictionary = run.pet
 	p.bond = float(p.bond) + 1.0 + (float(p.collect) + float(p.hunt) + float(p.watch)) * 0.06
+	# odpowiedź autorki: pogłaskanie liczy się do osiągnięć, gdy zwierzę już nie cieszy się poprzednim
+	if float(p.get("moodT", 0.0)) <= 0.0:
+		Cond.pet_petted()
 	p.moodT = 1.2
 	Bus.petted.emit()
 

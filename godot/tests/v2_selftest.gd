@@ -30,7 +30,11 @@ func _ready() -> void:
 	Data.v2.ending.stepGap = 0
 	# odpowiedź autorki: nie każdy może być sojusznikiem; stare testy zakładają, że każdy się zgadza (własny test niżej)
 	Data.v2.allies.empathy = 1.0
+	# rzadkie mini jumpscare'y losują co klatkę; stare testy liczą na stałą kolejność losowania (własny test niżej)
+	var keep_scare := float(Data.v2.scares.every)
+	Data.v2.scares.every = 0.0
 	_run_all()
+	Data.v2.scares.every = keep_scare
 	Data.v2.lives = keep_lives
 	Data.v2.ending.stepGap = keep_gap
 	Data.v2.allies.empathy = keep_emp
@@ -38,6 +42,7 @@ func _ready() -> void:
 	_people_pool()
 	Data.v2.life0.on = keep_l0
 	_life0()
+	_pets_scares()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -3492,3 +3497,60 @@ func _l0_said(evs: Array, kind: String, part: String) -> bool:
 		if String(e[0]) == kind and (part == "" or String(e[1]).contains(part)):
 			return true
 	return false
+
+
+## Odpowiedź autorki: 20 i 50 pogłaskań to osiągnięcia (tylko w Kolekcji); rzadkie mini jumpscare'y.
+func _pets_scares() -> void:
+	_fresh()
+	var r = Game.run
+	if r.pet == null:
+		r.pet = {"bond": 0.0, "moodT": 0.0, "collect": 0, "hunt": 0, "watch": 0}
+	var e0 := int(Game.meta.echoes)
+	var evs := []
+	var rec := func(kind: String, info: Dictionary): evs.append([kind, info.duplicate()])
+	Bus.v2_event.connect(rec)
+	for i in 5:
+		Game.click_pet()
+	ok(int(Game.meta.v2.get("pets", 0)) == 1, "Głaskanie: szybkie klikanie to jedno pogłaskanie")
+	for i in 18:
+		r.pet.moodT = 0.0
+		Game.click_pet()
+	ok(int(Game.meta.v2.pets) == 19 and Cond.achievements().is_empty(), "Głaskanie: 19 pogłaskań bez osiągnięcia")
+	r.pet.moodT = 0.0
+	Game.click_pet()
+	var a := Cond.achievements()
+	ok(a.size() == 1 and String(a[0].name) == "20 pogłaskań", "Głaskanie: 20 pogłaskań to osiągnięcie")
+	var toast := false
+	for e in evs:
+		if String(e[0]) == "achievement" and String(e[1].get("text", "")) != "":
+			toast = true
+	ok(not toast, "Głaskanie: w trakcie gry bez komunikatu")
+	for i in 30:
+		r.pet.moodT = 0.0
+		Game.click_pet()
+	a = Cond.achievements()
+	ok(a.size() == 2 and String(a[1].name) == "50 pogłaskań", "Głaskanie: 50 pogłaskań to drugie osiągnięcie")
+	ok(int(Game.meta.echoes) == e0, "Głaskanie: bez punktów")
+	var pets := int(Game.meta.v2.pets)
+	Game.die("tribute")
+	Game.start_run({"pet": "dog"})
+	ok(int(Game.meta.v2.pets) == pets and Cond.achievements().size() == 2, "Głaskanie: licznik i osiągnięcia zostają po śmierci")
+	# mini jumpscare'y
+	r = Game.run
+	r.phase = "travel"
+	var keep := float(Data.v2.scares.every)
+	Data.v2.scares.every = 0.5
+	evs.clear()
+	r.time = 0.0
+	_tick(5.0)
+	var scared := func() -> bool:
+		for e in evs:
+			if String(e[0]) == "scare" and bool(e[1].get("mini", false)):
+				return true
+		return false
+	ok(not scared.call(), "Jumpscare: nigdy w pierwszych 10 minutach życia")
+	r.time = 700.0
+	_tick(10.0)
+	ok(scared.call(), "Jumpscare: potem rzadko w trakcie gry")
+	Data.v2.scares.every = keep
+	Bus.v2_event.disconnect(rec)

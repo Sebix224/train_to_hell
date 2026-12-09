@@ -3103,6 +3103,7 @@ func tick(dt: float, real: float) -> void:
 	if v == null or r.over:
 		return
 	_tick_l0(dt)
+	_tick_scare(dt)
 	_tick_sci()
 	_tick_lady(dt)
 	_tick_pax(dt)
@@ -8028,3 +8029,52 @@ func l0_hint_text() -> String:
 func l0_ghost_on() -> bool:
 	var l := _l0()
 	return not l.is_empty() and bool(l.get("ghost", false)) and String(l.step) != "over"
+
+
+# =====================================================================
+# Odpowiedź autorki: osiągnięcia za głaskanie i rzadkie mini jumpscare'y
+
+## Zwierzę pogłaskane (Game.click_pet, gdy już nie cieszy się poprzednim). Licznik na całą grę (meta.v2.pets);
+## 20 i 50 pogłaskań to osiągnięcia kolekcjonerskie (meta.v2.achv), bez punktów i bez komunikatu w trakcie gry.
+func pet_petted() -> void:
+	_ensure_meta()
+	var m = Game.meta.v2
+	m.pets = int(m.get("pets", 0)) + 1
+	if typeof(m.get("achv")) != TYPE_DICTIONARY:
+		m.achv = {}
+	var defs = Data.v2.get("achievements", {})
+	if typeof(defs) != TYPE_DICTIONARY:
+		return
+	for id in defs.keys():
+		var d = defs[id]
+		if typeof(d) != TYPE_DICTIONARY or not d.has("pets") or m.achv.has(id):
+			continue
+		if int(m.pets) >= int(d.pets):
+			m.achv[id] = true
+			_ev("achievement", {"id": String(id), "hidden": true})
+
+
+## Zdobyte osiągnięcia do Kolekcji w menu: [{id, name}], w kolejności z v2_rules.
+func achievements() -> Array:
+	var out := []
+	var m = Game.meta.get("v2", {}) if Game.meta != null else {}
+	var got = m.get("achv", {}) if typeof(m) == TYPE_DICTIONARY else {}
+	var defs = Data.v2.get("achievements", {})
+	if typeof(got) != TYPE_DICTIONARY or typeof(defs) != TYPE_DICTIONARY:
+		return out
+	for id in defs.keys():
+		if String(id) != "_" and got.has(id):
+			out.append({"id": String(id), "name": _say(["achievements", String(id)], String(id))})
+	return out
+
+
+## Mini jumpscare (czarna plama z twarzą przez szybę): średnio raz na scares.every sekund gry, nigdy w pierwszych
+## scares.after sekundach życia ani w życiu 0. Rozmowy i stół demona sprawdza ekran (main.scare_ok).
+func _tick_scare(dt: float) -> void:
+	var r = Game.run
+	if life0() or float(r.time) < float(_rule(["scares", "after"], 600.0)) or String(r.phase) == "demon":
+		return
+	var every := float(_rule(["scares", "every"], 3600.0))
+	if every <= 0.0 or not Rng.chance(dt / every):
+		return
+	_ev("scare", {"big": false, "dur": float(_rule(["scares", "dur"], 0.5)), "mini": true})

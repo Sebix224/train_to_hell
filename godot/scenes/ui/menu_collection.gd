@@ -39,6 +39,15 @@ func rebuild() -> void:
 			grid.add_child(_note_cell(str(id), int(_defs[id].get("have", 1))))
 		add_child(grid)
 
+	# odpowiedź autorki: osiągnięcia kolekcjonerskie (głaskanie); widać tylko zdobyte, tylko tu w menu
+	var ach: Array = Cond.achievements() if Cond.has_method("achievements") else []
+	if not ach.is_empty():
+		add_child(K.sep_line(Pal.KARTON_2))
+		add_child(K.title(str(Data.story.get("achievements", {}).get("title", "Osiągnięcia")), 24, Pal.KARTON))
+		for a in ach:
+			var l := K.lbl("• " + str(a.get("name", "")), 14, Pal.KARTON, "maszyna", true)
+			l.name = "Achv_" + str(a.get("id", ""))
+			add_child(l)
 	add_child(K.sep_line(Pal.KARTON_2))
 	add_child(K.title("Przystanki", 24, Pal.KARTON))
 	var j := _journal()

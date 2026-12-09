@@ -809,6 +809,9 @@ func _lobby_tour() -> void:
 	var bk_j = mv2.journal.duplicate()
 	mv2.banknotes = {"mosiadz_5": 2, "szklo_20": 1, "kosci_1": 1, "far4821_5": 1}
 	mv2.journal = {"mosiadz": 3, "szklo": 1}
+	# odpowiedź autorki: osiągnięcia za głaskanie, widać tylko zdobyte
+	var bk_achv = mv2.get("achv", {}).duplicate()
+	mv2.achv = {"pet20": true}
 	await press_in(main.lobby, "Kolekcja")
 	await _wait(0.2)
 	await shot("lobby_collection")
@@ -825,11 +828,14 @@ func _lobby_tour() -> void:
 			errors.append("kolekcja: brak licznika znanych banknotów")
 		if texts.find("Kolejne przystanki poznasz w drodze") < 0:
 			errors.append("kolekcja: brak zdania o kolejnych przystankach")
+		if texts.find("20 pogłaskań") < 0 or texts.find("50 pogłaskań") >= 0:
+			errors.append("kolekcja: osiągnięcia (widać tylko zdobyte)")
 	main.lobby._scroll.scroll_vertical = 100000
 	await _wait(0.1)
 	await shot("lobby_collection_stations")
 	mv2.banknotes = bk_bn
 	mv2.journal = bk_j
+	mv2.achv = bk_achv
 	# Ustawienia i zmiana klawisza
 	await press_in(main.lobby, "Ustawienia")
 	await _wait(0.2)
