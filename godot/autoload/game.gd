@@ -1319,6 +1319,9 @@ func pick_stake(n: int = 0) -> Dictionary:
 ## Prompt 9: demon mówi tylko kwestie autorki ze scen. Tu jest wyłącznie narracja (śmiech, gesty),
 ## po scenie 1 w wersji z emocjami (Demon.line).
 func say(list_name: String) -> String:
+	# odpowiedź autorki: od połowy 9. części demon jest cichy, także w grach
+	if Cond.demon_absent():
+		return ""
 	return Demon.line(list_name)
 
 
@@ -1588,7 +1591,7 @@ func after_deal() -> void:
 		return
 	d.line = say("farewell")
 	# Czasem śmiech demona da się zapisać w notatniku (Prompt 9)
-	d.laughText = Demon.laugh_text() if Cond.journal_unlocked() and Rng.chance(float(Data.v2.get("demon", {}).get("saveLaugh", 0.5))) else ""
+	d.laughText = Demon.laugh_text() if Cond.journal_unlocked() and not Cond.demon_absent() and Rng.chance(float(Data.v2.get("demon", {}).get("saveLaugh", 0.5))) else ""
 	d.stage = "farewell"
 
 
@@ -1681,7 +1684,8 @@ func die(reason: String) -> void:
 	r.over = true
 	# Prompt 20 i 24: punkty biegu, liczone w tle i widoczne dopiero po przegranej
 	var pts := Cond.run_points()
-	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul))))
+	# odpowiedź autorki: od bezpiecznego momentu (points.cheaperFrom) każdy punkt tańszy o 3% po każdej śmierci
+	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul) / Cond.point_cost())))
 	# sytuacje z małą historią: +5 raz na całą grę, bez mnożnika
 	gain += Cond.tale_points()
 	var energy := Cond.energy()

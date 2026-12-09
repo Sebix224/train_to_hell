@@ -18,7 +18,16 @@ func _ready() -> void:
 	Save.enabled = false
 	Settings.persist = false
 	Rng.set_seed(42)
+	# Stare testy sprawdzają rzeczy bez tabeli życia (odpowiedź autorki: fabuła rozłożona na życia) i bez odstępów
+	# między krokami zakończenia. Tabela i odstęp mają własny test na końcu (_lives_table).
+	var keep_lives = Data.v2.get("lives")
+	var keep_gap = Data.v2.ending.get("stepGap")
+	Data.v2.lives = {}
+	Data.v2.ending.stepGap = 0
 	_run_all()
+	Data.v2.lives = keep_lives
+	Data.v2.ending.stepGap = keep_gap
+	_lives_table()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -1847,6 +1856,151 @@ func _tales() -> void:
 	ok(Cond.tale_points() == 0, "Punkty +5: raz na całą grę")
 	Cond.tale("liar")
 	ok(Cond.tale_points() == 5, "Punkty +5: kłamca liczy się osobno")
+
+
+## Odpowiedź autorki: fabuła rozłożona na życia (tabela), hasła po podróżniku, demon nieobecny od połowy 9. części,
+## punkt tańszy o 3% od bezpiecznego momentu, kroki zakończenia rozłożone.
+func _life(n: int) -> void:
+	Game.meta.loops = n - 1
+
+
+func _lives_table() -> void:
+	_fresh()
+	var r = Game.run
+	ok(Cond.life_no() == 1, "Życia: pierwsza gra to 1. życie")
+	# zdrajcy i podróżnik od 3. życia
+	var p: Dictionary = Game.make_passenger("rolnik")
+	r.passengers.append(p)
+	ok(not Cond.make_traitor(p, "chat"), "Życia: w 1. życiu nie ma zdrajców")
+	r.station = 40
+	ok(not Cond.traveler_ok(), "Życia: w 1. życiu nie ma podróżnika")
+	_life(3)
+	ok(Cond.make_traitor(p, "chat") and Cond.traveler_ok(), "Życia: zdrajcy i podróżnik od 3. życia")
+	# mężczyzna w niedźwiedzim polarze od 4. życia
+	_life(3)
+	r.v2.erase("bearPid")
+	Cond._bear_arrive()
+	ok(int(r.v2.get("bearPid", 0)) == 0, "Życia: w 3. życiu nie ma mężczyzny w niedźwiedzim polarze")
+	_life(4)
+	Cond._bear_arrive()
+	ok(int(r.v2.get("bearPid", 0)) != 0, "Życia: mężczyzna w niedźwiedzim polarze od 4. życia")
+	# kartki o zdrajcach i o zupie od 3. życia
+	_life(1)
+	var nf: Dictionary = Game.meta.v2.found
+	var seen_zdr := false
+	for i in 40:
+		var id := Cond._next_cnote()
+		if id == "":
+			break
+		if id in ["kn_zdr", "kn_zupa"]:
+			seen_zdr = true
+		nf[id] = true
+	ok(not seen_zdr, "Życia: kartki o zdrajcach i o zupie nie w 1. życiu")
+	_life(3)
+	var nx := Cond._next_cnote()
+	ok(nx in ["kn_zdr", "kn_zupa", "kn_sen"] or nf.has("kn_zdr"), "Życia: kartki o zdrajcach i o zupie od 3. życia")
+	# sceny demona 3–7 według życia
+	_fresh()
+	r = Game.run
+	var dm := Demon.st()
+	dm.scenes = {"s1": true, "s2": true}
+	dm.since = 10
+	r.station = 60
+	var keep_need = Data.v2.demon.scenes.duplicate()
+	for k in Data.v2.demon.scenes.keys():
+		Data.v2.demon.scenes[k] = 0
+	r.demon = {"sceneDone": ""}
+	ok(Demon.scene_due("after") == "", "Życia: scena 3 nie przed 6. życiem")
+	_life(6)
+	ok(Demon.scene_due("after") == "s3", "Życia: scena 3 w 6. życiu")
+	dm.scenes.s3 = true
+	dm.scenes.s4 = true
+	dm.s4Loop = 0
+	ok(Demon.scene_due("after") == "", "Życia: scena 5 nie przed 7. życiem")
+	_life(7)
+	ok(Demon.scene_due("after") == "s5", "Życia: scena 5 w 7. życiu")
+	Data.v2.demon.scenes = keep_need
+	# kłamca raz, myśl zaraz po nim, hasła dopiero od 5. życia (po podróżniku)
+	_fresh()
+	var said := []
+	var cb := func(k, i):
+		if k in ["ally_pw", "ally_pw_wait"]:
+			said.append(k)
+	Bus.v2_event.connect(cb)
+	Cond.tale("liar")
+	Game.meta.v2.pwNext = true
+	_life(2)
+	Game.start_run({"pet": "dog"})
+	Game.run.phase = "travel"
+	Cond.ally_add(int(Game.make_passenger("lekarz").id))
+	for i in 10:
+		Cond._tick_allies(1.0)
+	ok(said == ["ally_pw_wait"] and not Cond.ally_pw_open(), "Hasła po podróżniku: w życiu po kłamcy jest tylko myśl")
+	Cond._ally_first_impost()
+	ok(not Game.run.v2.has("impFirst"), "Hasła po podróżniku: kłamca nie wraca przed hasłami")
+	_life(5)
+	Game.start_run({"pet": "dog"})
+	Game.run.phase = "travel"
+	Cond._tick_allies(1.0)
+	ok(Cond.ally_pw_open() and said.size() == 2, "Hasła po podróżniku: hasła od 5. życia")
+	Bus.v2_event.disconnect(cb)
+	# zakończenie i przesłuchania według życia
+	_life(10)
+	ok(not Cond.life_ok("ending") and Cond.life_ok("interrog"), "Życia: przesłuchania od 9., zakończenie nie przed 11. życiem")
+	_life(11)
+	ok(Cond.life_ok("ending"), "Życia: zakończenie od 11. życia")
+	# punkt tańszy o 3% od śmierci kończącej 3. życie
+	_life(2)
+	ok(is_equal_approx(Cond.point_cost(), 1.0), "Punkty 3%: 2. życie bez zmian")
+	_life(3)
+	ok(is_equal_approx(Cond.point_cost(), 0.97), "Punkty 3%: koniec 3. życia, punkt za 97%")
+	_life(5)
+	ok(is_equal_approx(Cond.point_cost(), 0.97 * 0.97 * 0.97), "Punkty 3%: kolejne śmierci, coraz taniej")
+	# demon nieobecny od połowy 9. części (po drugim przesłuchaniu)
+	_fresh()
+	ok(not Cond.demon_absent(), "Demon: przed przesłuchaniami jest obecny")
+	Game.meta.story.seen["zd1"] = true
+	ok(not Cond.demon_absent(), "Demon: po pierwszym przesłuchaniu jeszcze obecny")
+	Game.meta.story.seen["zd2"] = true
+	var spoke := []
+	var cb2 := func(k, i):
+		if k == "demon_say":
+			spoke.append(i)
+	Bus.v2_event.connect(cb2)
+	Demon._say("Ha, ha, ha.", "laugh", true)
+	Bus.v2_event.disconnect(cb2)
+	ok(Cond.demon_absent() and spoke.is_empty() and Game.say("greet") == "", "Demon: od połowy 9. części nie mówi i się nie śmieje")
+	ok(Sprites.demon(96, "away") != null and Sprites.EYES.has("away"), "Demon: nieobecny wygląd (oczy w dół, bez błysku)")
+	# 9. część rozłożona na życie: fragmenty z przesłuchań co lives.interrogGap przystanków
+	_life(9)
+	Game.start_run({"pet": "dog"})
+	Game.meta.story.seen.erase("zd1")
+	Game.meta.story.seen.erase("zd2")
+	Game.meta.x.erase("zdAtS")
+	Game.meta.x.asked = 2
+	if not Game.meta.has("stats"):
+		Game.meta.stats = {}
+	Game.meta.stats.stations = 1000
+	Game.run.x.prison = [{"id": 9901, "name": "x", "look": {}, "from": "", "asked": -1}]
+	Game.run.station = 3
+	Ext.interrogate(9901)
+	var zd_a := bool(Game.meta.story.seen.get("zd1", false))
+	Game.meta.x.asked = 5
+	Game.meta.stats.stations = 1010
+	Game.run.station = 4
+	Ext.interrogate(9901)
+	var zd_b := bool(Game.meta.story.seen.get("zd2", false))
+	Game.meta.x.asked = 8
+	Game.meta.stats.stations = 1000 + int(Data.v2.lives.interrogGap)
+	Game.run.station = 6
+	Ext.interrogate(9901)
+	ok(zd_a and not zd_b and bool(Game.meta.story.seen.get("zd2", false)), "Przesłuchania: drugi fragment dopiero po lives.interrogGap przystankach")
+	# 11. część bardziej rozłożona: po oddaniu części naukowiec czeka ending.stepGap przystanków
+	var e := Cond._endg()
+	e.stepAtS = int(Game.meta.stats.stations)
+	ok(Cond.end_step_wait() == int(Data.v2.ending.stepGap) and int(Data.v2.ending.stepGap) > 0, "Koniec: przerwa między krokami")
+	Game.meta.stats.stations = int(Game.meta.stats.stations) + int(Data.v2.ending.stepGap)
+	ok(Cond.end_step_wait() == 0, "Koniec: po przerwie naukowiec mówi dalej")
 
 
 func S_look_same(a: Dictionary, b: Dictionary) -> bool:

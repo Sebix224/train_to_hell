@@ -237,7 +237,8 @@ func on_meet(d: Dictionary) -> void:
 	dm.outfits[o] = true
 	# Scena 8: po scenie 7 przy kolejnych spotkaniach jedno wspomnienie naraz (bez powtórek, dopóki są nowe)
 	d.memory = ""
-	if seen("s7"):
+	# od połowy 9. części demon nie mówi (odpowiedź autorki), więc i nie wspomina
+	if seen("s7") and not Cond.demon_absent():
 		var groups: Array = _txt().get("s8", [])
 		if not groups.is_empty():
 			var said: Array = dm.s8Said
@@ -274,22 +275,23 @@ func scene_due(point: String) -> String:
 	var lv := tree_levels()
 	# Rozmowy fabularne (od sceny 3) dopiero od 25. przystanku w pętli, po grze w karty
 	var story := int(r.station) >= int(_rule("storyFrom", 25))
+	# odpowiedź autorki: sceny rozłożone na życia (v2_rules.lives: s3, s4, s5, s6a, s7)
 	if point == "after":
 		if not seen("s1"):
 			return "s1"
 		if not seen("s2"):
 			return "s2" if int(r.station) >= 10 and since >= gap else ""
 		if not seen("s3"):
-			return "s3" if story and lv >= _need("s3") and since >= gap else ""
+			return "s3" if story and Cond.life_ok("s3") and lv >= _need("s3") and since >= gap else ""
 		if not seen("s4"):
-			return "s4" if story and lv >= _need("s4") and since >= gap else ""
+			return "s4" if story and Cond.life_ok("s4") and lv >= _need("s4") and since >= gap else ""
 		if not seen("s5"):
-			return "s5" if story and lv >= _need("s5") and since >= gap and int(Game.meta.loops) > int(dm.s4Loop) else ""
+			return "s5" if story and Cond.life_ok("s5") and lv >= _need("s5") and since >= gap and int(Game.meta.loops) > int(dm.s4Loop) else ""
 		if not seen("s6a"):
-			return "s6a" if story and lv >= _need("s6a") and since >= gap and int(dm.s6Left) <= 0 and not bool(dm.s6Now) else ""
+			return "s6a" if story and Cond.life_ok("s6a") and lv >= _need("s6a") and since >= gap and int(dm.s6Left) <= 0 and not bool(dm.s6Now) else ""
 	elif point == "roll":
 		if seen("s6a") and not seen("s7"):
-			return "s7" if story and lv >= _need("s7") and since >= gap and int(dm.since5) >= int(_rule("gap57", 6)) else ""
+			return "s7" if story and Cond.life_ok("s7") and lv >= _need("s7") and since >= gap and int(dm.since5) >= int(_rule("gap57", 6)) else ""
 	return ""
 
 
@@ -352,7 +354,7 @@ func line(key: String) -> String:
 
 ## Jedna wypowiedź w dolnym pasku ekranu. save: czy można ją zapisać w notatniku.
 func _say(text: String, kind: String, save: bool) -> void:
-	if text == "":
+	if text == "" or Cond.demon_absent():
 		return
 	var can := save and Cond.journal_unlocked()
 	Bus.v2_event.emit("demon_say", {"who": speaker(), "text": text, "kind": kind, "save": can, "station": int(Game.run.station) if Game.run != null else 0})
@@ -416,6 +418,7 @@ func tick(dt: float) -> void:
 	var r = Game.run
 	if r == null or r.over:
 		return
+	_absent_check()
 	var dm := st()
 	if not bool(dm.s6Now) or not (r.phase == "travel" or r.phase == "stop"):
 		return
@@ -427,6 +430,15 @@ func tick(dt: float) -> void:
 		_s6_say("asked")
 	elif not bool(dm.s6Said.get("boring", false)):
 		_s6_say("boring")
+
+
+## Zdarzenie dla symulacji i testów: chwila, od której demon jest nieobecny (raz na grę).
+func _absent_check() -> void:
+	var dm := st()
+	if bool(dm.get("absentSeen", false)) or not Cond.demon_absent():
+		return
+	dm.absentSeen = true
+	Bus.v2_event.emit("demon_absent", {})
 
 
 ## Dwoje pasażerów rozmawia o zwykłych sprawach (wpis w pasku zdarzeń). Zwraca true, gdy rozmowa się odbyła.

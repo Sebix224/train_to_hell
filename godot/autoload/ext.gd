@@ -996,13 +996,17 @@ func interrogate(id) -> Dictionary:
 		if Rng.chance(0.3):
 			if _inv_add("notes", 1):
 				res.text += " (Zapisujesz to: +1 notes.)"
-		if int(m.asked) % 3 == 0:
+		# odpowiedź autorki: przesłuchania (temat „Zdrajcy”) to 9. część fabuły
+		var st := int(Game.meta.get("stats", {}).get("stations", 0))
+		var gap_ok := not m.has("zdAtS") or st - int(m.zdAtS) >= int(Cond._rule(["lives", "interrogGap"], 0))
+		if int(m.asked) % 3 == 0 and Cond.life_ok("interrog") and gap_ok:
 			var frags := []
 			for f in Data.story.fragments:
 				if f.get("source", "") == "prison" and not Game.meta.story.seen.get(f.id, false):
 					frags.append(f)
 			frags.sort_custom(func(a, b): return int(a.order) < int(b.order))
 			if not frags.is_empty():
+				m.zdAtS = st
 				Game.meta.story.seen[frags[0].id] = true
 				Cond.story_point(false)
 				res.frag = frags[0].id

@@ -566,6 +566,9 @@ func render() -> void:
 		_:
 			pass
 
+	# odpowiedź autorki: od połowy 9. części demon nie patrzy na grę ani na gracza, jest nieobecny
+	if Cond.demon_absent():
+		mood = "away"
 	_stop.set_state(str(d.get("portal", "ziemia")), mood, str(d.get("outfit", "suit")))
 	var wide := WIDE.has(stage)
 	if wide != _wide:

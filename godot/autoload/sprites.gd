@@ -2065,7 +2065,7 @@ var DM := {
 	"hawaii": Color("#5d2f8c"), "flower": Color("#efe9f7"), "flower2": Color("#b99ae8"), "shorts": Color("#7c7887"), "flip": Color("#c3aef0"),
 	"club": Color("#c4cad8"),
 }
-const EYES := {"calm": 0, "grin": 1, "angry": 2}
+const EYES := {"calm": 0, "grin": 1, "angry": 2, "away": 3}
 const DEMON_W := 76
 const DEMON_H := 178
 
@@ -2103,11 +2103,17 @@ func _shadow_face(img: Image, cx: int, ey: int, k: int, mood: String) -> void:
 		elif mood == "angry":
 			var inner: int = -side
 			P(img, c.eye, [ex - 4 * k, ey - 2 * k + (2 * k if inner < 0 else 0), ex + 4 * k, ey - 2 * k + (2 * k if inner > 0 else 0), ex + 3 * k, ey + 2 * k, ex - 3 * k, ey + 2 * k])
+		elif mood == "away":
+			# odpowiedź autorki: od połowy 9. części demon jest nieobecny: oczy przymknięte, w dół i w bok, bez błysku
+			R(img, c.eye, ex - 4 * k, ey + 2 * k, 6 * k, maxi(1, k / 2 + 1))
+			continue
 		else:
 			P(img, c.eye, [ex - 4 * k, ey, ex - 1 * k, ey - 2 * k, ex + 3 * k, ey - 1 * k, ex + 4 * k, ey + 1 * k, ex, ey + 2 * k, ex - 3 * k, ey + 2 * k])
 		R(img, c.glint, ex + (1 * k if side < 0 else -2 * k), ey - 1 * k, maxi(1, k / 2 + 1), maxi(1, k / 2 + 1))
 	var my := ey + 9 * k
-	if mood == "grin":
+	if mood == "away":
+		R(img, c.eye, cx - 2 * k, my + 1 * k, 4 * k, maxi(1, k / 2))
+	elif mood == "grin":
 		P(img, c.eye, [cx - 9 * k, my - 1 * k, cx + 9 * k, my - 1 * k, cx + 6 * k, my + 3 * k, cx, my + 4 * k, cx - 6 * k, my + 3 * k])
 	elif mood == "angry":
 		R(img, c.eye, cx - 5 * k, my + 1 * k, 10 * k, maxi(1, k))

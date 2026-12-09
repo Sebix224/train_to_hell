@@ -3391,7 +3391,7 @@ func tree_frac() -> float:
 
 
 func end_note_due() -> bool:
-	return not explosion_known() and String(_sci().stage) == "none" and tree_frac() >= float(end_rule("notePct", 0.75))
+	return not explosion_known() and String(_sci().stage) == "none" and life_ok("ending") and tree_frac() >= float(end_rule("notePct", 0.75))
 
 
 func _endg() -> Dictionary:
@@ -3488,7 +3488,7 @@ func _end_talk_text(p: Dictionary) -> String:
 	var s := end_step()
 	if s.is_empty():
 		return ""
-	if int(e.said) < int(e.step):
+	if int(e.said) < int(e.step) and end_step_wait() <= 0:
 		_end_learn(s)
 		e.said = int(e.step)
 		_ev("end_step", {"step": String(s.id)})
@@ -3530,6 +3530,7 @@ func _end_choose(p: Dictionary, opt: String) -> Dictionary:
 			if not s.has("build"):
 				Ext._pay(s.get("need", {}))
 			e.step = int(e.step) + 1
+			e.stepAtS = int(Game.meta.get("stats", {}).get("stations", 0))
 			var text := _end_step_text(s, "theory")
 			if int(e.step) >= end_steps().size():
 				e.done = true
@@ -3547,7 +3548,17 @@ func _end_wants(p: Dictionary) -> bool:
 	if int(p.get("endRide", -999)) == int(p.get("boardS", -1)):
 		return false
 	var e := _endg()
-	return not bool(e.given) or int(e.said) < int(e.step) or end_can_give()
+	return not bool(e.given) or (int(e.said) < int(e.step) and end_step_wait() <= 0) or end_can_give()
+
+
+## Odpowiedź autorki: 11. część podzielona bardziej (między krokami jest miejsce na rozmowę z demonem).
+## Ile przystanków zostało, zanim naukowiec powie, co zbierać w następnym kroku (ending.stepGap od oddania części).
+func end_step_wait() -> int:
+	var e := _endg()
+	if not e.has("stepAtS"):
+		return 0
+	var done := int(Game.meta.get("stats", {}).get("stations", 0)) - int(e.stepAtS)
+	return maxi(0, int(end_rule("stepGap", 25)) - done)
 
 
 ## Pod koniec coraz więcej ataków: mnożnik częstości (zdrajcy, kłamcy, bóle głowy, zadrapania).
@@ -4887,7 +4898,7 @@ func is_traveler(p: Dictionary) -> bool:
 
 ## Podróżnicy pojawiają się dopiero od `traveler.firstStation` w pętli.
 func traveler_ok() -> bool:
-	return Game.run != null and int(Game.run.get("station", 0)) >= int(tv_rule("firstStation", 15))
+	return Game.run != null and life_ok("traveler") and int(Game.run.get("station", 0)) >= int(tv_rule("firstStation", 15))
 
 
 func _stops_word(n: int) -> String:
@@ -5333,7 +5344,7 @@ func _tv_stop() -> void:
 		if String(tv.orders[j].stage) == "done":
 			tv.orders.remove_at(j)
 	# nowy podróżnik (na razie losowo)
-	if int(r.station) >= int(tv_rule("firstStation", 15)) and not _tv_aboard() and Rng.chance(float(tv_rule("appear", 0.22))):
+	if life_ok("traveler") and int(r.station) >= int(tv_rule("firstStation", 15)) and not _tv_aboard() and Rng.chance(float(tv_rule("appear", 0.22))):
 		tv_board()
 	_tv_barter()
 
@@ -5820,6 +5831,33 @@ func can_ally(p: Dictionary) -> bool:
 ## (demon zabrał część ciała albo pociągu) czy części, których konduktor jeszcze nie umie zrobić
 ## (ma wszystko do części pociągu albo przepisu, brakuje tylko fachu), albo gdy naukowiec pisze, że potrzeba
 ## kogoś, kto umie budować (skrawek przy ~75% drzewka). Raz otwarte zostają na całą grę (meta.v2.allyOpen).
+## Odpowiedź autorki: fabuła rozłożona na życia. Numer życia: pierwsze = 1.
+func life_no() -> int:
+	return int(Game.meta.get("loops", 0)) + 1 if Game.meta != null else 1
+
+
+## Odpowiedź autorki: cena punktu (1.0 = 100%). Od śmierci kończącej życie points.cheaperFrom
+## każda śmierć robi punkt tańszym o points.cheaper (3%): 97%, 94,1%, 91,3%…
+func point_cost() -> float:
+	var k := life_no() - int(_rule(["points", "cheaperFrom"], 3)) + 1
+	if k <= 0:
+		return 1.0
+	return pow(1.0 - float(_rule(["points", "cheaper"], 0.03)), float(k))
+
+
+## Czy rzecz z tabeli (v2_rules.lives) może się już pojawić w tym życiu.
+func life_ok(key: String) -> bool:
+	return life_no() >= int(_rule(["lives", key], 1))
+
+
+## Odpowiedź autorki: od połowy 9. części (po drugim przesłuchaniu zdrajcy) demon jest nieobecny:
+## nie mówi, nie komentuje, nie śmieje się i nie patrzy na gracza.
+func demon_absent() -> bool:
+	if Game.meta == null or typeof(Game.meta.get("story")) != TYPE_DICTIONARY:
+		return false
+	return bool((Game.meta.story.get("seen", {}) as Dictionary).get("zd2", false))
+
+
 func ally_open() -> bool:
 	_ensure_meta()
 	var m: Dictionary = Game.meta.v2
@@ -6010,6 +6048,7 @@ func _tick_allies(dt: float) -> void:
 		if float(v.pwSayT) <= 0.0:
 			v.erase("pwSayT")
 			_ally_pw_idea()
+	_ally_pw_late()
 	if allies().is_empty() or r.phase != "travel":
 		return
 	# odpowiedź autorki: naukowiec w drodze do pracy przychodzi i mówi, co teraz zebrać
@@ -6077,7 +6116,9 @@ func _impost(imp: Dictionary, a: Dictionary) -> void:
 ## Odpowiedź autorki: raz, zanim są hasła, kłamca wygląda dokładnie jak sojusznik z dziennika i zabija konduktora.
 func _ally_first_impost() -> void:
 	var v = _v()
-	if allies().is_empty() or bool(v.get("impDone", false)):
+	_ensure_meta()
+	# raz na całą grę: po kłamcy, zanim są hasła (odpowiedź autorki: hasła po podróżniku), nie wraca
+	if allies().is_empty() or bool(v.get("impDone", false)) or bool(Game.meta.v2.get("pwWait", false)) or bool(Game.meta.v2.get("pwNext", false)) or bool((Game.meta.v2.get("tales", {}) as Dictionary).get("liar", false)):
 		return
 	if v.has("impFirst"):
 		var old := _passenger(int(v.impFirst))
@@ -6128,11 +6169,28 @@ func _impost_betray(p: Dictionary) -> void:
 
 func _ally_pw_idea() -> void:
 	_ensure_meta()
-	if bool(Game.meta.v2.get("allyPw", false)):
+	if bool(Game.meta.v2.get("allyPw", false)) or bool(Game.meta.v2.get("pwWait", false)):
+		return
+	# Odpowiedź autorki: hasła po podróżniku. Myśl zostaje w życiu po kłamcy, same hasła od życia lives.passwords.
+	var say := _ally_say("pwIdeaF" if bool(_v().get("pwF", false)) else "pwIdea", "")
+	if not life_ok("passwords"):
+		Game.meta.v2.pwWait = true
+		_ev("ally_pw_wait", {"say": say})
 		return
 	Game.meta.v2.allyPw = true
 	info_unlock("allyPw")
-	_ev("ally_pw", {"say": _ally_say("pwIdeaF" if bool(_v().get("pwF", false)) else "pwIdea", "")})
+	_ev("ally_pw", {"say": say})
+
+
+## Hasła odłożone na później (odpowiedź autorki: po podróżniku) otwierają się na początku życia, w którym już mogą.
+func _ally_pw_late() -> void:
+	_ensure_meta()
+	if not bool(Game.meta.v2.get("pwWait", false)) or not life_ok("passwords"):
+		return
+	Game.meta.v2.erase("pwWait")
+	Game.meta.v2.allyPw = true
+	info_unlock("allyPw")
+	_ev("ally_pw", {"say": ""})
 
 
 ## Odpowiedź autorki: zwierzę z czujnością (pies ma ją od urodzenia) daje szansę, że podszywający się zdradzi się.
@@ -6315,7 +6373,7 @@ func _tr_ok(p: Dictionary) -> bool:
 
 ## Pasażer zostaje zdrajcą (jeśli jest miejsce: maks. 6). why: first | chat | kids | black | stow
 func make_traitor(p: Dictionary, why: String) -> bool:
-	if not _tr_ok(p) or not traitor_room():
+	if not life_ok("traitors") or not _tr_ok(p) or not traitor_room():
 		return false
 	p.traitor = true
 	p.trWhy = why
@@ -6327,13 +6385,13 @@ func make_traitor(p: Dictionary, why: String) -> bool:
 func _tr_first() -> void:
 	var v = _v()
 	var r = Game.run
-	if bool(v.get("trFirst", false)):
+	if bool(v.get("trFirst", false)) or not life_ok("traitors"):
 		return
-	# Odpowiedź autorki: w pierwszej grze na 8. przystanku, w kolejnych nie ten sam (inny przystanek i inny sposób)
+	# Odpowiedź autorki: w pierwszej grze ze zdrajcami na 8. przystanku, w kolejnych nie ten sam (inny przystanek i inny sposób)
 	if not v.has("trFirstAt"):
 		var fa := int(tr_rule("firstAt", 8))
 		var spread: Array = tr_rule("firstSpread", [0, 3])
-		v.trFirstAt = fa if int(Game.meta.loops) == 0 else fa + Rng.irange(int(spread[0]), int(spread[1]))
+		v.trFirstAt = fa if life_no() == int(_rule(["lives", "traitors"], 1)) else fa + Rng.irange(int(spread[0]), int(spread[1]))
 	if int(r.station) < int(v.trFirstAt):
 		return
 	v.trFirst = true
@@ -6790,7 +6848,7 @@ func _bear_arrive() -> void:
 	var r = Game.run
 	var v = _v()
 	_ensure_meta()
-	if bool(Game.meta.v2.get("watch", false)) or int(v.get("bearPid", 0)) != 0:
+	if bool(Game.meta.v2.get("watch", false)) or int(v.get("bearPid", 0)) != 0 or not life_ok("bear"):
 		return
 	var p := Game.make_passenger("pomocnik")
 	p.name = _pax_say(["bear", "name"], "Mężczyzna w niedźwiedzim polarze")

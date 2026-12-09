@@ -1114,7 +1114,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				_toast(txt)
 		"illness":
 			_toast(txt if txt != "" else "Coś cię bierze.")
-		"ally_pw":
+		"ally_pw", "ally_pw_wait":
 			# odpowiedź autorki: po zdradzie kogoś, kto wyglądał jak sojusznik, konduktor wymyśla hasła (jego słowa, jego kolor)
 			if str(info.get("say", "")) != "" and ui != null and ui.has_method("show_speech"):
 				ui.show_speech({"text": str(info.say), "kind": "player"})

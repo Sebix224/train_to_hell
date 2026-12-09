@@ -1,7 +1,7 @@
 {
  "journalPause": 5.0,
  "ending": {"_": "Odpowiedź autorki: przy ok. 75% ulepszeń kartka o maszynie (skrawek); gracz daje ją naukowcom-sojusznikom, a oni w drodze do pracy mówią, co zebrać, aż zbierze wszystko. Pod koniec coraz więcej ataków. Kroki i maszyny pomocnicze zaproponował Claude.",
-  "notePct": 0.75, "scientists": ["uczony", "inzynier", "chemik", "biochemik", "biolog"], "callAfter": [15, 35],
+  "notePct": 0.75, "_stepGap": "Odpowiedź autorki: w 11. części kroki bardziej rozłożone; tyle przystanków po oddaniu części, zanim naukowiec powie o następnym kroku.", "stepGap": 25, "scientists": ["uczony", "inzynier", "chemik", "biochemik", "biolog"], "callAfter": [15, 35],
   "attackEvery": [50, 110], "attackGrow": 0.15, "headache": {"time": [5.0, 8.0], "px": 10.0, "stamina": 10.0}, "scratch": {"time": 1.6, "stamina": 6.0},
   "offers": [{"item": "olow", "n": [1, 3], "price": 6, "steps": ["s5", "s6"]}],
   "steps": [
@@ -143,7 +143,8 @@
  "banknotes": {"chance": 0.025, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
  "pech": {"dur": 40, "power": 0.3},
- "points": {"record": 0.5, "tale": 5},
+ "points": {"record": 0.5, "tale": 5, "_cheaper": "Odpowiedź autorki: punkt tańszy o 3% po każdej śmierci, od odpowiedniego i bezpiecznego momentu (cheaperFrom: od śmierci kończącej to życie; wcześniejsze życia bez zmian).", "cheaper": 0.03, "cheaperFrom": 3},
+ "lives": {"_": "Odpowiedź autorki: fabuła rozłożona na życia (tabela z raportu, hasła po podróżniku). Numer życia = meta.loops + 1. Rzecz czeka na swoje życie i dalej na swój przystanek. Sojusznicy i kłamca bez numeru (z potrzeby, ok. 53. minuta gry).", "traitors": 3, "traveler": 3, "bear": 4, "passwords": 5, "s3": 6, "s4": 6, "s5": 7, "s6a": 8, "s7": 8, "interrog": 9, "_interrogGap": "Fragmenty z przesłuchań (9. część) najwcześniej co tyle przejechanych przystanków (meta.stats.stations), żeby rozłożyły się na 9. życie; demon milknie po drugim.", "interrogGap": 200, "ending": 11},
  "energyFull": 100,
  "elements": {"beats": {"woda": "ogien", "ogien": "powietrze", "ziemia": "blyskawica", "powietrze": "lawa", "blyskawica": "woda", "lod": "ziemia", "lawa": "lod"},
   "beatMul": 1.5, "loseMul": 0.5, "comboMul": 1.3,

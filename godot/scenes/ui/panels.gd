@@ -723,6 +723,9 @@ func _pax_entry(e: Dictionary) -> Control:
 		var marks: Dictionary = e.get("marks", {})
 		for spec in [["liar", "Kłamca"], ["traitor", "Zdrajca"], ["useful", "Przydatny"]]:
 			var mk: String = spec[0]
+			# zdrajcy są od 3. życia (odpowiedź autorki: fabuła rozłożona na życia), wcześniej bez tego oznaczenia
+			if mk == "traitor" and not V.cb("life_ok", ["traitors"], true) and not bool(marks.get(mk, false)):
+				continue
 			var on: bool = bool(marks.get(mk, false))
 			fl.add_child(K.btn(("[x] " if on else "[ ] ") + str(spec[1]), "lamp_dark" if on else "ghost", _do(func(): V.c("pax_mark", [pid, mk])), "Oznaczenie w notesie"))
 		if bool(e.get("canThrow", false)):

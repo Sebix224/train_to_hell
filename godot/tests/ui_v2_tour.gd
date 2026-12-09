@@ -31,6 +31,9 @@ func _ready() -> void:
 		folder = OS.get_user_data_dir() + "/shots_v2"
 	DirAccess.make_dir_recursive_absolute(folder)
 	Save.enabled = false
+	# wycieczka pokazuje sceny bez czekania na kolejne życia; podział fabuły na życia
+	# (v2_rules.lives) sprawdza v2_selftest._lives_table
+	Data.v2.lives = {}
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
 	if in_main:
