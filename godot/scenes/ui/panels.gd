@@ -346,8 +346,13 @@ func _work() -> Array:
 		var gid: String = d.id
 		var sig := "%s|%d|%s|%s" % [gid, lvl, _aff(c), str(Game.has(c))]
 		out.append({"key": "g_" + gid, "sig": sig, "make": func(): return _gear_row(d, lvl, at_max, c)})
-	out.append(_section("t_train", "Pociąg"))
+	# Bez spoilerów: części pociągu robi się z sojusznikami, więc do tego czasu sekcji nie ma
+	var allies_open := V.cb("ally_open", [], true)
+	if allies_open:
+		out.append(_section("t_train", "Pociąg"))
 	for d in Data.train_parts:
+		if not allies_open:
+			break
 		var pid: String = d.id
 		# Ładunek pojawia się dopiero, gdy gracz wie, że wybuch jest możliwy (karteczka od naukowca)
 		if not V.cb("part_visible", [pid], true) and not r.train.has(pid):
@@ -373,7 +378,8 @@ func _work() -> Array:
 func _work_v2(out: Array) -> void:
 	var rf := func(): ui.refresh_panel(true)
 	# Prompt 19: maszyny odkryte od pasażerów; zbudowana pokazuje swoje przepisy
-	var shown := ["lab"]
+	# Laboratorium wymaga sojusznika (lekarz albo chemik): ukryte, dopóki sojusznicy się nie otworzą
+	var shown := ["lab"] if V.cb("ally_open", [], true) else []
 	for m in V.ca("machines_list"):
 		var mid := str(m.get("id", ""))
 		if bool(m.get("built", false)) or bool(m.get("ready", false)):

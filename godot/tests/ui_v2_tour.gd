@@ -619,6 +619,15 @@ func _find_text(root: Node, txt: String) -> Control:
 	return null
 
 
+func _has_label(root: Node, txt: String) -> bool:
+	for c in root.get_children():
+		if (c is Label or c is Button) and String(c.text).strip_edges() == txt and c.is_visible_in_tree():
+			return true
+		if _has_label(c, txt):
+			return true
+	return false
+
+
 func _has_text(root: Node, txt: String) -> bool:
 	for c in root.get_children():
 		if (c is Label or c is Button) and String(c.text).find(txt) >= 0 and c.is_visible_in_tree():
@@ -650,17 +659,17 @@ func _main_tour() -> void:
 	main.set_tab("work")
 	await _wait(0.4)
 	await shot("main_warsztat_tost")
-	# odpowiedź autorki: sojusznicy później; zanim są, Warsztat mówi tylko, że konduktor tego nie umie
+	# odpowiedź autorki: sojusznicy później i bez spoilerów; zanim są, w Warsztacie nie ma sekcji
+	# „Pociąg” ani „Laboratorium”, a w Apteczce nie ma przycisku Laboratorium
 	if not Cond.ally_open():
-		check(_has_text(main, "Nie umiesz tego zrobić.") and not _has_text(main, "Potrzebny sojusznik"), "main: przed sojusznikami Warsztat bez słowa „sojusznik”")
-		var nl := _find_text(main, "Nie umiesz tego zrobić.")
-		var up: Node = nl
-		while up != null and not (up is ScrollContainer):
-			up = up.get_parent()
-		if up != null and nl != null:
-			(up as ScrollContainer).ensure_control_visible(nl)
+		check(not _has_label(main, "Pociąg") and not _has_label(main, "Laboratorium") and not _has_text(main, "sojusznik"), "main: przed sojusznikami Warsztat bez sekcji Pociąg i Laboratorium")
 		await _wait(0.3)
 		await shot("warsztat_przed_sojusznikami")
+		main._hud_open("cabinet")
+		await _wait(0.3)
+		check(main._overlay.visible and _has_label(main._overlay, "Lustro") and not _has_label(main._overlay, "Laboratorium") and not _has_text(main._overlay, "laboratorium"), "main: przed sojusznikami Apteczka bez Laboratorium")
+		hud.close()
+		await _wait(0.2)
 	main._hud_open("cabinet")
 	await _wait(0.3)
 	await shot("main_apteczka")
@@ -805,6 +814,13 @@ func _p7_tour(main) -> void:
 	await _wait(0.4)
 	check(Cond.ally_open() and main._overlay.find_child("AllyMake", true, false) != null, "dziennik: po zabraniu ręki jest przycisk Sojusznik")
 	await shot("sojusznicy_otwarci")
+	main.hud.close()
+	main._hud_open("cabinet")
+	await _wait(0.3)
+	check(_has_label(main._overlay, "Laboratorium"), "po otwarciu sojuszników Apteczka ma Laboratorium")
+	main.hud.close()
+	main.hud.open_journal("pasazerowie")
+	await _wait(0.3)
 	r.x.deficits = keep_def
 	m2.learned = keep_learn
 	if keep_pw:

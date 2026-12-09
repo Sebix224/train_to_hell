@@ -742,12 +742,14 @@ func open(what: String) -> void:
 					ui.set_tab("body")))
 		"cabinet":
 			btns.add_child(K.btn("Lustro", "ghost_light", func(): open("mirror")))
-			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
+			if V.cb("ally_open", [], true):
+				btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
 		"notes":
 			if V.cb("journal_unlocked"):
 				btns.add_child(K.btn("Dziennik", "ghost_light", func(): open("journal")))
 		"furnace":
-			btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
+			if V.cb("ally_open", [], true):
+				btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
 		"lab":
 			btns.add_child(K.btn("Piec", "ghost_light", func(): open("furnace")))
 		"ally":

@@ -677,6 +677,24 @@ func _run_all() -> void:
 		if String(rc.def.id) == "stabilizator":
 			q18_has_rdzen = true
 	ok(not q18_has_rdzen, "przepis na stabilizator dopiero z wymiany")
+	# bez spoilerów: przepisy z sojusznikiem nie są pokazywane, zanim sojusznicy się otworzą
+	var q18_keep := bool(Game.meta.v2.get("allyOpen", false))
+	Game.meta.v2.erase("allyOpen")
+	r.items.stal = 1.0
+	r.items.kable = 1.0
+	var q18_job := false
+	if not Cond.ally_open():
+		for rc in Ext.recipes_shown():
+			if rc.def.has("needs"):
+				q18_job = true
+		ok(not q18_job, "przed sojusznikami nie widać przepisów z sojusznikiem")
+		Game.meta.v2.allyOpen = true
+		for rc in Ext.recipes_shown():
+			if String(rc.def.id) == "zlacze":
+				q18_job = true
+		ok(q18_job, "po otwarciu sojuszników widać złącze do kikuta")
+	if not q18_keep:
+		Game.meta.v2.erase("allyOpen")
 	ok(Data.find_by_id(Data.x.builds, "b_limb").cost.has("zlacze"), "ręka zastępcza ze złączem do kikuta")
 	ok(Data.find_by_id(Data.x.builds, "b_train").cost.has("chlodziwo"), "silnik pociągu z chłodziwem")
 
@@ -1809,12 +1827,19 @@ func _tales() -> void:
 	g.stowTaken = true
 	Cond.on_tribute_given([g])
 	ok(Cond.tale_points() == 20 and seen.has("stow"), "Punkty +5: zatrzymany gapowicz oddany demonowi")
+	# szósta sytuacja: pierwsza zbudowana ręka zastępcza (noga nic nie daje)
+	r.body.prawa_noga = "gone"
+	Ext._finish_build({"key": "prawa_noga", "part": "prawa_noga", "target": "limb", "label": "Prawa noga"})
+	ok(Cond.tale_points() == 20, "Punkty +5: noga nic nie daje")
+	r.body.lewa_reka = "gone"
+	Ext._finish_build({"key": "lewa_reka", "part": "lewa_reka", "target": "limb", "label": "Lewa ręka"})
+	ok(Cond.tale_points() == 25 and seen.has("hand") and String(r.body.lewa_reka) == "ok", "Punkty +5: pierwsza ręka zastępcza")
 	Bus.v2_event.disconnect(cb)
 	# po śmierci: doliczone bez mnożnika
 	var pts := Cond.run_points()
 	var base := maxi(1, int(round(float(pts.total) * float(Game.S.echoMul))))
 	Game.die("tribute")
-	ok(Game.death != null and int(Game.death.gain) == base + 20, "Punkty +5: doliczone po śmierci, bez mnożnika")
+	ok(Game.death != null and int(Game.death.gain) == base + 25, "Punkty +5: doliczone po śmierci, bez mnożnika")
 	# raz na całą grę: w kolejnym życiu te same sytuacje nic nie dają
 	Game.start_run({"pet": "dog"})
 	Cond.tale("bear")

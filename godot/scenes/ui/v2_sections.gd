@@ -278,7 +278,7 @@ static func cabinet(refresh: Callable) -> Control:
 			sub += " · nie wiesz, na co to"
 		if mid == "masc_kwiat" and V.cb("scratched"):
 			sub += " · posmaruj zadrapanie na dłoni"
-		elif known and have < 1 and mid != "masc_kwiat":
+		elif known and have < 1 and mid != "masc_kwiat" and V.cb("ally_open", [], true):
 			sub += " · zrobisz w laboratorium"
 		mc.add_child(K.ink(sub, 11, false, false))
 		row.add_child(mc)
@@ -288,7 +288,7 @@ static func cabinet(refresh: Callable) -> Control:
 		row.add_child(bt)
 		col.add_child(row)
 	if shown == 0:
-		col.add_child(K.ink("Pusto. Leki są u handlarza albo w laboratorium."))
+		col.add_child(K.ink("Pusto. Leki są u handlarza albo w laboratorium." if V.cb("ally_open", [], true) else "Pusto. Leki są u handlarza."))
 	if unknown > 0:
 		col.add_child(K.ink("Nieznane przepisy: %d. Pasażerowie wiedzą więcej, niż mówią." % unknown, 11, false, true))
 	out.append(b[0])

@@ -1140,8 +1140,11 @@ func recipes() -> Array:
 func recipes_shown() -> Array:
 	var made: Dictionary = Game.meta.v2.get("made", {}) if typeof(Game.meta.get("v2")) == TYPE_DICTIONARY else {}
 	var out := []
+	var allies_open := Cond.ally_open()
 	for rc in recipes():
 		var def: Dictionary = rc.def
+		if not allies_open and def.has("needs"):
+			continue
 		var any := bool(made.get(String(def.id), false))
 		for k in def.in.keys():
 			var have: float = float(Game.run.items.get(k, 0)) if Data.items.has(k) else inv_count(k)
@@ -1376,6 +1379,8 @@ func _finish_build(d: Dictionary) -> void:
 				r.train[d.part].broken = false
 		_:
 			r.body[d.part] = "ok"
+			if String(d.part) in ["prawa_reka", "lewa_reka"]:
+				Cond.tale("hand")
 	Game.calc()
 	var text := "Gotowe: %s ma naukowy zamiennik." % d.label
 	_log(text, "good")
