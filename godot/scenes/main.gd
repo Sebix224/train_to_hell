@@ -674,6 +674,9 @@ func _process(delta: float) -> void:
 		_hold = maxf(0.0, _hold - dt)
 	if mode == "game" and not pause.visible and api_ready and r != null and not r.over and _hold <= 0.0:
 		Game.tick(dt)
+		# odpowiedź autorki: duch pojawia się drugi raz, gdy nikt nie rozmawia (po pokazaniu skrawka naukowcowi)
+		if not dialog_open():
+			Cond.ghost2_try()
 		_update_hud()
 		_tick_pstate(dt)
 		_panel_t -= dt

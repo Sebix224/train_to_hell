@@ -33,6 +33,9 @@ func _ready() -> void:
 	# rzadkie mini jumpscare'y losują co klatkę; stare testy liczą na stałą kolejność losowania (własny test niżej)
 	var keep_scare := float(Data.v2.scares.every)
 	Data.v2.scares.every = 0.0
+	# ciemność w pociągu też losuje co klatkę i zabiera ludzi (własny test niżej)
+	var keep_dark := float(Data.v2.dark.every)
+	Data.v2.dark.every = 0.0
 	_run_all()
 	Data.v2.scares.every = keep_scare
 	Data.v2.lives = keep_lives
@@ -43,6 +46,7 @@ func _ready() -> void:
 	Data.v2.life0.on = keep_l0
 	_life0()
 	_pets_scares()
+	_dark(keep_dark)
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -1748,7 +1752,7 @@ func _allies_before_pw() -> void:
 	ok(String(d.name) == Cond.speaker(p) and String(d.info) == Cond.pax_info(p) and String(d.bg) == Cond.portrait_bg(p), "Hasła: ten sam opis co sojusznik w dzienniku")
 	var e := {}
 	Cond.decorate_view_pax(e, imp)
-	ok(not e.has("petMark") and not e.has("stress"), "Hasła: zwierzę nie psuje tej chwili")
+	ok(not e.has("stress"), "Hasła: zwierzę nie psuje tej chwili")
 	Cond._ally_arrive()
 	n = 0
 	for x in r.passengers:
@@ -1773,7 +1777,7 @@ func _allies_before_pw() -> void:
 	ok(not Cond.ally_pw_open(), "Hasła: myśl chwilę po starcie")
 	Cond._tick_allies(float(Data.v2.allies.pwSayAfter) + 0.1)
 	Bus.v2_event.disconnect(pw_cb)
-	ok(Cond.ally_pw_open() and Cond.info_known("allyPw") and said[0].begins_with("To nie był") and said[0].contains("Muszę coś wymyślić, aby nie dać się znowu nabrać..") and not Game.meta.v2.has("pwNext"), "Hasła: konduktor wymyśla hasła (zdanie autorki, wpis w Informacjach)")
+	ok(Cond.ally_pw_open() and Cond.info_known("allyPw") and said[0].begins_with("To nie był") and said[0].contains("Muszę coś wymyślić, aby nie dać się znowu nabrać…") and not Game.meta.v2.has("pwNext"), "Hasła: konduktor wymyśla hasła (zdanie autorki, wpis w Informacjach)")
 	Cond._ally_arrive()
 	ok(not Cond._v().has("impFirst") or not bool(Cond._passenger(int(Cond._v().impFirst)).get("impFirst", false)), "Hasła: scena się nie powtarza")
 	# teraz dawny sojusznik dostaje hasło
@@ -2693,6 +2697,15 @@ func _prompt11() -> void:
 	var sk: Dictionary = Data.story.petSkills
 	ok(String(sk.collect.levels[0]).find("podłogi") >= 0 and (sk.watch.levels as Array).size() == 4, "P11: umiejętności z opisem")
 	Bus.v2_event.disconnect(on_ev)
+	# odpowiedź autorki: to samo zwierzę zawsze jest z graczem, także po śmierci (bez wyboru na 2. przystanku)
+	Game.start_run({})
+	r = Game.run
+	ok(r.pet != null and String(r.pet.kind) == "rabbit" and String(r.pet.name) == "Kostek" and Cond.pet_find_state() == "done" and not Cond.pet_holds(), "Zwierzę: po śmierci to samo zwierzę od początku życia")
+	ok(not bool(r.v2.get("petNameAsk", false)), "Zwierzę: z imieniem nie pyta o nie znowu")
+	Game.meta.v2.petName = ""
+	Game.start_run({})
+	r = Game.run
+	ok(r.pet != null and String(r.pet.kind) == "rabbit" and bool(r.v2.get("petNameAsk", false)), "Zwierzę: zginęło bez imienia, więc imię znów na 3. przystanku")
 	# wyzwanie bez zwierzęcia: nic się nie pojawia
 	Game.meta = Game.new_meta()
 	Game.start_run({"challengeId": "c_nopet", "pet": "dog"})
@@ -2732,20 +2745,71 @@ func _prompt12() -> void:
 			if e.id == pid:
 				return e
 		return {}
-	ok(int(vp.call(liar.id).get("stress", 0)) == 1 and int(vp.call(calm.id).get("stress", 0)) == 0, "P12: poz. 1 pies wyczuwa stres")
-	r.pet.sk.watch = 2
-	ok(int(vp.call(liar.id).get("stress", 0)) == 2, "P12: poz. 2 odróżnia silny strach przed kłamstwem")
-	r.pet.sk.watch = 3
-	ok(String(vp.call(liar.id).get("petMark", "")) == "liar" and String(vp.call(tr.id).get("petMark", "")) != "traitor", "P12: poz. 3 wskazuje kłamcę")
+	# odpowiedź autorki: nic na tacy. Jeden znak dla każdego spiętego, zwierzę zauważa tylko część z nich.
+	var marked := func(lvl: int) -> Dictionary:
+		r.pet.sk.watch = lvl
+		var out := {"tense": 0, "seen": 0, "calm": 0, "two": 0, "marks": 0}
+		var st0 := int(r.stats.stations)
+		for leg in 40:
+			r.stats.stations = st0 + leg
+			for e in Game.view().passengers:
+				var q := Cond._passenger(int(e.id))
+				if q.is_empty() or bool(q.get("impFirst", false)):
+					continue
+				if Cond.pax_stress(q) > 0:
+					out.tense += 1
+					if int(e.get("stress", 0)) > 0:
+						out.seen += 1
+				elif int(e.get("stress", 0)) > 0:
+					out.calm += 1
+				if int(e.get("stress", 0)) >= 2:
+					out.two += 1
+				if e.has("petMark"):
+					out.marks += 1
+		r.stats.stations = st0
+		return out
+	var m1: Dictionary = marked.call(1)
+	var m4: Dictionary = marked.call(4)
+	var f1 := float(m1.seen) / maxf(1.0, float(m1.tense))
+	var f4 := float(m4.seen) / maxf(1.0, float(m4.tense))
+	ok(int(m1.calm) == 0 and int(m4.calm) == 0, "Czujność: spokojnych zwierzę nie oznacza")
+	ok(int(m1.two) == 0 and int(m4.two) == 0 and int(m1.marks) == 0 and int(m4.marks) == 0, "Czujność: jeden znak, bez kłamcy i zdrajcy nad głową")
+	ok(f1 > 0.2 and f1 < 0.5 and f4 > 0.6 and f4 < 0.8 and f4 > f1, "Czujność: zauważa część spiętych (poz. 1 %.2f, poz. 4 %.2f, najwyżej ok. 70%%)" % [f1, f4])
+	ok(Cond.pax_stress(tr) == 2 and Cond.pax_stress(liar) == 2 and Cond.pax_stress(calm) == 0, "Czujność: zdrajca i kłamca są spięci, spokojny nie")
+	# warczenie w rozmowie: z szansą, czasem też na niewinnego spiętego
+	var inno: Dictionary = _pw(6)
+	inno.liar = false
+	inno.traitor = false
+	inno.stressN = true
+	inno.need = null
+	var rate := func(q: Dictionary, lvl: int) -> float:
+		r.pet.sk.watch = lvl
+		var n := 0
+		var st0 := int(r.stats.stations)
+		for leg in 400:
+			r.stats.stations = st0 + leg + 1
+			if Cond.pet_react(q):
+				n += 1
+		r.stats.stations = st0
+		return float(n) / 400.0
+	var rt4: float = rate.call(tr, 4)
+	var ri4: float = rate.call(inno, 4)
+	var rc4: float = rate.call(calm, 4)
+	var rt2: float = rate.call(tr, 2)
+	ok(rt4 > 0.5 and rt4 < 0.7 and ri4 > 0.07 and ri4 < 0.25 and rc4 == 0.0 and rt2 < rt4, "Czujność: warczy w rozmowie z szansą (zdrajca %.2f, niewinny spięty %.2f, spokojny %.2f, poz. 2 %.2f)" % [rt4, ri4, rc4, rt2])
 	r.pet.sk.watch = 4
-	ok(String(vp.call(tr.id).get("petMark", "")) == "traitor", "P12: poz. 4 wskazuje zdrajcę")
+	r.stats.stations = int(r.stats.stations) + 1000
+	tr.reactLeg = -1
+	var dd := Cond.speak(tr.id)
+	ok(String(dd.get("small", "")) == ("%s warczy." % Cond.pet_name()) if bool(tr.get("petReact", false)) else not dd.has("small"), "Czujność: warczenie w rozmowie jako mała linijka")
 	for p in r.passengers:
 		if p.id != tr.id:
 			p.traitor = false
 	r.x.timers.traitor = 5.0
 	r.x.erase("trNext")
 	Cond._tick_pet_warn()
-	ok(int(r.x.get("trNext", -1)) == int(tr.id), "P12: poz. 4 ostrzega przed atakiem zdrajcy")
+	ok(int(r.x.get("trNext", -1)) == int(tr.id), "P12: poz. 4 czasem ostrzega przed atakiem (bez numeru)")
+	ok(not String(Data.story.petSkills.warn).contains("{no}"), "Czujność: ostrzeżenie nie wskazuje, kto")
 	# --- kot: polowanie
 	_fresh({"m_pet": 1})
 	r = Game.run
@@ -3186,6 +3250,21 @@ func _ending() -> void:
 	var res := Cond.dialog_choose(sci.id, "end_scrap")
 	ok(String(res.text) == "To może spowodować wybuch, gdy się zbuduje tę maszynę. Ale widzisz, nie ma tu paru ważnych informacji.", "Koniec: naukowiec o wybuchu (zdanie autorki)")
 	ok(Cond.end_journal().is_empty() and not Cond.end_learned("nawijarka"), "Koniec: po skrawku jeszcze nie wiadomo, co zbierać")
+	# odpowiedź autorki: duch pojawia się drugi raz, wyraźniejszy, ze zdaniem autorki
+	var gsay := [""]
+	var gcb := func(k, i):
+		if k == "ghost_say":
+			gsay[0] = String(i.get("text", ""))
+	Bus.v2_event.connect(gcb)
+	ok(String(Game.meta.v2.get("ghost2", "")) == "due" and not Cond.ghost2_on(), "Duch: po skrawku czeka, aż gracz zamknie rozmowę")
+	ok(Cond.ghost2_try() and Cond.ghost2_on() and bool(Game.view().v2.ghost) and bool(Game.view().v2.ghostClear), "Duch: pojawia się drugi raz, wyraźniejszy")
+	ok(gsay[0] == "Farmazony, bajka, gdybanie, ryzyko, które sprowadziły na nas klęskę, śmierci. Nadzieja zabija. Młody człowieku, nie idź tędy.", "Duch: zdanie autorki")
+	ok(not Cond.ghost2_try(), "Duch: tylko raz")
+	_tick(0.3)
+	ok(float(Cond._v().ghost2T) < float(Data.v2.ghost2.dur), "Duch: widać go chwilę")
+	Cond._v().ghost2T = 0.0
+	ok(not Cond.ghost2_on() and not bool(Game.view().v2.ghost), "Duch: znika")
+	Bus.v2_event.disconnect(gcb)
 	# w drodze do pracy naukowiec sam podchodzi i mówi, co teraz zebrać
 	sci.toWork = true
 	sci.boardS = int(r.stats.stations)
@@ -3554,3 +3633,106 @@ func _pets_scares() -> void:
 	ok(scared.call(), "Jumpscare: potem rzadko w trakcie gry")
 	Data.v2.scares.every = keep
 	Bus.v2_event.disconnect(rec)
+
+
+# ---------------------------------------------------------------- odpowiedź autorki: ciemność w pociągu
+
+func _dark(every: float) -> void:
+	Data.v2.dark.every = every
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 1
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.turn = false
+	r.phase = "travel"
+	var evs := []
+	var rec := func(kind: String, info: Dictionary): evs.append([kind, info.duplicate()])
+	Bus.v2_event.connect(rec)
+	var darked := func() -> bool:
+		for e in evs:
+			if String(e[0]) == "dark":
+				return true
+		return false
+	ok(not Cond.life_ok("dark"), "Ciemność: nie w 2. życiu")
+	Data.v2.dark.every = 1.0
+	r.time = 2000.0
+	_tick(5.0)
+	ok(not darked.call(), "Ciemność: dopiero od 3. życia")
+	Game.meta.loops = 2
+	r.time = 100.0
+	_tick(5.0)
+	ok(Cond.life_ok("dark") and not darked.call(), "Ciemność: nigdy na początku życia")
+	r.time = 2000.0
+	r.phase = "stop"
+	_tick(5.0)
+	ok(not darked.call(), "Ciemność: nie na postoju, tylko w czasie jazdy")
+	Data.v2.dark.every = 0.0
+	# sojusznik w wagonie, reszta zwykłych pasażerów
+	r.phase = "travel"
+	Game.meta.v2.journalOpen = true
+	var al: Dictionary = {}
+	for p in r.passengers:
+		if Cond._dark_ok(p) and Cond.people_ok(p) and int(p.get("wagon", 0)) == Cond.wagon():
+			al = p
+			break
+	Cond.people_keep(al)
+	Cond.allies().append({"pid": int(al.id), "a": "Zjadłem kromkę.", "b": "Wolę z dżemem.", "look": (al.look as Dictionary).duplicate(true), "name": "", "bg": "black",
+		"job": String(al.get("job", "")), "home": "", "age": 30})
+	al.allyNo = false
+	var n0: int = r.passengers.size()
+	Data.v2.dark.ally = 1.0
+	Data.v2.dark.back = 1.0
+	Cond.dark_start()
+	ok(darked.call() and Cond.dark_on(), "Ciemność: gaśnie światło")
+	_tick(0.4)
+	ok(float(Game.view().blackout) > 0.9, "Ciemność: w widoku ciemno")
+	_tick(2.5)
+	var taken := []
+	for e in evs:
+		if String(e[0]) == "dark_take":
+			taken = e[1].ids
+	var gone: int = n0 - r.passengers.size()
+	ok(gone >= 2 and gone <= 4 and taken.size() == gone, "Ciemność: znika garstka pasażerów (%d)" % gone)
+	ok(taken.has(int(al.id)) and Cond._passenger(int(al.id)).is_empty(), "Ciemność: czasem sojusznik")
+	ok(not Cond.dark_on() and float(Game.view().blackout) == 0.0, "Ciemność: światło wraca")
+	var P: Dictionary = Cond._people()
+	var key := str(int(al.id))
+	ok(P.p.has(key) and int(P.p[key].get("darkBack", -1)) > int(Game.meta.stats.stations) and not P.gone.has(key), "Ciemność: sojusznik wróci po jakimś czasie")
+	ok(not Cond.ally_of(al.id).is_empty(), "Ciemność: do powrotu karta sojusznika zostaje")
+	# zanim minie czas, nie wraca
+	var drawn := false
+	for i in 200:
+		var q := Cond.people_draw(String(al.get("job", "")))
+		if not q.is_empty() and int(q.id) == int(al.id):
+			drawn = true
+	ok(not drawn, "Ciemność: nie wraca przed czasem")
+	Game.meta.stats.stations = int(P.p[key].darkBack) + 1
+	var back := {}
+	for i in 400:
+		var q2 := Cond.people_draw(String(al.get("job", "")))
+		if not q2.is_empty() and int(q2.id) == int(al.id):
+			back = q2
+			break
+	ok(not back.is_empty() and not back.has("darkBack") and not P.p[key].has("darkBack"), "Ciemność: wraca po swoim czasie")
+	ok(Cond.ally_of(al.id).is_empty() and not bool(back.get("allyNo", false)), "Ciemność: kto wraca, nie pamięta (już nie sojusznik)")
+	# reszta znika na zawsze
+	Data.v2.dark.back = 0.0
+	Data.v2.dark.ally = 0.0
+	evs.clear()
+	Cond.dark_start()
+	_tick(3.0)
+	for e in evs:
+		if String(e[0]) == "dark_take":
+			taken = e[1].ids
+	var forever := true
+	for id in taken:
+		if not P.gone.has(str(int(id))):
+			forever = false
+	ok(not taken.is_empty() and forever, "Ciemność: inni znikają na zawsze")
+	Data.v2.dark.ally = 0.2
+	Data.v2.dark.back = 0.5
+	Bus.v2_event.disconnect(rec)
+	Data.v2.dark.every = every

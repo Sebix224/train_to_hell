@@ -2297,6 +2297,16 @@ func remember_pet() -> void:
 	Game.meta.v2.petName = String(r.pet.get("name", ""))
 
 
+## Odpowiedź autorki: zwierzę jest zawsze to samo i zawsze z graczem. Gdy zginęło bez imienia (przed 3. przystankiem),
+## konduktor nadaje je w tym życiu, jak przy pierwszym znalezieniu.
+func pet_carry() -> void:
+	var r = Game.run
+	if r == null or r.pet == null or not bool(r.get("petCarry", false)) or String(r.pet.get("name", "")) != "":
+		return
+	_v().petNameAsk = true
+	_v().petNameTk = int(r.stats.get("tickets", 0))
+
+
 func _pet_rule(key: String, def = null):
 	return _rule(["pet", key], def)
 
@@ -2557,21 +2567,52 @@ func pax_stress(p: Dictionary) -> int:
 	return 1 if bool(p.get("stressN", false)) else 0
 
 
-## Znaki nad głową w widoku wagonu (Game.view): stres, kłamca, zdrajca.
+## Znak nad głową w widoku wagonu (Game.view): zwierzę wyczuwa napięcie (odpowiedź autorki: nic na tacy).
+## Jeden znak dla wszystkich spiętych: ten, kto boi się, że kłamstwo wyjdzie na jaw (kłamca, zdrajca), wygląda
+## tak samo jak ten, kto boi się o życie albo myśli o czymś innym (p.stressN). Zwierzę zauważa tylko część
+## spiętych (pet.sense według poziomu czujności, najwyżej ok. 70%), więc gracz i tak musi rozmawiać i decydować sam.
 func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
 	var w := pet_power("watch")
 	if w <= 0:
 		return
-	var s := pax_stress(p)
-	if s <= 0 or bool(p.get("impFirst", false)):
+	if pax_stress(p) <= 0 or bool(p.get("impFirst", false)):
 		return
 	if not pet_here() and posmod(int(p.id) * 7919, 100) >= int(float(_pet_rule("mechSense", 0.5)) * 100.0):
 		return  # maszyna: słabsza wersja, wyczuwa tylko część ludzi
-	e.stress = 1 if w < 2 else s
-	if w >= 3 and (bool(p.get("liar", false)) or (p.get("need") != null and bool(p.need.get("lie", false)))):
-		e.petMark = "liar"
-	if w >= 4 and bool(p.get("traitor", false)):
-		e.petMark = "traitor"
+	var c: Array = _pet_rule("sense", [0.35, 0.5, 0.6, 0.7])
+	var ch := float(c[clampi(w - 1, 0, c.size() - 1)])
+	# ten sam wynik przez cały przejazd (bez losowania w rysowaniu); wyższy poziom widzi tych samych i więcej
+	var leg := int(Game.run.stats.get("stations", 0))
+	if _mix(int(p.id), leg) >= int(ch * 1000.0):
+		return
+	e.stress = 1
+
+
+## Stały „los” 0..999 dla pary liczb (bez zużywania generatora przy rysowaniu).
+func _mix(a: int, b: int) -> int:
+	var x := (a * 73856093) ^ (b * 19349663)
+	x = (x ^ (x >> 16)) * 0x45d9f3b
+	x = (x ^ (x >> 16)) * 0x45d9f3b
+	x = x ^ (x >> 16)
+	return posmod(x, 1000)
+
+
+## Odpowiedź autorki: zwierzę, które ma do tego węch (pies, własna gałąź czujności), ułatwia rozmowy:
+## czasem warczy na kogoś, kto boi się, że coś wyjdzie na jaw (pet.react według poziomu, najwyżej ok. 60%),
+## ale czasem też na kogoś, kto jest spięty z innego powodu (pet.reactFalse). Kot i królik mają czujność
+## najwyżej do 2. poziomu, więc mniejsze szanse. Raz na przejazd na osobę; tylko żywe zwierzę przy konduktorze.
+func pet_react(p: Dictionary) -> bool:
+	var w := pet_skill("watch") if pet_here() else 0
+	var s := pax_stress(p)
+	if w <= 0 or s <= 0 or bool(p.get("impFirst", false)) or p.has("impost"):
+		return false
+	var leg := int(Game.run.stats.get("stations", 0))
+	if int(p.get("reactLeg", -1)) != leg:
+		p.reactLeg = leg
+		var c: Array = _pet_rule("react", [0.15, 0.3, 0.45, 0.6])
+		var ch := float(c[clampi(w - 1, 0, c.size() - 1)]) if s >= 2 else float(_pet_rule("reactFalse", 0.15))
+		p.petReact = Rng.chance(ch)
+	return bool(p.get("petReact", false))
 
 
 ## Pies na 4. poziomie czujności ostrzega przed atakiem zdrajcy (kilka sekund wcześniej).
@@ -2595,8 +2636,12 @@ func _tick_pet_warn() -> void:
 		return
 	var tp: Dictionary = Rng.pick(pool)
 	r.x.trNext = int(tp.id)
-	_log(_pet_say(["petSkills", "warn"], "{pet} warczy. Zdrajca szykuje atak.").replace("{pet}", pet_name()).replace("{no}", str(int(tp.get("no", tp.id)))), "bad")
-	_ev("pet_warn", {"pid": int(tp.id)})
+	# odpowiedź autorki: nic na tacy. Zwierzę ostrzega tylko z szansą (jak przy rozmowie) i nie wskazuje kogo.
+	var c: Array = _pet_rule("react", [0.15, 0.3, 0.45, 0.6])
+	if not Rng.chance(float(c[clampi(pet_skill("watch") - 1, 0, c.size() - 1)])):
+		return
+	_log(_pet_say(["petSkills", "warn"], "{pet} warczy. Zdrajca szykuje atak.").replace("{pet}", pet_name()), "bad")
+	_ev("pet_warn", {})
 
 
 ## Mnożnik ilości tego, co przynosi zwierzak (podstawa zbierania: zamiast 1 kartki 3).
@@ -3104,6 +3149,9 @@ func tick(dt: float, real: float) -> void:
 		return
 	_tick_l0(dt)
 	_tick_scare(dt)
+	_tick_dark(dt)
+	if float(v.get("ghost2T", 0.0)) > 0.0:
+		v.ghost2T = maxf(0.0, float(v.ghost2T) - dt)
 	_tick_sci()
 	_tick_lady(dt)
 	_tick_pax(dt)
@@ -3181,7 +3229,7 @@ func view_v2() -> Dictionary:
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "pechRolls": int(v.pech.get("rolls", 0)), "journal": journal_unlocked(),
 		"energy": int(v.get("energy", 0)),
 		"scene": scene(),
-		"ghost": l0_ghost_on(),
+		"ghost": l0_ghost_on() or ghost2_on(), "ghostClear": ghost2_on(),
 		"roomOpen": room_open(), "workerStop": worker_stop(), "idle": float(v.idle), "pickups": pickups_here(),
 	}
 
@@ -3535,6 +3583,9 @@ func _end_choose(p: Dictionary, opt: String) -> Dictionary:
 			if bool(e.given) or not is_scientist(p):
 				return {"text": "", "close": true}
 			e.given = true
+			# odpowiedź autorki: teraz duch starszego konduktora pojawia się drugi raz, wyraźniejszy
+			if String(Game.meta.v2.get("ghost2", "")) == "":
+				Game.meta.v2.ghost2 = "due"
 			_ev("end_scrap", {"pid": int(p.id)})
 			return {"text": _end_say("scrapSay", ""), "close": false}
 		"end_give":
@@ -4413,6 +4464,8 @@ func speak(pid) -> Dictionary:
 	_note_btn(p, out)
 	if _ally_speak(p, out):
 		return out
+	if pet_react(p):
+		out.small = _ally_say("growl", "{pet} warczy.").replace("{pet}", pet_name())
 	if p.need != null and String(p.need.get("kind", "")) != "":
 		out.kind = "trade"
 		out.text = String(p.get("needLine", ""))
@@ -5443,9 +5496,9 @@ func decorate_pax(p: Dictionary) -> void:
 		p.liar = Rng.chance(liar_chance(p))
 	if not p.has("empathy"):
 		p.empathy = Rng.chance(float(ally_rule("empathy", 0.34)))
-	# Prompt 12: zwykły stres (np. z podróży), który pies odróżnia od strachu kłamcy
+	# Prompt 12 i odpowiedź autorki: zwykły stres (o życie, z podróży, inne myśli); zwierzę nie odróżnia go od strachu kłamcy
 	if not p.has("stressN"):
-		p.stressN = Rng.chance(float(_rule(["pet", "stressNormal"], 0.2)))
+		p.stressN = Rng.chance(float(_rule(["pet", "stressNormal"], 0.35)))
 	# Dojazd (Prompt 32): każdy ma swój przystanek domu i pracy i zawsze na nich wsiada i wysiada. Gapowicz wiadomy od wejścia.
 	if not p.has("boardS"):
 		p.boardS = int(Game.run.stats.get("stations", 0)) if Game.run != null else 0
@@ -6245,7 +6298,7 @@ func _ally_pw_late() -> void:
 
 
 ## Odpowiedź autorki: zwierzę z czujnością (pies ma ją od urodzenia) daje szansę, że podszywający się zdradzi się.
-## Szansa według poziomu czujności; tylko żywe zwierzę przy konduktorze, nie maszyna.
+## Szansa według poziomu czujności (najwyżej ok. 60%, nic na tacy); tylko żywe zwierzę przy konduktorze, nie maszyna.
 func pet_sniff() -> float:
 	var w := pet_skill("watch") if pet_here() else 0
 	if w <= 0:
@@ -7138,20 +7191,29 @@ func people_draw(job: String = "") -> Dictionary:
 	var tr_full := traitor_count() >= int(pax_rule("maxTraitors", 6))
 	var regs := []
 	var rest := []
+	var dues := []
+	var now := int(Game.meta.get("stats", {}).get("stations", 0))
 	for key in P.p.keys():
 		if here.has(key):
 			continue
 		var rec: Dictionary = P.p[key]
+		# zniknięty w ciemności wraca dopiero po swoim czasie, a potem przy pierwszej okazji
+		if rec.has("darkBack") and int(rec.darkBack) > now:
+			continue
 		if job != "" and String(rec.get("job", "")) != job:
 			continue
 		if job == "" and String(rec.get("job", "")) == "podroznik" and not traveler_ok():
 			continue
 		if bool(rec.get("traitor", false)) and (tr_full or not life_ok("traitors")):
 			continue
-		if bool(rec.get("reg", false)):
+		if rec.has("darkBack"):
+			dues.append(rec)
+		elif bool(rec.get("reg", false)):
 			regs.append(rec)
 		else:
 			rest.append(rec)
+	if not dues.is_empty():
+		return _people_back(Rng.pick(dues))
 	var full := people_full()
 	if job != "" and not full and Rng.chance(float(_rule(["people", "sameJobNew"], 0.35))):
 		return {}
@@ -7169,7 +7231,11 @@ func people_full() -> bool:
 
 
 func _people_back(rec: Dictionary) -> Dictionary:
+	var dark := rec.has("darkBack")
+	rec.erase("darkBack")
 	var p: Dictionary = rec.duplicate(true)
+	if dark:
+		_dark_forget(p)
 	p.seat = -1
 	p.need = null
 	p.changedAt = int(Game.run.station)
@@ -8078,3 +8144,162 @@ func _tick_scare(dt: float) -> void:
 	if every <= 0.0 or not Rng.chance(dt / every):
 		return
 	_ev("scare", {"big": false, "dur": float(_rule(["scares", "dur"], 0.5)), "mini": true})
+
+
+# =====================================================================
+# Odpowiedź autorki: ciemność w pociągu
+# Czasem w czasie jazdy gaśnie światło i znika garstka pasażerów, czasem sojusznik. Część wraca po jakimś
+# czasie i nie pamięta (sojusznik przestaje nim być i nie zna hasła; trzeba szukać kolejnych), reszta znika
+# na zawsze. Częstotliwość w v2_rules.dark (wybrał Claude). Bez tekstów: gracz widzi ciemność i puste miejsca.
+# =====================================================================
+
+func dark_rule(key: String, def = null):
+	return _rule(["dark", key], def)
+
+
+## Ciemność w widoku (0..1): szybko gaśnie, wolniej wraca światło.
+func dark_amt() -> float:
+	var v = _v()
+	if v == null:
+		return 0.0
+	var t := float(v.get("darkT", 0.0))
+	if t <= 0.0:
+		return 0.0
+	var el := float(dark_rule("dur", 2.6)) - t
+	return clampf(minf(el / 0.35, t / 0.7), 0.0, 1.0)
+
+
+func dark_on() -> bool:
+	var v = _v()
+	return v != null and float(v.get("darkT", 0.0)) > 0.0
+
+
+func _tick_dark(dt: float) -> void:
+	var r = Game.run
+	var v = _v()
+	if float(v.get("darkT", 0.0)) > 0.0:
+		v.darkT = maxf(0.0, float(v.darkT) - dt)
+		# w najciemniejszej chwili ludzie znikają
+		if not bool(v.get("darkDone", true)) and float(v.darkT) <= float(dark_rule("dur", 2.6)) * 0.55:
+			v.darkDone = true
+			_dark_take()
+		return
+	if life0() or not life_ok("dark") or String(r.phase) != "travel" or r.eventId != null:
+		return
+	if float(r.time) < float(dark_rule("after", 900.0)):
+		return
+	var every := float(dark_rule("every", 3000.0))
+	if every <= 0.0 or not Rng.chance(dt / every):
+		return
+	dark_start()
+
+
+## Gaśnie światło (też do testów i wycieczki).
+func dark_start() -> void:
+	var v = _v()
+	if v == null or float(v.get("darkT", 0.0)) > 0.0:
+		return
+	v.darkT = float(dark_rule("dur", 2.6))
+	v.darkDone = false
+	_ev("dark", {"dur": float(v.darkT)})
+
+
+## Kto może zniknąć: zwykli pasażerowie (nie naukowiec, nie mężczyzna w polarze itp.), nie ten przy kasowaniu.
+func _dark_ok(p: Dictionary) -> bool:
+	if pax_special(p) or _is_punching(p.id) or p.has("impost") or bool(p.get("l0q", false)) or bool(p.get("ftWoman", false)):
+		return false
+	return true
+
+
+func _dark_take() -> Array:
+	var r = Game.run
+	var w := wagon()
+	var here := []
+	var rest := []
+	var al := []
+	for p in r.passengers:
+		if not _dark_ok(p):
+			continue
+		if not ally_of(p.id).is_empty():
+			al.append(p)
+		elif int(p.get("wagon", 0)) == w:
+			here.append(p)
+		else:
+			rest.append(p)
+	var tk: Array = dark_rule("take", [2, 4])
+	var n := Rng.irange(int(tk[0]), int(tk[tk.size() - 1]))
+	var out := []
+	# czasem sojusznik
+	if not al.is_empty() and Rng.chance(float(dark_rule("ally", 0.2))):
+		out.append(Rng.pick(al))
+	# co najmniej jedno puste miejsce w wagonie konduktora, żeby gracz to zauważył
+	if not here.is_empty() and out.size() < n:
+		var q = Rng.pick(here)
+		here.erase(q)
+		out.append(q)
+	var pool := here + rest
+	while out.size() < n and not pool.is_empty():
+		var q2 = Rng.pick(pool)
+		pool.erase(q2)
+		out.append(q2)
+	var ids := []
+	for p in out:
+		_dark_vanish(p)
+		ids.append(int(p.id))
+	_ev("dark_take", {"ids": ids})
+	return ids
+
+
+## Znika: z szansą wraca po jakimś czasie (i nie pamięta), inaczej na zawsze.
+func _dark_vanish(p: Dictionary) -> void:
+	var r = Game.run
+	r.passengers.erase(p)
+	if people_on() and people_ok(p) and Rng.chance(float(dark_rule("back", 0.5))):
+		people_keep(p)
+		var P := _people()
+		var key := str(int(p.id))
+		if P.p.has(key):
+			var ba: Array = dark_rule("backAfter", [40, 120])
+			P.p[key].darkBack = int(Game.meta.get("stats", {}).get("stations", 0)) + Rng.irange(int(ba[0]), int(ba[ba.size() - 1]))
+			return
+	people_gone(p)
+
+
+## Odpowiedź autorki: ludzie, którzy znikają i pojawiają się ponownie, nie pamiętają. Kto był sojusznikiem,
+## już nim nie jest (nie zna hasła); kto odmówił, nie pamięta odmowy. Dziennik konduktora zostaje.
+func _dark_forget(p: Dictionary) -> void:
+	p.erase("darkBack")
+	p.erase("allyNo")
+	p.erase("allyCall")
+	p.erase("allyLeg")
+	var v = _v()
+	if v == null:
+		return
+	for a in allies().duplicate():
+		if int(a.pid) == int(p.id):
+			allies().erase(a)
+	_ev("dark_back", {"pid": int(p.id)})
+
+
+
+# =====================================================================
+# Odpowiedź autorki: drugie (i ostatnie) pojawienie się ducha starszego konduktora
+# Gdy sojusznik naukowiec zobaczy skrawek o maszynie, duch pojawia się wyraźniejszy (widać mundur) i mówi
+# zdanie autorki. Interfejs woła ghost2_try(), gdy rozmowa jest zamknięta, a konduktor jest w wagonie.
+# =====================================================================
+
+func ghost2_on() -> bool:
+	var v = _v()
+	return v != null and float(v.get("ghost2T", 0.0)) > 0.0
+
+
+func ghost2_try() -> bool:
+	var r = Game.run
+	if r == null or r.over or Game.meta == null or String(Game.meta.get("v2", {}).get("ghost2", "")) != "due":
+		return false
+	if location() != "wagon" or String(r.phase) == "demon" or life0():
+		return false
+	Game.meta.v2.ghost2 = "done"
+	_v().ghost2T = float(_rule(["ghost2", "dur"], 9.0))
+	_ev("ghost_say", {"text": _end_say("ghost", "")})
+	return true

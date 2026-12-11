@@ -41,6 +41,8 @@ func _ready() -> void:
 	Data.v2.allies.empathy = 1.0
 	# życie 0 (samouczek z duchem) ma osobną wycieczkę (--life0)
 	Data.v2.life0.on = false
+	# ciemność w pociągu tylko tam, gdzie wycieczka ją pokazuje (bez tabeli życia byłaby od razu)
+	Data.v2.dark.every = 0.0
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
 	if life0:
@@ -743,6 +745,33 @@ func _main_tour() -> void:
 	await _p10_tour(main)
 	await _p11_tour(main)
 	await _p13_tour(main)
+	await _dark_ghost_tour(main)
+
+
+# ---------------------------------------------------------------- odpowiedzi autorki: ciemność w pociągu, duch drugi raz
+
+func _dark_ghost_tour(main) -> void:
+	main.close_dialog()
+	var r = Game.run
+	r.over = false
+	r.phase = "travel"
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	main.set_tab("wagon")
+	await _wait(0.4)
+	var n0: int = r.passengers.size()
+	Cond.dark_start()
+	await _wait(0.9)
+	check(Cond.dark_on() and float(Game.view().blackout) > 0.8, "Ciemność: gaśnie światło w wagonie")
+	await shot("ciemnosc_w_pociagu")
+	await _wait(2.4)
+	check(not Cond.dark_on() and r.passengers.size() < n0, "Ciemność: po ciemności brakuje kilku pasażerów (%d → %d)" % [n0, r.passengers.size()])
+	await shot("ciemnosc_puste_miejsca")
+	# drugi raz duch, wyraźniejszy (po pokazaniu skrawka naukowcowi-sojusznikowi)
+	Game.meta.v2.ghost2 = "due"
+	await _wait(1.2)
+	check(Cond.ghost2_on() and bool(Game.view().v2.ghostClear) and _has_text(main, "Farmazony"), "Duch: drugi raz, wyraźniejszy, ze zdaniem autorki")
+	await shot("duch_drugi_raz")
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -1799,18 +1828,24 @@ func _p11_tour(main) -> void:
 		p.liar = false
 		p.traitor = false
 		p.stressN = false
-	if front.size() >= 4:
+	if front.size() >= 6:
 		front[0].stressN = true
 		front[1].liar = true
 		front[2].traitor = true
+		front[3].stressN = true
+		front[4].stressN = true
+		front[5].stressN = true
 	main.stage.train.crowd.map.clear()
 	main.stage.train.crowd.first = true
 	await _wait(0.6)
 	var marks := 0
+	var bad := 0
 	for e in Game.view().passengers:
-		if String(e.get("petMark", "")) != "":
+		if int(e.get("stress", 0)) == 1:
 			marks += 1
-	check(marks >= 2, "P12: pies wskazuje kłamcę i zdrajcę (%d)" % marks)
+		if e.has("petMark") or int(e.get("stress", 0)) > 1:
+			bad += 1
+	check(marks >= 1 and bad == 0, "Czujność: jeden znak nad spiętymi, bez wskazywania kłamcy i zdrajcy (%d)" % marks)
 	await shot("p12_pies_znaki")
 	main.set_tab("pet")
 	await _wait(0.4)

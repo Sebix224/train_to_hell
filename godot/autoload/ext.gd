@@ -1037,9 +1037,13 @@ func _traitor_act() -> void:
 			if int(q.id) == int(r.x.trNext):
 				t = q
 		r.x.erase("trNext")
-	if ((r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5)) or Rng.chance(0.1 * Game.mu("v_traitors"))) and not t.traitorHint:
+	# odpowiedź autorki: zwierzę wyczuwa, ale nie wskazuje (bez imienia i znaku nad głową); atak się nie udaje
+	if r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5):
+		_log("%s jeży się." % Cond.pet_name(), "bad")
+		return
+	# Czujny wagon (drzewko): zdrajcę szybciej widać (znak nad głową)
+	if Rng.chance(0.1 * Game.mu("v_traitors")) and not t.traitorHint:
 		t.traitorHint = true
-		_log("%s jeży się na pasażera: %s." % [Cond.pet_name(), t.name], "bad")
 		return
 	# Prompt 8: trzy ataki (sekundy z biletów, sabotaż kasownika albo okna, zwierzak)
 	Cond.traitor_attack(t)

@@ -235,9 +235,17 @@ func new_run(opts: Dictionary) -> Dictionary:
 	# mogą podać gatunek od razu.
 	var pet = null
 	var pet_find := "none" if flags.get("noPet", false) else "wait"
+	var pet_carry := false
 	if pet_find == "wait" and Data.pet_species.has(String(opts.get("pet", ""))):
 		pet = make_pet(String(opts.pet), String(opts.get("petName", "")))
 		pet_find = "done"
+	elif pet_find == "wait" and meta != null and typeof(meta.get("v2")) == TYPE_DICTIONARY and meta.v2.has("petKind") \
+			and Data.pet_species.has(String(meta.v2.petKind)):
+		# Odpowiedź autorki: to zawsze jest to samo zwierzę, nie umiera i zawsze jest z graczem.
+		# Po pierwszym znalezieniu jest przy konduktorze od początku każdego życia (bez wyboru na 2. przystanku).
+		pet = make_pet(String(meta.v2.petKind), String(meta.v2.get("petName", "")))
+		pet_find = "done"
+		pet_carry = true
 
 	var body := {}
 	for k in Data.body_parts.keys():
@@ -257,7 +265,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
 		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
-		"items": items, "passengers": [], "workers": [], "pet": pet, "petFind": pet_find, "body": body,
+		"items": items, "passengers": [], "workers": [], "pet": pet, "petFind": pet_find, "petCarry": pet_carry, "body": body,
 		"gear": {}, "train": {},
 		"mods": {"clickMul": 1.0, "meatMul": 1.0, "capacity": 0, "crit": 0.0, "diceMod": 0, "auto": 0.0},
 		"boons": [], "vermin": [], "loot": [], "buffs": [], "quests": [],
@@ -2079,6 +2087,7 @@ func start_run(opts: Dictionary = {}) -> void:
 	death = null
 	Ext.ensure()
 	Cond.remember_pet()
+	Cond.pet_carry()
 	Cond.world_carry()
 	calc()
 	add_passengers(int(Cond.pax_rule("start", 40)) + 2 * mu("m_pass"))
@@ -2197,6 +2206,8 @@ func view():
 		var t := float(r.blackT)
 		var end := float(r.blackDur) - t
 		blackout = clampf(minf(t / 0.7, end / 0.7), 0.0, 1.0)
+	# odpowiedź autorki: ciemność w pociągu
+	blackout = maxf(blackout, Cond.dark_amt())
 	var travel_t := clampf(float(r.t) / float(r.legDur), 0.0, 1.0) if r.phase == "travel" else 0.0
 	var mood := "idle"
 	if r.pet != null:

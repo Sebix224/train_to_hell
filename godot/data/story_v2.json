@@ -1652,10 +1652,10 @@
    "name": "Czujność",
    "owner": "dog",
    "levels": [
-    "Wyczuwa stres pasażera.",
-    "Odróżnia zwykły stres (np. z podróży) od silnego strachu, że kłamstwo wyjdzie na jaw.",
-    "Wskazuje kłamcę.",
-    "Wskazuje zdrajcę i ostrzega przed atakiem."
+    "Wyczuwa niektórych spiętych pasażerów. Nie wie, czego się boją.",
+    "Wyczuwa więcej spiętych pasażerów.",
+    "Częściej warczy w rozmowie na kogoś, kto boi się, że coś wyjdzie na jaw. Czasem się myli.",
+    "Wyczuwa większość spiętych pasażerów. Czasem ostrzega przed atakiem."
    ]
   },
   "hunt": {
@@ -1679,7 +1679,7 @@
    ]
   },
   "other": "Gałąź innego zwierzęcia: słabsza wersja, tylko do poziomu 2 i za podwójny koszt.",
-  "warn": "Zdrajca szykuje atak: pasażer nr {no}.",
+  "warn": "{pet} warczy. Zdrajca szykuje atak.",
   "bird": "Mięso ×{n}.",
   "stopHunt": "Rzadka zdobycz: {item} ×{n}.",
   "bag": "Na przystanku została walizka.",
@@ -1721,8 +1721,8 @@
   "errEmpty": "Wpisz oba zdania.",
   "errUsed": "Takie hasło już jest.",
   "errSame": "Zdania muszą być różne.",
-  "pwIdea": "To nie był on. Muszę coś wymyślić, aby nie dać się znowu nabrać.. raczej nie wiedział po co się spotykamy..",
-  "pwIdeaF": "To nie była ona. Muszę coś wymyślić, aby nie dać się znowu nabrać.. raczej nie wiedziała po co się spotykamy..",
+  "pwIdea": "To nie był on. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedział, po co się spotykamy…",
+  "pwIdeaF": "To nie była ona. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedziała, po co się spotykamy…",
   "growl": "{pet} warczy."
  },
  "endMachine": {
@@ -1730,6 +1730,7 @@
   "scrapBtn": "Pokaż skrawek",
   "scrapSay": "To może spowodować wybuch, gdy się zbuduje tę maszynę. Ale widzisz, nie ma tu paru ważnych informacji.",
   "scrapSelf": "Trzeba to pokazać komuś, kto się na tym zna. Komuś zaufanemu.",
+  "ghost": "Farmazony, bajka, gdybanie, ryzyko, które sprowadziły na nas klęskę, śmierci. Nadzieja zabija. Młody człowieku, nie idź tędy.",
   "give": "Daj: {items}",
   "built": "Wielokrążek stoi",
   "still": "Wciąż potrzebuję: {items}.",

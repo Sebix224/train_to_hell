@@ -894,7 +894,10 @@ func _draw_top(ci: CanvasItem) -> void:
 		ci.draw_texture(art.shadow_l, Vector2(DEMON_POS.x - 18, DEMON_POS.y - 3), Color(1, 1, 1, a))
 		ci.draw_texture(spr, Vector2(DEMON_POS.x - (S.DEMON_W >> 1) + slide, DEMON_POS.y - S.DEMON_H), Color(1, 1, 1, a))
 	if loc == "wagon" and bool(v.get("v2", {}).get("ghost", false)):
-		_draw_ghost(ci)
+		if bool(v.get("v2", {}).get("ghostClear", false)):
+			_draw_ghost_clear(ci)
+		else:
+			_draw_ghost(ci)
 	life.draw_top(ci)
 	var bo := float(v.get("blackout", 0.0))
 	if bo >= 0.01:
@@ -948,6 +951,39 @@ func _draw_ghost(ci: CanvasItem) -> void:
 		ci.draw_colored_polygon(body, c)
 	# blada poświata wokół
 	ci.draw_circle(base + Vector2(0, -32), 26.0, Color(col, 0.04 * flick))
+
+
+## Odpowiedź autorki: drugie pojawienie się ducha jest wyraźniejsze. Ta sama sylwetka, mniej rozmyta,
+## i widać mundur konduktora: czapka z daszkiem, kołnierz, dwa rzędy guzików.
+func _draw_ghost_clear(ci: CanvasItem) -> void:
+	var col := Pal.DUCH
+	var bob := 0.0 if reduced else sin(time * 1.3) * 1.2
+	var base := Vector2(92.0, 250.0 + bob)
+	var flick := 1.0 if reduced else 0.92 + 0.08 * sin(time * 5.0)
+	var offs := [Vector2(0, 0), Vector2(-1, 0), Vector2(1, 0)]
+	for i in offs.size():
+		var o: Vector2 = offs[i]
+		var a := (0.42 if i == 0 else 0.1) * flick
+		var c := Color(col, a)
+		var b := base + o
+		ci.draw_circle(b + Vector2(0, -60), 7.0, c)
+		var body := PackedVector2Array([b + Vector2(-5, -53), b + Vector2(5, -53), b + Vector2(13, -45), b + Vector2(11, -20), b + Vector2(7, 0), b + Vector2(-7, 0), b + Vector2(-11, -20), b + Vector2(-13, -45)])
+		ci.draw_colored_polygon(body, c)
+	var line := Color(col.darkened(0.45), 0.7 * flick)
+	var bright := Color(col.lightened(0.3), 0.85 * flick)
+	# czapka konduktora z daszkiem
+	ci.draw_rect(Rect2(base.x - 8, base.y - 70, 16, 4), Color(col.darkened(0.35), 0.75 * flick))
+	ci.draw_rect(Rect2(base.x - 7, base.y - 66, 15, 1), line)
+	ci.draw_rect(Rect2(base.x - 2, base.y - 69, 3, 2), bright)
+	# kołnierz i poły płaszcza
+	ci.draw_line(base + Vector2(-5, -53), base + Vector2(0, -46), line)
+	ci.draw_line(base + Vector2(5, -53), base + Vector2(0, -46), line)
+	ci.draw_line(base + Vector2(0, -46), base + Vector2(0, -6), line)
+	# dwa rzędy guzików
+	for k in 4:
+		ci.draw_rect(Rect2(base.x - 4, base.y - 42 + k * 8, 1, 1), bright)
+		ci.draw_rect(Rect2(base.x + 3, base.y - 42 + k * 8, 1, 1), bright)
+	ci.draw_circle(base + Vector2(0, -32), 26.0, Color(col, 0.05 * flick))
 
 
 # ---------- podświetlenie klikalnych i iskry energii ----------
