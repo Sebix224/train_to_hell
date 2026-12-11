@@ -3669,6 +3669,27 @@ func _dark(every: float) -> void:
 	r.phase = "stop"
 	_tick(5.0)
 	ok(not darked.call(), "Ciemność: nie na postoju, tylko w czasie jazdy")
+	# odstępy: odliczanie, nie rzut monetą (nigdy dwie ciemności tuż po sobie)
+	var keep_pax: Array = r.passengers.duplicate(true)
+	Data.v2.dark.every = 300.0
+	r.time = 2000.0
+	var starts := []
+	evs.clear()
+	for i in 1500:
+		r.phase = "travel"
+		r.eventId = null
+		Cond._tick_dark(1.0)
+		if darked.call():
+			starts.append(float(i))
+			evs.clear()
+	var min_gap := 1e9
+	for i in range(1, starts.size()):
+		min_gap = minf(min_gap, float(starts[i]) - float(starts[i - 1]))
+	ok(starts.size() >= 3 and starts.size() <= 8 and min_gap >= 180.0, "Ciemność: mniej więcej co `every` s jazdy, nigdy dwie tuż po sobie (%d razy, najmniejszy odstęp %d s)" % [starts.size(), int(min_gap)])
+	r.passengers = keep_pax
+	Cond._v().erase("darkWait")
+	Cond._v().darkT = 0.0
+	evs.clear()
 	Data.v2.dark.every = 0.0
 	# sojusznik w wagonie, reszta zwykłych pasażerów
 	r.phase = "travel"

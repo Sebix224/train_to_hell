@@ -8189,8 +8189,16 @@ func _tick_dark(dt: float) -> void:
 	if float(r.time) < float(dark_rule("after", 900.0)):
 		return
 	var every := float(dark_rule("every", 3000.0))
-	if every <= 0.0 or not Rng.chance(dt / every):
+	if every <= 0.0:
 		return
+	# odliczanie, nie rzut monetą: nigdy dwie ciemności tuż po sobie
+	if not v.has("darkWait"):
+		var gap: Array = dark_rule("gap", [0.6, 1.4])
+		v.darkWait = every * lerpf(float(gap[0]), float(gap[gap.size() - 1]), Rng.next())
+	v.darkWait = float(v.darkWait) - dt
+	if float(v.darkWait) > 0.0:
+		return
+	v.erase("darkWait")
 	dark_start()
 
 
