@@ -8230,8 +8230,10 @@ func _dark_take() -> Array:
 	var n := Rng.irange(int(tk[0]), int(tk[tk.size() - 1]))
 	var out := []
 	# czasem sojusznik
+	var took_ally := false
 	if not al.is_empty() and Rng.chance(float(dark_rule("ally", 0.2))):
 		out.append(Rng.pick(al))
+		took_ally = true
 	# co najmniej jedno puste miejsce w wagonie konduktora, żeby gracz to zauważył
 	if not here.is_empty() and out.size() < n:
 		var q = Rng.pick(here)
@@ -8246,7 +8248,7 @@ func _dark_take() -> Array:
 	for p in out:
 		_dark_vanish(p)
 		ids.append(int(p.id))
-	_ev("dark_take", {"ids": ids})
+	_ev("dark_take", {"ids": ids, "ally": took_ally})
 	return ids
 
 

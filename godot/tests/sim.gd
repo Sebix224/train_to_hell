@@ -13,7 +13,7 @@ var storylog := false  # --storylog: pierwsze wystąpienie każdej rzeczy fabula
 var _story_seen := {}
 const STORY_KINDS := ["demon_scene", "note", "lore", "info", "journal", "pet_found", "pet_named", "bear_done", "ally", "ally_pw", "ally_pw_wait", "demon_absent",
 	"ally_open", "machine_found", "scientist", "end_scrap", "end_step", "deficit", "illness", "traveler", "traitor", "caught",
-	"first_test", "unlock", "theory", "tale", "dark_take", "dark_back", "ghost_say"]
+	"first_test", "unlock", "theory", "tale", "ghost_say"]
 var _end_sig := ""
 var quit_run := false
 var loops := 40
@@ -60,6 +60,8 @@ func _story(kind: String, id: String) -> void:
 
 
 func _on_v2(kind: String, info: Dictionary) -> void:
+	if storylog and (kind == "dark_take" or kind == "dark_back"):
+		print("  [ciemność życie %d, %d min] %s %s" % [int(Game.meta.loops) + 1, int(game_t / 60.0), kind, str(info.get("ids", info.get("pid", ""))) + (" sojusznik" if bool(info.get("ally", false)) else "")])
 	if storylog and STORY_KINDS.has(kind):
 		var id := ""
 		for f in ["id", "key", "what", "why", "topic", "step", "kind", "item"]:
