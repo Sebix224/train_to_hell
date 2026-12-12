@@ -525,6 +525,11 @@ func spawn_loot(table: String, forced: String = "") -> void:
 
 
 func collect_loot(l: Dictionary, x, y) -> void:
+	# stare radio, które zostało po ciemności (Cond: radio)
+	if bool(l.get("radio", false)):
+		run.stats.lootTaken += 1
+		Cond.radio_take()
+		return
 	# Prompt 12: walizka zostawiona na przystanku (wskazał ją królik) kryje kilka rzeczy
 	if bool(l.get("bag", false)):
 		run.stats.lootTaken += 1

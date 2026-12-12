@@ -549,7 +549,7 @@
  "memories": {
   "title": "Wspomnienia",
   "pages": [
-   "Mam trzydzieści dwa lata i pamiętam całe swoje życie. Jeszcze niedawno byłem jednym z pasażerów: kupowałem bilet, siadałem przy oknie i wysiadałem tam, gdzie wszyscy.",
+   "Mam trzydzieści dwa lata i pamiętam całe swoje życie.",
    "W naszym domu ktoś zawsze wychodził. Ojciec trzaskał drzwiami tak długo, aż trzasnął nimi ostatni raz. Zostaliśmy we dwoje z mamą i z ciszą, której żadne z nas nie umiało wypełnić.",
    "Mama chorowała długo i po cichu, jakby nie chciała nikomu przeszkadzać. Kiedy umarła, miałem dziewiętnaście lat. Ludzie pytali, czy czegoś potrzebuję. Zawsze mówiłem, że nie, i zawsze zanim zdążyli dokończyć pytanie.",
    "Kilka razy ktoś mógł zostać na dłużej. Za każdym razem znajdowałem powód, żeby zmienić pracę, mieszkanie albo numer telefonu. Wtedy wydawało mi się, że to przypadek.",
@@ -1229,10 +1229,31 @@
   "allyPw": {
    "topic": "Sojusznicy",
    "text": "Ktoś wyglądał dokładnie jak mój sojusznik z dziennika. Od teraz każdy sojusznik ma ze mną hasło."
+  },
+  "radio": {
+   "topic": "Radio",
+   "text": "Radio szumi, zanim zgaśnie światło."
+  },
+  "radioTune": {
+   "topic": "Radio",
+   "text": "Kiedy złapię czysty dźwięk, światło w moim wagonie czasem nie gaśnie."
+  },
+  "radioVoices": {
+   "topic": "Radio",
+   "text": "W szumie słychać głosy. Muszę o tym powiedzieć komuś, kto się na tym zna."
+  },
+  "radioTold": {
+   "topic": "Radio",
+   "text": "Naukowcy myślą o głosach z radia."
   }
  },
- "achievements": {"_": "Nazwy osiągnięć w Kolekcji (menu).", "title": "Osiągnięcia", "pet20": "20 pogłaskań", "pet50": "50 pogłaskań"},
-	"life0": {
+ "achievements": {
+  "_": "Nazwy osiągnięć w Kolekcji (menu).",
+  "title": "Osiągnięcia",
+  "pet20": "20 pogłaskań",
+  "pet50": "50 pogłaskań"
+ },
+ "life0": {
   "_": "Odpowiedź autorki: życie 0 (samouczek z duchem). Zdania autorki z poprawioną interpunkcją; napisy, jak się co klika, zaproponował Claude, autorka nie miała uwag.",
   "think1": "Co tu się dzieje? Muszę zobaczyć, co się dzieje.",
   "think2": "Dlaczego obudziłem się w pociągu i pracuję jako konduktor?",
@@ -1725,12 +1746,70 @@
   "pwIdeaF": "To nie była ona. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedziała, po co się spotykamy…",
   "growl": "{pet} warczy."
  },
+ "sciTalk": {
+  "_": "Odpowiedź autorki (11 grudnia): rozmowa z naukowcem przed sojusznikami (8e, wariant A), jej wersja z poprawioną pisownią. Dopiski Claude na prośbę autorki: pierwsze zdanie konduktora (opaski: zielona to lekarz; dlatego podszedł akurat do niego), czego szuka (`what`, zależnie od tego, co trzeba zbudować), mama i babcia (skąd naukowiec zna starszą panią konduktorkę), samo „Do widzenia.” i myśl konduktora pod nosem (`after`); do poprawy przez autorkę. Naukowiec to zawsze mężczyzna (inżynier, niebieska opaska). `me` mówi konduktor (przycisk), `him` naukowiec (lista = kilka stron z „Dalej”).",
+  "lines": [
+   {
+    "me": "Dzień dobry. Zielona opaska na walizce to lekarz, tyle już wiem. Pana opaska jest niebieska. Czym pan się zajmuje?",
+    "him": "Dzień dobry. Widzę, że pan konduktor nie owija w bawełnę. Zajmuję się mechaniką materiałów i konstrukcji: badam naprężenia, zmęczenie metalu i to, jak obciążenia przenoszą się w ruchomych układach. Mówiąc prościej: sprawdzam, dlaczego rzeczy się psują, i wiem, jak zbudować takie, które się nie psują."
+   },
+   {
+    "me": "Dziękuję za mniej naukowe wyjaśnienie. Szukam czegoś, co pomoże mi zbudować {co}. Sam nie potrafię. Czy jest pan w stanie mi pomóc?",
+    "him": "Zależy, z czym dokładnie. Tam, skąd pochodzę, mamy określone zasady i nie mogę nadużywać swojej wiedzy do stwarzania zagrożenia."
+   },
+   {
+    "me": "Obudziłem się tutaj nie wiem już ile czasu temu i chcę uciec, ale nic nie wiem na temat tego świata ani co się dzieje, czym jestem i dlaczego to ja mam ingerować w wasze życia.",
+    "him": [
+     "Słyszałem historie o tym, że konduktor tak naprawdę nie jest demonem. Widzi pan, jesteśmy tylko podróżnikami. Pracujemy, żyjemy na tyle normalnie, aby spróbować przetrwać każdy dzień. Pan natomiast, z naszych legend, z doświadczeń naszych przodków, jest demonem, wysłannikiem innego demona, który czyha na nasze życie. Podobno nie ingeruje w nic, co się dzieje w pociągu, dla czystej przyjemności zabawy każdą żywą duszą.",
+     "Jednakże są też tacy, którzy noszą historię swoich przodków ze sobą jak jakieś boskie objawienie. Twierdzą, że konduktorzy są dokładnie tacy jak my… Chcą tylko przetrwać. Walczą z rozkazami swojego Pana, tylko że to ma swoje konsekwencje. Ostatni konduktor, jakiego widziały moja mama i babcia, to była starsza pani. Nikogo więcej nie widziały. Ta kobieta nigdy nie rozmawiała z pasażerami.",
+     "Mimo wszystko my mamy oczy, dlatego legenda o czystym, złym demonie konduktorze, który kradnie nam sekundę życia, czekając tylko na śmierć, jest… niekompletna, że tak to ujmę. Ale niestety wszyscy myślą, że to demon stworzony przez demona losu. Takie chodzą plotki. Ludzie boją się podejść bliżej. Ale mnie to ciekawi, bardziej, niż pan myśli. Pomogę panu."
+    ]
+   },
+   {
+    "me": "Dziękuję. Czy przy najbliższej okazji będę mógł jeszcze posłuchać, jakie krążą plotki i co wiedzą pasażerowie?",
+    "him": "Oczywiście, ale ja zaraz wychodzę, to będzie już mój przystanek. I proszę pamiętać: jesteśmy tylko ludźmi i wszyscy boimy się tej rzeczywistości. Czasami ludzie znikają, czasami się pojawiają, później wracają, czasami w ogóle nie wracają… Podobno kiedyś było inaczej… Stare, dobre legendy… A ja niestety poświęcam im swój wolny czas… Do widzenia, przyjacielu… Oby przyjacielu."
+   },
+   {
+    "me": "Do widzenia."
+   }
+  ],
+  "what": {
+   "body": "coś, co zastąpi to, co zabrał mi demon",
+   "train": "brakującą część pociągu",
+   "other": "coś, czego sam nie umiem zrobić"
+  },
+  "more": "Dalej",
+  "after": "Przyjacielu… Zobaczymy.",
+  "fact": "Obiecał pomóc."
+ },
+ "radio": {
+  "_": "Teksty radia napisał Claude (autorka, 11 grudnia: „wymyśl sobie, później się to poprawi”). Głosy w szumie: urywki bez wyjaśnień (czas, pociąg, ciemność, budzik z pobudki); naukowcy po opowieści gracza zaczynają myśleć i wzmacniają antenę.",
+  "found": "Na podłodze zostało stare radio.",
+  "name": "Radio",
+  "hiss": "Radio szumi",
+  "clear": "Czysty dźwięk",
+  "voices": [
+   "…czy ktoś mnie słyszy…",
+   "…halo… tu pociąg… tu pociąg…",
+   "…ciemno… gdzie jest światło…",
+   "…ile czasu minęło…",
+   "…nie wsiadaj… nie wsiadaj…",
+   "…wake up, wake up…"
+  ],
+  "tell": "Opowiedz o głosach z radia",
+  "told": [
+   "„Głosy w szumie? Tak nie powinno być… Proszę mi dać to radio na chwilę.”",
+   "„Zawsze przed ciemnością? Ciekawe. Bardzo ciekawe. Wzmocnię antenę.”",
+   "„W radiu słychać pociąg? Ten pociąg?… Muszę to przemyśleć.”"
+  ],
+  "better": "Radio łapie czyściej."
+ },
  "endMachine": {
   "_": "Odpowiedź autorki: skrawek o maszynie daje się naukowcowi-sojusznikowi (jej zdanie w scrapSay). Naukowcy w drodze do pracy mówią, co zebrać, i wyjaśniają maszyny krótko i prawdziwie; po drodze mają różne teorie, ostatnia to tunel. Teksty kroków i teorii napisał Claude, do poprawy przez autorkę.",
   "scrapBtn": "Pokaż skrawek",
   "scrapSay": "To może spowodować wybuch, gdy się zbuduje tę maszynę. Ale widzisz, nie ma tu paru ważnych informacji.",
   "scrapSelf": "Trzeba to pokazać komuś, kto się na tym zna. Komuś zaufanemu.",
-  "ghost": "Farmazony, bajka, gdybanie, ryzyko, które sprowadziły na nas klęskę, śmierci. Nadzieja zabija. Młody człowieku, nie idź tędy.",
+  "ghost": "Farmazony, bajka, gdybanie, ryzyko, które sprowadziły na nas klęskę, śmierć. Nadzieja zabija. Młody człowieku, nie idź tędy.",
   "give": "Daj: {items}",
   "built": "Wielokrążek stoi",
   "still": "Wciąż potrzebuję: {items}.",

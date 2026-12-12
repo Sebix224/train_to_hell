@@ -1160,6 +1160,9 @@ func _draw_loot(ci: CanvasItem, l: Dictionary) -> void:
 	var bob := 0 if reduced else roundi(sin(time * 3.5 + lid) * 1.5)
 	var y := roundi(map_v(float(l.v)) - 16.0 + bob)
 	ci.draw_texture(art.shadow_s, Vector2(x - 1, roundi(map_v(float(l.v)) - 2)))
+	if bool(l.get("radio", false)):
+		_draw_radio(ci, x, y)
+		return
 	if bool(l.get("bag", false)):
 		_draw_bag(ci, x, y)
 		return
@@ -1187,6 +1190,20 @@ func _draw_bag(ci: CanvasItem, x: int, y: int) -> void:
 	if not reduced and int(time * 2.5) % 2 == 0:
 		ci.draw_rect(Rect2(x + 7, y - 4, 2, 4), Color("#c3aef0"))
 		ci.draw_rect(Rect2(x + 7, y - 6, 2, 1), Color("#c3aef0"))
+
+
+## Stare radio po ciemności: ciemna skrzynka z anteną, kratką głośnika i gałką; antena mruga liliowo.
+func _draw_radio(ci: CanvasItem, x: int, y: int) -> void:
+	var body := Color("#3d3548")
+	var edge := Color("#16131c")
+	ci.draw_rect(Rect2(x, y + 6, 16, 10), edge)
+	ci.draw_rect(Rect2(x + 1, y + 7, 14, 8), body)
+	for i in 3:
+		ci.draw_rect(Rect2(x + 2, y + 8 + i * 2, 7, 1), Color("#5b5168"))
+	ci.draw_rect(Rect2(x + 11, y + 9, 3, 3), Color("#b9b4bf"))
+	ci.draw_rect(Rect2(x + 12, y + 1, 1, 6), Color("#7c7887"))
+	if not reduced and int(time * 3.0) % 2 == 0:
+		ci.draw_rect(Rect2(x + 11, y, 3, 2), Color("#c3aef0"))
 
 
 ## Gatunek zwierzaka gracza: view.pet.kind, potem view.v2.petKind, domyślnie pies.

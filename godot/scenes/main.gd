@@ -90,6 +90,12 @@ var _bottom: VBoxContainer
 var _xbar: VBoxContainer
 var _win_btn: Button
 var _threat_box: Control
+var _radio_box: Control
+var _radio_lbl: Label
+var _radio_fill: ColorRect
+var _radio_slider: HSlider
+var _radio_voice: Label
+var _radio_drag := false
 var _threat_fill: ColorRect
 var _threat_lbl: Label
 var _tempo_box: HBoxContainer
@@ -1638,6 +1644,43 @@ func _build_xbar() -> void:
 	tv.add_child(back)
 	_threat_box.add_child(tv)
 	_xbar.add_child(_threat_box)
+	# radio: szumi przed ciemnością; gałką łapie się czysty dźwięk (Cond: radio)
+	_radio_box = K.panel(Color(Pal.CZERN, 0.85), 8, 4)
+	_radio_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_radio_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	_radio_box.name = "Radio"
+	var rv := K.vbox(3)
+	_radio_lbl = K.lbl(str(Data.story.get("radio", {}).get("hiss", "Radio szumi")), 11, Pal.KARTON_2)
+	rv.add_child(_radio_lbl)
+	var rback := ColorRect.new()
+	rback.color = Pal.SCIANA_3
+	rback.custom_minimum_size = Vector2(150, 5)
+	rback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_radio_fill = ColorRect.new()
+	_radio_fill.color = Pal.KARTON_2
+	_radio_fill.size = Vector2(0, 5)
+	_radio_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rback.add_child(_radio_fill)
+	rv.add_child(rback)
+	_radio_slider = HSlider.new()
+	_radio_slider.name = "RadioKnob"
+	_radio_slider.min_value = 0.0
+	_radio_slider.max_value = 1.0
+	_radio_slider.step = 0.005
+	_radio_slider.custom_minimum_size = Vector2(150, 18)
+	_radio_slider.focus_mode = Control.FOCUS_NONE
+	_radio_slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_radio_slider.drag_started.connect(func(): _radio_drag = true)
+	_radio_slider.drag_ended.connect(func(_c): _radio_drag = false)
+	_radio_slider.value_changed.connect(func(val): Cond.radio_tune(val))
+	rv.add_child(_radio_slider)
+	_radio_voice = K.lbl("", 11, Pal.INFO_ROZMOWA, "maszyna", true)
+	_radio_voice.custom_minimum_size = Vector2(150, 0)
+	_radio_voice.visible = false
+	rv.add_child(_radio_voice)
+	_radio_box.add_child(rv)
+	_radio_box.visible = false
+	_xbar.add_child(_radio_box)
 	_tempo_box = K.hbox(6)
 	_tempo_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var tp := K.panel(Color(Pal.CZERN, 0.8), 8, 4)
@@ -1694,6 +1737,7 @@ func _update_xbar() -> void:
 	if _threat_lbl.text != lt:
 		_threat_lbl.text = lt
 	_threat_lbl.add_theme_color_override("font_color", col)
+	_update_radio()
 	var rg: Vector2 = Ext.tempo_range()
 	var has_tempo := rg != Vector2.ZERO
 	_tempo_box.visible = has_tempo
@@ -1998,6 +2042,14 @@ func _render_dialog(d: Dictionary) -> void:
 		var oid := str(o.get("id", "close"))
 		var b := K.btn(str(o.get("label", oid)), "lamp" if oid == "give" else ("ghost" if oid == "close" else "lamp_dark"), func(): _dialog_pick(oid))
 		b.disabled = not bool(o.get("ok", true))
+		if bool(o.get("me", false)):
+			# całe zdanie konduktora na przycisku (rozmowa z naukowcem): zawija się i ma kolor słów gracza
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size.x = 420
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+				b.add_theme_color_override(fc, Pal.GRACZ)
 		btns.add_child(b)
 	# odpowiedź autorki: do dziennika tylko przez ten przycisk
 	if bool(d.get("noteBtn", false)):
@@ -2016,3 +2068,30 @@ func _render_dialog(d: Dictionary) -> void:
 	_dlg_box.add_child(col)
 	_dialog.visible = true
 	_fit_stage.call_deferred()
+
+
+## Panel radia: widać go, gdy radio szumi przed ciemnością (albo słychać w nim głos).
+func _update_radio() -> void:
+	if _radio_box == null:
+		return
+	var rv: Dictionary = Cond.radio_view()
+	var on := bool(rv.get("on", false))
+	var voice := str(rv.get("voice", ""))
+	_radio_box.visible = on or voice != ""
+	if not _radio_box.visible:
+		return
+	var rs: Dictionary = Data.story.get("radio", {})
+	var tuned := bool(rv.get("tuned", false))
+	var lt := str(rs.get("clear", "Czysty dźwięk")) if tuned else str(rs.get("hiss", "Radio szumi"))
+	if _radio_lbl.text != lt:
+		_radio_lbl.text = lt
+	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+	_radio_lbl.add_theme_color_override("font_color", Pal.LILIA if tuned else Pal.KARTON_2.lerp(Pal.KARTON, blink))
+	_radio_fill.size = Vector2(150.0 * float(rv.get("sig", 0.0)), 5)
+	_radio_fill.color = Pal.LILIA if tuned else Pal.KARTON_2
+	_radio_slider.editable = on
+	if not _radio_drag:
+		_radio_slider.set_value_no_signal(float(rv.get("pos", 0.5)))
+	_radio_voice.visible = voice != ""
+	if _radio_voice.text != voice:
+		_radio_voice.text = voice

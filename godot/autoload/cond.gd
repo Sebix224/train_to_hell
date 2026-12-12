@@ -2072,7 +2072,7 @@ func journal_counts_sync(silent: bool = false) -> void:
 	m.jCount = cn
 
 
-## Wspomnienia gracza: pamięta całe życie z czasów, gdy był pasażerem.
+## Wspomnienia gracza: pamięta całe swoje dawne życie, ale nic o tym świecie.
 func memories() -> Dictionary:
 	var m = Data.story.get("memories")
 	return m if typeof(m) == TYPE_DICTIONARY else {}
@@ -2921,6 +2921,7 @@ func on_arrive(kind: String) -> void:
 	needle_lose(float(_rule(["needleLoss"], 0.06)))
 	if kind == "safe":
 		_commute(n)
+		sci_talk_board()
 	if n == 2:
 		_lady_arrive()
 	elif String(v.lady.get("stage", "none")) == "offer":
@@ -3150,6 +3151,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_l0(dt)
 	_tick_scare(dt)
 	_tick_dark(dt)
+	_tick_radio(dt)
 	if float(v.get("ghost2T", 0.0)) > 0.0:
 		v.ghost2T = maxf(0.0, float(v.ghost2T) - dt)
 	_tick_sci()
@@ -3229,7 +3231,7 @@ func view_v2() -> Dictionary:
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "pechRolls": int(v.pech.get("rolls", 0)), "journal": journal_unlocked(),
 		"energy": int(v.get("energy", 0)),
 		"scene": scene(),
-		"ghost": l0_ghost_on() or ghost2_on(), "ghostClear": ghost2_on(),
+		"ghost": l0_ghost_on() or ghost2_on(), "ghostClear": ghost2_on(), "radio": radio_view(),
 		"roomOpen": room_open(), "workerStop": worker_stop(), "idle": float(v.idle), "pickups": pickups_here(),
 	}
 
@@ -4446,6 +4448,9 @@ func speak(pid) -> Dictionary:
 		_bear_speak(p, out)
 		_note_btn(p, out)
 		return out
+	if bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)):
+		_sci_talk_speak(p, out)
+		return out
 	# Prompt 8: podróżnik przynosi rzeczy zza przystanków (zamówienie, kredyt, zapłata)
 	if bool(p.get("tvKeep", false)) or (is_traveler(p) and p.need == null):
 		out.info = pax_info(p)
@@ -4499,6 +4504,8 @@ func speak(pid) -> Dictionary:
 				out.text = et
 		for o in _end_options(p):
 			out.options.insert(maxi(0, out.options.size() - 1), o)
+		if radio_tell_ok(p):
+			out.options.insert(maxi(0, out.options.size() - 1), {"id": "radio_tell", "label": String(_rsay("tell", "Opowiedz o głosach z radia")), "ok": true})
 	return out
 
 
@@ -4549,6 +4556,10 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _bear_choose(p, opt)
 	if bool(p.get("ftWoman", false)) and opt.begins_with("ft_"):
 		return _ft_choose(p, opt)
+	if bool(p.get("sciTalk", false)) and opt.begins_with("sci_"):
+		return _sci_talk_choose(p, opt)
+	if opt == "radio_tell":
+		return _radio_tell(p)
 	if opt.begins_with("l0_"):
 		return _l0_choose(p, opt)
 	if opt.begins_with("tv_"):
@@ -7030,7 +7041,8 @@ func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
 ## Kasownik zna wszystkich pasażerów: każdy wsiada i wysiada na tym samym przystanku, jedzie do pracy
 ## i z powrotem (jeden cykl). Gapowicza widać od razu, bo energia życiowa jest jak DNA.
 func pax_special(p: Dictionary) -> bool:
-	return bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("freeRide", false)) or bool(p.get("story", false)) or bool(p.get("tvKeep", false))
+	return bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("freeRide", false)) or bool(p.get("story", false)) or bool(p.get("tvKeep", false)) \
+			or (bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)))
 
 
 ## Ile przystanków już jedzie (licznik przyjazdów w tej pętli, więc zawracanie na starcie nic nie psuje).
@@ -8166,7 +8178,9 @@ func dark_amt() -> float:
 	if t <= 0.0:
 		return 0.0
 	var el := float(dark_rule("dur", 2.6)) - t
-	return clampf(minf(el / 0.35, t / 0.7), 0.0, 1.0)
+	# radio złapało czysty dźwięk: w wagonie konduktora światło tylko mruga
+	var k := 0.25 if bool(v.get("darkSafe", false)) else 1.0
+	return clampf(minf(el / 0.35, t / 0.7), 0.0, 1.0) * k
 
 
 func dark_on() -> bool:
@@ -8183,6 +8197,8 @@ func _tick_dark(dt: float) -> void:
 		if not bool(v.get("darkDone", true)) and float(v.darkT) <= float(dark_rule("dur", 2.6)) * 0.55:
 			v.darkDone = true
 			_dark_take()
+		if float(v.darkT) <= 0.0:
+			_radio_drop()
 		return
 	if life0() or not life_ok("dark") or String(r.phase) != "travel" or r.eventId != null:
 		return
@@ -8209,7 +8225,9 @@ func dark_start() -> void:
 		return
 	v.darkT = float(dark_rule("dur", 2.6))
 	v.darkDone = false
-	_ev("dark", {"dur": float(v.darkT)})
+	v.darkSafe = false
+	_radio_at_dark()
+	_ev("dark", {"dur": float(v.darkT), "safe": bool(v.darkSafe)})
 
 
 ## Kto może zniknąć: zwykli pasażerowie (nie naukowiec, nie mężczyzna w polarze itp.), nie ten przy kasowaniu.
@@ -8225,8 +8243,12 @@ func _dark_take() -> Array:
 	var here := []
 	var rest := []
 	var al := []
+	var safe := bool(_v().get("darkSafe", false))
 	for p in r.passengers:
 		if not _dark_ok(p):
+			continue
+		# radio ochroniło wagon konduktora: tam nikt nie znika
+		if safe and int(p.get("wagon", 0)) == w:
 			continue
 		if not ally_of(p.id).is_empty():
 			al.append(p)
@@ -8313,3 +8335,308 @@ func ghost2_try() -> bool:
 	_v().ghost2T = float(_rule(["ghost2", "dur"], 9.0))
 	_ev("ghost_say", {"text": _end_say("ghost", "")})
 	return true
+
+
+# ---------------------------------------------------------------- naukowiec przed sojusznikami (8e)
+
+## Odpowiedź autorki (8e, wariant A, rozmowa z 11 grudnia): gdy pierwszy raz trzeba coś zbudować, czego konduktor
+## nie umie (sojusznicy otwarci), na najbliższym zwykłym przystanku wsiada naukowiec: zawsze mężczyzna, inżynier
+## z niebieską opaską. Konduktor sam go zagaduje; po rozmowie naukowiec zgadza się pomóc (przycisk „Sojusznik”
+## na jego wpisie w dzienniku) i wysiada na następnym przystanku. Raz na całą grę (meta.v2.sciTalk: aboard | done).
+func _st(key: String, def = ""):
+	return Data.story.get("sciTalk", {}).get(key, def)
+
+
+func sci_talk_board() -> void:
+	var r = Game.run
+	if r == null or life0() or not ally_open():
+		return
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if String(m.get("sciTalk", "")) == "done":
+		return
+	for q in r.passengers:
+		if bool(q.get("sciTalk", false)) and not bool(q.get("sciDone", false)):
+			return
+	var p: Dictionary = {}
+	for i in 30:
+		p = Game.make_passenger("inzynier", false)
+		if String(p.get("look", {}).get("gender", "m")) == "m":
+			break
+	var look: Dictionary = p.look.duplicate()
+	look.gender = "m"
+	p.look = look
+	give_luggage(p)
+	p.erase("noPool")
+	p.reg = true
+	p.sciTalk = true
+	p.empathy = true
+	p.ticket = true
+	p.stow = null
+	p.traitor = false
+	p.need = null
+	for k in ["liar", "impost", "gapa"]:
+		p.erase(k)
+	p.chat = true
+	p.chatT = 99999.0
+	# czego konduktor szuka: zależnie od tego, co teraz trzeba zbudować
+	var what := "other"
+	for d in Ext.deficits():
+		what = "train" if String(d.get("target", "")) == "train" else "body"
+		break
+	p.sciWhat = what
+	place(p)
+	var w := wagon()
+	if int(p.wagon) != w:
+		var used := {}
+		for q in r.passengers:
+			if int(q.get("wagon", 0)) == w:
+				used[int(q.seat)] = true
+		var seat := 0
+		while used.has(seat):
+			seat += 1
+		p.wagon = w
+		p.seat = seat
+	r.passengers.append(p)
+	people_keep(p)
+	m.sciTalk = "aboard"
+	_ev("sci_talk", {"stage": "aboard", "pid": int(p.id)})
+
+
+func _sci_line(i: int, key: String):
+	var lines: Array = _st("lines", [])
+	if i < 0 or i >= lines.size():
+		return ""
+	return lines[i].get(key, "")
+
+
+func _sci_talk_speak(p: Dictionary, out: Dictionary) -> void:
+	var lines: Array = _st("lines", [])
+	var step := int(p.get("sciStep", 0))
+	var page := int(p.get("sciPage", 0))
+	out.kind = "sciTalk"
+	out.text = ""
+	var him = _sci_line(step - 1, "him")
+	var pages: Array = him if typeof(him) == TYPE_ARRAY else ([him] if String(him) != "" else [])
+	if not pages.is_empty():
+		out.text = "„%s”" % String(pages[clampi(page, 0, pages.size() - 1)])
+	if page < pages.size() - 1:
+		out.options.append({"id": "sci_more", "label": String(_st("more", "Dalej")), "ok": true})
+		return
+	if step < lines.size():
+		var me := String(_sci_line(step, "me"))
+		var what: Dictionary = _st("what", {})
+		me = me.replace("{co}", String(what.get(String(p.get("sciWhat", "other")), what.get("other", ""))))
+		out.options.append({"id": "sci_next", "label": me, "ok": true, "me": true})
+
+
+func _sci_talk_choose(p: Dictionary, opt: String) -> Dictionary:
+	var lines: Array = _st("lines", [])
+	if opt == "sci_more":
+		p.sciPage = int(p.get("sciPage", 0)) + 1
+		return {"text": "", "close": false}
+	if opt != "sci_next":
+		return {"text": "", "close": true}
+	var step := int(p.get("sciStep", 0)) + 1
+	p.sciStep = step
+	p.sciPage = 0
+	if step < lines.size():
+		return {"text": "", "close": false}
+	# „Do widzenia.”: naukowiec zgadza się pomóc, zostaje w dzienniku i wysiada na następnym przystanku
+	p.sciDone = true
+	p.chat = false
+	p.empathy = true
+	p.spoke = true
+	_ensure_meta()
+	Game.meta.v2.sciTalk = "done"
+	var next_stop := int(Data.stop_no(Game.next_station_n()))
+	p.toWork = true
+	p.stopW = next_stop
+	p.stopH = int(p.get("stopH", next_stop)) if int(p.get("stopH", next_stop)) != next_stop else int(Rng.pick(Data.commute_stops()))
+	pax_note(p, String(_st("fact", "")), true)
+	people_keep(p)
+	_ev("sci_talk", {"stage": "done", "pid": int(p.id)})
+	var after := String(_st("after", ""))
+	if after != "":
+		_ev("self_say", {"text": after})
+	return {"text": "", "close": true}
+
+
+# ---------------------------------------------------------------- radio (zapobieganie znikaniu w ciemności)
+
+## Autorka (11 grudnia) wybrała radio: „połącz z tematem tunelu i fabułą gry, z dziwnymi głosami w tle; gracz mówi
+## o tym naukowcom i wtedy zaczyna się myślenie; wymyśl sobie, poprawi się później”. Wymyślił Claude:
+## po pierwszej ciemności na podłodze zostaje stare radio. Kilkanaście sekund jazdy przed każdą ciemnością radio
+## szumi; gracz kręci gałką, a gdy złapie czysty dźwięk, światło w jego wagonie czasem nie gaśnie (tam nikt nie
+## znika). Nie zawsze działa: szansa `radio.protect` według poziomu, a pasmo czystego dźwięku jest na każdym
+## przystanku i w każdym dniu inne (ukryta „częstotliwość świata”, autorka: niczego nie wyjaśniać w grze).
+## W szumie czasem słychać głosy; kto je usłyszał, może opowiedzieć o nich sojusznikowi-naukowcowi: naukowiec
+## zaczyna myśleć i wzmacnia antenę (poziom radia +1, raz na naukowca, do `radio.max`). Radio zostaje po śmierci.
+func radio_rule(key: String, def = null):
+	return _rule(["radio", key], def)
+
+
+func _rsay(key: String, def = ""):
+	return Data.story.get("radio", {}).get(key, def)
+
+
+func radio_lvl() -> int:
+	if Game.meta == null or typeof(Game.meta.get("v2")) != TYPE_DICTIONARY:
+		return 0
+	var rd = Game.meta.v2.get("radio")
+	return int(rd.get("lvl", 0)) if typeof(rd) == TYPE_DICTIONARY else 0
+
+
+func radio_has() -> bool:
+	return radio_lvl() > 0
+
+
+## Po ciemności (dopóki gracz nie ma radia) na podłodze w wagonie konduktora zostaje stare radio.
+func _radio_drop() -> void:
+	var v = _v()
+	var r = Game.run
+	if v == null or r == null or radio_has():
+		return
+	for l in r.loot:
+		if bool(l.get("radio", false)):
+			return
+	var ttl := float(radio_rule("ttl", 900.0))
+	r.loot.append({"id": Game.next_uid(), "item": "osobliwosci", "qty": 1.0, "radio": true, "u": 0.2 + Rng.next() * 0.6, "v": 0.65 + Rng.next() * 0.25, "ttl": ttl, "maxTtl": ttl})
+	_ev("radio", {"stage": "drop"})
+
+
+## Gracz podnosi radio (Game.collect_loot).
+func radio_take() -> void:
+	_ensure_meta()
+	if not radio_has():
+		Game.meta.v2.radio = {"lvl": 1, "voices": 0, "told": {}}
+	var t := String(_rsay("found", ""))
+	if t != "":
+		_log(t, "info")
+	_ev("radio", {"stage": "found"})
+
+
+## Ukryta „częstotliwość świata”: szerokość czystego pasma inna na każdym przystanku i w każdym dniu.
+func radio_band() -> float:
+	var r = Game.run
+	var v = _v()
+	var w: Array = radio_rule("world", [0.55, 1.25])
+	var x := 0.5
+	if r != null and v != null:
+		x = float(_mix(int(r.station) + 7, int(v.get("cycle", 0)) + 3)) / 1000.0
+	return float(radio_rule("band", 0.09)) * lerpf(float(w[0]), float(w[w.size() - 1]), x)
+
+
+func radio_on() -> bool:
+	var v = _v()
+	return v != null and bool(v.get("radioOn", false))
+
+
+func radio_tuned() -> bool:
+	var v = _v()
+	if not radio_on():
+		return false
+	return absf(float(v.get("radioPos", 0.5)) - float(v.get("radioT", 0.5))) <= radio_band()
+
+
+## Siła sygnału 0..1 (do miernika): im bliżej czystego dźwięku, tym więcej.
+func radio_signal() -> float:
+	var v = _v()
+	if not radio_on():
+		return 0.0
+	return 1.0 - clampf(absf(float(v.get("radioPos", 0.5)) - float(v.get("radioT", 0.5))) / 0.5, 0.0, 1.0)
+
+
+func radio_tune(pos: float) -> void:
+	var v = _v()
+	if v == null or not radio_on():
+		return
+	v.radioPos = clampf(pos, 0.0, 1.0)
+
+
+func radio_view() -> Dictionary:
+	var v = _v()
+	if v == null or not radio_has():
+		return {}
+	return {"on": radio_on(), "pos": float(v.get("radioPos", 0.5)), "sig": radio_signal(), "tuned": radio_tuned(),
+		"voice": String(v.get("radioVoice", "")), "lvl": radio_lvl()}
+
+
+func _tick_radio(dt: float) -> void:
+	var v = _v()
+	var r = Game.run
+	if v == null or r == null or not radio_has():
+		return
+	if float(v.get("radioVoiceT", 0.0)) > 0.0:
+		v.radioVoiceT = float(v.radioVoiceT) - dt
+		if float(v.radioVoiceT) <= 0.0:
+			v.radioVoice = ""
+	if radio_on():
+		v.radioAt = float(v.get("radioAt", 0.0)) + dt
+		if not bool(v.get("radioVoiceDone", false)) and float(v.radioAt) >= float(radio_rule("voiceAt", 6.0)):
+			v.radioVoiceDone = true
+			if Rng.chance(float(radio_rule("voice", 0.4))):
+				var vs: Array = _rsay("voices", [])
+				if not vs.is_empty():
+					v.radioVoice = String(Rng.pick(vs))
+					v.radioVoiceT = float(radio_rule("voiceDur", 5.0))
+					var rd: Dictionary = Game.meta.v2.radio
+					rd.voices = int(rd.get("voices", 0)) + 1
+					info_unlock("radioVoices")
+					_ev("radio", {"stage": "voice", "text": String(v.radioVoice)})
+		return
+	# szum zaczyna się, gdy do ciemności zostało kilkanaście sekund jazdy
+	if float(v.get("darkT", 0.0)) > 0.0 or not v.has("darkWait"):
+		return
+	if float(v.darkWait) > float(radio_rule("warn", 25.0)):
+		return
+	v.radioOn = true
+	v.radioT = 0.08 + Rng.next() * 0.84
+	v.radioPos = fposmod(float(v.radioT) + 0.3 + Rng.next() * 0.4, 1.0)
+	v.radioAt = 0.0
+	v.radioVoiceDone = false
+	_ev("radio", {"stage": "hiss"})
+
+
+## Ciemność przyszła: czy radio ochroniło wagon konduktora.
+func _radio_at_dark() -> void:
+	var v = _v()
+	if v == null or not radio_on():
+		return
+	var tuned := radio_tuned()
+	if tuned:
+		var pr: Array = radio_rule("protect", [0.45, 0.6, 0.75])
+		v.darkSafe = Rng.chance(float(pr[clampi(radio_lvl() - 1, 0, pr.size() - 1)]))
+	v.radioOn = false
+	info_unlock("radio")
+	if bool(v.darkSafe):
+		info_unlock("radioTune")
+	_ev("radio", {"stage": "safe" if bool(v.darkSafe) else ("fail" if tuned else "miss")})
+
+
+## Sojusznik-naukowiec może usłyszeć o głosach z radia (raz każdy), dopóki radio da się jeszcze wzmocnić.
+func radio_tell_ok(p: Dictionary) -> bool:
+	if p.is_empty() or not radio_has() or ally_of(p.get("id", -1)).is_empty() or not is_scientist(p):
+		return false
+	var rd: Dictionary = Game.meta.v2.radio
+	if int(rd.get("voices", 0)) <= 0 or radio_lvl() >= int(radio_rule("max", 3)):
+		return false
+	return not (rd.get("told", {}) as Dictionary).has(str(int(p.id)))
+
+
+func _radio_tell(p: Dictionary) -> Dictionary:
+	if not radio_tell_ok(p):
+		return {"text": "", "close": true}
+	var rd: Dictionary = Game.meta.v2.radio
+	if typeof(rd.get("told")) != TYPE_DICTIONARY:
+		rd.told = {}
+	rd.told[str(int(p.id))] = true
+	rd.lvl = mini(int(radio_rule("max", 3)), radio_lvl() + 1)
+	info_unlock("radioTold")
+	var lines: Array = _rsay("told", [])
+	var text := String(Rng.pick(lines)) if not lines.is_empty() else ""
+	var better := String(_rsay("better", ""))
+	if better != "":
+		_log(better, "info")
+	_ev("radio", {"stage": "told", "pid": int(p.id), "lvl": radio_lvl()})
+	return {"text": text, "close": false}

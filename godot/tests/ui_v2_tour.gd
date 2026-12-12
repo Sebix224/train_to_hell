@@ -767,11 +767,113 @@ func _dark_ghost_tour(main) -> void:
 	await _wait(2.4)
 	check(not Cond.dark_on() and r.passengers.size() < n0, "Ciemność: po ciemności brakuje kilku pasażerów (%d → %d)" % [n0, r.passengers.size()])
 	await shot("ciemnosc_puste_miejsca")
-	# drugi raz duch, wyraźniejszy (po pokazaniu skrawka naukowcowi-sojusznikowi)
-	Game.meta.v2.ghost2 = "due"
-	await _wait(1.2)
-	check(Cond.ghost2_on() and bool(Game.view().v2.ghostClear) and _has_text(main, "Farmazony"), "Duch: drugi raz, wyraźniejszy, ze zdaniem autorki")
-	await shot("duch_drugi_raz")
+	await _radio_sci_tour(main)
+
+
+# ---------------------------------------------------------------- 11 grudnia: rozmowa z naukowcem, radio
+
+func _radio_sci_tour(main) -> void:
+	main.close_dialog()
+	var r = Game.run
+	r.over = false
+	r.phase = "travel"
+	r.eventId = null
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	main.set_tab("wagon")
+	var keep_every := float(Data.v2.dark.every)
+	Data.v2.dark.every = 0.0
+	# duch z poprzedniego kroku mówi jeszcze kilka sekund
+	for i in 60:
+		if not Cond.ghost2_on():
+			break
+		await _wait(0.25)
+	await _wait(0.6)
+	# radio na podłodze po ciemności
+	r.loot.clear()
+	Cond._radio_drop()
+	await _wait(0.5)
+	var rl: Array = r.loot.filter(func(l): return bool(l.get("radio", false)))
+	check(rl.size() == 1, "Radio: leży na podłodze")
+	# na zrzucie wyżej na podłodze, żeby pasek mówiącego go nie zasłonił
+	if rl.size() == 1:
+		rl[0].u = 0.42
+		rl[0].v = 0.5
+		await _wait(0.3)
+	await shot("radio_na_podlodze")
+	Game.click_loot(rl[0].id, 0, 0)
+	await _wait(0.3)
+	check(Cond.radio_has(), "Radio: podniesione")
+	# szum przed ciemnością
+	Cond._v().darkWait = 15.0
+	Data.v2.radio.voice = 0.0
+	Cond._tick_radio(0.1)
+	await _wait(0.5)
+	check(main._radio_box.visible and _has_text(main, "Radio szumi"), "Radio: szumi, widać gałkę")
+	await shot("radio_szumi")
+	# głos w szumie
+	Cond._v().radioVoice = String(Data.story.radio.voices[1])
+	Cond._v().radioVoiceT = 5.0
+	await _wait(0.4)
+	check(_has_text(main, "tu pociąg"), "Radio: głos w szumie")
+	await shot("radio_glos")
+	Cond.radio_tune(float(Cond._v().radioT))
+	await _wait(0.4)
+	check(_has_text(main, "Czysty dźwięk"), "Radio: czysty dźwięk")
+	await shot("radio_czysty_dzwiek")
+	Cond._v().radioOn = false
+	Cond._v().radioVoice = ""
+	Cond._v().erase("darkWait")
+	Game.meta.v2.radio.voices = 1
+	# naukowiec wsiada na przystanku i konduktor go zagaduje
+	Game.meta.v2.allyOpen = true
+	Game.meta.v2.erase("sciTalk")
+	Cond.sci_talk_board()
+	var sci: Dictionary = {}
+	for p in r.passengers:
+		if bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)):
+			sci = p
+	check(not sci.is_empty(), "Naukowiec: wsiadł")
+	await _wait(0.5)
+	await shot("naukowiec_w_wagonie")
+	main.open_dialog(int(sci.id))
+	await _wait(0.5)
+	check(main.dialog_open() and _has_text(main, "Zielona opaska"), "Naukowiec: konduktor zaczyna od opaski")
+	await shot("naukowiec_rozmowa_1")
+	var n := 2
+	var mama := false
+	for i in 20:
+		if not main.dialog_open():
+			break
+		var d := Cond.speak(sci.id)
+		var ops: Array = d.get("options", [])
+		if ops.is_empty():
+			break
+		main._dialog_pick(String(ops[0].id))
+		await _wait(0.4)
+		if main.dialog_open():
+			if _has_text(main, "mama i babcia"):
+				mama = true
+			await shot("naukowiec_rozmowa_%d" % n)
+			n += 1
+	check(mama, "Naukowiec: mama i babcia")
+	await _wait(0.3)
+	check(not main.dialog_open() and bool(sci.get("sciDone", false)), "Naukowiec: po „Do widzenia.” rozmowa zamknięta")
+	await shot("naukowiec_mysl_pod_nosem")
+	# opowieść o głosach naukowcowi-sojusznikowi
+	Cond.allies().append({"pid": int(sci.id), "a": "", "b": "", "look": (sci.look as Dictionary).duplicate(true), "name": "", "bg": "black",
+		"job": String(sci.job), "home": "", "age": 30})
+	main.open_dialog(int(sci.id))
+	await _wait(0.5)
+	check(_btn(main._dialog, String(Data.story.radio.tell)) != null, "Radio: opcja opowiedzenia naukowcowi")
+	await shot("radio_opowiedz_naukowcowi")
+	main._dialog_pick("radio_tell")
+	await _wait(0.5)
+	check(Cond.radio_lvl() == 2, "Radio: naukowiec myśli, radio łapie czyściej")
+	await shot("radio_naukowiec_mysli")
+	main.close_dialog()
+	Data.v2.radio.voice = 0.4
+	Data.v2.dark.every = keep_every
 
 
 # ---------------------------------------------------------------- Prompt 7: pasażerowie
@@ -1042,6 +1144,16 @@ func _p7_tour(main) -> void:
 	check(_has_text(main._dialog, "nie ma tu paru ważnych informacji"), "main: naukowiec o wybuchu")
 	await shot("naukowiec_o_wybuchu")
 	main.close_dialog()
+	main._hold = 0.0
+	# autorka: duch mówi swoje zdanie po tym, jak konduktor dowie się o maszynie do wybuchu (tu, a nie gdzie indziej)
+	await _wait(1.2)
+	check(Cond.ghost2_on() and bool(Game.view().v2.ghostClear) and _has_text(main, "Farmazony"), "Duch: drugi raz, wyraźniejszy, zaraz po skrawku u naukowca")
+	await shot("duch_drugi_raz")
+	for _g in 60:
+		if not Cond.ghost2_on():
+			break
+		await _wait(0.25)
+	await _wait(0.6)
 	pa.allyLeg = -1
 	main.open_dialog(int(pa.id))
 	await _wait(0.2)

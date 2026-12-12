@@ -47,6 +47,8 @@ func _ready() -> void:
 	_life0()
 	_pets_scares()
 	_dark(keep_dark)
+	_sci_talk()
+	_radio(keep_dark)
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -3247,6 +3249,7 @@ func _ending() -> void:
 	sci.allyLeg = -1
 	ok(not _opt_ids(Cond.speak(sci.id)).has("end_scrap"), "Koniec: najpierw hasło")
 	sci.allyLeg = int(r.stats.stations)
+	ok(String(Game.meta.v2.get("ghost2", "")) == "" and not Cond.ghost2_try() and not Cond.ghost2_on(), "Duch: nie pojawia się, zanim konduktor dowie się o maszynie do wybuchu")
 	var res := Cond.dialog_choose(sci.id, "end_scrap")
 	ok(String(res.text) == "To może spowodować wybuch, gdy się zbuduje tę maszynę. Ale widzisz, nie ma tu paru ważnych informacji.", "Koniec: naukowiec o wybuchu (zdanie autorki)")
 	ok(Cond.end_journal().is_empty() and not Cond.end_learned("nawijarka"), "Koniec: po skrawku jeszcze nie wiadomo, co zbierać")
@@ -3258,7 +3261,7 @@ func _ending() -> void:
 	Bus.v2_event.connect(gcb)
 	ok(String(Game.meta.v2.get("ghost2", "")) == "due" and not Cond.ghost2_on(), "Duch: po skrawku czeka, aż gracz zamknie rozmowę")
 	ok(Cond.ghost2_try() and Cond.ghost2_on() and bool(Game.view().v2.ghost) and bool(Game.view().v2.ghostClear), "Duch: pojawia się drugi raz, wyraźniejszy")
-	ok(gsay[0] == "Farmazony, bajka, gdybanie, ryzyko, które sprowadziły na nas klęskę, śmierci. Nadzieja zabija. Młody człowieku, nie idź tędy.", "Duch: zdanie autorki")
+	ok(gsay[0] == "Farmazony, bajka, gdybanie, ryzyko, które sprowadziły na nas klęskę, śmierć. Nadzieja zabija. Młody człowieku, nie idź tędy.", "Duch: zdanie autorki")
 	ok(not Cond.ghost2_try(), "Duch: tylko raz")
 	_tick(0.3)
 	ok(float(Cond._v().ghost2T) < float(Data.v2.ghost2.dur), "Duch: widać go chwilę")
@@ -3757,3 +3760,188 @@ func _dark(every: float) -> void:
 	Data.v2.dark.back = 0.5
 	Bus.v2_event.disconnect(rec)
 	Data.v2.dark.every = every
+
+
+## Rozmowa z naukowcem (wersja autorki z 11 grudnia, z dopiskami): wsiada raz, konduktor sam go zagaduje.
+func _sci_talk() -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 3
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.turn = false
+	r.phase = "travel"
+	var evs := []
+	var rec := func(kind: String, info: Dictionary): evs.append([kind, info.duplicate()])
+	Bus.v2_event.connect(rec)
+	var n0: int = r.passengers.size()
+	Cond.sci_talk_board()
+	ok(r.passengers.size() == n0, "Naukowiec: nie wsiada, zanim trzeba coś zbudować")
+	Game.meta.v2.allyOpen = true
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true   # dziennik pasażerów otwarty (przed sojusznikami jest zawsze)
+	Cond.sci_talk_board()
+	var sci: Dictionary = {}
+	for p in r.passengers:
+		if bool(p.get("sciTalk", false)):
+			sci = p
+	ok(not sci.is_empty() and String(sci.look.gender) == "m" and String(sci.job) == "inzynier", "Naukowiec: wsiada mężczyzna, inżynier")
+	ok(not sci.is_empty() and int(sci.wagon) == Cond.wagon() and bool(sci.get("chat", false)), "Naukowiec: siedzi w wagonie konduktora, z wykrzyknikiem")
+	ok(not sci.is_empty() and int(sci.look.get("bag", 0)) == 3 and int(sci.look.get("band", -1)) == Cond.job_band("inzynier") and Cond.BANDS[Cond.job_band("inzynier")] == "blue", "Naukowiec: czarna walizka z niebieską opaską")
+	Cond.sci_talk_board()
+	var cnt := 0
+	for p in r.passengers:
+		if bool(p.get("sciTalk", false)):
+			cnt += 1
+	ok(cnt == 1, "Naukowiec: tylko jeden naraz")
+	ok(Cond.pax_special(sci), "Naukowiec: nie wysiada przed rozmową")
+	var d := Cond.speak(sci.id)
+	ok(String(d.get("kind", "")) == "sciTalk" and String(d.get("text", "")) == "", "Naukowiec: zaczyna konduktor")
+	var o0: Array = d.get("options", [])
+	ok(o0.size() == 1 and bool(o0[0].get("me", false)) and String(o0[0].label).contains("Zielona opaska"), "Naukowiec: konduktor pyta o opaskę")
+	var pages := 0
+	var mama := false
+	var co_ok := true
+	var last := ""
+	for i in 30:
+		d = Cond.speak(sci.id)
+		var ops: Array = d.get("options", [])
+		if String(d.get("text", "")) != "":
+			pages += 1
+			if String(d.text).contains("mama i babcia"):
+				mama = true
+		if ops.is_empty():
+			break
+		last = String(ops[0].label)
+		if last.contains("{co}"):
+			co_ok = false
+		if bool(Cond.dialog_choose(sci.id, String(ops[0].id)).get("close", false)):
+			break
+	ok(mama, "Naukowiec: mówi o starszej pani konduktor z opowieści mamy i babci")
+	ok(co_ok and pages >= 5, "Naukowiec: konduktor mówi, czego szuka (%d stron)" % pages)
+	ok(last == "Do widzenia.", "Naukowiec: konduktor kończy samym „Do widzenia.”")
+	var said := ""
+	for e in evs:
+		if String(e[0]) == "self_say":
+			said = String(e[1].get("text", ""))
+	ok(said == String(Data.story.sciTalk.after), "Naukowiec: potem konduktor mówi coś pod nosem")
+	ok(bool(sci.get("sciDone", false)) and String(Game.meta.v2.sciTalk) == "done" and not Cond.pax_special(sci), "Naukowiec: rozmowa skończona")
+	ok(Cond.pax_noted(sci) and Cond.can_ally(sci), "Naukowiec: w dzienniku i może zostać sojusznikiem")
+	ok(int(sci.get("stopW", -1)) == int(Data.stop_no(Game.next_station_n())), "Naukowiec: wysiada na następnym przystanku")
+	var n1: int = r.passengers.size()
+	Cond.sci_talk_board()
+	ok(r.passengers.size() == n1, "Naukowiec: raz na całą grę")
+	Bus.v2_event.disconnect(rec)
+
+
+## Radio (autorka wybrała 3. pomysł): zostaje po ciemności, szumi przed następną, czysty dźwięk chroni wagon,
+## głosy w szumie, opowieść naukowcom wzmacnia radio.
+func _radio(every: float) -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 3
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.turn = false
+	r.phase = "travel"
+	r.time = 2000.0
+	var evs := []
+	var rec := func(kind: String, info: Dictionary): evs.append([kind, info.duplicate()])
+	Bus.v2_event.connect(rec)
+	var stage := func(st: String) -> bool:
+		for e in evs:
+			if String(e[0]) == "radio" and String(e[1].get("stage", "")) == st:
+				return true
+		return false
+	Data.v2.dark.every = 0.0
+	ok(not Cond.radio_has() and Cond.radio_view().is_empty(), "Radio: na początku go nie ma")
+	Cond.dark_start()
+	_tick(3.0)
+	var rl: Array = r.loot.filter(func(l): return bool(l.get("radio", false)))
+	ok(rl.size() == 1 and stage.call("drop"), "Radio: po ciemności zostaje na podłodze")
+	Cond._radio_drop()
+	ok(r.loot.filter(func(l): return bool(l.get("radio", false))).size() == 1, "Radio: tylko jedno na podłodze")
+	Game.click_loot(rl[0].id, 0, 0)
+	ok(Cond.radio_has() and Cond.radio_lvl() == 1 and stage.call("found"), "Radio: gracz je podnosi")
+	ok(r.loot.filter(func(l): return bool(l.get("radio", false))).is_empty(), "Radio: znika z podłogi")
+	# szum przed ciemnością
+	Cond._v().darkWait = 100.0
+	Data.v2.dark.every = 5000.0
+	r.eventId = null
+	Cond._tick_dark(1.0)
+	Cond._tick_radio(1.0)
+	ok(not Cond.radio_on(), "Radio: cicho, gdy do ciemności daleko")
+	Cond._v().darkWait = 20.0
+	Cond._tick_radio(1.0)
+	ok(Cond.radio_on() and stage.call("hiss") and not Cond.radio_tuned(), "Radio: szumi przed ciemnością")
+	ok(bool(Cond.radio_view().get("on", false)), "Radio: widok pokazuje szum")
+	# głos w szumie
+	Data.v2.radio.voice = 1.0
+	Cond._tick_radio(7.0)
+	ok(String(Cond.radio_view().get("voice", "")) != "" and int(Game.meta.v2.radio.voices) == 1, "Radio: w szumie słychać głos")
+	ok(Game.meta.v2.info.has("radioVoices"), "Radio: wpis w „Informacjach” o głosach")
+	Cond._tick_radio(6.0)
+	ok(String(Cond.radio_view().get("voice", "")) == "", "Radio: głos milknie")
+	# strojenie i ochrona
+	Cond.radio_tune(float(Cond._v().radioT))
+	ok(Cond.radio_tuned() and float(Cond.radio_view().sig) > 0.99, "Radio: gałką łapie się czysty dźwięk")
+	Data.v2.radio.protect = [1.0, 1.0, 1.0]
+	Data.v2.dark.ally = 0.0
+	Data.v2.dark.back = 0.0
+	var w := Cond.wagon()
+	var mine: int = r.passengers.filter(func(p): return int(p.get("wagon", 0)) == w).size()
+	evs.clear()
+	Cond.dark_start()
+	ok(stage.call("safe") and not Cond.radio_on(), "Radio: przy czystym dźwięku wagon konduktora chroniony")
+	_tick(3.0)
+	var taken := []
+	for e in evs:
+		if String(e[0]) == "dark_take":
+			taken = e[1].ids
+	ok(not taken.is_empty() and Game.meta.v2.info.has("radio") and Game.meta.v2.info.has("radioTune"), "Radio: w innych wagonach ludzie znikają, wpisy w „Informacjach”")
+	ok(r.passengers.filter(func(p): return int(p.get("wagon", 0)) == w).size() == mine, "Radio: w chronionym wagonie nikt nie znika")
+	# bez strojenia: ochrony nie ma
+	Cond._v().darkWait = 10.0
+	Cond._tick_radio(1.0)
+	evs.clear()
+	Cond.dark_start()
+	ok(stage.call("miss"), "Radio: bez strojenia nic nie chroni")
+	_tick(3.0)
+	# opowieść naukowcom
+	Game.meta.v2.allyOpen = true
+	var sci: Dictionary = {}
+	for p in r.passengers:
+		if Cond.is_scientist(p):
+			sci = p
+			break
+	if sci.is_empty():
+		sci = Game.make_passenger("uczony")
+		Cond.place(sci)
+		r.passengers.append(sci)
+	ok(not Cond.radio_tell_ok(sci), "Radio: obcemu naukowcowi się nie opowiada")
+	Cond.allies().append({"pid": int(sci.id), "a": "", "b": "", "look": (sci.look as Dictionary).duplicate(true), "name": "", "bg": "black",
+		"job": String(sci.job), "home": "", "age": 30})
+	ok(Cond.radio_tell_ok(sci), "Radio: sojusznik-naukowiec może usłyszeć o głosach")
+	var d := Cond.speak(sci.id)
+	var has_opt := false
+	for o in d.get("options", []):
+		if String(o.id) == "radio_tell":
+			has_opt = true
+	ok(has_opt, "Radio: opcja „Opowiedz o głosach z radia”")
+	var res := Cond.dialog_choose(sci.id, "radio_tell")
+	ok(String(res.get("text", "")) != "" and Cond.radio_lvl() == 2, "Radio: naukowiec myśli i radio łapie czyściej")
+	ok(not Cond.radio_tell_ok(sci), "Radio: każdemu naukowcowi tylko raz")
+	# po śmierci radio zostaje
+	Game.die("tribute")
+	Game.start_run({"pet": "dog"})
+	ok(Cond.radio_has() and Cond.radio_lvl() == 2 and not Cond.radio_on(), "Radio: zostaje po śmierci")
+	Data.v2.radio.protect = [0.45, 0.6, 0.75]
+	Data.v2.radio.voice = 0.4
+	Data.v2.dark.ally = 0.2
+	Data.v2.dark.back = 0.5
+	Data.v2.dark.every = every
+	Bus.v2_event.disconnect(rec)

@@ -13,7 +13,7 @@ var storylog := false  # --storylog: pierwsze wystąpienie każdej rzeczy fabula
 var _story_seen := {}
 const STORY_KINDS := ["demon_scene", "note", "lore", "info", "journal", "pet_found", "pet_named", "bear_done", "ally", "ally_pw", "ally_pw_wait", "demon_absent",
 	"ally_open", "machine_found", "scientist", "end_scrap", "end_step", "deficit", "illness", "traveler", "traitor", "caught",
-	"first_test", "unlock", "theory", "tale", "ghost_say"]
+	"first_test", "unlock", "theory", "tale", "ghost_say", "sci_talk", "radio"]
 var _end_sig := ""
 var quit_run := false
 var loops := 40
@@ -64,7 +64,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		print("  [ciemność życie %d, %d min] %s %s" % [int(Game.meta.loops) + 1, int(game_t / 60.0), kind, str(info.get("ids", info.get("pid", ""))) + (" sojusznik" if bool(info.get("ally", false)) else "")])
 	if storylog and STORY_KINDS.has(kind):
 		var id := ""
-		for f in ["id", "key", "what", "why", "topic", "step", "kind", "item"]:
+		for f in ["id", "key", "what", "why", "topic", "step", "kind", "item", "stage"]:
 			if info.has(f) and str(info[f]) != "":
 				id = str(info[f])
 				break
@@ -130,6 +130,23 @@ func bot_v2() -> void:
 			for opt in ["bear_ask", "bear_what", "bear_ok"]:
 				Cond.speak(p.id)
 				Cond.dialog_choose(p.id, opt)
+	# Rozmowa z naukowcem z niebieską opaską: gracz czyta wszystkie strony
+	for p in r.passengers:
+		if bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)):
+			for _i in 12:
+				var ids := _ids(Cond.speak(p.id))
+				if ids.is_empty():
+					break
+				if bool(Cond.dialog_choose(p.id, String(ids[0])).get("close", false)):
+					break
+	# Radio szumi: gracz kręci gałką (nie zawsze trafia)
+	if Cond.radio_on() and not Cond.radio_tuned() and Rng.chance(react * 0.5):
+		Cond.radio_tune(float(Cond._v().get("radioT", 0.5)))
+	# Głosy z radia: gracz opowiada o nich sojusznikowi-naukowcowi
+	for p in r.passengers:
+		if Cond.radio_tell_ok(p):
+			Cond.dialog_choose(p.id, "radio_tell")
+			break
 	# Gracz klika to, co leży na podłodze (dziennik, kartki, kwiat)
 	for q in Cond.pickups_here():
 		if Rng.chance(react):
