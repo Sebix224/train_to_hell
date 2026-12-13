@@ -4,6 +4,11 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 
 ## Jak pracujemy
 
+- **OSZCZĘDZAJ TOKENY** (autorka, 13 grudnia: limit Claude szybko się kończy). Zawsze wybieraj tańszy sposób, jeśli daje ten sam wynik:
+  - czytaj tylko potrzebne linie (`grep`, `sed -n`), nie całe duże pliki (`cond.gd`, `story_v2.json`, `PRZEKAZANIE.md`), i nie czytaj ich drugi raz;
+  - w trakcie pracy uruchamiaj tylko test, którego dotyczy zmiana; pełne testy raz na koniec; wycieczki ze zrzutami tylko te, których dotyczy zmiana, i oglądaj tylko kilka zrzutów; symulację całej gry tylko przy zmianach tempa albo fabuły;
+  - bez subagentów, chyba że autorka o nie poprosi;
+  - jeden commit na zadanie; raport krótki, bez powtarzania długich list.
 - Autor przysyła specyfikację w częściach „PROMPT N” (zrobione 1–32, 18 odpowiedzi po Promptach 30–31 i długa odpowiedź po Prompcie 32: trasa 17 przystanków, sojusznicy, zakończenie). Gra kończy się „Ciąg dalszy nastąpi”; nie pytaj, co dalej, i nigdy nie nazywaj gry „częścią I”. Każdy prompt: porównaj punkt po punkcie z grą, wypisz różnice, wdroż, przetestuj, commit i push na `main`.
 - Prompt 23: po każdym nowym lub zmienionym prompcie sprawdź całość (spójność progów, kolejności i numerów przystanków, etapy gry, tempo, ilość informacji naraz, sens i cel gry, demon dokładnie jak w Prompcie 9). Nic nie dodawaj od siebie i nie zmieniaj zdań autorki (ale ZAWSZE poprawiaj w nich literówki, ortografię, gramatykę, interpunkcję i stylistykę, nie zmieniając słów ani sensu zdania; autorka, wielkimi literami); luki zgłaszaj, nie wypełniaj (wyjątek: minimalna łata, żeby gra się nie zepsuła, i wtedy powiedz, co i dlaczego). Odpowiedź krótka: jedno zdanie, gdy wszystko gra, inaczej „Sprzeczności”, „Luki”, „Zmiany zrobione bez twojej zgody” (tylko jeśli były).
 - Prompt 31: odpowiednia ilość informacji naraz, spójność z wcześniejszymi pomysłami; nic, co należy do etapu gry, nie pojawia się przed tym etapem (ani w interfejsie, ani w tekstach).
@@ -20,7 +25,7 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 - Schematy do wypełnienia przez autorkę (światy, notatki o przystankach, rozmowy w tle, monitor, wydruki): `SCHEMATY.md`. Gra łączy jej zdania losowo (`Cond.mix_text`); nie dopisuj treści od siebie.
 - Główny język świata to angielski, ale na razie wszystko po polsku; zmiana języka później, nie teraz.
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
-- Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
+- (Tylko gdy autorka poprosi o subagentów.) Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
 - Na później: scena 7 do przerobienia (demon budowany powoli); kartki o nauce, tunelu i wybuchu przepisuje autorka na samym końcu, wtedy zadać jej pytania (szczegóły w `PRZEKAZANIE.md`, „Otwarte sprawy”).
 - Nowe wydanie (tag `v0.2.x`) tylko za zgodą autora. Na itch.io nic nie publikujemy bez jego zgody.
 
