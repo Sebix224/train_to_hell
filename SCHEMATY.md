@@ -4,6 +4,8 @@ Każdy schemat to lista pól. Wystarczy wpisać kilka wariantów w każdym polu;
 
 ## 1. Światy (tło przystanku i widok za oknem)
 
+Nowy, prostszy schemat (17 grudnia, 20 światów, opisy autorki słowo w słowo): `SWIATY.md`.
+
 Przystanki są stałe, światy wokół nich losowe przy każdej wizycie. Jeden świat to zestaw pól; z kilku wpisów w każdym polu gra składa kolejne światy.
 
 | Pole | Co wpisać | Teraz w grze |
@@ -117,17 +119,39 @@ Miejsca, w których naraz dzieje się mało:
 
 Czekam, które miejsce i na jakich zasadach.
 
-## 8. Kobieta z pierwszego testu: kłamczyni (wypełnia autorka)
+## 8. Kobieta z pierwszego testu: kłamczyni
 
 Jak jest teraz w grze: przy pierwszym spotkaniu demon każe oddać ludzi na ślepo, wśród nich lekarza (zielona opaska). Chwilę później kobieta sama podchodzi do konduktora: „Przepraszam… czy ktoś widział lekarza? Czy w pociągu są pasażerowie z zieloną opaską na walizce? Ktoś potrzebuje pomocy.” Konduktor idzie z nią, pasażer przy oknie oddycha coraz rzadziej i umiera. Wszyscy inni boją się konduktora.
 
-1. Kim był dla niej zmarły pasażer?
-2. Dlaczego chciała jego śmierci?
-3. Jak go zabiła (czym i kiedy)?
-4. Dlaczego podeszła do konduktora, chociaż wszyscy się go boją? Co chciała przez to zyskać?
-5. Czy wiedziała, że lekarza oddano demonowi? Skąd?
-6. Kim ona jest (zwykła pasażerka czy ktoś, kto wie coś o konduktorach)?
-7. Po czym konduktor się domyśla i kiedy (które życie, jaka chwila)?
-8. Co konduktor może potem zrobić (nic, zapisać w dzienniku, oddać demonowi, wyrzucić, porozmawiać)?
-9. Czy wraca w kolejnych życiach i czy pamięta?
+Odpowiedzi autorki (17 grudnia). Całej historii nie opowiadać od razu; konduktor dowiaduje się powoli, co się stało, jak i dlaczego.
+1. Kim był dla niej zmarły: jeszcze nie wiadomo. Pomysł: pasażer rozpoznał kobietę, np. ze zdjęcia dziadków; robienie zdjęć w pociągu to bardzo rzadka rzecz.
+2. Pasażer nie idzie do konduktora; mówi innemu pasażerowi, że się boi, bo to kobieta, którą widział na zdjęciu dziadków (Claude ma ulepszyć to wytłumaczenie).
+3. Nie może to wyglądać na morderstwo, żadnej krwi (Claude daje 5 propozycji). Kiedy: już na peronie. Pasażer ją widział, kojarzył, myślał skąd i sobie przypomniał; bez szczegółów, ogólnie.
+4. Dlaczego podeszła: jej instynkt, żeby pomóc, jest silniejszy niż strach przed konduktorem; tak chce zostać jego sojuszniczką (Claude ma ulepszyć pomysł).
+5. Wcześniej nie mogła go zabić, bo lekarz by go odratował, a ludzie bardziej uwierzyliby w jego historię. Nie każdy uwierzył: pasażer już na peronie mówił wsiadającym, że coś jest nie tak z tą kobietą. Konduktor najwyżej dowiaduje się tego od pasażerów, gdy pyta innych o tego pasażera.
+6. Jest zdrajczynią, a zdrajca to były konduktor, więc wie coś o konduktorach. Tego się tu nie tłumaczy (informacja dla Claude'a; może później, w połowie albo pod koniec gry).
+7. Kiedy konduktor się domyśla: najpierw przestaje jej ufać, bo do niego podeszła (nie jest naiwny), ale nie jest pewny (Claude ma zaproponować resztę).
+8. Co z nią zrobi, to wybór gracza.
+9. Konduktor wraca w kolejnych życiach i pamięta; ta pasażerka już nie wraca.
+
+Propozycje Claude'a: w raporcie z 17 grudnia (druga wiadomość). Czekają na wybór autorki.
+
+## 9. Banknoty kolekcjonerskie (wypełnia autorka)
+
+Banknot czasem przychodzi zamiast pieniędzy i trafia do kolekcji w lobby. Gra łączy losowo po jednym wpisie z każdej listy, więc z kilku wpisów wychodzą tysiące różnych banknotów.
+
+| Pole | Co wpisać (5–10 wpisów) |
+| --- | --- |
+| Waluta | nazwy pieniędzy w różnych światach |
+| Nominały | jakie liczby (np. 1, 5, 13, 100) |
+| Na środku | postać, zwierzę, budynek albo przedmiot |
+| Napis | krótkie hasło albo zdanie na banknocie |
+| Z tyłu | co jest na drugiej stronie |
+| Znak szczególny | np. pieczątka, podpis, dziurka, rysunek długopisem, plama |
+| Stan | np. nowy, zgnieciony, podarty, sklejony |
+| Rzadki banknot | co sprawia, że banknot jest rzadki (np. błąd w druku) |
+| Osiągnięcia | za co nagroda w kolekcji (np. wszystkie nominały jednej waluty) |
+| Własny banknot gracza | co jest na banknocie, który gracz robi sam (jeśli ma być) |
+
+Kolory banknotu gra bierze ze świata, z którego przyszedł.
 

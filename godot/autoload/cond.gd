@@ -3156,6 +3156,8 @@ func tick(dt: float, real: float) -> void:
 	_tick_think(dt)
 	if float(v.get("ghost2T", 0.0)) > 0.0:
 		v.ghost2T = maxf(0.0, float(v.ghost2T) - dt)
+		if float(v.ghost2T) <= 0.0:
+			think("t34")
 	_tick_sci()
 	_tick_lady(dt)
 	_tick_pax(dt)
@@ -4847,6 +4849,7 @@ func first_test_given(given: Array) -> void:
 	var f := _fem(doc)
 	v.ft = {"stage": "given", "arr": 0, "doc": {"name": String(doc.name), "look": (doc.look as Dictionary).duplicate(), "f": f}, "woman": 0, "dying": 0}
 	_ev("first_test", {"stage": "given"})
+	think("t21")
 
 
 func _ft() -> Dictionary:
@@ -8668,7 +8671,7 @@ func _think_hit(t: Dictionary) -> bool:
 		m.thought = {}
 	var id := String(t.get("id", ""))
 	var c := int(m.thought.get(id, 0))
-	if c < 0:
+	if c < 0 or life_no() < int(t.get("life", 0)):
 		return false
 	c += 1
 	if c < int(t.get("n", 1)):
@@ -8712,9 +8715,12 @@ func _tick_think(dt: float) -> void:
 	var r = Game.run
 	if v == null or r == null:
 		return
-	if not bool(v.get("t3Seen", false)) and life_no() >= 3 and float(r.time) >= 4.0:
-		v.t3Seen = true
-		think("t3")
+	if typeof(v.get("atSeen")) != TYPE_DICTIONARY:
+		v.atSeen = {}
+	for t in Data.story.get("thoughts", []):
+		if t.has("at") and not v.atSeen.has(String(t.id)) and float(r.time) >= float(t.at) and life_no() >= int(t.get("life", 0)) and not life0():
+			v.atSeen[String(t.id)] = true
+			_think_hit(t)
 	v.thinkT = maxf(0.0, float(v.get("thinkT", 0.0)) - dt)
 	if typeof(v.get("thinkQ")) != TYPE_ARRAY or v.thinkQ.is_empty() or float(v.thinkT) > 0.0 or not talk_now().is_empty():
 		return

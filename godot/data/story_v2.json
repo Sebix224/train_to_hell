@@ -1871,7 +1871,9 @@
    "id": "t3",
    "ev": "",
    "_": "start 3. życia i dalej, po kilku sekundach",
-   "text": "Znowu ten pokój."
+   "text": "Znowu ten pokój.",
+   "at": 4,
+   "life": 3
   },
   {
    "id": "t4",
@@ -1981,6 +1983,136 @@
    "ev": "",
    "_": "część 10 (kobieta z baru w pociągu), jeszcze bez miejsca w grze",
    "text": "To ona… Nie, nie pamięta mnie."
+  },
+  {
+   "id": "t21",
+   "ev": "",
+   "_": "pierwszy test demona, po „Oddałem człowieka”",
+   "text": "Czego on ode mnie chce?"
+  },
+  {
+   "id": "t22",
+   "ev": "journal",
+   "_": "pierwszy dziennik",
+   "when": {
+    "unlock": true
+   },
+   "text": "Muszę wszystko zapisywać. Inaczej zapomnę."
+  },
+  {
+   "id": "t23",
+   "ev": "throw",
+   "_": "pierwsze wyrzucenie",
+   "text": "Wyrzuciłem go. I nic się nie stało."
+  },
+  {
+   "id": "t24",
+   "ev": "faint",
+   "_": "pierwsze omdlenie",
+   "when": {
+    "state": "fainted"
+   },
+   "text": "Nie mogę tak dłużej."
+  },
+  {
+   "id": "t25",
+   "ev": "pet_found",
+   "_": "zwierzę",
+   "text": "Skąd się tu wziąłeś?"
+  },
+  {
+   "id": "t26",
+   "ev": "card",
+   "_": "pierwsza gra w karty",
+   "text": "Gram o ludzi. W karty."
+  },
+  {
+   "id": "t27",
+   "ev": "machine",
+   "_": "pierwsza maszyna",
+   "when": {
+    "built": true
+   },
+   "text": "Umiem coś więcej niż kasować bilety."
+  },
+  {
+   "id": "t28",
+   "ev": "ally_pw",
+   "_": "pomysł z hasłami",
+   "text": "W innych okolicznościach byłoby to absurdalne: zaczynać tak rozmowę."
+  },
+  {
+   "id": "t29",
+   "ev": "dark",
+   "_": "pierwsza ciemność",
+   "text": "Ciemno. Nie ruszać się."
+  },
+  {
+   "id": "t30",
+   "ev": "worker_stop",
+   "_": "dłuższy postój",
+   "when": {
+    "on": true
+   },
+   "text": "Wysiadają do pracy. A ja zostaję."
+  },
+  {
+   "id": "t31",
+   "ev": "pstate",
+   "_": "pierwszy strach",
+   "when": {
+    "kind": "fear",
+    "on": true
+   },
+   "text": "Spokojnie. Oddychaj."
+  },
+  {
+   "id": "t32",
+   "ev": "photo",
+   "_": "pierwsze zdjęcie",
+   "text": "Muszę zapamiętać ich twarze."
+  },
+  {
+   "id": "t33",
+   "ev": "sci_talk",
+   "_": "po rozmowie z naukowcem",
+   "when": {
+    "stage": "done"
+   },
+   "text": "Muszę dowiedzieć się o tym świecie jak najwięcej…"
+  },
+  {
+   "id": "t34",
+   "ev": "",
+   "_": "po drugim duchu (kod: ghost2T do zera)",
+   "text": "Wybuch. To jedyne wyjście?"
+  },
+  {
+   "id": "t35",
+   "ev": "end_give",
+   "_": "Ładunek gotowy, przed ostatnią grą z demonem",
+   "when": {
+    "done": true
+   },
+   "text": "Ostatni raz siadam do tego stołu."
+  },
+  {
+   "id": "t36",
+   "ev": "",
+   "_": "początek 1. życia",
+   "at": 3,
+   "life": 1,
+   "text": "Ja pierdolę, to jest pojebane."
+  },
+  {
+   "id": "t37",
+   "ev": "throw",
+   "_": "wyrzucenie zdrajcy albo kłamcy od 4. życia",
+   "when": {
+    "guilty": true
+   },
+   "life": 4,
+   "text": "Może jednak selekcja jest nam potrzebna… Czy to w pociągu, czy w barze…"
   }
  ],
  "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a)."

@@ -3958,6 +3958,7 @@ func _thoughts() -> void:
 	Game.meta.v2 = {}
 	Cond._ensure_meta()
 	Game.meta.v2.life0Done = true
+	Game.meta.v2.thought = {"t36": -1}
 	Game.meta.loops = 3
 	Game.start_run({"pet": "dog"})
 	var r = Game.run
@@ -3996,4 +3997,17 @@ func _thoughts() -> void:
 	ok(Cond._v().thinkQ == [txt.call("t9"), txt.call("t10")], "Myśli: pierwszy sojusznik, potem hasła; szum dopiero za drugim razem")
 	Cond._ev("radio", {"stage": "hiss"})
 	ok(Cond._v().thinkQ.size() == 3, "Myśli: „Znowu ten szum.”")
+	Cond._v().thinkQ = []
+	Game.meta.loops = 2
+	Cond._ev("throw", {"pid": 3, "guilty": true})
+	Cond._ev("throw", {"pid": 4, "guilty": true})
+	ok(Cond._v().thinkQ == [txt.call("t23")], "Myśli: pierwsze wyrzucenie; selekcja dopiero od 4. życia")
+	Game.meta.loops = 3
+	Cond._ev("throw", {"pid": 5, "guilty": false})
+	Cond._ev("throw", {"pid": 6, "guilty": true})
+	ok(Cond._v().thinkQ.size() == 2 and Cond._v().thinkQ[1] == txt.call("t37"), "Myśli: selekcja przy wyrzuceniu winnego od 4. życia")
+	Game.meta.v2.thought.erase("t36")
+	Cond._v().atSeen = {}
+	Cond._tick_think(0.1)
+	ok(Cond._v().thinkQ.has(txt.call("t36")), "Myśli: zdanie z początku gry")
 	Bus.v2_event.disconnect(rec)
