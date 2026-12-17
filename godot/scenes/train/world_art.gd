@@ -48,6 +48,12 @@ const RAMPS := {
 	"szklo": ["#020f1c", "#073f63", "#1a8fb8", "#7fe3f0", "#f2feff"],
 	"czern2": ["#12021a", "#4f0d55", "#b02f86", "#d6e64a", "#fbffe0"],
 	"kosci": ["#050811", "#1b2a4a", "#4f6f9e", "#d9cfb8", "#fffaf0"],
+	# zestawy autorki (17 grudnia): świat nie jest jednolity, kolory mieszają się według jasności
+	"pomarancz_fiolet": ["#0d0614", "#3d1a5e", "#8a4fb0", "#e0782a", "#ffe3c2"],
+	"czerwien_niebieski": ["#05070f", "#1a2a6b", "#9a1f2e", "#5b8fd6", "#f2e4e8"],
+	"zolty_zielony_bialy": ["#06100a", "#1f4a26", "#5f9a3a", "#e6cf3a", "#fbfbf4"],
+	"bordo_blekit": ["#0c0306", "#4a0f1e", "#7a2236", "#8fc4e6", "#eef8ff"],
+	"czern_bez_roz": ["#000000", "#1a1517", "#c2788f", "#d8c3a0", "#fff3f5"],
 }
 const RAMP_SHADER := """
 shader_type canvas_item;
@@ -221,6 +227,40 @@ func _sky(a: Color, b: Color) -> Image:
 		var t := roundf(float(y) / SH * bands) / bands
 		img.set_pixel(0, y, a.lerp(b, t))
 	return img
+
+
+## Słońce i księżyc w różnych kształtach (lista autorki „Niebo”): koło, sierp, pierścień, romb, podwójne.
+var _orbs := {}
+func orb(shape: String, hex: String, r: int) -> Texture2D:
+	var k := "%s|%s|%d" % [shape, hex, r]
+	if _orbs.has(k):
+		return _orbs[k]
+	var n := r * 2 + 2
+	var img: Image = S.new_img(n * (2 if shape == "podwojne" else 1), n)
+	var c := C(hex)
+	for y in n:
+		for x in n:
+			var d := Vector2(x - r - 0.5, y - r - 0.5)
+			var on := false
+			match shape:
+				"sierp":
+					on = d.length() <= r and (d - Vector2(r * 0.55, -r * 0.2)).length() > r * 0.85
+				"pierscien":
+					on = d.length() <= r and d.length() >= r * 0.55
+				"romb":
+					on = absf(d.x) + absf(d.y) <= r
+				"podwojne":
+					on = d.length() <= r * 0.8
+				_:
+					on = d.length() <= r
+			if on:
+				img.set_pixel(x, y, c)
+				if shape == "podwojne":
+					var d2 := Vector2(x - r - 0.5, y - r - 0.5) * 1.6
+					if d2.length() <= r:
+						img.set_pixel(x + n, y, c)
+	_orbs[k] = S.tex(img)
+	return _orbs[k]
 
 
 func _disc(hex: String, r: int) -> Texture2D:

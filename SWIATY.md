@@ -67,6 +67,32 @@ Do odpisania wystarczy tak:
 10. Czarny przystanek: … ; …
 ```
 
-## Opisy autorki do grafiki
+## Listy autorki (17 grudnia)
 
-(czeka na listy)
+1. **Kolory.** Świat nie może być jednolity (np. tory pomarańczowe, niebo fioletowe). Zestawy: pomarańczowy i fioletowy; czerwony i niebieski; żółty, zielony i biały; bordowy i jasnoniebieski; czarny, beżowy i różowy. Różne odcienie i mieszanki, żeby świat był realistyczny jak nasz.
+2. **Niebo.** Deszcz, chmury, burza, śnieg, grad (w różnych kolorach); noc i dzień (słońce i księżyc w różnych kolorach i kształtach).
+3. **Krajobraz.** Góry, jeziora z łąkami, lasy, lasy z górami, miasta, miasta z górami, miasta z ruinami, zamek z ruinami w górach, pustynia, pustynia z ruinami, wielkie nowoczesne miasta.
+4. **Budynki.** Brak, ruiny, miasta, piramidy, wieżowce. Różnorodne, nawet bardzo abstrakcyjne; z innych epok, nawet sprzed 1000 lat, albo nowoczesne, technologiczne, albo mieszanka przeszłości i przyszłości (jak przy ubraniach).
+5. **Ziemia.** Zwykły peron z ławkami, na którym czekają ludzie; poza peron można zejść na własne ryzyko (można się zgubić).
+6. **W powietrzu.** Brak, ptaki, nietoperze, nawet potwory, hybrydy.
+7. **Światło.** Okna, lampy; pociąg ma swoje światła, więc to tylko detal.
+8. **Drzwi.** Różne kolory i style pasujące do frakcji, ornamenty; metal, drewno, szkło albo mieszane (bez przypisania materiałów do frakcji).
+9. **Za oknem.** Zależy od świata; widoczny horyzont z dobrą perspektywą na wysokości oczu postaci (niebo, trawa, las…).
+10. **Czarny przystanek.** Fioletowe oczy na niebie.
+11. **Dodatkowo.** Czasami pasażerowie rozmawiają w niezrozumiałym języku.
+
+### Jak to jest teraz w grze
+
+- Przy każdej wizycie gra losuje: zestaw kolorów, niebo (jasne, chmury, deszcz, burza, śnieg, grad), kształt słońca i księżyca (koło, sierp, pierścień, romb, podwójne), to, co lata (brak, ptaki, nietoperze, potwory, hybrydy), 2–3 drzwi na peronie (metal, drewno, szkło, mieszane; czasem z ornamentem). Dane: `godot/data/v2_rules.json`, `worlds`.
+- Kolory: każdy zestaw miesza się według jasności (ciemne miejsca w jednym kolorze, jasne w drugim), więc tory, niebo i budynki mają różne kolory.
+- Krajobraz i budynki są już losowane, ale rysowane są jeszcze stare warstwy; to miejsce na twoją nową grafikę (lista wyżej to ściąga do rysowania).
+- Ludzie wysiadający idą do drzwi na peronie i w nich znikają; wsiadający wychodzą z drzwi.
+- Czarny przystanek: fioletowe oczy mrugają na niebie.
+- Około 1 na 8 rozmów w tle jest w obcym języku (rozmowy autorki zawsze zostają zrozumiałe).
+
+### Wiedza o peronie (dla Claude'a i do naturalnych plotek pasażerów, bez tłumaczenia graczowi)
+
+- Każdy świat pasażera ma własne drzwi prowadzące na peron, który leży w innym świecie (jak teleportacja). Osobny peron w każdym świecie nie miałby sensu, bo światy, przez które jedzie pociąg, nie są światami pasażerów i zwykle są niebezpieczne.
+- Pociąg zawsze przyjeżdża na ten sam przystanek, ale gdzie on leży, jest zawsze tajemnicą.
+- U pasażerów: alarm na pobudkę, szykowanie się, alarm do wyjścia; trzeba zdążyć na pociąg. Na ich niebie pojawia się fioletowy znak podobny do gwiazdy, gdy pociąg ma przyjechać; gdy znika, pociąg odjechał.
+- Inne światy, inne języki.

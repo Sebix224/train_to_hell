@@ -261,7 +261,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 		# station to licznik przejechanych przystanków (0 = start na 4.); numer na rozkładzie daje Data.stop_no.
 		# odpowiedź autorki: nowa gra zaczyna się od życia 0 na 5. przystanku (licznik -1), numer życia się nie zmienia
 		"station": int(R.get("startAgain", 2)) if again else (int(Cond.l0_rule("start", -1)) if Cond.life0_due() else int(R.get("startFirst", 0))), "turn": not again, "wake": again,
-		"stopOff": _start_off(again, R), "worldSeed": Rng.irange(1, 999999), "offTrain": [], "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
+		"stopOff": _start_off(again, R), "worldSeed": Rng.irange(1, 999999), "offTrain": [], "journey": 1, "cycles": 0, "journeyCycles": _journey_cycles(),
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
 		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
@@ -1434,7 +1434,7 @@ func roll_dice() -> void:
 		d.hunger = 1.0
 		d.need = maxi(2, sum + int(r.mods.diceMod)) + d.traitors.size() * 2
 	else:
-		d.hunger = 1.0 + 0.7 * (int(r.journey) - 1)
+		d.hunger = (1.0 + float(Cond.pace("hungerStep", 0.7)) * (int(r.journey) - 1)) * Cond.hunger_life_mul()
 		d.need = maxi(2, int(round((sum + int(r.mods.diceMod) - mu("m_lead")) * float(d.hunger))) + d.traitors.size() * 2)
 
 	var first_loop := int(meta.loops) == 0
@@ -1723,7 +1723,7 @@ func choose_boon(id: String) -> void:
 	apply_fx(b.get("fx", []))
 	r.journey = int(r.journey) + 1
 	r.cycles = 0
-	r.journeyCycles = Rng.irange(2, 6)
+	r.journeyCycles = _journey_cycles()
 	var others := []
 	for o in Data.omens:
 		if o.id != r.omenId:
@@ -1748,7 +1748,7 @@ func die(reason: String) -> void:
 	# Prompt 20 i 24: punkty biegu, liczone w tle i widoczne dopiero po przegranej
 	var pts := Cond.run_points()
 	# odpowiedź autorki: od bezpiecznego momentu (points.cheaperFrom) każdy punkt tańszy o 3% po każdej śmierci
-	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul) / Cond.point_cost())))
+	var gain := maxi(1, int(round(float(pts.total) * float(S.echoMul) * float(Cond.pace("pointMul", 1.0)) / Cond.point_cost())))
 	# sytuacje z małą historią: +5 raz na całą grę, bez mnożnika
 	gain += Cond.tale_points()
 	# punkt za samouczek (życie 0) dochodzi dopiero przy pierwszej prawdziwej śmierci
@@ -2283,6 +2283,12 @@ func odds() -> Array:
 
 ## Przesunięcie trasy na starcie życia: od drugiego przebudzenia pociąg stoi tam, gdzie konduktor zginął
 ## (licznik przystanków zaczyna się od startAgain jak dawniej, zmienia się tylko numer na rozkładzie).
+## Ile wizyt u demona trwa podróż (tempo według życia, Cond.pace).
+func _journey_cycles() -> int:
+	var jc = Cond.pace("journeyCycles", [2, 6])
+	return Rng.irange(int(jc[0]), int(jc[1]))
+
+
 func _start_off(again: bool, R: Dictionary) -> int:
 	if not again or meta == null or typeof(meta.get("v2")) != TYPE_DICTIONARY or not meta.v2.has("lastStop"):
 		return 0

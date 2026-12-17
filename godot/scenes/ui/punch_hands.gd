@@ -6,11 +6,13 @@ extends Control
 const PX := 3.0
 const W := 76
 const H := 48
-const LED := {"red": Color("#d8454f"), "green": Color("#5ccf7c"), "yellow": Color("#e7cf55")}  # KEEP_COLOR: dioda
+const LED := {"red": Color("#d8454f"), "green": Color("#5ccf7c")}  # KEEP_COLOR: dioda
 
 var frac := 0.0
 var led := ""
 var holed := false
+## pomysł autorki: po rozebraniu maszynki konduktor kasuje samą dłonią (palce na pulsie)
+var no_device := false
 var skin_pax := Color("#a38e85")
 var skin_me := Color("#cbb8b0")
 var sleeve_pax := Pal.POPIEL
@@ -68,6 +70,18 @@ func _draw() -> void:
 	# maszynka: opada na nadgarstek, w miejsce, gdzie sprawdza się puls
 	var drop := roundf(frac * 12.0)
 	var y0 := 6.0 + drop
+	if no_device:
+		# bez maszynki: dwa palce konduktora na pulsie, bez diody
+		_r(50, 0, 16, y0 + 8, Pal.GRANAT)
+		_r(50, y0 + 7, 16, 1, Pal.LAMPA)
+		_r(38, y0 + 8, 16, 6, skin_me)
+		_r(38, y0 + 8, 16, 1, skin_me.lightened(0.15))
+		_r(36, y0 + 11, 4, 3, skin_me.darkened(0.1))
+		_r(40, y0 + 14, 3, 7, skin_me)
+		_r(44, y0 + 14, 3, 8, skin_me)
+		_r(40, y0 + 20, 3, 1, skin_me.darkened(0.2))
+		_r(44, y0 + 21, 3, 1, skin_me.darkened(0.2))
+		return
 	_r(36, y0, 15, 11, Pal.TUSZ_2)
 	_r(36, y0 + 10, 15, 1, Pal.SCIANA_3)
 	_r(38, y0 + 3, 6, 5, Pal.CZERN)

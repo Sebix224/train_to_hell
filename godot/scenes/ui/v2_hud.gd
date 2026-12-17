@@ -495,6 +495,9 @@ func _update_punch() -> void:
 				var pp: Dictionary = Ext._passenger(e0.get("pid", -1))
 				if not pp.is_empty():
 					_hands_look = pp.get("look", {})
+			if hands.no_device != Cond.device_apart():
+				hands.no_device = Cond.device_apart()
+				hands.queue_redraw()
 			hands.set_state(f, led if list.is_empty() else "", list.is_empty(), _hands_look)
 
 

@@ -227,24 +227,30 @@ Autorka (17 grudnia): odróżniać trzy rodzaje informacji: (1) dla Claude'a, ż
 - (Autorka, 17 grudnia, tylko dla Claude'a) W drugiej grze okaże się, że to kolejny tunel czasoprzestrzenny, a gracz ma wiedzę z pierwszej. Nie dodawać do tej gry.
 - Kobieta z baru w części 10 to ta sama osoba z innej, alternatywnej rzeczywistości (rzeczywistości na siebie nachodzą). Poza konduktorem w tym świecie nie ma nikogo z jego świata (z Ziemi).
 - Zdrajcy to byli konduktorzy; kobieta z pierwszego testu jest zdrajczynią (`SCHEMATY.md`, pkt 8).
+- Peron i drzwi (autorka, 17 grudnia): każdy świat pasażera ma własne drzwi na peron, który leży w innym świecie (jak teleportacja); pociąg zawsze przyjeżdża na ten sam przystanek, a gdzie on leży, jest tajemnicą. U pasażerów alarm na pobudkę i alarm do wyjścia; na ich niebie fioletowy znak jak gwiazda, gdy pociąg ma przyjechać, znika, gdy odjechał. Inne światy, inne języki. Tylko do naturalnych plotek pasażerów, nigdy jako wyjaśnienie (`SWIATY.md`).
+- Śmierć i przebudzenie (autorka): świat się nie resetuje, tylko bohater utknął w pociągu; pasażerowie mają własne cykle dnia; wybuch może być gdziekolwiek, byle to był przystanek i pociąg.
+- Mimo wszystko konduktor dba o bezpieczeństwo ludzi w pociągu; po wiekach tej rzeczywistości ludzie nauczyli się, że tak jest, ale dalej się boją, jak dziecko wybierane do odpowiedzi: „byle nie mnie”. Lekarz ma zasady: musi ratować życie, bez względu na to, czyje.
 - Na 2. grę z serii (w tej grze nie pokazywać): legenda Opuszczonych Drzwi (`SWIATY.md`); dawniej były dzikie demoniczne potwory, które przebijały się do pociągu w czasie jazdy; opanował to ten, kto prowadzi pociąg: on i jego poprzednicy walczą z demonami; ta rzeczywistość z tunelami czasoprzestrzennymi trwa od wieków i od wieków tworzą się nowe tunele.
 
 ### Kolejka pytań o grę (od 17 grudnia)
 
 Autorka: na końcu raportu zawsze 3 pytania tylko z tej listy, po 3 od góry, i nie o tym, o czym raport mówi wyżej. Wątpliwości i to, co trzeba potwierdzić przy jej odpowiedziach, Claude pisze w treści raportu, przy danej sprawie (jak dawniej), nie jako osobną listę. Po odpowiedzi skreślić.
 
-1. ~~Nazwy przystanków~~ (w grze, po angielsku). Światy: listy do łączenia w `SWIATY.md` czekają na wpisy autorki.
+1. ~~Nazwy przystanków~~ (w grze, po angielsku). ~~Światy~~ (listy autorki w `SWIATY.md`, w grze od 17 grudnia; krajobraz i budynki czekają na jej grafikę).
 2. ~~Część 10~~ i 3. ~~część 11~~ (w grze od 17 grudnia).
 4. ~~Zdjęcie konduktora ze strzelbą~~ (w grze od 17 grudnia: skrytka za obrazem od 7. życia, myśl t45).
-5. Kartka do ręki zastępczej (8a): autorka nie pamięta, wyjaśnione w raporcie; jeśli jej nie chce, skreślić.
-6. ~~Kobieta z pierwszego testu~~ (`SCHEMATY.md`, pkt 8; myśl nieufności t44 w grze); czeka: jak i kiedy konduktor rozumie śmierć pasażera (autorka: „jeśli jest tylko jedna taka śmierć, to coś jest dziwne”; propozycja w raporcie 17 grudnia).
+5. ~~Kartka do ręki zastępczej~~ (autorka: głupia; zamiast niej przy pierwszej utracie części ciała konduktor prosi pasażerów o pomoc, pomaga lekarz; szkic rozmowy w raporcie 17 grudnia, czeka na zgodę).
+6. ~~Kobieta z pierwszego testu~~ (`SCHEMATY.md`, pkt 8; myśl nieufności t44 w grze). ~~Śmierć pasażera~~ (autorka: więcej losowych śmierci; w grze `v2_rules.suddenDeath`). Czeka: jak schować ciała, żeby oddać je zamiast żywych (propozycja w raporcie 17 grudnia).
 7. ~~Kolory opasek~~ (17 grudnia: kolor = dziedzina; w grze 8 kolorów).
-8. ~~Igła~~ (17 grudnia: zużytą igłę się wyrzuca, jak w grze). Co wstrzykuje się igłą do żyły (lek w strzykawce) i jaki kolor ma lek na presję.
+8. ~~Igła~~ (17 grudnia: zużytą igłę się wyrzuca, jak w grze). ~~Strzykawki~~ (autorka: tylko 3, każda na kilka rzeczy z jednej dziedziny; podział w `v2_rules._medsSyringes`).
 9. ~~Wygląd łąki~~ (17 grudnia: niebieska; zwierzak jest z konduktorem na łące).
-10. Teksty na koniec (E): rozmowy w tle, monitor, wydruki, kartki o nauce, tunelu i wybuchu.
-11. Ciekawostki jak zegarek mężczyzny w niedźwiedzim polarze (osiągnięcia); ~~banknoty~~ (schemat w `SCHEMATY.md`, pkt 9, czeka na zgodę na listy).
-12. Wyjaśnienie w fabule, dlaczego od 2. przebudzenia pociąg rusza tam, gdzie konduktor zginął (autorka: „później wyjaśnić”).
-13. ~~Umiejętność „bez maszynki”~~ (w grze od 17 grudnia: węzeł `k_bare` po skrawku, poza 75%; „Rozbierz maszynkę” w dzienniku raz na życie, losowe działające części, `v2_rules.ending.apart*`). Czeka: zdanie, w którym konduktor rozumie, jak to robiła kobieta (pkt 6), i czy po rozebraniu znika maszynka z animacji kasowania (jej dioda pokazuje rozmowę).
+10. ~~Teksty na koniec~~ (autorka: przypomnieć, gdy przyjdzie czas, dobrze opisując problem; budowa maszyny ma być dużym zbieraniem i budowaniem, fabuła z poczuciem odkrywania, zgodna z fizyką naszego świata; pilnować spójności jej teorii). Rozmowy w tle, monitor, wydruki, kartki o nauce, tunelu i wybuchu.
+11. ~~Ciekawostki~~ (autorka: mogą być tworzone pod postać pierwszego konduktora; wolne miejsca w raporcie 17 grudnia); ~~banknoty~~ (schemat w `SCHEMATY.md`, pkt 9, czeka na zgodę na listy).
+12. ~~Start tam, gdzie zginął~~ (autorka: świat się nie resetuje, tylko bohater utknął w pociągu; w grze od 2. przebudzenia).
+13. ~~Umiejętność „bez maszynki”~~ (w grze od 17 grudnia: węzeł `k_bare` po skrawku, poza 75%; „Rozbierz maszynkę” w dzienniku raz na życie, losowe działające części, `v2_rules.ending.apart*`). Zdanie, w którym konduktor rozumie, jak to robiła kobieta: t46 „Tak to zrobiła.” (Claude, czeka na zgodę). Po rozebraniu maszynki kasuje się gołą ręką (dwa palce na pulsie, bez diody).
+14. Od którego etapu mają być ekraniki przy stolikach (ekranik pokazuje losowe zdania za 1 s życia)? Teraz od początku.
+15. Co jest na wydruku (drukarka w pokoju konduktora drukuje to, co było na ekraniku)?
+16. Czy zasada „bez opisów” dotyczy całej gry? W grze zostały opisy wpisane przez Claude'a, np. „Starsza pani kiwa na ciebie palcem.”, „Demon patrzy na nich długo. Potem wybucha śmiechem.”
 
 ### Pytania na jutro (stara lista, przeniesiona do kolejki wyżej)
 

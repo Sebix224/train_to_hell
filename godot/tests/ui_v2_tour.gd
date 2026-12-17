@@ -440,6 +440,26 @@ func _room_tour(hud) -> void:
 	check(Cond.worker_stop() and Cond.room_open(), "dłuższy postój otwiera pokój (przystanek %d)" % n)
 	check(hud._room_btn.modulate.a > 0.6, "ikonka pokoju wyraźna na postoju")
 	await shot("dluzszy_postoj")
+	# listy autorki: wygląd świata losowany przy każdej wizycie; drzwi na peronie, pogoda, to, co lata, oczy nad czarnym przystankiem
+	var lk := Cond.world_look("stop")
+	check(lk.has("colors") and (lk.doors as Array).size() >= 2, "wygląd świata: kolory i drzwi na peronie")
+	lk.colors = "czerwien_niebieski"
+	lk.sky = "deszcz"
+	lk.air = "ptaki"
+	lk.moonShape = "sierp"
+	r.v2.look = lk
+	Game.calc()
+	await _wait(0.8)
+	await shot("swiat_deszcz_drzwi")
+	lk = lk.duplicate(true)
+	lk.colors = "czern_bez_roz"
+	lk.sky = "snieg"
+	lk.air = "nietoperze"
+	lk.black = true
+	r.v2.look = lk
+	Game.calc()
+	await _wait(0.8)
+	await shot("swiat_czarny_oczy")
 	Cond.go("pokoj")
 	await _wait(0.3)
 	check(Cond.location() == "pokoj", "na postoju można wejść do pokoju")
@@ -1239,7 +1259,7 @@ func _p7_tour(main) -> void:
 	r.v2.auto.on = true
 	Ext.punch(int(p3.id), null, null)
 	r.v2.punching = []
-	check(Cond.led_state() == "yellow", "żółta dioda: wraca z pracy do domu")
+	check(Cond.led_state() == "green", "dioda zielona także w drodze do domu (tylko skasowany albo nie)")
 	# gapowicz przygarnięty bez mięsa: demon zabiera czas
 	var p4: Dictionary = r.passengers[6]
 	var stories: Array = Ext._lines(["stowaways"])

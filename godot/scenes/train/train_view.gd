@@ -78,6 +78,15 @@ var plat_shown := false
 var plat_x := 480.0
 ## Prompt 10: ludzie na peronie (wysiadający idą w stronę miasta, wsiadający przychodzą od miasta)
 var walkers: Array = []
+# listy autorki (SWIATY.md): wygląd świata losowany przy każdej wizycie (Cond.world_look)
+const WN := 48
+var look: Dictionary = {}
+var _look_key := ""
+var wx := PackedFloat32Array()
+var wy := PackedFloat32Array()
+var flyers: Array = []
+var storm_flash := 0.0
+var door_open_t := {}
 var flow_st := -1
 const WALK_COATS := ["#3b3346", "#5a4a6e", "#6e6672", "#7a5a9a", "#a7adbd", "#2b2633", "#d6deec", "#4a3f5c"]
 const WALK_SKIN := ["#e9cfc0", "#c99c84", "#8a5a44", "#5c3b2e"]
@@ -198,6 +207,8 @@ func _ready() -> void:
 	add_child(vortex)
 	_make_layer("out2", CanvasItemMaterial.BLEND_MODE_MIX, _draw_out2)
 	layers.out2.material = _ramp_mat
+	# czarny przystanek (lista autorki): fioletowe oczy na niebie, bez rampy kolorów świata
+	_make_layer("eyes", CanvasItemMaterial.BLEND_MODE_MIX, _draw_sky_eyes)
 	_make_layer("in", CanvasItemMaterial.BLEND_MODE_MIX, _draw_in)
 	_make_layer("add1", CanvasItemMaterial.BLEND_MODE_ADD, _draw_add1)
 	_make_layer("in2", CanvasItemMaterial.BLEND_MODE_MIX, _draw_in2)
@@ -227,6 +238,12 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 	v = view
 	var vv2 = v.get("v2")
 	v2 = vv2 if typeof(vv2) == TYPE_DICTIONARY else {}
+	var lk = v2.get("look")
+	look = lk if typeof(lk) == TYPE_DICTIONARY else {}
+	var key := str(look.hash())
+	if key != _look_key:
+		_look_key = key
+		_look_reset()
 	loc = String(v2.get("location", "wagon"))
 	if not loc in ["wagon", "pokoj", "toaleta"]:
 		loc = "wagon"
@@ -263,6 +280,7 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 	if loc == "wagon":
 		_update_tomato()
 	_step_outside_fx(dt)
+	_step_look(dt)
 	for id in ["in", "add1", "in2", "add2", "mul", "top"]:
 		layers[id].position = sway
 	for id in layers:
@@ -508,9 +526,12 @@ func _update(dt: float) -> void:
 
 	var w: Dictionary = art.world(cur_world)
 	var def: Dictionary = w.def
-	if _ramp_mat != null and _ramp_world != cur_world:
-		_ramp_world = cur_world
-		_ramp_mat.set_shader_parameter("ramp", art.ramp_tex(cur_world))
+	var rk := cur_world
+	if art.RAMPS.has(String(look.get("colors", ""))):
+		rk = String(look.colors)
+	if _ramp_mat != null and _ramp_world != rk:
+		_ramp_world = rk
+		_ramp_mat.set_shader_parameter("ramp", art.ramp_tex(rk))
 	var b := _sky_update(dt, def)
 	bright = float(def.minB) + (float(def.maxB) - float(def.minB)) * b
 	if phase == "tunnel":
@@ -625,10 +646,16 @@ func _draw_out(ci: CanvasItem) -> void:
 	if b < 0.6:
 		ci.draw_texture(w.stars, Vector2(0, SY), Color(1, 1, 1, 1.0 - b / 0.6))
 	if sky_v2:
+		var ss := String(look.get("sunShape", ""))
 		if String(w.def.sun) != "" and sun_a > 0.01:
-			_draw_sun(ci, w, sun_pos, sun_a)
+			if ss != "" and not sun_broken:
+				ci.draw_texture(art.orb(ss, String(w.def.sun), 11), (sun_pos - Vector2(12, 12)).round(), Color(1, 1, 1, sun_a))
+			else:
+				_draw_sun(ci, w, sun_pos, sun_a)
+		var ms := String(look.get("moonShape", ""))
 		if w.moon != null and moon_a > 0.01:
-			ci.draw_texture(w.moon, (moon_pos - Vector2(8, 8)).round(), Color(1, 1, 1, moon_a))
+			var mt: Texture2D = art.orb(ms, String(w.def.moon), 7) if ms != "" else w.moon
+			ci.draw_texture(mt, (moon_pos - Vector2(8, 8)).round(), Color(1, 1, 1, moon_a))
 	else:
 		var day_t := float(v.get("dayT", 0.0))
 		var sun_p := (day_t - 0.25) * 2.0
@@ -637,7 +664,9 @@ func _draw_out(ci: CanvasItem) -> void:
 		var moon_p := (fmod(day_t + 0.5, 1.0) - 0.25) * 2.0
 		if w.moon != null and moon_p > -0.1 and moon_p < 1.1:
 			ci.draw_texture(w.moon, Vector2(int(30 + 410 * moon_p), int(SY + 70 - sin(clampf(moon_p, 0.0, 1.0) * PI) * 58)))
+	_draw_clouds(ci)
 	_draw_world_layer(ci, w.far, scroll * 0.12)
+	_draw_flyers(ci)
 	_draw_world_layer(ci, w.mid, scroll * 0.38)
 
 
@@ -659,9 +688,11 @@ func _draw_out2(ci: CanvasItem) -> void:
 		if night > 0.02:
 			_draw_world_layer(ci, w.lights, scroll * 0.38, Color(1, 1, 1, night))
 		_draw_outside_fx(ci, String(w.def.fx))
+		_draw_weather(ci)
 		_draw_world_layer(ci, w.near, scroll * 1.4)
 		if plat_shown:
 			ci.draw_texture(art.platform(cur_world, String(v.get("stopName", ""))), Vector2(roundf(plat_x), SY))
+			_draw_doors(ci)
 			_draw_walkers(ci)
 		if loc == "wagon":
 			life.draw_out2(ci)
@@ -1734,20 +1765,32 @@ func _update_walkers(dt: float, phase: String) -> void:
 			continue
 		wk.t = float(wk.t) + dt
 		wk.x = float(wk.x) + float(wk.dir) * float(wk.sp) * dt
-		# wsiadający znikają w drzwiach wagonu, wysiadający za prawym brzegiem (miasto)
+		# wsiadający znikają w drzwiach wagonu; wysiadający w drzwiach na peronie
+		# (lista autorki: każdy świat pasażera ma własne drzwi na peron), bez drzwi za prawym brzegiem
 		if int(wk.dir) < 0 and float(wk.x) <= float(wk.goal):
 			wk.gone = true
-		elif int(wk.dir) > 0 and float(wk.x) > W + 12.0:
+		elif int(wk.dir) > 0 and float(wk.x) >= float(wk.goal):
 			wk.gone = true
+			if wk.has("door"):
+				door_open_t[int(wk.door)] = 0.6
 
 
 func _spawn_walkers(off: int, on: int) -> void:
 	walkers.clear()
+	var dx := _door_xs()
 	for i in off:
-		walkers.append(_walker(1, rnd.randf_range(6.0, 34.0), 0.4 + i * 0.75 + rnd.randf() * 0.5))
+		var wk := _walker(1, rnd.randf_range(6.0, 34.0), 0.4 + i * 0.75 + rnd.randf() * 0.5)
+		wk.goal = W + 12.0
+		if not dx.is_empty():
+			wk.door = rnd.randi() % dx.size()
+			wk.goal = float(dx[wk.door]) + 2.0
+		walkers.append(wk)
 	for i in on:
 		var wk := _walker(-1, W + 8.0 + rnd.randf() * 30.0, 0.2 + i * 0.85 + rnd.randf() * 0.6)
 		wk.goal = rnd.randf_range(10.0, 30.0)
+		if not dx.is_empty():
+			wk.door = rnd.randi() % dx.size()
+			wk.x = float(dx[wk.door]) + 2.0
 		walkers.append(wk)
 	walkers.sort_custom(func(a, b): return float(a.y) < float(b.y))
 
@@ -1802,3 +1845,191 @@ func _draw_walkers(ci: CanvasItem) -> void:
 		if bool(wk.hat):
 			ci.draw_rect(Rect2(x0 - 1, fy - h - 1, 7, 1), hair.darkened(0.3))
 			ci.draw_rect(Rect2(x0, fy - h - 3, 5, 2), hair.darkened(0.3))
+
+
+# ---------- wygląd świata z list autorki (SWIATY.md) ----------
+
+
+func _look_reset() -> void:
+	flyers.clear()
+	door_open_t.clear()
+	wx.resize(WN)
+	wy.resize(WN)
+	for i in WN:
+		wx[i] = rnd.randf() * W
+		wy[i] = rnd.randf() * SH
+	var n: int = {"ptaki": 6, "nietoperze": 5, "potwory": 1, "hybrydy": 2}.get(String(look.get("air", "")), 0)
+	for i in n:
+		flyers.append({"x": rnd.randf() * W, "y": float(SY + 10 + rnd.randi_range(0, 40)), "vx": rnd.randf_range(8.0, 22.0) * (1.0 if rnd.randf() < 0.5 else -1.0), "ph": rnd.randf() * TAU})
+
+
+func _step_look(dt: float) -> void:
+	if look.is_empty():
+		return
+	var drift := speed * 60.0 * dt
+	var sky := String(look.get("sky", ""))
+	for i in wx.size():
+		match sky:
+			"deszcz", "burza":
+				wy[i] += 150.0 * dt
+				wx[i] -= 30.0 * dt + drift
+			"grad":
+				wy[i] += 190.0 * dt
+				wx[i] -= 10.0 * dt + drift
+			"snieg":
+				wy[i] += 12.0 * dt
+				wx[i] += sin(time * 1.3 + i) * 6.0 * dt - drift * 0.5
+		if wy[i] > SH:
+			wy[i] -= SH
+			wx[i] = rnd.randf() * W
+		if wx[i] < -4.0:
+			wx[i] += W + 8.0
+	for f in flyers:
+		f.ph = float(f.ph) + dt * (9.0 if String(look.get("air", "")) == "nietoperze" else 5.0)
+		f.x = float(f.x) + float(f.vx) * dt - drift * 0.2
+		if float(f.x) < -20.0:
+			f.x = W + 18.0
+		elif float(f.x) > W + 20.0:
+			f.x = -18.0
+	storm_flash = maxf(0.0, storm_flash - dt)
+	if sky == "burza" and not reduced and rnd.randf() < dt * 0.07:
+		storm_flash = 0.3
+	for k in door_open_t.keys():
+		door_open_t[k] = float(door_open_t[k]) - dt
+
+
+func _draw_clouds(ci: CanvasItem) -> void:
+	var sky := String(look.get("sky", ""))
+	if not sky in ["chmury", "deszcz", "burza", "snieg", "grad"]:
+		return
+	var dark := sky in ["deszcz", "burza", "grad"]
+	var c := Color("#8a8590") if not dark else Color("#3a3640")
+	c.a = 0.55 if sky == "chmury" else 0.75
+	for i in 6:
+		var x := fmod(i * 97.0 - scroll * 0.05 + time * 2.0, W + 120.0) - 60.0
+		var y := float(SY + 4 + (i * 11) % 22)
+		var w := 46.0 + (i * 17) % 40
+		ci.draw_rect(Rect2(x, y + 4, w, 9), c)
+		ci.draw_rect(Rect2(x + 8, y, w - 18, 6), c)
+
+
+func _draw_weather(ci: CanvasItem) -> void:
+	var sky := String(look.get("sky", ""))
+	if sky in ["deszcz", "burza", "grad", "snieg"]:
+		for i in wx.size():
+			var x := roundf(wx[i])
+			var y := roundf(SY + wy[i])
+			match sky:
+				"deszcz", "burza":
+					ci.draw_rect(Rect2(x, y, 1, 3), Color(0.85, 0.85, 0.9, 0.45))
+					ci.draw_rect(Rect2(x - 1, y + 3, 1, 2), Color(0.85, 0.85, 0.9, 0.45))
+				"grad":
+					ci.draw_rect(Rect2(x, y, 2, 2), Color(0.95, 0.95, 0.97, 0.8))
+				"snieg":
+					ci.draw_rect(Rect2(x, y, 1, 1), Color(1, 1, 1, 0.85))
+	if storm_flash > 0.0:
+		ci.draw_rect(Rect2(0, SY, W, SH), Color(1, 1, 1, storm_flash))
+
+
+func _draw_flyers(ci: CanvasItem) -> void:
+	var air := String(look.get("air", ""))
+	var c := Color("#1a171d")
+	for f in flyers:
+		var x := roundf(float(f.x))
+		var y := roundf(float(f.y) + sin(float(f.ph) * 0.3) * 3.0)
+		var up := sin(float(f.ph)) > 0.0 or reduced
+		match air:
+			"ptaki":
+				ci.draw_rect(Rect2(x, y, 1, 1), c)
+				ci.draw_rect(Rect2(x - 1, y - (1 if up else -1), 1, 1), c)
+				ci.draw_rect(Rect2(x + 1, y - (1 if up else -1), 1, 1), c)
+			"nietoperze":
+				ci.draw_rect(Rect2(x, y, 2, 2), c)
+				ci.draw_rect(Rect2(x - 2, y + (0 if up else 1), 2, 1), c)
+				ci.draw_rect(Rect2(x + 2, y + (0 if up else 1), 2, 1), c)
+				ci.draw_rect(Rect2(x - 3, y + (1 if up else 2), 1, 1), c)
+				ci.draw_rect(Rect2(x + 4, y + (1 if up else 2), 1, 1), c)
+			"potwory":
+				ci.draw_rect(Rect2(x - 4, y, 9, 4), c)
+				ci.draw_rect(Rect2(x + (5 if float(f.vx) > 0 else -7), y + 1, 3, 2), c)
+				ci.draw_rect(Rect2(x - 12, y - (4 if up else -2), 8, 2), c)
+				ci.draw_rect(Rect2(x + 5, y - (4 if up else -2), 8, 2), c)
+			"hybrydy":
+				ci.draw_rect(Rect2(x - 2, y, 5, 2), c)
+				ci.draw_rect(Rect2(x - 5 if float(f.vx) > 0 else x + 3, y + 1, 3, 1), c)
+				ci.draw_rect(Rect2(x - 3, y - (2 if up else -2), 2, 2), c)
+				ci.draw_rect(Rect2(x + 2, y - (2 if up else -2), 2, 2), c)
+				ci.draw_rect(Rect2(x, y + 2, 1, 2), c)
+
+
+func _draw_sky_eyes(ci: CanvasItem) -> void:
+	if v.is_empty() or String(v.phase) == "tunnel" or not bool(look.get("black", false)):
+		return
+	for i in 7:
+		var o := 1.0 if reduced else clampf(sin(time * 0.7 + i * 2.3) * 3.0 + 1.5, 0.0, 1.0)
+		if o <= 0.0:
+			continue
+		var x := float((i * 67 + 23) % (W - 40) + 12)
+		var y := float(SY + 6 + (i * 13) % 34)
+		var h := maxf(1.0, roundf(4.0 * o))
+		var pc := Color("#9b45f0")
+		var glow := Color(0.6, 0.27, 0.94, 0.25)
+		for ex in [x, x + 12.0]:
+			ci.draw_rect(Rect2(ex - 1, y + 2 - h * 0.5 - 1, 9, h + 2), glow)
+			ci.draw_rect(Rect2(ex, y + 2 - h * 0.5, 7, h), pc)
+			if h >= 3.0:
+				ci.draw_rect(Rect2(ex + 3, y + 1, 2, 2), Color("#f1e2ff"))
+
+
+## Drzwi na peronie (lista autorki): każdy świat pasażera ma własne drzwi, różne style i materiały.
+func _door_xs() -> Array:
+	var out := []
+	var d: Array = look.get("doors", [])
+	for i in d.size():
+		out.append(196.0 + i * (240.0 / maxf(1.0, d.size())) + 10.0)
+	return out
+
+
+func _draw_doors(ci: CanvasItem) -> void:
+	var d: Array = look.get("doors", [])
+	if d.is_empty():
+		return
+	var xs := _door_xs()
+	var base := float(SY + SH - 12)
+	var night := clampf(1.0 - bright, 0.0, 1.0)
+	for i in d.size():
+		var e: Dictionary = d[i]
+		var x := roundf(float(xs[i]) + plat_x)
+		if x < -20.0 or x > W + 4.0:
+			continue
+		var tone := float(int(e.get("tone", 2))) / 4.0
+		var mat := String(e.get("mat", "metal"))
+		var body := Color(0.22 + tone * 0.45, 0.2 + tone * 0.42, 0.24 + tone * 0.45).lerp(Color(0.05, 0.05, 0.07), night * 0.5)
+		var frame := body.darkened(0.45)
+		var top := base - 24.0
+		ci.draw_rect(Rect2(x - 1, top - 1, 14, 25), frame)
+		if float(door_open_t.get(i, 0.0)) > 0.0:
+			ci.draw_rect(Rect2(x, top, 12, 23), Color(0.92, 0.9, 0.95))
+			continue
+		ci.draw_rect(Rect2(x, top, 12, 23), body)
+		match mat:
+			"drewno":
+				for k in [3, 6, 9]:
+					ci.draw_rect(Rect2(x + k, top, 1, 23), body.darkened(0.25))
+			"metal":
+				for k in [2, 9]:
+					ci.draw_rect(Rect2(x + k, top + 2, 1, 1), body.lightened(0.35))
+					ci.draw_rect(Rect2(x + k, top + 19, 1, 1), body.lightened(0.35))
+				ci.draw_rect(Rect2(x, top + 11, 12, 1), body.darkened(0.3))
+			"szklo":
+				ci.draw_rect(Rect2(x + 1, top + 1, 10, 21), body.lightened(0.45))
+				ci.draw_rect(Rect2(x + 6, top + 1, 1, 21), frame)
+				ci.draw_rect(Rect2(x + 1, top + 11, 10, 1), frame)
+			"mieszane":
+				ci.draw_rect(Rect2(x + 1, top + 1, 10, 9), body.lightened(0.45))
+				for k in [4, 8]:
+					ci.draw_rect(Rect2(x + k, top + 12, 1, 11), body.darkened(0.25))
+		ci.draw_rect(Rect2(x + 9, top + 12, 2, 1), body.lightened(0.5))
+		if bool(e.get("orn", false)):
+			ci.draw_rect(Rect2(x + 2, top - 3, 8, 2), frame)
+			ci.draw_rect(Rect2(x + 5, top - 5, 2, 2), frame)

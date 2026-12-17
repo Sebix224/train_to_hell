@@ -1024,9 +1024,11 @@
    "hunter": "Łowca: mięso z peronów, czasem coś z rozbitych sklepów."
   },
   "ledRed": "{name} nie oddaje sekundy życia.",
-  "ledYellow": "Dioda świeci na żółto: {name} wraca do domu.",
+  "died": "{name} umiera w wagonie.",
   "facts": {
    "thrown": "Wyrzucono z pociągu.",
+   "died": "Zmarł w wagonie.",
+   "diedF": "Zmarła w wagonie.",
    "allyNo": "Odmówił.",
    "allyNoF": "Odmówiła.",
    "lied": "Kłamał, że potrzebuje: {item}.",
@@ -2168,6 +2170,12 @@
    "_": "zdjęcie konduktora ze strzelbą (włosy do ramion, czyta gazetę) w skrytce za obrazem, od 7. życia; słowa autorki 17 grudnia (3.), poprawione tylko znaki (kod: Cond.stash_look)",
    "life": 7,
    "text": "Ten facet ze strzelbą musi być konduktorem przez ubranie, które nosi. Tylko dlaczego ma broń? Czego ja jeszcze nie wiem?"
+  },
+  {
+   "id": "t46",
+   "ev": "",
+   "_": "pierwsze kasowanie bez maszynki: konduktor rozumie, jak kobieta z pierwszego testu zabiła pasażera (propozycja Claude'a, autorka 17 grudnia: „Tak, zrób tak”; kod: Ext.punch)",
+   "text": "Tak to zrobiła."
   }
  ],
  "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a).",

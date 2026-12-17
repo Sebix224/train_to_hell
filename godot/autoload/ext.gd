@@ -519,7 +519,10 @@ func punch(pid, x, y) -> void:
 	if p.is_empty() or not p.ticket:
 		return
 	p.ticket = false
-	# Dioda kasownika: czerwona = gapowicz (nie oddał sekundy życia), żółta = wraca z pracy, zielona = jedzie do pracy
+	# bez maszynki konduktor rozumie, jak zabiła kobieta z pierwszego testu (myśl raz na grę)
+	if Cond.bare_hands():
+		Cond.think("t46")
+	# Dioda kasownika (autorka, 17 grudnia): tylko skasowany (zielona) albo nie (czerwona: gapowicz, nie oddał sekundy życia)
 	var kind := Cond.ticket_kind(p)
 	Cond.show_led(kind)
 	if kind == "none" and Cond.stow_from_ticket(p):

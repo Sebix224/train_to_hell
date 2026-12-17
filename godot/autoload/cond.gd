@@ -731,34 +731,49 @@ func press_start() -> void:
 	_ev("pstate", {"kind": "press", "on": true, "text": _say(["pstate", "press"], "")})
 
 
-func _inject(id: String, what: String) -> bool:
+## Autorka (17 grudnia): trzy strzykawki, każda na kilka rzeczy z jednej dziedziny (jak kolory opasek):
+## `inject` to stany konduktora (strach, presja, krwotok), `ills` choroby, które zastrzyk leczy od razu.
+func _inject(id: String, def: Dictionary) -> bool:
 	var v = _v()
 	var ps := _ps()
 	var key := ""
-	match what:
-		"fear":
-			if float(ps.fear) >= 0.0:
-				ps.fear = -1.0
-				key = "fearOk"
-		"bleed":
-			var bk := Ext.bleeding_key()
-			if bk != "":
-				Ext.close_bleeding(bk)
-				key = "bleedOk"
-			elif bool(ps.bleed):
-				ps.bleed = false
-				ps.masc = 0.0
-				key = "bleedOk"
-		"press":
-			if float(ps.press) >= 0.0:
-				ps.press = -1.0
-				key = "pressOk"
-	if key == "":
+	var whats: Array = def.inject if typeof(def.inject) == TYPE_ARRAY else [String(def.inject)]
+	var done := []
+	for what in whats:
+		match String(what):
+			"fear":
+				if float(ps.fear) >= 0.0:
+					ps.fear = -1.0
+					key = "fearOk"
+					done.append("fear")
+			"bleed":
+				var bk := Ext.bleeding_key()
+				if bk != "":
+					Ext.close_bleeding(bk)
+					key = "bleedOk"
+					done.append("bleed")
+				elif bool(ps.bleed):
+					ps.bleed = false
+					ps.masc = 0.0
+					key = "bleedOk"
+					done.append("bleed")
+			"press":
+				if float(ps.press) >= 0.0:
+					ps.press = -1.0
+					key = "pressOk"
+					done.append("press")
+	var ill := String(v.illness.get("id", "")) if typeof(v.get("illness")) == TYPE_DICTIONARY else ""
+	var cured := ill != "" and (def.get("ills", []) as Array).has(ill)
+	if key == "" and not cured:
 		_ev("med", {"id": id, "ok": false, "text": _say(["pstate", "noNeed"], "Teraz nie potrzebujesz tego zastrzyku.")})
 		return false
 	v.meds[id] = int(v.meds[id]) - 1
-	_ev("med", {"id": id, "ok": true, "text": _say(["pstate", key], "Zastrzyk działa.")})
-	_ev("pstate", {"kind": what, "on": false})
+	if key != "":
+		_ev("med", {"id": id, "ok": true, "text": _say(["pstate", key], "Zastrzyk działa.")})
+	for what in done:
+		_ev("pstate", {"kind": what, "on": false})
+	if cured:
+		_cure()
 	Bus.sfx.emit("good")
 	return true
 
@@ -947,8 +962,8 @@ func use_med(id: String) -> bool:
 	var def: Dictionary = _rule(["meds", id], {})
 	if def.is_empty() or int(v.meds.get(id, 0)) < 1:
 		return false
-	if String(def.get("inject", "")) != "":
-		return _inject(id, String(def.inject))
+	if def.has("inject"):
+		return _inject(id, def)
 	if bool(def.get("faint", false)):
 		_ev("med", {"id": id, "ok": false, "text": "%s czekają na chwilę, gdy zacznie ci ciemnieć przed oczami. Sięgniesz po nie sam." % String(def.name)})
 		return false
@@ -2927,6 +2942,8 @@ func on_arrive(kind: String) -> void:
 		_demon_ask()
 	# Prompt 8: liczba podróżnika rozstrzyga się na następnym przystanku
 	_tv_roll()
+	# listy autorki (17 grudnia): wygląd świata losowany przy każdej wizycie
+	v.look = world_look(kind)
 	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
 	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
 	if n >= Data.route_first() and (n + Data.stop_off() - Data.route_first()) % Data.day_len() == 0:
@@ -3055,6 +3072,7 @@ func on_depart() -> void:
 		p.erase("board")
 	_ft_depart()
 	_l0_depart()
+	sudden_death()
 	v.trade = {"station": -1, "offers": []}
 	v.paxDepart = Game.run.passengers.size()
 	# kartki zostawione na peronie zostają na peronie
@@ -3066,6 +3084,39 @@ func on_depart() -> void:
 	if drone_unlocked() and float(v.drone.anim) <= 0.0:
 		v.drone.cd = 0.0
 		drone_launch()
+
+
+## Autorka (17 grudnia): więcej nagłych śmierci w wagonie, takich jak przy pierwszym teście (bez rany: zdrajca
+## zabrał czas bez maszynki). Po pierwszym teście, co najmniej minGap przystanków odstępu, szansa chance po odjeździe.
+## Ciało na razie znika z pociągu (chowanie ciał: propozycja w raporcie, czeka na autorkę).
+func sudden_death() -> Dictionary:
+	var r = Game.run
+	var v = _v()
+	if r == null or v == null or life0() or not bool(Game.meta.v2.get("firstTestDone", false)):
+		return {}
+	var rule = _rule(["suddenDeath"], {})
+	if typeof(rule) != TYPE_DICTIONARY or not bool(rule.get("on", false)):
+		return {}
+	var st := int(r.stats.stations)
+	if st - int(v.get("sdLast", -999)) < int(rule.get("minGap", 8)) or not Rng.chance(float(rule.get("chance", 0.0))):
+		return {}
+	var cand := []
+	for p in r.passengers:
+		if pax_special(p) or is_traveler(p) or is_scientist(p) or not ally_of(p.id).is_empty() or p.has("impost") \
+				or bool(p.get("traitor", false)) or bool(p.get("ftWoman", false)) or _is_punching(p.id):
+			continue
+		cand.append(p)
+	if cand.is_empty():
+		return {}
+	var p: Dictionary = Rng.pick(cand)
+	v.sdLast = st
+	var nm := String(p.get("name", "Pasażer"))
+	pax_note(p, _pax_say(["facts", "diedF" if _fem(p) else "died"], "Zmarł w wagonie."))
+	people_gone(p)
+	r.passengers.erase(p)
+	_log(_pax_say(["died"], "{name} umiera w wagonie.").replace("{name}", nm), "bad")
+	_ev("sudden_death", {"pid": int(p.id)})
+	return p
 
 
 ## Echa za przeżytą wizytę u demona: 5 za pierwszą w pętli (wystarczy na autokliker), potem 2.
@@ -3227,6 +3278,27 @@ func tick(dt: float, real: float) -> void:
 # Widok
 # =====================================================================
 
+## Listy autorki (SWIATY.md, v2_rules.worlds): po jednej pozycji z każdej listy, przy każdej wizycie.
+## Osobny generator: wygląd świata nie zmienia losowania w grze.
+func world_look(kind: String) -> Dictionary:
+	var wr = _rule(["worlds"], {})
+	if typeof(wr) != TYPE_DICTIONARY or wr.is_empty():
+		return {}
+	var g := RandomNumberGenerator.new()
+	g.seed = hash([int(Game.meta.loops), int(Game.run.stats.get("stations", 0)), int(Game.run.station)])
+	var pk := func(key: String) -> String:
+		var arr: Array = wr.get(key, [])
+		return "" if arr.is_empty() else String(arr[g.randi() % arr.size()])
+	var look := {"colors": pk.call("colors"), "sky": pk.call("sky"), "sunShape": pk.call("sunShape"), "moonShape": pk.call("moonShape"),
+		"land": pk.call("land"), "build": pk.call("build"), "air": pk.call("air"), "black": kind == "black", "doors": []}
+	var dr: Dictionary = wr.get("doors", {})
+	var cnt: Array = dr.get("count", [2, 3])
+	var mats: Array = dr.get("material", ["metal"])
+	for i in g.randi_range(int(cnt[0]), int(cnt[1])):
+		look.doors.append({"mat": String(mats[g.randi() % mats.size()]), "orn": g.randf() < float(dr.get("ornament", 0.5)), "tone": g.randi_range(0, 4)})
+	return look
+
+
 func view_v2() -> Dictionary:
 	var v = _v()
 	if v == null:
@@ -3260,6 +3332,7 @@ func view_v2() -> Dictionary:
 		"scene": scene(),
 		"ghost": l0_ghost_on() or ghost2_on(), "ghostClear": ghost2_on(), "radio": radio_view(),
 		"roomOpen": room_open(), "workerStop": worker_stop(), "idle": float(v.idle), "pickups": pickups_here(),
+		"look": v.get("look", {}),
 	}
 
 
@@ -4064,10 +4137,37 @@ func _tick_talk(dt: float) -> void:
 			var q2: Dictionary = Rng.pick(pool)
 			who.B = int(q2.id)
 			parts.append(["B", first_sentence(chat_line(q2))])
+		# lista autorki: czasami pasażerowie rozmawiają w niezrozumiałym języku (inne światy, inne języki);
+		# rozmowy autorki zostają zawsze zrozumiałe
+		if absi(hash([int(q.id), int(r.stats.get("stations", 0))])) % 1000 < int(float(_rule(["worlds", "foreign"], 0.0)) * 1000.0):
+			for pt in parts:
+				pt[1] = foreign_text(String(pt[1]))
 	if parts.is_empty():
 		return
 	v.talk = {"who": who, "parts": parts, "i": 0}
 	_talk_emit(false)
+
+
+## Zdanie w obcym języku: te same długości słów i znaki, inne sylaby (zawsze tak samo dla tego samego zdania).
+func foreign_text(t: String) -> String:
+	const SYL := ["ka", "ru", "vo", "el", "sha", "tik", "or", "um", "za", "ne", "li", "hro", "as", "ve", "dra", "ou"]
+	var g := RandomNumberGenerator.new()
+	g.seed = hash(t)
+	var out := ""
+	var word := ""
+	for ch in t + " ":
+		if ch.to_lower() != ch.to_upper():
+			word += ch
+			continue
+		if word != "":
+			var w := ""
+			while w.length() < word.length():
+				w += String(SYL[g.randi() % SYL.size()])
+			w = w.substr(0, word.length())
+			out += (w.substr(0, 1).to_upper() + w.substr(1)) if word.substr(0, 1) != word.substr(0, 1).to_lower() else w
+			word = ""
+		out += ch
+	return out.substr(0, out.length() - 1)
 
 
 ## Rozmowa autorki dla tej osoby (pasuje płeć mówiących), z drugą osobą z `pool`, jeśli rozmowa jej potrzebuje.
@@ -6011,6 +6111,20 @@ func life_no() -> int:
 	return int(Game.meta.get("loops", 0)) + 1 if Game.meta != null else 1
 
 
+## Tempo (autorka, 17 grudnia: 1. życie ok. 30 min, cała gra krótsza bez ujmowania zbierania): głód demona rośnie
+## o hungerStep na podróż, a podróż trwa journeyCycles wizyt u demona; v2_rules.pace.byLife nadpisuje dla danego życia.
+## Od 3. życia głód demona rośnie z numerem życia (konduktor jest silniejszy, życia nie mogą się wydłużać).
+func hunger_life_mul() -> float:
+	return 1.0 + float(pace("lifeGrow", 0.0)) * clampi(life_no() - 2, 0, int(pace("growCap", 8)))
+
+
+func pace(key: String, def = null):
+	var bl = _rule(["pace", "byLife", str(life_no())])
+	if typeof(bl) == TYPE_DICTIONARY and bl.has(key):
+		return bl[key]
+	return _rule(["pace", key], def)
+
+
 ## Odpowiedź autorki: cena punktu (1.0 = 100%). Od śmierci kończącej życie points.cheaperFrom
 ## każda śmierć robi punkt tańszym o points.cheaper (3%): 97%, 94,1%, 91,3%…
 func point_cost() -> float:
@@ -7477,8 +7591,9 @@ func stagger_start() -> void:
 
 
 ## red: nie dał sekundy życia · green: dał · yellow: wraca do domu
+## Autorka (17 grudnia): maszynka pokazuje TYLKO, czy bilet jest skasowany: zielona tak, czerwona nie (gapowicz).
 func ticket_led(kind: String) -> String:
-	return {"none": "red", "home": "yellow"}.get(kind, "green")
+	return "red" if kind == "none" else "green"
 
 
 func show_led(kind: String) -> void:

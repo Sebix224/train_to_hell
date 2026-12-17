@@ -28,7 +28,10 @@ Polski, mroczny kliker-roguelite w Godocie 4.4 (GDScript). Gra jest w `godot/`, 
 - Logika w autoloadach (`godot/autoload/`), teksty w `godot/data/story_v2.json`, liczby w `godot/data/v2_rules.json` i `tree.json`. Sceny tylko rysują i przekazują kliknięcia.
 - (Tylko gdy autorka poprosi o subagentów.) Większe zmiany można dzielić na subagentów z rozłącznymi plikami: logika (autoload, data/tree.json, v2_rules.json), fabuła (story_v2.json i teksty w JSON), grafika (sprites.gd, pal.gd, scenes/train/*), interfejs (scenes/main.gd, scenes/ui/*, tests/ui_*).
 - Zakończenie (autorka, 17 grudnia, zapamiętaj): rozmowa przy stole demona w części 11 („Czemu mnie nie zatrzymujesz?”, „Zawsze są jakieś konsekwencje…”) i myśl „Czyżby on tego chciał?” przy portalu to dwie osobne chwile. Przez portal przechodzi tylko demon; wybuch wyrzuca konduktora razem ze zwierzakiem do innego świata (łąka niebieska, nie fioletowa).
-- Na później: scena 7 do przerobienia (demon budowany powoli); kartki o nauce, tunelu i wybuchu przepisuje autorka na samym końcu, wtedy zadać jej pytania (szczegóły w `PRZEKAZANIE.md`, „Otwarte sprawy”).
+- Na później: scena 7 do przerobienia (demon budowany powoli); kartki o nauce, tunelu i wybuchu przepisuje autorka na samym końcu, wtedy przypomnieć jej, dobrze opisując problem (budowa maszyny to duże zbieranie i budowanie, fabuła z poczuciem odkrywania, zgodna z fizyką naszego świata; pilnować spójności jej teorii; `PRZEKAZANIE.md`, „Otwarte sprawy”).
+- Maszynka do kasowania pokazuje TYLKO, czy bilet jest skasowany (zielona tak, czerwona nie). „Wywal” tylko przy wyrzucaniu z pociągu; zmiana sojusznika to „Pożegnaj się”.
+- Tempo (autorka, 17 grudnia): życie 0 to samouczek z duchem, 1. życie to początki, ok. 30 min; kolejne ok. 1,5 h. Skracać tylko tak, żeby nie ujmować zbierania informacji, rzeczy, ciekawostek i kolekcji (`v2_rules.pace`).
+- Światy (listy autorki w `SWIATY.md`): przy każdej wizycie losowane kolory, niebo, słońce i księżyc, to, co lata, drzwi na peronie; ludzie wchodzą i wychodzą drzwiami; czarny przystanek ma fioletowe oczy na niebie.
 - Nowe wydanie (tag `v0.2.x`) tylko za zgodą autora. Na itch.io nic nie publikujemy bez jego zgody.
 
 ## Zasady kodu

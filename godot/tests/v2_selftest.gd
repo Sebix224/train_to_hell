@@ -131,7 +131,11 @@ func _p30_states() -> void:
 	Cond.press_start()
 	ok(float(Cond.pstate().press) > 0.0 and Cond.info_known("press"), "Odp.: presja (drżenie ekranu)")
 	v.meds["strz_presja"] = 1
-	ok(Cond.use_med("strz_presja") and float(Cond.pstate().press) == 0.0, "Odp.: zastrzyk na presję")
+	ok(not Cond.use_med("strz_presja"), "Strzykawki: żółta (ból) nie zabiera presji")
+	v.meds["strz_bialy"] = 1
+	ok(Cond.use_med("strz_bialy") and float(Cond.pstate().press) == 0.0, "Strzykawki: biała (emocje) zabiera też presję")
+	v.illness = {"id": "slabosc", "severity": 1.0}
+	ok(Cond.use_med("strz_presja") and (v.illness as Dictionary).is_empty(), "Strzykawki: żółta (ból) leczy ból głowy i słabość")
 	# zmęczenie: obraz co jakiś czas na chwilę się rozmywa, od początku gry
 	var ph0 := String(r.phase)
 	r.phase = "travel"
@@ -1442,7 +1446,7 @@ func _prompt7() -> void:
 	yel.toWork = false
 	yel.ticket = true
 	Ext.punch(yel.id, null, null)
-	ok(Cond.led_state() == "yellow", "P7: żółta dioda: w drugiej połowie cyklu wraca z pracy")
+	ok(Cond.led_state() == "green", "Dioda: wraca z pracy, ale skasowany, więc zielona (tylko skasowany albo nie)")
 	ok(Cond.ticket_kind(grn) == Cond.ticket_kind(grn) and Cond.ticket_kind(yel) == "home", "P7: dioda bez losowania (zawsze ta sama dla tej samej osoby)")
 	# Prompt 32: każdy wysiada na swoim przystanku pracy albo domu
 	var here := Cond._here_stop()
@@ -1747,7 +1751,7 @@ func _allies_before_pw() -> void:
 	p.chat = false
 	p.allyCall = false
 	# przed hasłami nie ma zwykłych podszywających się, tylko ten jeden raz (na czarnym przystanku)
-	r.stats.stations = int(r.stats.stations) + 1
+	r.stats.stations = int(r.stats.stations) + int(Cond._rule(["allies", "firstAfter"], 1))
 	r.pet.sk = {"watch": 4, "hunt": 0, "collect": 0}
 	Cond._ally_arrive()
 	var imp := {}
@@ -4104,6 +4108,38 @@ func _parts_10_11() -> void:
 	ok(not Cond.device_apart(), "Rozbiórka: po przebudzeniu konduktor znów ma maszynkę")
 	Game.meta.upgrades.erase("k_bare")
 	Game.meta.v2.found.erase("scientist")
+	# bez maszynki: przy pierwszym kasowaniu myśl „Tak to zrobiła.” (raz)
+	Game.meta.loops = 10
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.found["scientist"] = true
+	Game.meta.upgrades["k_bare"] = 1
+	Game.meta.v2.thought = {}
+	Cond._v().thinkQ = []
+	var bp: Dictionary = Game.run.passengers[0]
+	bp.ticket = true
+	Ext.punch(int(bp.id), null, null)
+	ok(Cond._v().thinkQ.has("Tak to zrobiła."), "Bez maszynki: konduktor rozumie, jak zabiła kobieta (%s)" % str(Cond._v().thinkQ))
+	Game.meta.upgrades.erase("k_bare")
+	Game.meta.v2.found.erase("scientist")
+	# nagłe śmierci w wagonie (autorka): po pierwszym teście, z odstępem
+	Game.meta.loops = 3
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.firstTestDone = true
+	var n0: int = Game.run.passengers.size()
+	var sdr: Dictionary = Data.v2.suddenDeath
+	var ch0 = sdr.chance
+	sdr.chance = 1.0
+	Cond._v().erase("sdLast")
+	var dead: Dictionary = Cond.sudden_death()
+	ok(not dead.is_empty() and Game.run.passengers.size() == n0 - 1 and not Game.run.passengers.has(dead), "Nagła śmierć: pasażer umiera w wagonie")
+	ok(Cond.sudden_death().is_empty(), "Nagła śmierć: odstęp między śmierciami")
+	# listy autorki (SWIATY.md): wygląd świata przy każdej wizycie, obcy język w rozmowach w tle
+	var lk1 := Cond.world_look("safe")
+	var lk2 := Cond.world_look("black")
+	ok(Data.v2.worlds.colors.has(lk1.colors) and Data.v2.worlds.sky.has(lk1.sky) and (lk1.doors as Array).size() >= 2 and not bool(lk1.black) and bool(lk2.black), "Światy: losowanie z list autorki, drzwi na peronie, czarny przystanek")
+	var ft := Cond.foreign_text("Dzień dobry, panie.")
+	ok(ft != "Dzień dobry, panie." and ft.length() == "Dzień dobry, panie.".length() and ft.ends_with(".") and ft == Cond.foreign_text("Dzień dobry, panie."), "Światy: rozmowa w obcym języku")
+	sdr.chance = ch0
 	# część 11: konduktor mówi do demona na głos (w cudzysłowie, nie jako myśl)
 	Game.meta.loops = 10
 	Game.start_run({"pet": "dog"})
