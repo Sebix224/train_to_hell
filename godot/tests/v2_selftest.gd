@@ -54,6 +54,7 @@ func _ready() -> void:
 	_sci_talk()
 	_radio(keep_dark)
 	_thoughts()
+	_parts_10_11()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -183,12 +184,12 @@ func _restart_station() -> void:
 	Game.start_run({"pet": "dog"})
 	ok(int(Game.run.station) == 0 and Data.stop_no(0) == 4 and Data.stop_no(Game.next_station_n()) == 3 and Data.stop_no(2) == 2 and Data.stop_no(3) == 3, "Prompt 32: pierwsza gra: start na 4., potem 3., zawraca na 2., potem 3, 4…")
 	ok(Data.stop_no(17) == 17 and Data.stop_no(18) == 16 and Data.stop_no(32) == 2 and Data.stop_no(33) == 3 and Data.day_len() == 30, "Prompt 32: przystanki 2–17 tam i z powrotem")
-	ok(String(Data.station_at(5).name) == "Stacja Kości" and String(Data.station_at(10).name) == "Zapomniane Akty" and String(Data.station_at(24).kind) == "demon" and String(Data.station_at(29).name) == "Stacja Kości", "Prompt 32: demon tylko na 5. i 10. przystanku, w obie strony")
+	ok(String(Data.station_at(5).name) == "Bone Station" and String(Data.station_at(10).name) == "Forgotten Acts" and String(Data.station_at(24).kind) == "demon" and String(Data.station_at(29).name) == "Bone Station", "Prompt 32: demon tylko na 5. i 10. przystanku, w obie strony")
 	var demon_n := 0
 	for i in range(2, 32):
 		if String(Data.station_at(i).kind) == "demon":
 			demon_n += 1
-	ok(demon_n == 4 and String(Data.station_at(6).name) == "P6" and String(Data.station_at(11).name) == "P11", "Prompt 32: w jednym dniu demon 4 razy; P6–P17 bez nazw")
+	ok(demon_n == 4 and String(Data.station_at(6).name) == "Three Ravens" and String(Data.station_at(11).name) == "Abandoned Doors", "Prompt 32: w jednym dniu demon 4 razy; nazwy autorki po angielsku")
 	Game.meta.loops = 1
 	Game.start_run({"pet": "dog"})
 	ok(int(Game.run.station) == 2 and Game.next_station_n() == 3 and Cond.room_open(), "po śmierci: start na 2., dalej 3, pokój otwarty do pierwszego przyjazdu")
@@ -1564,7 +1565,9 @@ func _ally_gate() -> void:
 			why[0] = String(i.get("why", ""))
 	Bus.v2_event.connect(cb)
 	_tick(2.5)
-	ok(Cond.ally_open() and why[0] == "recipe", "Sojusznicy później: otwierają się, gdy jest z czego zrobić część, a konduktor nie umie")
+	ok(not Cond.ally_open() and why[0] == "" and Cond.ally_need_now() == "recipe", "Sojusznicy później: same materiały na część z fachem to jeszcze za mało (nie od tak)")
+	Ext.on_body_taken("prawa_reka")
+	ok(Cond.ally_open() and why[0] == "deficit", "Sojusznicy później: demon zabrał rękę, trzeba ją zbudować")
 	ok(Cond.can_ally(p) and Game.part_block(eng) == "Potrzebny sojusznik: inżynier", "Sojusznicy później: teraz przycisk i powód z sojusznikiem")
 	Game.start_run({"pet": "dog"})
 	ok(Cond.ally_open(), "Sojusznicy później: zostają otwarci w kolejnych życiach")
@@ -2076,9 +2079,9 @@ func _prompt8() -> void:
 	var smith := Game.make_passenger("kowal")
 	var tailor := Game.make_passenger("krawiec")
 	var pick := Game.make_passenger("kieszonkowiec")
-	ok(int(cook.look.bag) == 3 and int(cook.look.band) == 2 and int(smith.look.band) == 3 and int(tailor.look.band) == 5 and int(pick.look.bag) != 3, "odp.: kucharz żółta, kowal czerwona, krawiec biała, kieszonkowiec bez czarnej walizki")
+	ok(int(cook.look.bag) == 3 and int(cook.look.band) == 2 and int(smith.look.band) == 4 and int(tailor.look.band) == 7 and int(pick.look.bag) != 3, "odp.: kucharz żółta, kowal brązowa, krawiec pomarańczowa, kieszonkowiec bez czarnej walizki")
 	var groups: Dictionary = Data.v2.luggage.bands
-	ok(groups.size() == 6 and (groups.green as Array).has("lekarz") and (groups.green as Array).has("chemik") and not (groups.green as Array).has("kucharz"), "odp.: sześć kolorów, podgrupy pokrewnych fachów (lekarz z chemikiem, kucharz osobno)")
+	ok(groups.size() == 8 and (groups.green as Array).has("lekarz") and (groups.pink as Array).has("chemik") and not (groups.green as Array).has("kucharz"), "autorka: kolor = dziedzina (zielony medycyna, różowy chemia)")
 	var med := Game.make_passenger("mechanik")
 	med.look.gender = "m"
 	Cond._band_learn(med)
@@ -2121,7 +2124,7 @@ func _prompt8() -> void:
 	var t0 := String(il[0].text) if il.size() > 0 else ""
 	ok(Cond.bands_known() and il.size() == 2 and String(il[0].id) == "bandGreen" and (t0 == "Facet z czarną walizką i zieloną opaską okazał się lekarzem." or t0 == "Kobieta z czarną walizką i zieloną opaską okazała się lekarką.") and String(il[1].id) == "bandAsk", "odp.: wpis o lekarzu z zieloną opaską i o kobiecie, która pytała (bez listy kolorów): " + t0)
 	Cond._band_learn(med)
-	ok(Cond.info_known("bandBlue") and not Cond.info_known("bandYellow") and String(Cond.info_list()[2].text) == "Facet z czarną walizką i niebieską opaską okazał się mechanikiem.", "odp.: kolejny kolor, gdy gracz pozna fach kogoś z czarną walizką")
+	ok(Cond.info_known("bandBrown") and not Cond.info_known("bandYellow") and String(Cond.info_list()[2].text) == "Facet z czarną walizką i brązową opaską okazał się mechanikiem.", "odp.: kolejny kolor, gdy gracz pozna fach kogoś z czarną walizką")
 
 	# --- Podróżnik
 	_fresh()
@@ -3704,7 +3707,7 @@ func _dark(every: float) -> void:
 	Game.meta.v2.journalOpen = true
 	var al: Dictionary = {}
 	for p in r.passengers:
-		if Cond._dark_ok(p) and Cond.people_ok(p) and int(p.get("wagon", 0)) == Cond.wagon():
+		if Cond._dark_ok(p) and Cond.people_ok(p) and int(p.get("wagon", 0)) == Cond.wagon() and not Cond._people().gone.has(str(int(p.id))):
 			al = p
 			break
 	Cond.people_keep(al)
@@ -4011,3 +4014,63 @@ func _thoughts() -> void:
 	Cond._tick_think(0.1)
 	ok(Cond._v().thinkQ.has(txt.call("t36")), "Myśli: zdanie z początku gry")
 	Bus.v2_event.disconnect(rec)
+
+func _parts_10_11() -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 9
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.time = 400.0
+	Cond.bar_talk_board()
+	var w: Dictionary = {}
+	for p in r.passengers:
+		if bool(p.get("barTalk", false)):
+			w = p
+	ok(not w.is_empty() and String(w.look.gender) == "f", "Część 10: kobieta z baru wsiada w 10. życiu")
+	Cond._bar_talk_choose(w, "bar_next")
+	Cond._bar_talk_choose(w, "bar_next")
+	var out := {"options": []}
+	Cond._bar_talk_speak(w, out)
+	ok(String(out.get("think", "")).begins_with("Co tu się, kurwa, dzieje") and String(out.text).begins_with("„Bardzo przepraszam") and String(out.options[0].label).begins_with("Proszę wybaczyć"), "Część 10: jej odpowiedź, myśl i przeprosiny")
+	Cond._bar_talk_choose(w, "bar_next")
+	ok(String(Game.meta.v2.barTalk) == "done" and bool(w.get("barDone", false)), "Część 10: rozmowa raz na grę")
+	Game.meta.v2.lastStop = 13
+	Game.meta.v2.lastDir = -1
+	Game.start_run({"pet": "dog"})
+	var n := int(Game.run.station)
+	ok(Data.stop_no(n) == 13 and Data.route_dir(n) == -1 and Data.stop_no(n + 1) == 12, "Odrodzenie: pociąg rusza z przystanku, na którym konduktor zginął")
+	# limit sojuszników naraz i „Wywal” w dzienniku (autorka: niepotrzebnego można wymienić)
+	Game.meta.loops = 3
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.allyOpen = true
+	Game.meta.v2.journalOpen = true
+	Game.meta.v2.found["kn_pax"] = true
+	var cand := []
+	for x in Game.run.passengers:
+		if not Cond.is_traveler(x) and not Cond.pax_special(x) and not bool(x.get("traitor", false)) and not bool(x.get("liar", false)) and x.get("stow") == null:
+			x.empathy = true   # zgadza się zostać sojusznikiem (bez losowania)
+			cand.append(x)
+	var mx := int(Cond.ally_rule("max", 6))
+	var errs := []
+	for i in mx:
+		Cond.pax_note_add(cand[i].id)
+		errs.append(Cond.ally_add(cand[i].id))
+	Cond.pax_note_add(cand[mx].id)
+	ok(Cond.allies().size() == mx and not Cond.can_ally(cand[mx]), "Sojusznicy: najwyżej %d naraz (%d, %s)" % [mx, Cond.allies().size(), str(errs)])
+	ok(Cond.ally_drop(cand[0].id) and Cond.allies().size() == mx - 1 and Cond.can_ally(cand[mx]), "Sojusznicy: „Wywal” zwalnia miejsce dla kogoś innego")
+	# część 11: konduktor mówi do demona na głos (w cudzysłowie, nie jako myśl)
+	Game.meta.loops = 10
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.thought = {}
+	Cond._v().thinkQ = []
+	Cond.think("t42")
+	Cond.think("t43")
+	var q: Array = Cond._v().thinkQ
+	ok(q.size() == 2 and String(q[0]) == "„Czemu mnie nie zatrzymujesz?”" and String(q[1]).begins_with("„Zawsze są"), "Część 11: na głos do demona")
+	Game.meta.loops = 0
+	Game.start_run({"pet": "dog"})
+	ok(int(Game.run.get("stopOff", 0)) == 0, "Pierwsze życie: bez przesunięcia")
+

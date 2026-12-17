@@ -277,6 +277,13 @@ func bot_allies() -> void:
 	if not Cond.journal_pax_open():
 		return
 	var need_sci := Cond.end_active() and not Cond.charge_ready() and _end_sci().is_empty()
+	# limit sojuszników (autorka): gdy potrzebny naukowiec, a miejsc nie ma, gracz wywala kogoś z dziennika
+	if need_sci and Cond.allies().size() >= int(Cond.ally_rule("max", 6)):
+		for a in Cond.allies():
+			var q: Dictionary = Cond._passenger(int(a.pid))
+			if q.is_empty() or not Cond.is_scientist(q):
+				Cond.ally_drop(int(a.pid))
+				break
 	for p in r.passengers.duplicate():
 		var job := String(p.get("job", ""))
 		var want := ALLY_JOBS.has(job) and not Cond.ally_job(job)
@@ -622,6 +629,8 @@ func simulate() -> void:
 			Game.meta.echoes = 1000000
 			_buy_tree()
 		Game.meta.echoes = 0
+		# tabela żyć autorki: kartka o maszynie od 11. życia, więc szybki test końca startuje od 11. życia
+		Game.meta.loops = maxi(int(Game.meta.loops), int(Cond._rule(["lives", "ending"], 11)) - 1)
 		print("Na start drzewko: ", snappedf(Cond.tree_frac(), 0.01))
 	var total := 0.0
 	print("loop st j min gain why pass ally meat osob click lost seen kn won lostG tree end")

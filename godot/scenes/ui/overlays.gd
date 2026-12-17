@@ -331,7 +331,10 @@ func show_ending() -> void:
 	var s := _sheet(true)
 	if str(page.get("title", "")) != "":
 		s[1].add_child(_h2(page.title, true))
-	s[1].add_child(_p(page.text, true))
+	var pl := _p(page.text, true)
+	if bool(page.get("me", false)):
+		pl.add_theme_color_override("font_color", Pal.GRACZ)
+	s[1].add_child(pl)
 	var last := ending_page >= all.size() - 1
 	_btns(s[1]).add_child(K.btn("Dalej", "lamp_dark", func():
 		if last:

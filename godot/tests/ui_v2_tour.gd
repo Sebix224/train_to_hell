@@ -872,6 +872,30 @@ func _radio_sci_tour(main) -> void:
 	check(Cond.radio_lvl() == 2, "Radio: naukowiec myśli, radio łapie czyściej")
 	await shot("radio_naukowiec_mysli")
 	main.close_dialog()
+	# część 10: kobieta z baru nie pamięta konduktora (myśl pod jej słowami)
+	var keep_loops := int(Game.meta.loops)
+	var keep_time := float(r.time)
+	Game.meta.loops = 9
+	r.time = maxf(keep_time, 400.0)
+	Game.meta.v2.erase("barTalk")
+	Cond.bar_talk_board()
+	var bar: Dictionary = {}
+	for p in r.passengers:
+		if bool(p.get("barTalk", false)):
+			bar = p
+	check(not bar.is_empty(), "Bar: kobieta wsiadła")
+	main.open_dialog(int(bar.id))
+	await _wait(0.5)
+	check(_has_text(main, "Pamięta mnie pani"), "Bar: konduktor zaczyna")
+	main._dialog_pick(String(Cond.speak(bar.id).options[0].id))
+	await _wait(0.4)
+	main._dialog_pick(String(Cond.speak(bar.id).options[0].id))
+	await _wait(0.4)
+	check(_has_text(main, "Nie pamięta mnie?"), "Bar: myśl konduktora")
+	await shot("bar_kobieta_mysl")
+	main.close_dialog()
+	Game.meta.loops = keep_loops
+	r.time = keep_time
 	Data.v2.radio.voice = 0.4
 	Data.v2.dark.every = keep_every
 

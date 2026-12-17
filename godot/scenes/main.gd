@@ -2037,6 +2037,8 @@ func _render_dialog(d: Dictionary) -> void:
 	var small := ("%s\n%s" % [str(parts[1]), str(d.get("small", ""))]).strip_edges()
 	if small != "":
 		col.add_child(K.lbl(TextFmt.lines(small), 11, Pal.INFO_ROZMOWA, "maszyna", true))
+	if str(d.get("think", "")) != "":
+		col.add_child(K.lbl(str(d.think), 13, Pal.GRACZ, "maszyna", true))
 	var btns := K.hbox(8)
 	for o in d.get("options", []):
 		var oid := str(o.get("id", "close"))

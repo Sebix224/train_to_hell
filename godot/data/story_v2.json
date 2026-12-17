@@ -272,6 +272,12 @@
    {
     "title": "Demon",
     "text": "Gdy uciekasz z pociągu, demon pożera tylu ludzi, ilu może, po czym się powiększa, otwiera ręką portal i wsadza ją w przestrzeń. Portal powoli się otwiera, a demon przechodzi przez niego, śmiejąc się."
+   },
+   {
+    "title": "",
+    "text": "On tego chciał…",
+    "me": true,
+    "_": "autorka (17 grudnia): myśl konduktora dokładnie wtedy, gdy demon przechodzi przez portal; potem rzeczywistość wraca do normy (łąka, potwory, pociąg)."
    }
   ],
   "teaser": [],
@@ -297,7 +303,7 @@
   "unlock": "Dziennik. Pierwsza strona jest zapisana, resztę ktoś wyrwał.",
   "stations": {
    "mosiadz": [
-    "Zaułek Mosiężny to świat pary, kominów i kół zębatych.",
+    "Brass Alley to świat pary, kominów i kół zębatych.",
     "Syreny fabryczne wyznaczają porę na wszystko, nawet na sen.",
     "Pensje wypłaca się w parze zamkniętej w butlach.",
     "Ludzie z Zaułka jadą do pracy i naprawdę w to wierzą.",
@@ -306,16 +312,16 @@
     "Na peronie: sprężyny, gwoździe, płyty, kable. Rzadziej kartki i pieniądze. Czasem kwiat."
    ],
    "czern1": [
-    "Peron Bezimiennej jest czarny. Drzwi się nie otwierają.",
+    "Peron Nameless jest czarny. Drzwi się nie otwierają.",
     "Na rozkładzie przystanek jest odbity na czarno.",
     "Po postoju jest was mniej. Albo więcej.",
     "Za peronem martwe drzewa. Między nimi czasem świecą oczy.",
-    "W ciemności Bezimiennej czuć ciąg. To tunel oddycha.",
-    "W drodze do Bezimiennej z ciemności sięgają ręce. Tylko przez otwarte okno.",
+    "W ciemności Nameless czuć ciąg. To tunel oddycha.",
+    "W drodze do Nameless z ciemności sięgają ręce. Tylko przez otwarte okno.",
     "Tu: kartki, płyty, ubrania, kable, mięso. Klisza i złoto częściej niż gdzie indziej."
    ],
    "szklo": [
-    "Szklane Ogrody to świat szklarni i kopuł.",
+    "Glass Gardens to świat szklarni i kopuł.",
     "Nikt nie podnosi głosu, bo szkło pęka.",
     "Okna w szklanych wieżach jaśnieją, gdy ktoś wraca.",
     "Szklarze płacą banknotami tak cienkimi, że widać przez nie dłoń.",
@@ -324,21 +330,21 @@
     "Na peronie: pieniądze, ubrania, kartki. Rzadziej kable i sprężyny. Rośnie tu kwiat."
    ],
    "czern2": [
-    "Odwrotna to drugi czarny przystanek. Pociąg staje tam tyłem.",
+    "Reverse to drugi czarny przystanek. Pociąg staje tam tyłem.",
     "Domy wiszą dachami w dół.",
     "Po postoju ludzie mają inne twarze i pewność, że zawsze tak było.",
     "Słońce jest tam czarne, a księżyc fioletowy.",
     "Patrz na twarze. Zmieniają się najpierw.",
-    "W drodze na Odwrotną za oknem wisi odwrócony. Tylko przez otwarte okno.",
-    "Tu to samo co w Bezimiennej. Nic nie rośnie."
+    "W drodze na Reverse za oknem wisi odwrócony. Tylko przez otwarte okno.",
+    "Tu to samo co na Nameless. Nic nie rośnie."
    ],
    "kosci": [
-    "Stacja Kości ma jedyny zamieciony peron.",
+    "Bone Station ma jedyny zamieciony peron.",
     "Słupy przy peronie są z kości.",
     "Za peronem kości do gry większe od domów.",
     "Nad stacją wisi rozbite słońce.",
     "Oddanych ludzi nie ma na peronie. Zostały ich sekundy.",
-    "W drodze na Stację Kości krążą kościane wrony. Tylko przez otwarte okno.",
+    "W drodze na Bone Station krążą kościane wrony. Tylko przez otwarte okno.",
     "Nie ma tu czego zbierać."
    ]
   },
@@ -844,13 +850,13 @@
    "Słońce tutaj wschodzi, kiedy chce. Wczoraj wzeszło dwa razy pod rząd. Kogut sąsiada oszalał.",
    "Za każdy przejazd oddaję sekundę. Policzyłem kiedyś, ile mi ich zostało. Przestałem liczyć.",
    "Mówią, że sekunda to nic. To niech mi oddadzą wszystkie, które już zebrał pański kasownik.",
-   "Pracuję w Zaułku Mosiężnym przy kotłach. Wracam do domu w Szklanych Ogrodach. Żona mówi, że wracam co dzień starszy o rok.",
+   "Pracuję w Brass Alley przy kotłach. Wracam do domu w Glass Gardens. Żona mówi, że wracam co dzień starszy o rok.",
    "Dzieci tutaj nie pytają, ile mają lat. Pytają, ile im zostało.",
    "Księżyc dzisiaj wisiał obok słońca jak niechciany gość. Nikt w wagonie nie powiedział ani słowa.",
    "Mój dziadek jechał tym pociągiem. Mój wnuk pewnie też będzie. Może nawet w tym samym wagonie co ja, w tej samej chwili.",
    "Szef mówi, że się spóźniłem. Na co? Tutaj nie ma zegarów. Jest tylko on i jego humor.",
    "Kiedyś kupowało się bilety. Teraz człowiek sam jest biletem. Ciekawe, kto na tym zarabia.",
-   "Na Bezimiennej znikła moja sąsiadka. Na Odwrotnej wróciła. Tylko uśmiecha się teraz lewą stroną.",
+   "Na Nameless znikła moja sąsiadka. Na Reverse wróciła. Tylko uśmiecha się teraz lewą stroną.",
    "Jeżdżę tak długo, że kołysanie wagonu czuję nawet w łóżku. A łóżko mam w domu, którego nie pamiętam.",
    "Proszę się nie gniewać, że pytam: pan też oddał sekundę, żeby tu być? Czy panu ktoś ją wziął?",
    "Żona piecze chleb, kiedy wychodzi słońce. Ostatnio jemy sam chleb.",
@@ -1245,6 +1251,14 @@
   "radioTold": {
    "topic": "Radio",
    "text": "Naukowcy myślą o głosach z radia."
+  },
+  "bandPink": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i różową opaską {verb} się {job}."
+  },
+  "bandOrange": {
+   "topic": "Czarne walizki",
+   "text": "{who} z czarną walizką i pomarańczową opaską {verb} się {job}."
   }
  },
  "achievements": {
@@ -1979,12 +1993,6 @@
    "text": "Ile ja już tu jestem?"
   },
   {
-   "id": "t20",
-   "ev": "",
-   "_": "część 10 (kobieta z baru w pociągu), jeszcze bez miejsca w grze",
-   "text": "To ona… Nie, nie pamięta mnie."
-  },
-  {
    "id": "t21",
    "ev": "",
    "_": "pierwszy test demona, po „Oddałem człowieka”",
@@ -2113,7 +2121,60 @@
    },
    "life": 4,
    "text": "Może jednak selekcja jest nam potrzebna… Czy to w pociągu, czy w barze…"
+  },
+  {
+   "id": "t38",
+   "ev": "",
+   "_": "danina od 6. życia (kod: Game)",
+   "life": 6,
+   "text": "Ktoś musi wybierać. Czemu nie ja?"
+  },
+  {
+   "id": "t39",
+   "ev": "",
+   "_": "danina od 8. życia (kod: Game)",
+   "life": 8,
+   "text": "Coraz łatwiej mi wybierać."
+  },
+  {
+   "id": "t40",
+   "ev": "",
+   "_": "po scenie 8 demona (wspomnienia; kod: Demon)",
+   "text": "On też coś stracił."
+  },
+  {
+   "id": "t42",
+   "ev": "",
+   "_": "część 11: przy stole demona, w połowie kroków zakończenia, na głos (kod: Cond._demon_ask)",
+   "life": 11,
+   "text": "Czemu mnie nie zatrzymujesz?",
+   "aloud": true
+  },
+  {
+   "id": "t43",
+   "ev": "",
+   "_": "część 11: po milczeniu demona, na głos",
+   "life": 11,
+   "text": "Zawsze są jakieś konsekwencje… Teraz nie tylko mnie dosięgną.",
+   "aloud": true
   }
  ],
- "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a)."
+ "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a).",
+ "barTalk": {
+  "_": "Autorka (17 grudnia), część 10: kobieta z baru w pociągu nie pamięta konduktora (to ta sama osoba z innej rzeczywistości; tylko dla Claude'a). Pytania konduktora: szkic Claude'a zaakceptowany przez autorkę; jej odpowiedź, myśl i przeprosiny: zdania autorki. `me` mówi konduktor (przycisk), `her` ona, `think` myśl konduktora (kolor gracza).",
+  "lines": [
+   {
+    "me": "To pani! Pamięta mnie pani? Bar… Stałem za barem!",
+    "her": ""
+   },
+   {
+    "me": "Wie pani, co to za pociąg? Jak pani tu trafiła? Skąd pani jest?",
+    "her": "Bardzo przepraszam, nie wiem, kim pan jest, i jeżdżę od niedawna, od trzech lat. Proszę mnie nie zabijać, naprawdę nic nie wiem.",
+    "think": "Co tu się, kurwa, dzieje… Nie pamięta mnie?"
+   },
+   {
+    "me": "Proszę wybaczyć, pomyliłem panią najwyraźniej z kimś innym."
+   }
+  ]
+ }
 }

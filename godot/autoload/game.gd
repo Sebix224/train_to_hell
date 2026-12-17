@@ -261,7 +261,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 		# station to licznik przejechanych przystanków (0 = start na 4.); numer na rozkładzie daje Data.stop_no.
 		# odpowiedź autorki: nowa gra zaczyna się od życia 0 na 5. przystanku (licznik -1), numer życia się nie zmienia
 		"station": int(R.get("startAgain", 2)) if again else (int(Cond.l0_rule("start", -1)) if Cond.life0_due() else int(R.get("startFirst", 0))), "turn": not again, "wake": again,
-		"worldSeed": Rng.irange(1, 999999), "offTrain": [], "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
+		"stopOff": _start_off(again, R), "worldSeed": Rng.irange(1, 999999), "offTrain": [], "journey": 1, "cycles": 0, "journeyCycles": Rng.irange(2, 6),
 		"omenId": Rng.pick(Data.omens).id,
 		"phase": "stop", "t": 0.0, "legDur": 16.0, "time": 0.0,
 		"stopLeft": 14.0, "stopDur": 14.0, "blackT": 0.0, "blackDur": 5.5, "blackDone": false,
@@ -1454,6 +1454,8 @@ func roll_dice() -> void:
 		d.need = clampi(int(d.need), 2, 3)
 	if d.mode == "tribute" and not bool(d.get("test", false)):
 		Cond.think("t16")
+		Cond.think("t38")
+		Cond.think("t39")
 	if d.mode == "tribute":
 		var accepted: bool = true if first_loop and int(r.demonVisits) == 1 else Rng.chance(meat_chance())
 		if bool(d.get("test", false)):
@@ -1739,6 +1741,10 @@ func die(reason: String) -> void:
 	if r == null or r.over:
 		return
 	r.over = true
+	# odpowiedź autorki: następne życie zaczyna się na przystanku, na którym konduktor zginął
+	if meta != null and typeof(meta.get("v2")) == TYPE_DICTIONARY and int(r.station) >= Data.route_first():
+		meta.v2.lastStop = Data.stop_no(int(r.station))
+		meta.v2.lastDir = Data.route_dir(int(r.station))
 	# Prompt 20 i 24: punkty biegu, liczone w tle i widoczne dopiero po przegranej
 	var pts := Cond.run_points()
 	# odpowiedź autorki: od bezpiecznego momentu (points.cheaperFrom) każdy punkt tańszy o 3% po każdej śmierci
@@ -2273,3 +2279,17 @@ func odds() -> Array:
 		{"name": "Znikający na czarnej stacji (średnio)", "value": maxf(0.0, 2.9 + om("vanish") + (int(r.journey) - 1) * 0.8 - part_l("lampy") * 0.4), "fmt": "num1"},
 		{"name": "Przychylność demona", "value": r.favor, "fmt": "num"},
 	]
+
+
+## Przesunięcie trasy na starcie życia: od drugiego przebudzenia pociąg stoi tam, gdzie konduktor zginął
+## (licznik przystanków zaczyna się od startAgain jak dawniej, zmienia się tylko numer na rozkładzie).
+func _start_off(again: bool, R: Dictionary) -> int:
+	if not again or meta == null or typeof(meta.get("v2")) != TYPE_DICTIONARY or not meta.v2.has("lastStop"):
+		return 0
+	var a := Data.route_first()
+	var b := Data.route_last()
+	var s := clampi(int(meta.v2.lastStop), a, b)
+	var k := s - a if (int(meta.v2.get("lastDir", 1)) == 1 and s < b) else (Data.day_len() - (s - a)) % Data.day_len()
+	var st := int(R.get("startAgain", 2))
+	return posmod(k - (st - a), Data.day_len())
+

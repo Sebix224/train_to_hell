@@ -99,12 +99,18 @@ func day_len() -> int:
 
 
 ## Numer przystanku na rozkładzie dla licznika n (pierwsza gra: 0 = 4., 1 = 3., 2 = 2., potem 3, 4, 5…).
+## Odpowiedź autorki (17 grudnia): od drugiego przebudzenia pociąg rusza z przystanku, na którym konduktor zginął;
+## licznik przystanków w życiu zostaje od 2, przesuwa się tylko numer na rozkładzie (run.stopOff).
+func stop_off() -> int:
+	return int(Game.run.get("stopOff", 0)) if Game != null and Game.run != null else 0
+
+
 func stop_no(n: int) -> int:
 	var a := route_first()
 	var b := route_last()
 	if n < a:
 		return mini(b, a + (a - n))
-	var k := (n - a) % day_len()
+	var k := (n + stop_off() - a) % day_len()
 	return a + k if k <= b - a else a + day_len() - k
 
 
@@ -112,7 +118,7 @@ func stop_no(n: int) -> int:
 func route_dir(n: int) -> int:
 	if n < route_first():
 		return -1
-	return 1 if (n - route_first()) % day_len() < route_last() - route_first() else -1
+	return 1 if (n + stop_off() - route_first()) % day_len() < route_last() - route_first() else -1
 
 
 func stop_info(no: int) -> Dictionary:

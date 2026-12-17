@@ -2903,11 +2903,13 @@ func on_arrive(kind: String) -> void:
 	v.punching.clear()
 	# Prompt 9 i 15: demon komentuje w tle (śmiech, a w scenie 6 krótkie komentarze)
 	Demon.on_arrive(kind)
+	if kind == "demon":
+		_demon_ask()
 	# Prompt 8: liczba podróżnika rozstrzyga się na następnym przystanku
 	_tv_roll()
 	# Dzień (cykl): pociąg jedzie z drugiego przystanku do przedostatniego i z powrotem,
 	# więc nowy dzień zaczyna się za każdym razem na drugim przystanku.
-	if n >= Data.route_first() and (n - Data.route_first()) % Data.day_len() == 0:
+	if n >= Data.route_first() and (n + Data.stop_off() - Data.route_first()) % Data.day_len() == 0:
 		v.cycle = int(v.cycle) + 1
 		_ev("cycle", {"n": int(v.cycle), "text": _say(["cycle", "start"], "„Nowy dzień.”")})
 		Bus.sfx.emit("bell")
@@ -2923,6 +2925,7 @@ func on_arrive(kind: String) -> void:
 	if kind == "safe":
 		_commute(n)
 		sci_talk_board()
+		bar_talk_board()
 	if n == 2:
 		_lady_arrive()
 	elif String(v.lady.get("stage", "none")) == "offer":
@@ -4455,6 +4458,9 @@ func speak(pid) -> Dictionary:
 	if bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)):
 		_sci_talk_speak(p, out)
 		return out
+	if bool(p.get("barTalk", false)) and not bool(p.get("barDone", false)):
+		_bar_talk_speak(p, out)
+		return out
 	# Prompt 8: podróżnik przynosi rzeczy zza przystanków (zamówienie, kredyt, zapłata)
 	if bool(p.get("tvKeep", false)) or (is_traveler(p) and p.need == null):
 		out.info = pax_info(p)
@@ -4562,6 +4568,8 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _ft_choose(p, opt)
 	if bool(p.get("sciTalk", false)) and opt.begins_with("sci_"):
 		return _sci_talk_choose(p, opt)
+	if bool(p.get("barTalk", false)) and opt.begins_with("bar_"):
+		return _bar_talk_choose(p, opt)
 	if opt == "radio_tell":
 		return _radio_tell(p)
 	if opt.begins_with("l0_"):
@@ -5921,15 +5929,17 @@ func ally_face(p: Dictionary) -> Dictionary:
 func can_ally(p: Dictionary) -> bool:
 	if p.is_empty() or not ally_open() or not journal_pax_open() or not pax_noted(p) or bool(p.get("allyNo", false)):
 		return false
-	for k in ["scientist", "bear", "lady", "ftWoman"]:
+	for k in ["scientist", "bear", "lady", "ftWoman", "barTalk"]:
 		if bool(p.get(k, false)):
 			return false
+	# autorka: nie każdy naraz może być sojusznikiem (limit); niepotrzebnego można wywalić z dziennika
+	if allies().size() >= int(ally_rule("max", 6)) and ally_of(p.get("id", -1)).is_empty():
+		return false
 	return ally_face(p).is_empty() and not is_traveler(p)
 
 
 ## Odpowiedź autorki: sojusznicy są dopiero wtedy, gdy w fabule przyda się pomoc w budowaniu, np. ręki
-## (demon zabrał część ciała albo pociągu) czy części, których konduktor jeszcze nie umie zrobić
-## (ma wszystko do części pociągu albo przepisu, brakuje tylko fachu), albo gdy naukowiec pisze, że potrzeba
+## (demon zabrał część ciała albo pociągu, trzeba ją zbudować, a konduktor jeszcze nie umie), albo gdy naukowiec pisze, że potrzeba
 ## kogoś, kto umie budować (skrawek przy ~75% drzewka). Raz otwarte zostają na całą grę (meta.v2.allyOpen).
 ## Odpowiedź autorki: fabuła rozłożona na życia. Numer życia: pierwsze = 1.
 func life_no() -> int:
@@ -6004,12 +6014,14 @@ func ally_need_now() -> String:
 	return ""
 
 
-## Otwiera sojuszników (raz na całą grę), gdy coś wymaga pomocy w budowaniu.
+## Otwiera sojuszników (raz na całą grę), gdy w fabule trzeba coś zbudować, czego konduktor nie umie
+## (autorka: „np. ręki”): demon zabrał część ciała albo pociągu, albo skrawek naukowca (koniec gry).
+## Same materiały na część z fachem („recipe”) nie wystarczą (autorka, 17 grudnia: nie od tak).
 func ally_open_check() -> bool:
 	if Game.run == null or ally_open():
 		return false
 	var why := ally_need_now()
-	if why == "":
+	if why != "deficit" and why != "end":
 		return false
 	Game.meta.v2.allyOpen = true
 	_ev("ally_open", {"why": why})
@@ -6150,6 +6162,24 @@ func ally_list() -> Array:
 			"photo": e.get("photo", {}), "photoBg": String(e.get("photoBg", "")),
 			"a": String(a.a), "b": String(a.b), "present": not p.is_empty(), "needPw": String(a.a) == "" and ally_pw_open()})
 	return out
+
+
+## Autorka (17 grudnia): sojuszników jest najwyżej `allies.max` naraz; niepotrzebnego można wywalić z dziennika
+## i wziąć kogoś innego. Czego konduktor się od niego nauczył, zostaje (meta.v2.learned); osoba dalej jedzie jako pasażer.
+func ally_drop(pid) -> bool:
+	var was := false
+	for a in allies().duplicate():
+		if int(a.pid) == int(pid):
+			allies().erase(a)
+			was = true
+	if not was:
+		return false
+	var p := _passenger(int(pid))
+	if not p.is_empty():
+		for k in ["allyCall", "allyLeg"]:
+			p.erase(k)
+	_ev("ally_drop", {"pid": int(pid)})
+	return true
 
 
 ## Sojusznik czasem sam podchodzi (wykrzyknik) i mówi swoje zdanie.
@@ -7047,7 +7077,7 @@ func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
 ## i z powrotem (jeden cykl). Gapowicza widać od razu, bo energia życiowa jest jak DNA.
 func pax_special(p: Dictionary) -> bool:
 	return bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("freeRide", false)) or bool(p.get("story", false)) or bool(p.get("tvKeep", false)) \
-			or (bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)))
+			or (bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false))) or (bool(p.get("barTalk", false)) and not bool(p.get("barDone", false)))
 
 
 ## Ile przystanków już jedzie (licznik przyjazdów w tej pętli, więc zawracanie na starcie nic nie psuje).
@@ -7440,7 +7470,7 @@ func suit_rule(key: String, def = null):
 # ---------------------------------------------------------------- bagaż pasażerów (Prompt 30)
 
 ## Kolory opasek na czarnych walizkach ze sprzętem, w kolejności z `luggage.bands`.
-const BANDS := ["green", "blue", "yellow", "red", "brown", "white"]
+const BANDS := ["green", "blue", "yellow", "red", "brown", "white", "pink", "orange"]
 
 
 func lug_rule(key: String, def = null):
@@ -8681,7 +8711,8 @@ func _think_hit(t: Dictionary) -> bool:
 	var v = _v()
 	if typeof(v.get("thinkQ")) != TYPE_ARRAY:
 		v.thinkQ = []
-	v.thinkQ.append(String(t.get("text", "")))
+	# „aloud”: konduktor mówi to na głos (część 11, do demona), więc w cudzysłowie jak mowa, nie myśl
+	v.thinkQ.append(("„%s”" % String(t.get("text", ""))) if bool(t.get("aloud", false)) else String(t.get("text", "")))
 	return true
 
 
@@ -8726,3 +8757,94 @@ func _tick_think(dt: float) -> void:
 		return
 	_ev("self_say", {"text": String(v.thinkQ.pop_front())})
 	v.thinkT = 6.0
+
+
+# ---------------------------------------------------------------- część 10 i 11 (autorka, 17 grudnia)
+
+func _bt(key: String, def = null):
+	return Data.story.get("barTalk", {}).get(key, def)
+
+
+## Część 10: kobieta z baru wsiada do pociągu (inna rzeczywistość, nie pamięta konduktora). Raz na grę.
+func bar_talk_board() -> void:
+	var r = Game.run
+	if r == null or life0() or not life_ok("barWoman") or float(r.time) < float(_rule(["barTalk", "after"], 300.0)):
+		return
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if String(m.get("barTalk", "")) != "":
+		return
+	var p: Dictionary = {}
+	for i in 30:
+		p = Game.make_passenger("", false)
+		if String(p.get("look", {}).get("gender", "m")) == "f":
+			break
+	var look: Dictionary = p.look.duplicate()
+	look.gender = "f"
+	# jak kobieta we wspomnieniu z baru (bar_memory.gd): nie starsza, ciemne włosy, jasna skóra
+	look.age = 1
+	look.hair = 1
+	look.skin = 1
+	p.look = look
+	give_luggage(p)
+	p.erase("noPool")
+	p.reg = true
+	p.barTalk = true
+	p.ticket = true
+	p.stow = null
+	p.traitor = false
+	p.need = null
+	for k in ["liar", "impost", "gapa"]:
+		p.erase(k)
+	p.chat = true
+	p.chatT = 99999.0
+	place(p)
+	r.passengers.append(p)
+	people_keep(p)
+	m.barTalk = "aboard"
+	_ev("bar_talk", {"stage": "aboard", "pid": int(p.id)})
+
+
+func _bar_talk_speak(p: Dictionary, out: Dictionary) -> void:
+	var lines: Array = _bt("lines", [])
+	var step := int(p.get("barStep", 0))
+	out.kind = "barTalk"
+	out.text = ""
+	if step > 0 and step <= lines.size():
+		var her := String(lines[step - 1].get("her", ""))
+		if her != "":
+			out.text = "„%s”" % her
+		out.think = String(lines[step - 1].get("think", ""))
+	if step < lines.size():
+		out.options.append({"id": "bar_next", "label": String(lines[step].get("me", "")), "ok": true, "me": true})
+
+
+func _bar_talk_choose(p: Dictionary, opt: String) -> Dictionary:
+	if opt != "bar_next":
+		return {"text": "", "close": true}
+	var lines: Array = _bt("lines", [])
+	p.barStep = int(p.get("barStep", 0)) + 1
+	if int(p.barStep) < lines.size():
+		return {"text": "", "close": false}
+	p.barDone = true
+	p.chat = false
+	p.spoke = true
+	_ensure_meta()
+	Game.meta.v2.barTalk = "done"
+	p.toWork = true
+	p.stopW = int(Data.stop_no(Game.next_station_n()))
+	people_keep(p)
+	_ev("bar_talk", {"stage": "done", "pid": int(p.id)})
+	return {"text": "", "close": true}
+
+
+## Część 11: w połowie kroków zakończenia, przy stole demona, konduktor mówi na głos; demon nie reaguje.
+func _demon_ask() -> void:
+	if Game.meta == null or not life_ok("demonAsk"):
+		return
+	var e := _endg()
+	if not bool(e.get("given", false)) or int(e.get("step", 0)) * 2 < end_steps().size():
+		return
+	think("t42")
+	think("t43")
+

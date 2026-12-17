@@ -324,6 +324,8 @@ func finish(id: String) -> void:
 			Bus.log_msg.emit(String(_txt().get("autoUnlock", "W drzewku ulepszeń można już kupić Autokliker.")), "good")
 			Bus.v2_event.emit("unlock", {"what": "v_auto_scene"})
 	Bus.v2_event.emit("demon_scene", {"id": id})
+	if id == "s8":
+		Cond.think("t40")
 
 
 func learn(topic: String) -> void:

@@ -134,24 +134,52 @@ Odpowiedzi autorki (17 grudnia). Całej historii nie opowiadać od razu; kondukt
 8. Co z nią zrobi, to wybór gracza.
 9. Konduktor wraca w kolejnych życiach i pamięta; ta pasażerka już nie wraca.
 
-Propozycje Claude'a: w raporcie z 17 grudnia (druga wiadomość). Czekają na wybór autorki.
+Decyzje autorki (17 grudnia, druga odpowiedź):
+- Jak: zabrała mu czas, ale tylko sekundy bicia serca (nie np. 50 lat), więc nic go nie zniszczyło i nie wygląda to na morderstwo, bez krwi. Mogła to zrobić bez maszynki: konduktor nie potrzebuje jej na zawsze; sam odkrywa to tuż przed końcem drzewka ulepszeń (wtedy maszynkę można rozebrać na części z inżynierem i naukowcem). To, jak to zrobiła, ma być w fabule wyjaśnione.
+- Zdjęcie dziadków (pkt 2): tak. Pasażer na peronie skojarzył ją ze starym zdjęciem dziadków, na którym stoi obok nich w mundurze konduktora, z tą samą twarzą; zdjęcia są rzadkie, więc rodzina trzyma je jak skarb. Do konduktora nie poszedł (boi się konduktorów, a ona też była konduktorką), szeptał wsiadającym; mało kto uwierzył.
+- Dlaczego podeszła (pkt 4): tak. Innym wydaje się, że chęć pomocy była silniejsza niż strach; naprawdę chce być blisko nowego konduktora i zdobyć jego zaufanie. Co znaczy zielona opaska, wiedzą wszyscy, więc to nie jest jej błąd. Konduktor rozpoznaje coś dzięki temu, co widział za barem (powód realistyczny; podstawa z prawdziwych badań tylko dla Claude'a, nie do fabuły: sprawcy często sami zgłaszają się do pomocy i trzymają się blisko władzy, są spokojni, patrzą na władzę, nie na ofiarę; motyw: zazdrość, skoro ona nie dostanie kolejnej szansy, nikt jej nie dostanie albo zajmie czyjeś miejsce).
+- Kiedy się domyśla (pkt 7): w 1. życiu tylko pierwsza nieufność (myśl, propozycje w raporcie). Nie przez kolory opasek. Nie przez zdjęcie w walizce zmarłego, bo zmarły nie wraca (fabuła jest jedna i się nie cofa).
 
-## 9. Banknoty kolekcjonerskie (wypełnia autorka)
+## 9. Banknoty kolekcjonerskie (autorka, 17 grudnia; listy do potwierdzenia)
 
-Banknot czasem przychodzi zamiast pieniędzy i trafia do kolekcji w lobby. Gra łączy losowo po jednym wpisie z każdej listy, więc z kilku wpisów wychodzą tysiące różnych banknotów.
+Banknoty są bardzo rzadkie, ale można je znajdować przez całą grę (ok. 100–120 na całą grę, mniej więcej jeden na 40 minut). Znaleziony banknot widać wyraźnie, nie da się go przeoczyć. Bez historii władców i bez opisów: liczy się tylko wygląd.
 
-| Pole | Co wpisać (5–10 wpisów) |
+Waluty (tylko nazwy). Prawdziwe: Złoty i grosz, Dollar i cent, Euro i cent, Yen i sen. Wymyślone przez autorkę, po angielsku, z propozycją Claude'a, jak nazwać „grosze”:
+
+| Po polsku | Waluta | Drobne |
+| --- | --- | --- |
+| Lu | Lu | Lits |
+| Śnieżki | Snowflakes | Drops |
+| Koniczyny | Clovers | Leaflets |
+| Morskie rybki | Seafry | Scales |
+| Czerwona Runa | Red Runes | Marks |
+| Żyła | Veins | Beats |
+| Liście Dębu | Oakleaves | Acorns |
+| Yin i yang | Yinyang | Dots |
+| Korony | Crowns | Gems |
+| Kostki | Dice | Pips |
+| Izuna | Izuna | Tails |
+| Miedziaki | Coppers | Bits |
+| Mity | Myths | Tales |
+| Plastik | Plastic | Chips |
+| Ziemniaki | Spuds | Peels |
+
+Nowe waluty: gra skleja 2 albo 3 słowa z listy słów w jedno (np. Snow + Rune = Snowrune, Oak + Fry = Oakfry); drobne bierze od ostatniego słowa. Autorka może dopisywać do listy dowolne słowa.
+
+Wygląd (gra losuje po jednej pozycji z każdej listy; autorka może dopisać albo skreślić pozycje):
+
+| Lista | Pozycje |
 | --- | --- |
-| Waluta | nazwy pieniędzy w różnych światach |
-| Nominały | jakie liczby (np. 1, 5, 13, 100) |
-| Na środku | postać, zwierzę, budynek albo przedmiot |
-| Napis | krótkie hasło albo zdanie na banknocie |
-| Z tyłu | co jest na drugiej stronie |
-| Znak szczególny | np. pieczątka, podpis, dziurka, rysunek długopisem, plama |
-| Stan | np. nowy, zgnieciony, podarty, sklejony |
-| Rzadki banknot | co sprawia, że banknot jest rzadki (np. błąd w druku) |
-| Osiągnięcia | za co nagroda w kolekcji (np. wszystkie nominały jednej waluty) |
-| Własny banknot gracza | co jest na banknocie, który gracz robi sam (jeśli ma być) |
+| Kształt | prostokąt, kwadrat, trójkąt, koło, owal, liść, sześciokąt, kropla, gwiazda, tarcza, bilet ze ściętym rogiem |
+| Na środku | rzecz z nazwy waluty (koniczyna, ziemniak, kość do gry, korona, serce, lis, ryba, runa…) albo twarz (bez historii); prawdziwe waluty: znak waluty i liczba |
+| Kolor | pasujący do słowa (śnieg biało-niebieski, koniczyna zielony, runa czerwony, miedź miedziany, yinyang czarno-biały) albo gradient |
+| Ramka | falbanki, kropki, kreski, fale, brak, mieszana |
+| Wzór w tle | kropki, paski, kratka, pętle, brak |
+| Nominał | 1, 2, 5, 10, 20, 50, 100, 500, 1000, a dla wymyślonych też dziwne (3, 7, 13, 99) |
+| Stan | rzadkie: pogniecione; reszta: nowy, zgięty, naderwany róg, sklejony taśmą |
 
-Kolory banknotu gra bierze ze świata, z którego przyszedł.
+Bez powtórek: każdy banknot ma 8 cech (waluta, kształt, środek, kolor, ramka, wzór, nominał, stan); nowy może mieć najwyżej 2 cechy takie same jak każdy banknot w kolekcji (25%, czyli poniżej dopuszczalnych 30%).
 
+Własny banknot: gracz składa go z części znalezionych banknotów (kształt, ramka, kropki albo kreski, twarz albo rzecz ze środka, kolor).
+
+Osiągnięcia: pierwszy banknot, 10, 50, 100 banknotów; własny banknot.

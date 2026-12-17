@@ -4,7 +4,7 @@ Tu zapisuję opisy autorki słowo w słowo (z poprawioną pisownią), żeby wró
 
 ## Przystanki (nazwy autorki, 17 grudnia)
 
-Nazwy po angielsku to propozycja Claude'a; nie ma ich w grze, czekają na zgodę autorki.
+Autorka zatwierdziła wszystkie nazwy po angielsku (17 grudnia); w grze są nazwy angielskie.
 
 | Nr | Rodzaj | Po polsku | Po angielsku |
 | --- | --- | --- | --- |
@@ -27,34 +27,29 @@ Nazwy po angielsku to propozycja Claude'a; nie ma ich w grze, czekają na zgodę
 | 17 | bezpieczny | Żółta Linia | Yellow Line |
 | 18 | urwany na rozkładzie | (bez nazwy) | — |
 
-## Legenda 11. przystanku, Opuszczone Drzwi (pomysł autorki, 17 grudnia)
+## Legenda Opuszczonych Drzwi (na 2. część gry)
+
+Autorka (17 grudnia): w tej grze nic z nią nie robimy (ani w grafice, ani w tekstach). Zapisana na 2. część gry, gdzie można pociągnąć ten wątek.
 
 Drzwi na tym przystanku miały kiedyś prowadzić do świata, gdzie ludzie żyją i pracują, z którego przychodzą na przystanek. Kiedyś te drzwi działały. Legenda głosi, że czasami widać na drzwiach odbicie rąk pasażerów, którzy przez nie przechodzili. Drzwi zostały, bo pasażerowie, którzy nie dotarli do domów, dalej szukają tej drogi.
 
-(Zgodne z tym, co już jest: na peronie są drzwi, a drzwi prowadzą tam, gdzie ktoś mieszka albo pracuje; `SCHEMATY.md`, pkt 2.)
+## Światy: listy do łączenia (pomysł autorki, 17 grudnia)
 
-## Ile światów
+Światy nie mają nazw ani opisów (to kliker). Autorka wpisuje kilka pozycji do każdej listy, a gra przy każdej wizycie losuje po jednej z każdej listy i tak składa nowy świat. Z 6 pozycji w 10 listach wychodzą miliony różnych światów.
 
-Propozycja: 20 światów, 10 dla bezpiecznych przystanków i 10 dla czarnych. Każda połowa ma 7 przystanków, więc przy każdej wizycie gra losuje świat z 10 i w jednym przejeździe zawsze zostają 3 nieużyte. Przystanki demona (5. i 10.) mają stały świat (Kości).
+| Lista | Co wpisać (5–10 pozycji, po kilka słów) |
+| --- | --- |
+| Kolory | zestawy 3–5 kolorów |
+| Niebo | co jest nad przystankiem |
+| Krajobraz | co widać daleko (góry, morze, las…) |
+| Budynki | jakie są albo „brak” |
+| Ziemia | po czym się chodzi |
+| W powietrzu | co lata albo spada |
+| Światło | skąd jest (okna, lampy, nic) |
+| Drzwi | jak wyglądają drzwi na peronie |
+| Za oknem | co mija pociąg w czasie jazdy |
+| Czarny przystanek | po czym go poznać |
 
-## Schemat pytań do jednego świata
+## Opisy autorki do grafiki
 
-1. Nazwa świata (1–3 słowa).
-2. Bezpieczny czy czarny?
-3. Nastrój jednym słowem.
-4. Kolory: 3–5, od najciemniejszego do najjaśniejszego.
-5. Niebo: co jest nad przystankiem?
-6. Ziemia: po czym się chodzi?
-7. Budynki: jakie są, duże czy małe? Czy w ogóle są?
-8. Światło: skąd jest (okna, lampy, nic)?
-9. Co lata albo spada w powietrzu?
-10. Ludzie z daleka: dużo, mało czy nikogo? Co robią?
-11. Drzwi na peronie: jak wyglądają drzwi do tego świata?
-12. Za oknem w czasie jazdy: co mija pociąg?
-13. Jedna rzecz, której nie ma w żadnym innym świecie.
-14. Tylko świat czarny: po czym widać, że to czarny przystanek?
-15. Opis swobodny: wszystko, co jeszcze widzisz (zapiszę słowo w słowo do grafiki).
-
-## Opisy światów od autorki
-
-(czeka na opisy)
+(czeka na listy)

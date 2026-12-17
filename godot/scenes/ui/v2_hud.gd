@@ -900,7 +900,7 @@ func _ally_view() -> Control:
 
 
 ## Karta „Sojusznicy”: jak wpisy pasażerów, ale z hasłem.
-func _ally_row(e: Dictionary) -> Control:
+func _ally_row(e: Dictionary, rf: Callable = Callable()) -> Control:
 	var t := K.ticket()
 	var row := K.hbox(10)
 	t.add_child(row)
@@ -927,6 +927,15 @@ func _ally_row(e: Dictionary) -> Control:
 		pw.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		mid.add_child(pw)
 	row.add_child(mid)
+	# autorka: limit sojuszników naraz; niepotrzebnego można wywalić i wziąć kogoś innego
+	var dpid := int(e.get("pid", -1))
+	var out := K.btn(str(Data.story.get("allies", {}).get("out", "Wywal")), "ghost_light", func():
+		Cond.ally_drop(dpid)
+		if rf.is_valid():
+			rf.call())
+	out.name = "AllyDrop"
+	out.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(out)
 	return t
 
 
@@ -1520,7 +1529,7 @@ func _journal_view(rf: Callable) -> Control:
 				t.add_child(c)
 				items.append(t)
 			for e in Cond.ally_list():
-				items.append(_ally_row(e))
+				items.append(_ally_row(e, rf))
 		"pasazerowie", "demon":
 			if ui != null and "panels" in ui and ui.panels != null and ui.panels.has_method("journal_specs"):
 				for spec in ui.panels.journal_specs(jcat):
