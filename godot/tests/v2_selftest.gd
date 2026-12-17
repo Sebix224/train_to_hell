@@ -36,7 +36,11 @@ func _ready() -> void:
 	# ciemność w pociągu też losuje co klatkę i zabiera ludzi (własny test niżej)
 	var keep_dark := float(Data.v2.dark.every)
 	Data.v2.dark.every = 0.0
+	# myśli konduktora (raz na grę, w kolejce) mają własny test na końcu (_thoughts)
+	var keep_th = Data.story.get("thoughts", [])
+	Data.story.thoughts = []
 	_run_all()
+	Data.story.thoughts = keep_th
 	Data.v2.scares.every = keep_scare
 	Data.v2.lives = keep_lives
 	Data.v2.ending.stepGap = keep_gap
@@ -49,6 +53,7 @@ func _ready() -> void:
 	_dark(keep_dark)
 	_sci_talk()
 	_radio(keep_dark)
+	_thoughts()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -3944,4 +3949,51 @@ func _radio(every: float) -> void:
 	Data.v2.dark.ally = 0.2
 	Data.v2.dark.back = 0.5
 	Data.v2.dark.every = every
+	Bus.v2_event.disconnect(rec)
+
+
+## Myśli konduktora wybrane przez autorkę: raz na grę, w swojej chwili, po kolei.
+func _thoughts() -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 3
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.turn = false
+	r.phase = "travel"
+	var said := []
+	var rec := func(kind: String, info: Dictionary):
+		if kind == "self_say":
+			said.append(String(info.get("text", "")))
+	Bus.v2_event.connect(rec)
+	var txt := func(id: String) -> String:
+		for t in Data.story.thoughts:
+			if String(t.id) == id:
+				return String(t.text)
+		return ""
+	r.time = 5.0
+	Cond._tick_think(0.1)
+	ok(said.has(txt.call("t3")), "Myśli: „Znowu ten pokój.” na starcie 3. życia")
+	Cond._v().thinkT = 0.0
+	Cond._ev("ally_no", {"pid": 1})
+	Cond._ev("ally_no", {"pid": 2})
+	Cond._ev("cycle", {"n": 2})
+	Cond._ev("cycle", {"n": 3})
+	Cond._ev("note", {"id": "kartka2"})
+	Cond._ev("note", {"id": "kn_kier"})
+	ok(Cond._v().thinkQ.size() == 3, "Myśli: raz na grę, w swojej chwili (%d w kolejce)" % Cond._v().thinkQ.size())
+	Cond._tick_think(0.1)
+	Cond._tick_think(1.0)
+	ok(said.size() == 2 and said[1] == txt.call("t4"), "Myśli: jedna naraz, następna po chwili")
+	for i in 3:
+		Cond._tick_think(6.1)
+	ok(said.has(txt.call("t19")) and said.has("Ktoś tu był przede mną. Co to za chora gra."), "Myśli: dzień 3. i kartka poprzedniego konduktora")
+	Cond._ev("ally", {"pid": 1, "pw": true})
+	Cond._ev("ally", {"pid": 2, "pw": true})
+	Cond._ev("radio", {"stage": "hiss"})
+	ok(Cond._v().thinkQ == [txt.call("t9"), txt.call("t10")], "Myśli: pierwszy sojusznik, potem hasła; szum dopiero za drugim razem")
+	Cond._ev("radio", {"stage": "hiss"})
+	ok(Cond._v().thinkQ.size() == 3, "Myśli: „Znowu ten szum.”")
 	Bus.v2_event.disconnect(rec)

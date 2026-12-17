@@ -907,6 +907,7 @@ func caught_add(w: Dictionary, from: String) -> void:
 	x.caught.append(t)
 	_log(_line(["traitor", "caught"], "Zdrajca złapany."), "good")
 	_ev("caught", {"id": w.id, "name": w.name})
+	Cond.think("t15")
 
 
 func caught() -> Array:

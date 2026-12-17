@@ -116,3 +116,18 @@ Miejsca, w których naraz dzieje się mało:
 3. Wydruk z monitora w pokoju, późno w grze (po zbudowaniu maszyny do przekładania książek).
 
 Czekam, które miejsce i na jakich zasadach.
+
+## 8. Kobieta z pierwszego testu: kłamczyni (wypełnia autorka)
+
+Jak jest teraz w grze: przy pierwszym spotkaniu demon każe oddać ludzi na ślepo, wśród nich lekarza (zielona opaska). Chwilę później kobieta sama podchodzi do konduktora: „Przepraszam… czy ktoś widział lekarza? Czy w pociągu są pasażerowie z zieloną opaską na walizce? Ktoś potrzebuje pomocy.” Konduktor idzie z nią, pasażer przy oknie oddycha coraz rzadziej i umiera. Wszyscy inni boją się konduktora.
+
+1. Kim był dla niej zmarły pasażer?
+2. Dlaczego chciała jego śmierci?
+3. Jak go zabiła (czym i kiedy)?
+4. Dlaczego podeszła do konduktora, chociaż wszyscy się go boją? Co chciała przez to zyskać?
+5. Czy wiedziała, że lekarza oddano demonowi? Skąd?
+6. Kim ona jest (zwykła pasażerka czy ktoś, kto wie coś o konduktorach)?
+7. Po czym konduktor się domyśla i kiedy (które życie, jaka chwila)?
+8. Co konduktor może potem zrobić (nic, zapisać w dzienniku, oddać demonowi, wyrzucić, porozmawiać)?
+9. Czy wraca w kolejnych życiach i czy pamięta?
+

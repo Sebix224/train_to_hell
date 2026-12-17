@@ -1452,6 +1452,8 @@ func roll_dice() -> void:
 		d.mode = "tribute"
 		d.test = true
 		d.need = clampi(int(d.need), 2, 3)
+	if d.mode == "tribute" and not bool(d.get("test", false)):
+		Cond.think("t16")
 	if d.mode == "tribute":
 		var accepted: bool = true if first_loop and int(r.demonVisits) == 1 else Rng.chance(meat_chance())
 		if bool(d.get("test", false)):

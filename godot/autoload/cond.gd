@@ -130,6 +130,7 @@ func _v():
 
 func _ev(kind: String, info: Dictionary = {}) -> void:
 	Bus.v2_event.emit(kind, info)
+	_think_on(kind, info)
 
 
 func _log(text: String, kind: String = "info") -> void:
@@ -3152,6 +3153,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_scare(dt)
 	_tick_dark(dt)
 	_tick_radio(dt)
+	_tick_think(dt)
 	if float(v.get("ghost2T", 0.0)) > 0.0:
 		v.ghost2T = maxf(0.0, float(v.ghost2T) - dt)
 	_tick_sci()
@@ -8116,6 +8118,7 @@ func l0_ghost_on() -> bool:
 ## 20 i 50 pogłaskań to osiągnięcia kolekcjonerskie (meta.v2.achv), bez punktów i bez komunikatu w trakcie gry.
 func pet_petted() -> void:
 	_ensure_meta()
+	think("t8")
 	var m = Game.meta.v2
 	m.pets = int(m.get("pets", 0)) + 1
 	if typeof(m.get("achv")) != TYPE_DICTIONARY:
@@ -8307,10 +8310,12 @@ func _dark_forget(p: Dictionary) -> void:
 	var v = _v()
 	if v == null:
 		return
+	var was := false
 	for a in allies().duplicate():
 		if int(a.pid) == int(p.id):
 			allies().erase(a)
-	_ev("dark_back", {"pid": int(p.id)})
+			was = true
+	_ev("dark_back", {"pid": int(p.id), "ally": was})
 
 
 
@@ -8640,3 +8645,78 @@ func _radio_tell(p: Dictionary) -> Dictionary:
 		_log(better, "info")
 	_ev("radio", {"stage": "told", "pid": int(p.id), "lvl": radio_lvl()})
 	return {"text": text, "close": false}
+
+
+# ---------------------------------------------------------------- myśli konduktora (autorka, 17 grudnia)
+
+## Myśli pod nosem (`story_v2.thoughts`), każda raz na całą grę, w swojej chwili: `ev` rodzaj zdarzenia,
+## `when` pola zdarzenia, `prefix` początek pola, `n` która to taka chwila. Myśl czeka, aż skończy się rozmowa
+## w tle, i nie wchodzi tuż po innej. W życiu 0 ich nie ma.
+func think(id: String) -> void:
+	for t in Data.story.get("thoughts", []):
+		if String(t.get("id", "")) == id:
+			_think_hit(t)
+			return
+
+
+func _think_hit(t: Dictionary) -> bool:
+	if Game.meta == null or Game.run == null or life0():
+		return false
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("thought")) != TYPE_DICTIONARY:
+		m.thought = {}
+	var id := String(t.get("id", ""))
+	var c := int(m.thought.get(id, 0))
+	if c < 0:
+		return false
+	c += 1
+	if c < int(t.get("n", 1)):
+		m.thought[id] = c
+		return false
+	m.thought[id] = -1
+	var v = _v()
+	if typeof(v.get("thinkQ")) != TYPE_ARRAY:
+		v.thinkQ = []
+	v.thinkQ.append(String(t.get("text", "")))
+	return true
+
+
+func _think_same(a, b) -> bool:
+	if typeof(b) == TYPE_FLOAT or typeof(b) == TYPE_INT:
+		return (typeof(a) == TYPE_FLOAT or typeof(a) == TYPE_INT) and float(a) == float(b)
+	return str(a) == str(b)
+
+
+func _think_on(kind: String, info: Dictionary) -> void:
+	if kind == "self_say" or Game.run == null:
+		return
+	for t in Data.story.get("thoughts", []):
+		if String(t.get("ev", "")) != kind:
+			continue
+		var ok := true
+		var w: Dictionary = t.get("when", {})
+		for k in w.keys():
+			if not _think_same(info.get(k), w[k]):
+				ok = false
+		var px: Dictionary = t.get("prefix", {})
+		for k in px.keys():
+			if not str(info.get(k, "")).begins_with(str(px[k])):
+				ok = false
+		if ok and _think_hit(t):
+			return
+
+
+func _tick_think(dt: float) -> void:
+	var v = _v()
+	var r = Game.run
+	if v == null or r == null:
+		return
+	if not bool(v.get("t3Seen", false)) and life_no() >= 3 and float(r.time) >= 4.0:
+		v.t3Seen = true
+		think("t3")
+	v.thinkT = maxf(0.0, float(v.get("thinkT", 0.0)) - dt)
+	if typeof(v.get("thinkQ")) != TYPE_ARRAY or v.thinkQ.is_empty() or float(v.thinkT) > 0.0 or not talk_now().is_empty():
+		return
+	_ev("self_say", {"text": String(v.thinkQ.pop_front())})
+	v.thinkT = 6.0

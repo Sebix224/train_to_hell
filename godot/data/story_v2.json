@@ -1849,5 +1849,139 @@
     "theory": ""
    }
   }
- }
+ },
+ "thoughts": [
+  {
+   "id": "t1",
+   "ev": "first_test",
+   "when": {
+    "stage": "given"
+   },
+   "text": "Oddałem człowieka. Tak po prostu."
+  },
+  {
+   "id": "t2",
+   "ev": "first_test",
+   "when": {
+    "stage": "done"
+   },
+   "text": "Nie zdążyłem."
+  },
+  {
+   "id": "t3",
+   "ev": "",
+   "_": "start 3. życia i dalej, po kilku sekundach",
+   "text": "Znowu ten pokój."
+  },
+  {
+   "id": "t4",
+   "ev": "ally_no",
+   "text": "Patrzą na mnie, jakbym to ja był demonem."
+  },
+  {
+   "id": "t5",
+   "ev": "pax_talk",
+   "when": {
+    "reply": true
+   },
+   "text": "Nie podsłuchuję. Po prostu stoję blisko."
+  },
+  {
+   "id": "t7",
+   "ev": "punch",
+   "when": {
+    "done": true
+   },
+   "n": 30,
+   "text": "Nie patrzę im w oczy, tak jest łatwiej."
+  },
+  {
+   "id": "t8",
+   "ev": "",
+   "_": "5. pogłaskanie zwierzęcia",
+   "n": 5,
+   "text": "Przynajmniej ty się mnie nie boisz."
+  },
+  {
+   "id": "t9",
+   "ev": "ally",
+   "text": "Ktoś mi zaufał. Dziwne uczucie."
+  },
+  {
+   "id": "t10",
+   "ev": "ally",
+   "when": {
+    "pw": true
+   },
+   "text": "Teraz każdemu będę patrzył na ręce."
+  },
+  {
+   "id": "t11",
+   "ev": "dark_take",
+   "when": {
+    "ally": true
+   },
+   "text": "Był tu. Przed chwilą tu był."
+  },
+  {
+   "id": "t12",
+   "ev": "dark_back",
+   "when": {
+    "ally": true
+   },
+   "text": "Nie pamięta mnie… Dlaczego? Coś tu jest nie tak… Jak na tę rzeczywistość."
+  },
+  {
+   "id": "t13",
+   "ev": "radio",
+   "when": {
+    "stage": "hiss"
+   },
+   "n": 2,
+   "text": "Znowu ten szum."
+  },
+  {
+   "id": "t14",
+   "ev": "radio",
+   "when": {
+    "stage": "voice"
+   },
+   "text": "Ktoś tam jest. Ktoś też jedzie pociągiem."
+  },
+  {
+   "id": "t15",
+   "ev": "",
+   "_": "pierwszy złapany zdrajca (Ext)",
+   "text": "Wyglądał jak każdy inny… Jak ich odróżniać?"
+  },
+  {
+   "id": "t16",
+   "ev": "",
+   "_": "u demona, pierwsza zwykła danina (bez testu)",
+   "text": "Nie patrz mu w oczy. Po prostu wybierz."
+  },
+  {
+   "id": "t17",
+   "ev": "note",
+   "prefix": {
+    "id": "kn_"
+   },
+   "text": "Ktoś tu był przede mną. Co to za chora gra."
+  },
+  {
+   "id": "t19",
+   "ev": "cycle",
+   "when": {
+    "n": 3
+   },
+   "text": "Ile ja już tu jestem?"
+  },
+  {
+   "id": "t20",
+   "ev": "",
+   "_": "część 10 (kobieta z baru w pociągu), jeszcze bez miejsca w grze",
+   "text": "To ona… Nie, nie pamięta mnie."
+  }
+ ],
+ "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a)."
 }
