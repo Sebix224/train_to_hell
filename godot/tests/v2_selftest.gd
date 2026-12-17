@@ -4042,7 +4042,7 @@ func _parts_10_11() -> void:
 	Game.start_run({"pet": "dog"})
 	var n := int(Game.run.station)
 	ok(Data.stop_no(n) == 13 and Data.route_dir(n) == -1 and Data.stop_no(n + 1) == 12, "Odrodzenie: pociąg rusza z przystanku, na którym konduktor zginął")
-	# limit sojuszników naraz i „Wywal” w dzienniku (autorka: niepotrzebnego można wymienić)
+	# limit sojuszników naraz i „Pożegnaj się” w dzienniku (autorka: niepotrzebnego można wymienić)
 	Game.meta.loops = 3
 	Game.start_run({"pet": "dog"})
 	Game.meta.v2.allyOpen = true
@@ -4060,7 +4060,50 @@ func _parts_10_11() -> void:
 		errs.append(Cond.ally_add(cand[i].id))
 	Cond.pax_note_add(cand[mx].id)
 	ok(Cond.allies().size() == mx and not Cond.can_ally(cand[mx]), "Sojusznicy: najwyżej %d naraz (%d, %s)" % [mx, Cond.allies().size(), str(errs)])
-	ok(Cond.ally_drop(cand[0].id) and Cond.allies().size() == mx - 1 and Cond.can_ally(cand[mx]), "Sojusznicy: „Wywal” zwalnia miejsce dla kogoś innego")
+	ok(Cond.ally_drop(cand[0].id) and Cond.allies().size() == mx - 1 and Cond.can_ally(cand[mx]), "Sojusznicy: „Pożegnaj się” zwalnia miejsce dla kogoś innego")
+	# zdjęcie konduktora ze strzelbą: za obrazem od 7. życia, myśl autorki raz
+	Game.meta.loops = 5
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.erase("oldPhoto")
+	ok(not Cond.stash_look() and not Cond.old_photo(), "Zdjęcie konduktora: w 6. życiu jeszcze go nie ma")
+	Game.meta.loops = 6
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.thought = {}
+	Cond._v().thinkQ = []
+	ok(Cond.stash_look() and Cond.old_photo() and Cond._v().thinkQ.size() == 1 and String(Cond._v().thinkQ[0]).begins_with("Ten facet ze strzelbą"), "Zdjęcie konduktora: w 7. życiu za obrazem, z myślą")
+	ok(Cond.stash_look() and Cond._v().thinkQ.size() == 1, "Zdjęcie konduktora: myśl tylko raz, zdjęcie zostaje")
+	# umiejętność „bez maszynki” (pomysł autorki): po skrawku, poza 75%; rozbiórka z inżynierem i naukowcem
+	Game.meta.loops = 10
+	Game.start_run({"pet": "dog"})
+	Game.meta.v2.found.erase("scientist")
+	Game.meta.upgrades.erase("k_bare")
+	var has_bare := func() -> bool:
+		for nd in Prog.nodes():
+			if String(nd.id) == "k_bare":
+				return true
+		return false
+	var fr0 := Cond.tree_frac()
+	ok(not has_bare.call() and not Prog.unlocked("k_bare"), "Bez maszynki: niewidoczne przed skrawkiem")
+	Game.meta.v2.found["scientist"] = true
+	ok(has_bare.call(), "Bez maszynki: widoczne po skrawku")
+	Game.meta.upgrades["k_bare"] = 1
+	ok(is_equal_approx(Cond.tree_frac(), fr0), "Bez maszynki: nie liczy się do 75% drzewka")
+	Cond.allies().clear()
+	Cond.learned_jobs().erase("inzynier")
+	ok(not Cond.device_can_apart(), "Rozbiórka: bez inżyniera i naukowca nie")
+	var eng: Dictionary = Game.run.passengers[0]
+	eng.job = "inzynier"
+	Cond.allies().append({"pid": int(eng.id), "a": "", "b": "", "job": "inzynier"})
+	ok(Cond.device_can_apart(), "Rozbiórka: z inżynierem-sojusznikiem w pociągu można")
+	var got: Array = Cond.device_take_apart()
+	var all_in := not got.is_empty()
+	for g in got:
+		all_in = all_in and (Cond.end_rule("apartParts", []) as Array).has(String(g.id)) and Cond._have_n(String(g.id)) >= 1.0
+	ok(all_in and Cond.device_apart() and not Cond.device_can_apart() and Cond.device_take_apart().is_empty(), "Rozbiórka: działające części w ekwipunku, raz na życie (%s)" % str(got))
+	Game.start_run({"pet": "dog"})
+	ok(not Cond.device_apart(), "Rozbiórka: po przebudzeniu konduktor znów ma maszynkę")
+	Game.meta.upgrades.erase("k_bare")
+	Game.meta.v2.found.erase("scientist")
 	# część 11: konduktor mówi do demona na głos (w cudzysłowie, nie jako myśl)
 	Game.meta.loops = 10
 	Game.start_run({"pet": "dog"})

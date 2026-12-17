@@ -78,6 +78,11 @@ func show_storage(kind: String) -> void:
 	var s := _sheet(true, 640)
 	var v: VBoxContainer = s[1]
 	v.add_child(_h2("Za obrazem" if stash else "Skrzynia", true))
+	# autorka: od 7. życia za obrazem leży stare zdjęcie konduktora ze strzelbą
+	if stash and Cond.stash_look():
+		var ph = load("res://scenes/ui/old_photo.gd").new()
+		ph.name = "OldPhoto"
+		v.add_child(ph)
 	var inside: Dictionary = Cond.stash() if stash else Cond.chest()
 	var have := K.vbox(4)
 	for id in inside.keys():

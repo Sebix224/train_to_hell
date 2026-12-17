@@ -927,9 +927,9 @@ func _ally_row(e: Dictionary, rf: Callable = Callable()) -> Control:
 		pw.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		mid.add_child(pw)
 	row.add_child(mid)
-	# autorka: limit sojuszników naraz; niepotrzebnego można wywalić i wziąć kogoś innego
+	# autorka: limit sojuszników naraz; z niepotrzebnym można się pożegnać i wziąć kogoś innego
 	var dpid := int(e.get("pid", -1))
-	var out := K.btn(str(Data.story.get("allies", {}).get("out", "Wywal")), "ghost_light", func():
+	var out := K.btn(str(Data.story.get("allies", {}).get("bye", "Pożegnaj się")), "ghost_light", func():
 		Cond.ally_drop(dpid)
 		if rf.is_valid():
 			rf.call())
@@ -1526,6 +1526,13 @@ func _journal_view(rf: Callable) -> Control:
 				for row in ej.rows:
 					var ok := int(row.have) >= int(row.n)
 					c.add_child(K.lbl("%s  %d/%d" % [str(row.name), mini(int(row.have), int(row.n)), int(row.n)], 13, Pal.KARTON_3 if ok else Pal.KARTON_2, "maszyna", true))
+				# pomysł autorki: po umiejętności „bez maszynki” rozbiera się ją z inżynierem i naukowcem
+				if Cond.device_can_apart():
+					var ab := K.btn(str(Data.story.get("endMachine", {}).get("apartBtn", "Rozbierz maszynkę")), "ghost_light", func():
+						Cond.device_take_apart()
+						_refresh_modal(true))
+					ab.name = "DeviceApart"
+					c.add_child(ab)
 				t.add_child(c)
 				items.append(t)
 			for e in Cond.ally_list():

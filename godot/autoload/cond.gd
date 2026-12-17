@@ -1560,6 +1560,26 @@ func stash_open() -> bool:
 	return int(Game.meta.get("loops", 0)) >= 1
 
 
+## Autorka (17 grudnia): w skrytce za obrazem, od 7. życia (`lives.oldPhoto`), leży zdjęcie konduktora:
+## mężczyzna z włosami do ramion, ze strzelbą, czyta gazetę. Przy pierwszym spojrzeniu myśl t45.
+func old_photo() -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.get("oldPhoto", false))
+
+
+## Wołane, gdy gracz zagląda za obraz. Zwraca true, gdy zdjęcie tam leży.
+func stash_look() -> bool:
+	if Game.run == null or life0() or not stash_open():
+		return false
+	if not old_photo():
+		if not life_ok("oldPhoto"):
+			return false
+		Game.meta.v2.oldPhoto = true
+		think("t45")
+		_ev("old_photo", {})
+	return true
+
+
 func machine_known(id: String) -> bool:
 	_ensure_meta()
 	var k = Game.meta.v2.get("mKnown")
@@ -3455,7 +3475,7 @@ func _end_say(key: String, fb: String) -> String:
 func tree_frac() -> float:
 	var total := 0
 	for u in Data.meta_upgrades:
-		if bool(u.get("hidden", false)):
+		if bool(u.get("hidden", false)) or Prog.late(u):
 			continue
 		total += int(u.get("max", 1))
 	return float(Demon.tree_levels()) / float(maxi(1, total))
@@ -3520,6 +3540,49 @@ func end_can_give() -> bool:
 	if s.has("build"):
 		return machine_built(String(s.build))
 	return Ext._have(s.get("need", {}))
+
+
+## Pomysł autorki (kolejka, pkt 13): umiejętność „bez maszynki” (węzeł drzewka widoczny dopiero po skrawku
+## o wybuchu, nie liczy się do 75%). Konduktor kasuje bez maszynki, więc może ją rozebrać z inżynierem
+## i naukowcem; losuje się, które części jeszcze działają (każda z szansą, co najmniej jedna), i trafiają
+## do ekwipunku na kroki Ładunku. Raz na życie: po przebudzeniu konduktor znów ma maszynkę.
+func bare_hands() -> bool:
+	return Game.run != null and Game.mu(String(end_rule("apartSkill", "k_bare"))) >= 1
+
+
+func device_apart() -> bool:
+	var v = _v()
+	return v != null and bool(v.get("deviceApart", false))
+
+
+func device_can_apart() -> bool:
+	if not bare_hands() or device_apart() or not explosion_known() or not ally_job("inzynier"):
+		return false
+	for a in allies():
+		if is_scientist(_passenger(int(a.pid))):
+			return true
+	return false
+
+
+## Rozbiera maszynkę: [{id, n}] części, które działają ([] gdy nie można).
+func device_take_apart() -> Array:
+	if not device_can_apart():
+		return []
+	var parts: Array = end_rule("apartParts", [])
+	var ch := float(end_rule("apartChance", 0.5))
+	var got := []
+	for id in parts:
+		if Rng.chance(ch):
+			got.append(String(id))
+	if got.is_empty() and not parts.is_empty():
+		got.append(String(Rng.pick(parts)))
+	var out := []
+	for id in got:
+		_give(id, 1)
+		out.append({"id": id, "n": 1})
+	_v().deviceApart = true
+	_ev("device_apart", {"parts": got})
+	return out
 
 
 ## Do dziennika: {title, rows: [{name, n, have}]} albo {} (nic do zbierania albo krok jeszcze niepowiedziany).
@@ -4969,6 +5032,8 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 			info_unlock("bandAsk")
 			_log(_ft_say("dieLog", "{name} umiera w wagonie.").replace("{name}", nm), "bad")
 			_ev("first_test", {"stage": "done"})
+			# autorka: pierwsza nieufność do kobiety (myśl z doświadczenia zza baru)
+			think("t44")
 			Bus.sfx.emit("heartbeat")
 			return {"text": _ft_say("die", "{name} przestaje oddychać.").replace("{name}", nm), "close": false}
 	return {"text": "", "close": false}

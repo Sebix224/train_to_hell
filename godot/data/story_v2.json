@@ -259,12 +259,8 @@
   ]
  },
  "ending": {
-  "_": "Odpowiedź autorki: zbudowany sprzęt, portal się otwiera, gracz przechodzi przez portal przy wybuchu. Po wybuchu opis wybuchu (Prompt 1) i Finał autorki. Demon nie ginie. Potem animacja łąki i „Ciąg dalszy nastąpi”.",
+  "_": "Odpowiedź autorki: zbudowany sprzęt, wybuch. Autorka (17 grudnia, 3.): przez portal ucieka tylko demon; wybuch wyrzuca gracza (ze zwierzakiem) w inny świat. Po wybuchu opis wybuchu (Prompt 1), strona o demonie i myśl „Czyżby on tego chciał?” (inna chwila niż rozmowa przy stole demona w części 11). Demon nie ginie. Potem animacja łąki i „Ciąg dalszy nastąpi”.",
   "pages": [
-   {
-    "title": "Portal",
-    "text": "Portal się otwiera. Przechodzisz przez niego w chwili wybuchu."
-   },
    {
     "title": "Wybuch",
     "text": "Minus staje się plusem. Energia spływa do jąder planet, do wnętrza Słońca i do jądra wszechświata. Ta sama energia, która niszczy tunel, chroni wszystko w jego wnętrzu."
@@ -275,7 +271,7 @@
    },
    {
     "title": "",
-    "text": "On tego chciał…",
+    "text": "Czyżby on tego chciał?",
     "me": true,
     "_": "autorka (17 grudnia): myśl konduktora dokładnie wtedy, gdy demon przechodzi przez portal; potem rzeczywistość wraca do normy (łąka, potwory, pociąg)."
    }
@@ -1758,7 +1754,8 @@
   "errSame": "Zdania muszą być różne.",
   "pwIdea": "To nie był on. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedział, po co się spotykamy…",
   "pwIdeaF": "To nie była ona. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedziała, po co się spotykamy…",
-  "growl": "{pet} warczy."
+  "growl": "{pet} warczy.",
+  "bye": "Pożegnaj się"
  },
  "sciTalk": {
   "_": "Odpowiedź autorki (11 grudnia): rozmowa z naukowcem przed sojusznikami (8e, wariant A), jej wersja z poprawioną pisownią. Dopiski Claude na prośbę autorki: pierwsze zdanie konduktora (opaski: zielona to lekarz; dlatego podszedł akurat do niego), czego szuka (`what`, zależnie od tego, co trzeba zbudować), mama i babcia (skąd naukowiec zna starszą panią konduktorkę), samo „Do widzenia.” i myśl konduktora pod nosem (`after`); do poprawy przez autorkę. Naukowiec to zawsze mężczyzna (inżynier, niebieska opaska). `me` mówi konduktor (przycisk), `him` naukowiec (lista = kilka stron z „Dalej”).",
@@ -1862,7 +1859,8 @@
     "say": "Wszystko jest. Ładunek jest ciężki, trzeba go ustawić. Zbuduj wielokrążek: kilka kółek i jedna lina. Ciężar rozkłada się na odcinki liny, więc podniesiesz go małą siłą.",
     "theory": ""
    }
-  }
+  },
+  "apartBtn": "Rozbierz maszynkę"
  },
  "thoughts": [
   {
@@ -2125,9 +2123,9 @@
   {
    "id": "t38",
    "ev": "",
-   "_": "danina od 6. życia (kod: Game)",
+   "_": "danina od 6. życia (kod: Game) Autorka 17 grudnia (3.): zostaje tylko pierwsze zdanie.",
    "life": 6,
-   "text": "Ktoś musi wybierać. Czemu nie ja?"
+   "text": "Ktoś musi wybierać."
   },
   {
    "id": "t39",
@@ -2157,6 +2155,19 @@
    "life": 11,
    "text": "Zawsze są jakieś konsekwencje… Teraz nie tylko mnie dosięgną.",
    "aloud": true
+  },
+  {
+   "id": "t44",
+   "ev": "",
+   "_": "kobieta z pierwszego testu: pierwsza nieufność po śmierci pasażera (autorka 17 grudnia wybrała propozycję 2; kod: Cond._ft_choose ft_kneel)",
+   "text": "Patrzyła na mnie, nie na niego. Za barem znałem takie spojrzenia."
+  },
+  {
+   "id": "t45",
+   "ev": "",
+   "_": "zdjęcie konduktora ze strzelbą (włosy do ramion, czyta gazetę) w skrytce za obrazem, od 7. życia; słowa autorki 17 grudnia (3.), poprawione tylko znaki (kod: Cond.stash_look)",
+   "life": 7,
+   "text": "Ten facet ze strzelbą musi być konduktorem przez ubranie, które nosi. Tylko dlaczego ma broń? Czego ja jeszcze nie wiem?"
   }
  ],
  "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a).",

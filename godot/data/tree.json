@@ -154,6 +154,21 @@
    ]
   },
   {
+   "id": "k_bare",
+   "branch": "kasownik",
+   "name": "Bez maszynki",
+   "desc": "Kasujesz bez maszynki.",
+   "base": 40,
+   "growth": 1.0,
+   "max": 1,
+   "requires": [
+    "k_batch"
+   ],
+   "unlock": {
+    "explosion": true
+   }
+  },
+  {
    "id": "v_auto",
    "branch": "automaty",
    "name": "Autokliker",

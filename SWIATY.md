@@ -37,18 +37,35 @@ Drzwi na tym przystanku miały kiedyś prowadzić do świata, gdzie ludzie żyj�
 
 Światy nie mają nazw ani opisów (to kliker). Autorka wpisuje kilka pozycji do każdej listy, a gra przy każdej wizycie losuje po jednej z każdej listy i tak składa nowy świat. Z 6 pozycji w 10 listach wychodzą miliony różnych światów.
 
-| Lista | Co wpisać (5–10 pozycji, po kilka słów) |
-| --- | --- |
-| Kolory | zestawy 3–5 kolorów |
-| Niebo | co jest nad przystankiem |
-| Krajobraz | co widać daleko (góry, morze, las…) |
-| Budynki | jakie są albo „brak” |
-| Ziemia | po czym się chodzi |
-| W powietrzu | co lata albo spada |
-| Światło | skąd jest (okna, lampy, nic) |
-| Drzwi | jak wyglądają drzwi na peronie |
-| Za oknem | co mija pociąg w czasie jazdy |
-| Czarny przystanek | po czym go poznać |
+Formularz do wypełnienia (17 grudnia, „raz a porządnie”). Każda lista to jedna rzecz na ekranie. Wpisz po 5–10 pozycji, każda w kilku słowach. Gra przy każdej wizycie na przystanku bierze z każdej listy jedną pozycję i z nich rysuje świat; ta sama pozycja może trafić do różnych światów. Słowo „brak” też jest pozycją (wtedy tej rzeczy nie ma).
+
+| Nr | Lista | Gdzie to widać w grze | Ile pozycji |
+| --- | --- | --- | --- |
+| 1 | Kolory | wszystkie rzeczy świata; jeden zestaw to 3–5 kolorów od najciemniejszego do najjaśniejszego | 6–10 zestawów |
+| 2 | Niebo | górna część tła przystanku | 5–10 |
+| 3 | Krajobraz | daleko za przystankiem (góry, morze, las…) | 5–10 |
+| 4 | Budynki | bliżej, za peronem | 5–10, może być „brak” |
+| 5 | Ziemia | peron i to, po czym się chodzi | 5–10 |
+| 6 | W powietrzu | to, co lata albo spada przed tłem | 5–10, może być „brak” |
+| 7 | Światło | skąd jest światło (okna, lampy, nic) | 3–6 |
+| 8 | Drzwi | drzwi na peronie, przez które wchodzą i wychodzą ludzie | 3–6 |
+| 9 | Za oknem | to, co mija pociąg w czasie jazdy | 5–10 |
+| 10 | Czarny przystanek | znak, po którym gracz poznaje niebezpieczny przystanek | 2–4 |
+
+Do odpisania wystarczy tak:
+
+```
+1. Kolory: … ; … ; …
+2. Niebo: … ; … ; …
+3. Krajobraz: … ; … ; …
+4. Budynki: … ; … ; brak
+5. Ziemia: … ; … ; …
+6. W powietrzu: … ; … ; brak
+7. Światło: … ; … ; …
+8. Drzwi: … ; … ; …
+9. Za oknem: … ; … ; …
+10. Czarny przystanek: … ; …
+```
 
 ## Opisy autorki do grafiki
 

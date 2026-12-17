@@ -1,5 +1,7 @@
 extends Control
-## Odpowiedź autorki: ostatnia animacja gry. Gracz otwiera oczy: trawa, nikogo, skaczą fioletowe zwierzęta.
+## Odpowiedź autorki: ostatnia animacja gry. Gracz otwiera oczy: trawa, nikogo, skaczą zwierzęta (17 grudnia:
+## niebieskie, nie fioletowe; niebo też niebieskie). Zwierzak konduktora jest z nim: leży obok, a gdy trzeba uciekać,
+## konduktor go łapie i wskakuje z nim do pociągu (autorka: przez portal ucieka tylko demon, wybuch wyrzuca gracza).
 ## Czuje, że ta rzeczywistość jest inna i lepsza niż pociąg, siada i się śmieje. Słyszy pociąg, szybko wstaje
 ## i przerażony patrzy, jak wjeżdża na przystanek. Zwierzęta nagle patrzą na niego. Ucieka (ok. 4 s),
 ## wściekłe zwierzęta (to demony) gonią go, wskakuje do pociągu. Koniec: „Ciąg dalszy nastąpi”.
@@ -23,13 +25,13 @@ const T_FADE := 19.6
 const T_TEXT := 21.0
 const T_BTN := 22.6
 
-const SKY_TOP := Color("#2e2a4a")
-const SKY_LOW := Color("#c9a9c9")
+const SKY_TOP := Color("#2c5788")
+const SKY_LOW := Color("#a9cbe6")
 const GRASS := Color("#5d7a62")
 const GRASS_D := Color("#3f5a48")
 const GRASS_L := Color("#86a382")
-const BEAST := Color("#8a5cc8")
-const BEAST_D := Color("#5b3a8c")
+const BEAST := Color("#3f6fc4")
+const BEAST_D := Color("#28498c")
 const COAT := Color("#2a3150")
 const COAT_L := Color("#3d4670")
 const SKIN := Color("#d8b8a0")
@@ -43,6 +45,7 @@ var _whistled := false
 var _btn: Button = null
 var _beasts := []
 var _done := false
+var pet := ""   # gatunek zwierzaka konduktora (cat, dog, rabbit) albo "" bez zwierzaka
 
 
 func _init() -> void:
@@ -56,6 +59,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if Game.run != null and Game.run.get("pet") != null:
+		pet = str(Game.run.pet.get("kind", ""))
 	var E: Dictionary = Data.story.get("ending", {})
 	text_next = str(E.get("next", text_next))
 	text_end = str(E.get("end", text_end))
@@ -112,6 +117,7 @@ func _draw() -> void:
 	_draw_train()
 	_draw_grass()
 	_draw_beasts()
+	_draw_pet()
 	_draw_player()
 	_draw_lids()
 	_draw_fade()
@@ -122,8 +128,8 @@ func _draw_sky() -> void:
 		var k := float(i) / 17.0
 		_r(0, i * GROUND / 18.0, W, GROUND / 18.0 + 1, SKY_TOP.lerp(SKY_LOW, k))
 	# jedno blade słońce
-	_r(380, 40, 14, 14, Color("#f1e4f0"))
-	_r(378, 42, 18, 10, Color(0.95, 0.9, 0.95, 0.4))
+	_r(380, 40, 14, 14, Color("#f4f1e2"))
+	_r(378, 42, 18, 10, Color(0.96, 0.95, 0.9, 0.4))
 
 
 func _draw_grass() -> void:
@@ -259,6 +265,41 @@ func _draw_player() -> void:
 	_r(x - 4 + tremble, top - 2, 8, 3, COAT_L)
 	# przerażone oczy w stronę pociągu
 	_r(x + 1 + tremble, top + 3, 2, 2, Color("#f2eef8"))
+
+
+## Zwierzak konduktora: leży obok, wstaje z nim, a przy ucieczce konduktor trzyma go na rękach.
+func _draw_pet() -> void:
+	if pet == "" or t >= T_JUMP + 0.4:
+		return
+	var held := t >= T_RUN
+	var x := _player_x() + (0.0 if held else 16.0)
+	var y := GROUND - 2
+	if held:
+		var bob := absf(sin(t * 14.0)) * 2.0
+		var jump := clampf((t - (T_JUMP - 0.4)) / 0.8, 0.0, 1.0) * 14.0 if t > T_JUMP - 0.4 else 0.0
+		y = GROUND - 2 - 16 - bob - jump
+	var up := t >= T_TRAIN and not held
+	var fur := Color("#8a7f78") if pet == "dog" else (Color("#3a3540") if pet == "cat" else Color("#d8d2cc"))
+	var dark := fur.darkened(0.35)
+	var bh := 6.0 if not up else 7.0
+	_r(x - 6, y - bh, 12, bh, fur)
+	_r(x + 4, y - bh - 4, 5, 5, fur)
+	_r(x + 7, y - bh - 3, 1, 1, Color("#141018"))
+	match pet:
+		"cat":
+			_r(x + 4, y - bh - 6, 1, 2, fur)
+			_r(x + 8, y - bh - 6, 1, 2, fur)
+			_r(x - 8, y - bh - 4, 2, 6, dark)
+		"rabbit":
+			_r(x + 5, y - bh - 10, 1, 6, fur)
+			_r(x + 7, y - bh - 10, 1, 6, fur)
+			_r(x - 7, y - bh + 1, 2, 2, Color("#f2eef8"))
+		_:
+			_r(x + 3, y - bh - 3, 2, 4, dark)
+			_r(x - 8, y - bh, 3, 2, dark)
+	if not held:
+		_r(x - 5, y - 1, 2, 1, dark)
+		_r(x + 3, y - 1, 2, 1, dark)
 
 
 func _draw_lids() -> void:

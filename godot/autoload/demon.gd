@@ -152,7 +152,7 @@ func tree_levels() -> int:
 	var n := 0
 	var up: Dictionary = Game.meta.get("upgrades", {})
 	for u in Data.meta_upgrades:
-		if bool(u.get("hidden", false)):
+		if bool(u.get("hidden", false)) or Prog.late(u):
 			continue
 		n += int(up.get(u.id, 0))
 	return n

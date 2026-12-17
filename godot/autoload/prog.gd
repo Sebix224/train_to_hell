@@ -8,9 +8,14 @@ func nodes() -> Array:
 	refund_hidden()
 	var out := []
 	for u in Data.meta_upgrades:
-		if not bool(u.get("hidden", false)):
+		if not bool(u.get("hidden", false)) and (not late(u) or Cond.explosion_known()):
 			out.append(u)
 	return out
+
+
+## Węzeł końca gry (unlock.explosion): niewidoczny przed skrawkiem o wybuchu i poza liczeniem 75% drzewka.
+func late(u: Dictionary) -> bool:
+	return bool(u.get("unlock", {}).get("explosion", false))
 
 
 ## Echa wydane na ukryte już węzły wracają do gracza (raz).
@@ -70,6 +75,8 @@ func _why_locked(d: Dictionary) -> String:
 		return "Odblokuje się po jednej z rozmów z demonem"
 	if u.has("loops") and int(Game.meta.get("loops", 0)) < int(u.loops) and int(Game.meta.get("bestStation", 0)) < 30:
 		return "Odblokuje się w kolejnej pętli albo po dotarciu do stacji 30"
+	if u.has("explosion") and not Cond.explosion_known():
+		return "Jeszcze nie"
 	if u.has("station") and int(Game.meta.get("bestStation", 0)) < int(u.station):
 		return "Odblokuje się na stacji %d" % int(u.station)
 	return ""

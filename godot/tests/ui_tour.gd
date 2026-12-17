@@ -121,6 +121,8 @@ func _arrive_at(station_before: int) -> void:
 	r.eventId = null
 	r.demon = null
 	r.station = station_before
+	# od 2. przebudzenia rozkład zaczyna się tam, gdzie konduktor zginął; test liczy od zwykłego początku
+	r.stopOff = 0
 	# start pętli jedzie najpierw z 3. na 2. przystanek; test skacze dalej po kolei
 	if r.has("turn"):
 		r.turn = false
@@ -351,12 +353,14 @@ func _tour() -> void:
 	await shot("victory")
 	await press("Odpal Ładunek")
 	await shot("ending_first")
-	check(_all_texts(main._overlay).find("Portal się otwiera") >= 0, "finał: portal przy wybuchu")
-	for i in 2:
-		if _find_button(main, "Dalej") != null:
-			await press("Dalej")
+	# autorka (17 grudnia): przez portal ucieka tylko demon, wybuch wyrzuca gracza w inny świat
+	check(_all_texts(main._overlay).find("Minus staje się plusem") >= 0 and _all_texts(main._overlay).find("Przechodzisz") < 0, "finał: wybuch, gracz nie przechodzi przez portal")
+	await press("Dalej")
 	await shot("ending_last")
 	check(_all_texts(main._overlay).find("śmiejąc się") >= 0, "finał autorki: demon przechodzi przez portal, śmiejąc się")
+	await press("Dalej")
+	check(_all_texts(main._overlay).find("Czyżby on tego chciał?") >= 0, "finał: myśl konduktora, gdy demon przechodzi przez portal")
+	await shot("ending_mysl")
 	await press("Dalej")
 	var mw = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
 	check(mw != null and mw.has_signal("finished"), "animacja łąki po stronach zakończenia")
@@ -947,7 +951,9 @@ func _lobby_tour() -> void:
 		if not Cond.tutorial_on():
 			errors.append("brak mini samouczka na starcie")
 		var cap = main.hud.get("tut_lbl") if main.hud != null else null
-		if cap == null or not cap.visible or cap.text != "Szukaj wskazówek, a wszystko stanie się jaśniejsze":
+		# napis stoi pod spodem, póki widać myśl konduktora po przebudzeniu
+		var sp_vis: bool = main.get("_speech") != null and main._speech.visible
+		if cap == null or cap.text != Cond.tutorial_text() or (not cap.visible and not sp_vis):
 			errors.append("brak napisu samouczka na dole ekranu")
 		await shot("tutorial_room")
 		var hit: Dictionary = main.stage.train.pick(Vector2(104, 218)) if main.stage.get("train") != null else {}
@@ -990,11 +996,18 @@ func _lobby_tour() -> void:
 			if String(h.get("type", "")) != kind:
 				errors.append("%s: nie da się kliknąć (%s)" % [kind, str(h)])
 				continue
+			# autorka: od 7. życia za obrazem leży zdjęcie konduktora ze strzelbą
+			var keep_loops := int(Game.meta.loops)
+			if kind == "stash":
+				Game.meta.loops = 6
 			main._on_stage_clicked(h, Vector2(300, 300))
 			await _wait(0.3)
+			Game.meta.loops = keep_loops
 			if not main._overlay.visible:
 				errors.append("%s: brak okienka" % kind)
 				continue
+			if kind == "stash" and main._overlay.find_child("OldPhoto", true, false) == null:
+				errors.append("skrytka: brak zdjęcia konduktora w 7. życiu")
 			if kind == "stash":
 				var put := _find_button(main._overlay, "Odłóż")
 				if put != null:
