@@ -107,6 +107,7 @@ func ensure() -> void:
 		"lady": {"stage": "none", "t": 0.0, "pid": 0}, "scratch": false, "illNext": 0,
 		"passed": 0, "storyPts": 0.0, "bestAtStart": int(Game.meta.get("bestStation", 0)),
 		"paxDepart": -1, "paxLost": 0, "chest": {},
+		"sleepy": 0.0, "sleep": {}, "slept": 0, "caf": 0,
 	}
 	for k in defs.keys():
 		if not v.has(k):
@@ -359,7 +360,8 @@ func board_tickets(ids: Array) -> int:
 ## Pociąg stoi zamknięty, dopóki wsiadający czekają na skasowanie biletu.
 func train_closed() -> bool:
 	var r = Game.run
-	if r == null or String(r.get("phase", "")) != "stop" or tickets_paused():
+	# śpiący konduktor nie kasuje: pociąg odjeżdża bez skasowanych biletów (konsekwencja snu)
+	if r == null or String(r.get("phase", "")) != "stop" or tickets_paused() or sleeping():
 		return false
 	for p in r.passengers:
 		if bool(p.get("board", false)) and bool(p.get("ticket", false)) and pax_visible(p):
@@ -439,7 +441,7 @@ func resting() -> bool:
 
 func can_act() -> bool:
 	var v = _v()
-	return v == null or (String(v.faint.state) == "none" and not scene_active())
+	return v == null or (String(v.faint.state) == "none" and not scene_active() and not sleeping())
 
 
 func _spend(n: float) -> void:
@@ -458,6 +460,10 @@ func _spend(n: float) -> void:
 
 ## Ręczne kliknięcie gracza (wagon, znalezisko, zwierzę). Zwraca false, gdy klik „nie trafia” (mdłości).
 func on_click() -> bool:
+	# senność: gdy powieki opadają albo konduktor przysypia na chwilę, klik nie trafia
+	var ps0 := _ps()
+	if float(ps0.get("lids", 0.0)) > 0.0 or float(ps0.get("micro", 0.0)) > 0.0:
+		return false
 	_spend(float(_rule(["stamina", "click"], 0.12)))
 	var ill := illness()
 	if not ill.is_empty() and String(ill.effect) == "miss" and Rng.chance(float(ill.power) * float(ill.severity)):
@@ -474,8 +480,127 @@ func rest() -> void:
 		go("pokoj")
 	if location() != "pokoj":
 		return
+	# senność (od 2. życia): zmęczony konduktor w łóżku zasypia naprawdę i przesypia przystanki
+	if sleep_on() and float(v.get("sleepy", 0.0)) >= float(_rule(["sleep", "sleepAt"], 30.0)):
+		_start_sleep(false)
+		return
 	v.resting = true
 	_ev("rest", {"on": true})
+
+
+# =====================================================================
+# Senność i sen (autorka, 18 grudnia: gracz widzi zmęczenie, klika spanie, przesypia przystanki, konsekwencje u demona;
+# serum pozwala spać krótko). Od 2. życia (kartka kn_sen z przepisem na tabletki też jest od 2. życia).
+# Senność rośnie z czasem bez snu, bez liczby na ekranie: od blurAt częstsze rozmycie, od lidsAt opadają powieki
+# (klik nie trafia), od microAt chwilowe zaśnięcie (czarny ekran), przy 100 konduktor zasypia tam, gdzie stoi.
+# Sen bez serum: kilka przystanków (stops), sen z serum: do następnego przystanku. Każdy przespany przystanek bez serum
+# to +debt do daniny u demona (nikt nie kasował biletów); demon budzi śpiącego przy swoim stole.
+# =====================================================================
+
+func sleep_on() -> bool:
+	return Game.run != null and Game.meta != null and not life0() and life_no() >= int(_rule(["sleep", "fromLife"], 2))
+
+
+func sleeping() -> bool:
+	var v = _v()
+	return v != null and typeof(v.get("sleep")) == TYPE_DICTIONARY and not v.sleep.is_empty()
+
+
+func sleepy() -> float:
+	var v = _v()
+	return float(v.get("sleepy", 0.0)) if v != null else 0.0
+
+
+func sleep_debt() -> int:
+	var v = _v()
+	return int(v.get("slept", 0)) * int(_rule(["sleep", "debt"], 1)) if v != null else 0
+
+
+func _start_sleep(forced: bool) -> void:
+	var v = _v()
+	var serum := not forced and int(v.meds.get("serum_sen", 0)) > 0
+	if serum:
+		v.meds["serum_sen"] = int(v.meds.serum_sen) - 1
+	var rng: Array = _rule(["sleep", "forcedStops" if forced else "stops"], [3, 5])
+	var n := 1 if serum else Rng.irange(rng[0], rng[1])
+	v.sleep = {"left": n, "serum": serum, "forced": forced, "n": 0}
+	v.punching = []
+	v.resting = true
+	var ps := _ps()
+	ps.lids = 0.0
+	ps.micro = 0.0
+	_ensure_meta()
+	if not serum:
+		Game.meta.v2.sleptOnce = true
+	_ev("sleep", {"on": true, "serum": serum, "forced": forced})
+
+
+## Wołane z Game.arrive przed wejściem na przystanek. Demon budzi śpiącego przy stole.
+func sleep_arrive(kind: String) -> void:
+	var v = _v()
+	if v == null or not sleeping():
+		return
+	var s: Dictionary = v.sleep
+	s.n = int(s.get("n", 0)) + 1
+	if not bool(s.serum):
+		v.slept = int(v.get("slept", 0)) + 1
+	s.left = int(s.left) - 1
+	if int(s.left) <= 0 or kind == "demon":
+		_wake_sleep()
+
+
+func _wake_sleep() -> void:
+	var v = _v()
+	var s: Dictionary = v.sleep
+	v.sleep = {}
+	v.resting = false
+	v.sleepy = 0.0 if bool(s.get("serum", false)) else float(_rule(["sleep", "wakeLeft"], 10.0))
+	v.stamina = float(_rule(["stamina", "max"], 100.0))
+	var ps := _ps()
+	ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
+	_ev("sleep", {"on": false, "serum": bool(s.get("serum", false)), "n": int(s.get("n", 0))})
+	if bool(s.get("serum", false)):
+		think("t_sen2")
+	elif bool(s.get("forced", false)):
+		think("t_sen3")
+	else:
+		think("t_sen1")
+
+
+func _tick_sleep(dt: float, real: float) -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if not sleep_on():
+		return
+	if sleeping():
+		return
+	if not (r.phase == "travel" or r.phase == "stop" or r.phase == "black") or String(v.faint.state) != "none":
+		return
+	var s := float(v.get("sleepy", 0.0))
+	if bool(v.resting) and String(v.location) == "pokoj":
+		s -= float(_rule(["sleep", "bedFall"], 0.5)) * dt
+	else:
+		s += float(_rule(["sleep", "rise"], 0.07)) * dt
+	v.sleepy = clampf(s, 0.0, 100.0)
+	var ps := _ps()
+	for k in ["lids", "micro"]:
+		if float(ps.get(k, 0.0)) > 0.0:
+			ps[k] = maxf(0.0, float(ps[k]) - real)
+	if float(v.sleepy) >= 100.0:
+		think("t_sen0")
+		_start_sleep(true)
+		return
+	if float(v.sleepy) >= float(_rule(["sleep", "lidsAt"], 75.0)):
+		ps.lidsT = float(ps.get("lidsT", _rand_range(_rule(["sleep", "lidsEvery"], [16, 28])))) - real
+		if float(ps.lidsT) <= 0.0:
+			ps.lidsT = _rand_range(_rule(["sleep", "lidsEvery"], [16, 28]))
+			ps.lids = float(_rule(["sleep", "lidsTime"], 1.3))
+	if float(v.sleepy) >= float(_rule(["sleep", "microAt"], 92.0)):
+		ps.microT = float(ps.get("microT", _rand_range(_rule(["sleep", "microEvery"], [18, 30])))) - real
+		if float(ps.microT) <= 0.0:
+			ps.microT = _rand_range(_rule(["sleep", "microEvery"], [18, 30]))
+			ps.micro = float(_rule(["sleep", "microTime"], 2.5))
+			v.punching = []
 
 
 # =====================================================================
@@ -765,7 +890,9 @@ func pstate() -> Dictionary:
 		"fear": (1.0 - clampf(float(ps.fear) / ft, 0.0, 1.0)) if float(ps.fear) >= 0.0 else 0.0,
 		"press": clampf(float(ps.press) / pt, 0.0, 1.0) if float(ps.press) >= 0.0 else 0.0,
 		"blur": blur, "blurPx": float(end_rule("headache", {}).get("px", 10.0)) if bool(ps.get("blurBig", false)) else float(ps_rule("blurPx", 6.0)),
-		"scratch": clampf(float(ps.get("scratch", 0.0)) / maxf(0.01, float(end_rule("scratch", {}).get("time", 1.6))), 0.0, 1.0)}
+		"scratch": clampf(float(ps.get("scratch", 0.0)) / maxf(0.01, float(end_rule("scratch", {}).get("time", 1.6))), 0.0, 1.0),
+		"lids": sin(PI * clampf(1.0 - float(ps.get("lids", 0.0)) / maxf(0.1, float(_rule(["sleep", "lidsTime"], 1.3))), 0.0, 1.0)) if float(ps.get("lids", 0.0)) > 0.0 else 0.0,
+		"dark": 1.0 if float(ps.get("micro", 0.0)) > 0.0 else (0.9 if sleeping() else 0.0)}
 
 
 ## Odpowiedź autorki: zmęczenie od początku gry, bez wyjaśnienia. Co jakiś czas obraz na chwilę się rozmywa.
@@ -782,7 +909,7 @@ func _tick_blur(real: float) -> void:
 		return
 	if not ps.has("blurT"):
 		ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
-	ps.blurT = float(ps.blurT) - real
+	ps.blurT = float(ps.blurT) - real * (2.0 if sleep_on() and sleepy() >= float(_rule(["sleep", "blurAt"], 50.0)) else 1.0)
 	if float(ps.blurT) > 0.0:
 		return
 	ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
@@ -1060,6 +1187,19 @@ func use_med(id: String) -> bool:
 		return false
 	if def.has("inject"):
 		return _inject(id, def)
+	if bool(def.get("sleep", false)):
+		_ev("med", {"id": id, "ok": false, "text": "%s czeka przy łóżku. Weźmiesz je, gdy położysz się spać." % String(def.name)})
+		return false
+	if bool(def.get("awake", false)):
+		# tabletki z kofeiną: senność spada, każda następna w tym życiu działa słabiej
+		v.meds[id] = int(v.meds[id]) - 1
+		var k := pow(float(_rule(["sleep", "tolerance"], 0.75)), float(v.get("caf", 0)))
+		v.caf = int(v.get("caf", 0)) + 1
+		v.sleepy = maxf(0.0, float(v.get("sleepy", 0.0)) - float(_rule(["sleep", "tablet"], 45.0)) * k)
+		var ps := _ps()
+		ps.blurT = _rand_range(ps_rule("blurEvery", [45, 100]))
+		_ev("med", {"id": id, "ok": true, "text": ""})
+		return true
 	if bool(def.get("faint", false)):
 		_ev("med", {"id": id, "ok": false, "text": "%s czekają na chwilę, gdy zacznie ci ciemnieć przed oczami. Sięgniesz po nie sam." % String(def.name)})
 		return false
@@ -1304,6 +1444,8 @@ func toggle_turbo() -> void:
 ## Mnożnik czasu symulacji (Game.tick). Turbo nie działa przy omdleniu ani u demona.
 func time_scale() -> float:
 	var r = Game.run
+	if r != null and sleeping() and (r.phase == "travel" or r.phase == "stop" or r.phase == "black"):
+		return float(_rule(["sleep", "mul"], 8.0))
 	if r == null or not turbo() or not can_act():
 		return 1.0
 	if r.phase == "travel" or r.phase == "stop" or r.phase == "black":
@@ -1626,6 +1768,9 @@ func machine_recipes(machine: String) -> Array:
 			continue
 		if bool(def.get("endLearn", false)) and not end_learned(String(def.id)):
 			continue
+		# serum na sen: przepis widać, gdy konduktor raz przespał przystanki bez serum
+		if bool(def.get("afterSleep", false)) and not bool(Game.meta.v2.get("sleptOnce", false)):
+			continue
 		# Odpowiedź autorki: strzykawki robi się z przedmiotów; przepis widać, gdy gracz już taką znalazł,
 		# a zielony lek dopiero od naukowca-sojusznika
 		if not tree_ok(def) or (_rule(["meds", String(def.id), "inject"]) != null and not syringe_seen(String(def.id))):
@@ -1895,6 +2040,10 @@ func machine_build(id: String) -> bool:
 ## Przepisy na leki i urządzenia z wymiany za przełożoną książkę.
 func recipe_known(id: String) -> bool:
 	_ensure_meta()
+	# kartka z przepisem (np. kn_sen: tabletki z kofeiną) uczy przepisu, gdy gracz ją znalazł
+	for c in _cnotes():
+		if String(c.get("recipe", "")) == id and bool(Game.meta.v2.get("found", {}).get(String(c.id), false)):
+			return true
 	var k = Game.meta.v2.get("recipes")
 	return typeof(k) == TYPE_DICTIONARY and bool(k.get(id, false))
 
@@ -3454,6 +3603,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_screens(dt)
 	_tick_auto_window(real)
 	_tick_stamina(dt, real)
+	_tick_sleep(dt, real)
 	_tick_pstate(dt, real)
 	if String(v.faint.state) == "none":
 		_tick_punch(dt)
@@ -5077,7 +5227,7 @@ func _tick_lady(dt: float) -> void:
 			tp.ladyAway = false
 		l.stage = "nap"
 		st = "nap"
-	if not (st in ["wait", "using", "nap", "stolen"]):
+	if not (st in ["wait", "using", "nap", "stolen", "search"]):
 		return
 	# 2. przystanek to Bezimienna (czarny): czekamy, aż wróci światło i pociąg ruszy albo stanie
 	if not can_act() or not (Game.run.phase == "travel" or Game.run.phase == "stop"):
@@ -5097,7 +5247,12 @@ func _tick_lady(dt: float) -> void:
 			l.t = float(_rule(["flower", "useT"], 6.0))
 			_ev("lady", {"stage": "using", "pid": int(l.get("pid", 0))})
 		"stolen":
+			# autorka, 18 grudnia: pani budzi się, szuka w torebce i rozgląda się; sąsiedzi odwracają wzrok
+			# (boją się konduktora), więc nikt jej nic nie mówi
+			l.stage = "search"
+			l.t = float(_rule(["flower", "searchT"], 5.0))
 			_ev("lady", {"stage": "wake", "pid": int(l.get("pid", 0))})
+		"search":
 			for p in Game.run.passengers:
 				if int(p.id) == int(l.pid):
 					p.lady = false
@@ -5123,6 +5278,8 @@ func lady_view(p: Dictionary) -> String:
 			return "nap"
 		"stolen":
 			return "napped"
+		"search":
+			return "search"
 	return "use"
 
 
@@ -5394,6 +5551,11 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 			info_unlock("bandAsk")
 			_log(_ft_say("dieLog", "{name} umiera w wagonie.").replace("{name}", nm), "bad")
 			_ev("first_test", {"stage": "done"})
+			# autorka, 18 grudnia: później można znaleźć zdjęcie dziewczyny, która wygląda dokładnie jak ona (ciekawostka c_ft)
+			var fw := _passenger(int(ft.get("woman", 0)))
+			if not fw.is_empty():
+				_ensure_meta()
+				Game.meta.v2.ftLook = (fw.look as Dictionary).duplicate(true)
 			# autorka: pierwsza nieufność do kobiety (myśl z doświadczenia zza baru)
 			think("t44")
 			Bus.sfx.emit("heartbeat")
@@ -8946,7 +9108,15 @@ func _curio_def(id: String) -> Dictionary:
 func _curio_pool(where: String) -> Array:
 	var got := curios_found()
 	# puste „where” = każde miejsce poza rozmową (autorka, 18 grudnia: „Gdzie” bez przypisania)
-	return _curio_list().filter(func(c): return (String(c.get("where", "")) == where or (String(c.get("where", "")) == "" and where != "talk")) and not got.has(String(c.get("id", ""))))
+	return _curio_list().filter(func(c): return (String(c.get("where", "")) == where or (String(c.get("where", "")) == "" and where != "talk")) and not got.has(String(c.get("id", ""))) \
+		and (String(c.get("face", "")) != "ft" or typeof(Game.meta.v2.get("ftLook")) == TYPE_DICTIONARY))
+
+
+## Twarz na przodzie zdjęcia (np. "ft": kobieta z pierwszego testu), pusty słownik, gdy zdjęcie nie ma twarzy.
+func curio_face(c: Dictionary) -> Dictionary:
+	if String(c.get("face", "")) == "ft" and Game.meta != null and typeof(Game.meta.v2.get("ftLook")) == TYPE_DICTIONARY:
+		return Game.meta.v2.ftLook
+	return {}
 
 
 func curio_try(where: String) -> Dictionary:
@@ -8965,7 +9135,7 @@ func _curio_get(c: Dictionary) -> void:
 	# autorka (18 grudnia): zdjęcie z podpisem z tyłu albo notatka (SCHEMATY.md, pkt 10)
 	var photo := String(c.get("form", "")) == "zdjecie"
 	_ev("curio", {"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
-		"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", ""))})
+		"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", "")), "face": curio_face(c)})
 
 
 ## Znalezione ciekawostki do Kolekcji: [{id, title, text}], w kolejności z listy autorki.
@@ -8976,7 +9146,7 @@ func curios() -> Array:
 		if got.has(String(c.get("id", ""))):
 			var photo := String(c.get("form", "")) == "zdjecie"
 			out.append({"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
-				"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", ""))})
+				"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", "")), "face": curio_face(c)})
 	return out
 
 

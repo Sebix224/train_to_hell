@@ -22,7 +22,7 @@ var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, 
 var react := 0.7   # jak często bot reaguje na nowe rzeczy w wagonie
 var endlog := []   # [krok, minuta całej gry]
 var game_t := 0.0   # czas całej gry (wszystkie pętle)
-var v2s := {"faints": 0, "saved": 0, "ill": 0, "meds": 0, "theory": 0, "banknotes": 0, "punched": 0, "rest": 0.0, "trade": 0, "smelt": 0}
+var v2s := {"sleeps": 0, "sleepSerum": 0, "forced": 0, "faints": 0, "saved": 0, "ill": 0, "meds": 0, "theory": 0, "banknotes": 0, "punched": 0, "rest": 0.0, "trade": 0, "smelt": 0}
 
 
 func _ready() -> void:
@@ -74,6 +74,9 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			# gracz zapisuje w notatniku śmiech demona, gdy może (Prompt 15: trzy zapisane śmiechy to temat)
 			if bool(info.get("save", false)) and String(info.get("kind", "")) == "laugh":
 				Demon.save_note(String(info.get("text", "")), "laugh")
+		"sleep":
+			if bool(info.get("on", false)) and bool(info.get("forced", false)):
+				v2s.forced += 1
 		"faint":
 			if info.get("state") == "fainted":
 				v2s.faints += 1
@@ -585,6 +588,19 @@ func play_loop():
 		for need in ["hunger", "thirst"]:
 			if (Cond.hunger() if need == "hunger" else Cond.thirst()) >= 60.0 and Cond.body_use(need):
 				v2s[need] = int(v2s.get(need, 0)) + 1
+		# Senność (od 2. życia): bot bierze tabletkę z kofeiną, a gdy powieki opadają, idzie spać (z serum, jeśli ma)
+		if Cond.sleeping():
+			continue
+		if Cond.sleepy() >= 70.0 and int(Game.run.v2.meds.get("tabl_kof", 0)) > 0:
+			Cond.use_med("tabl_kof")
+		if Cond.sleepy() >= 72.0 and Cond.can_act():
+			var had := int(Game.run.v2.meds.get("serum_sen", 0)) > 0
+			Cond.rest()
+			if Cond.sleeping():
+				v2s.sleeps += 1
+				if had:
+					v2s.sleepSerum += 1
+				continue
 		# Zmęczony bot idzie się położyć
 		if Cond.stamina() < 12.0 and Cond.location() == "wagon":
 			Cond.rest()

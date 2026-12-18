@@ -447,7 +447,7 @@ func show_curio(info: Dictionary) -> void:
 	else:
 		if str(info.get("title", "")) != "":
 			s[1].add_child(_h2(str(info.title), true))
-		var front := _photo_side(false, "", "")
+		var front := _photo_side(false, "", "", info.get("face", {}) if typeof(info.get("face")) == TYPE_DICTIONARY else {})
 		var back := _photo_side(true, str(info.get("text", "")), str(info.get("date", "")))
 		back.visible = false
 		s[1].add_child(front)
@@ -464,13 +464,24 @@ func _flip(a: Control, b: Control) -> void:
 
 
 ## Strona starego zdjęcia: przód (pusty, sepia; rysunek później) albo tył z podpisem i datą w rogu.
-func _photo_side(back: bool, text: String, date: String) -> Control:
+func _photo_side(back: bool, text: String, date: String, face: Dictionary = {}) -> Control:
 	var frame := K.panel(Color("#ece6d8"), 12, 12)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var front := not back
 	var inner := K.panel(Color("#d9ccb0") if front else Color("#e4dccb"), 18, 14)
 	inner.custom_minimum_size = Vector2(400, 270)
 	frame.add_child(inner)
+	if front and not face.is_empty():
+		# autorka, 18 grudnia: dziewczyna, która wygląda dokładnie jak kobieta z pierwszego testu (stare zdjęcie, sepia)
+		var tr := TextureRect.new()
+		tr.texture = Sprites.portrait(face, 128)
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.custom_minimum_size = Vector2(200, 230)
+		tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		tr.material = _sepia_mat()
+		inner.add_child(tr)
 	if not front:
 		var v := K.vbox(8)
 		inner.add_child(v)
@@ -496,3 +507,15 @@ func show_note(title: String, text: String, dark: bool = true) -> void:
 	s[1].add_child(_p(text, dark))
 	_btns(s[1]).add_child(K.btn("Dalej", "lamp_dark" if dark else "lamp", func(): ui.hide_overlay()))
 	ui.show_overlay(s[0])
+
+
+var _sepia: ShaderMaterial
+
+
+func _sepia_mat() -> ShaderMaterial:
+	if _sepia == null:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat g = dot(c.rgb, vec3(0.3, 0.59, 0.11));\n\tCOLOR = vec4(vec3(g * 1.05, g * 0.88, g * 0.66) * 0.9 + vec3(0.06, 0.04, 0.02), c.a);\n}\n"
+		_sepia = ShaderMaterial.new()
+		_sepia.shader = sh
+	return _sepia

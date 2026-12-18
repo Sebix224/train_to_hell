@@ -723,7 +723,8 @@
    "id": "kn_sen",
    "title": "Kartka",
    "needLoops": 1,
-   "text": "Odkryłem coś, co pomagało mi przetrwać pracę bez spania. Nie wiem, jak to działa, nie mam zielonego pojęcia, nie jestem naukowcem, ale wklejam kartkę z przepisem dla następnych, bo ja chyba nie dotrwam. Przepis jest na tabletki, które pomogą na zmęczenie, na zero snu. O Boże, gdybym wcześniej wiedział… Nie jest jednak mi pisane spotkać się z powrotem z siostrą. Nie zobaczę narodzin jej córki. Mam nadzieję, że urodziłaś się zdrowa, Mei. Na pewno jesteś przepiękną perełką."
+   "text": "Odkryłem coś, co pomagało mi przetrwać pracę bez spania. Nie wiem, jak to działa, nie mam zielonego pojęcia, nie jestem naukowcem, ale wklejam kartkę z przepisem dla następnych, bo ja chyba nie dotrwam. Przepis jest na tabletki, które pomogą na zmęczenie, na zero snu. O Boże, gdybym wcześniej wiedział… Nie jest jednak mi pisane spotkać się z powrotem z siostrą. Nie zobaczę narodzin jej córki. Mam nadzieję, że urodziłaś się zdrowa, Mei. Na pewno jesteś przepiękną perełką.",
+   "recipe": "tabl_kof"
   },
   {
    "id": "kn12",
@@ -2192,6 +2193,34 @@
    "ev": "",
    "_": "autorka, 18 grudnia: konduktor po 1. śmierci przechodzi przez wagony i trafia na chłodnię (kod: Cond.cold_found); słowa autorki, poprawione tylko znaki",
    "text": "Co to, kurwa, jest? Na co to jest? Dlaczego duch mi o tym nie mówił?"
+  },
+  {
+   "id": "t_sen0",
+   "ev": "",
+   "life": 2,
+   "_": "sen: senność 100, konduktor zasypia tam, gdzie stoi (do akceptacji autorki)",
+   "text": "Nie dam rady…"
+  },
+  {
+   "id": "t_sen1",
+   "ev": "",
+   "life": 2,
+   "_": "sen: pierwsze przebudzenie bez serum (do akceptacji autorki)",
+   "text": "Ile spałem? Przystanki minęły beze mnie."
+  },
+  {
+   "id": "t_sen2",
+   "ev": "",
+   "life": 2,
+   "_": "sen: pierwsze przebudzenie po serum (do akceptacji autorki)",
+   "text": "Krótko. Wystarczy."
+  },
+  {
+   "id": "t_sen3",
+   "ev": "",
+   "life": 2,
+   "_": "sen: pierwsze przebudzenie po zaśnięciu tam, gdzie stał (do akceptacji autorki)",
+   "text": "Zasnąłem na stojąco."
   }
  ],
  "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a).",
@@ -2213,7 +2242,7 @@
   ]
  },
  "curios": {
-  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa; puste = każde miejsce poza rozmową), title (puste = bez tytułu); notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu), date (data w rogu z tyłu); dla talk także lines: [{him, ok, bad: [...]}].",
+  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa; puste = każde miejsce poza rozmową), title (puste = bez tytułu); notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu), date (data w rogu z tyłu); dla talk także lines: [{him, ok, bad: [...]}]. face: \"ft\" = na przodzie twarz kobiety z pierwszego testu (zdjęcie jest w puli dopiero po śmierci pasażera; autorka, 18 grudnia).",
   "title": "Ciekawostki",
   "list": [
    {
@@ -2270,6 +2299,16 @@
     "title": "",
     "shows": "Pola upraw.",
     "back": "Znaleźliśmy coś pięknego… dzięki temu ani ja, ani żaden pasażer nie będzie już głodował. Smacznego!"
+   },
+   {
+    "id": "c_ft",
+    "form": "zdjecie",
+    "topic": "dawne",
+    "where": "",
+    "title": "",
+    "face": "ft",
+    "shows": "Dziewczyna, która wygląda dokładnie jak kobieta z pierwszego testu (ta sama twarz).",
+    "back": ""
    },
    {
     "id": "c_n1",

@@ -1688,7 +1688,7 @@ const ICONS := {
 const ICON_ALIAS := {
 	"nic": "sznur", "tkanina": "ubrania", "klej": "fiolka", "miazga": "kartki", "tusz": "fiolka", "alkohol": "butelka",
 	"stal": "plyty", "smar": "fiolka", "sadza": "osobliwosci", "olej": "butelka", "woda": "butelka", "sloik": "fiolka",
-	"okladka": "ksiazka", "prasa": "plyty", "sol": "kanapka", "pieprz": "kanapka", "ryz": "kanapka", "makaron": "kanapka",
+	"okladka": "ksiazka", "prasa": "plyty", "sol": "kanapka", "pieprz": "kanapka", "ryz": "kanapka", "kawa": "kanapka", "makaron": "kanapka",
 	"warzywa": "lisc", "owoce": "lisc", "bandaz": "oklad", "igla": "gwozdzie", "odkazacz": "fiolka", "druk": "ksiazka",
 	"wyciag": "krople", "tabl_glowa": "tabl_usp", "tabl_cykl": "tabl_gor", "masc_czarna": "masc_kwiat",
 	"czytnik": "czesci", "modul": "kable", "glowica": "czesci", "podajnik": "sprezyny", "noz": "plyty", "zasilacz": "kable", "obudowa": "plyty",

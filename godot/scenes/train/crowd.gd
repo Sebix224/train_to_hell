@@ -72,6 +72,7 @@ class Pax:
 	var exclaim := false          # „!” nad głową: prośba albo chęć rozmowy (klik otwiera rozmowę)
 	var shiny := false            # coś błyszczy przy piersi (zegarek mężczyzny w polarze): „?” obok zamiast „!”
 	var lady := ""                # starsza pani z maścią: "use" smaruje ręce, "nap"/"napped" drzemie (torebka na kolanach)
+	var avert := false            # sąsiad pani po kradzieży: odwraca wzrok, bo boi się konduktora
 	var lady_k := 0.0             # postęp smarowania 0..1 (sucha skóra, kwiat nad głową)
 	var hand_at := Vector2.ZERO   # gdzie ostatnio narysowano puszkę maści (dłonie)
 	var stress := 0               # Prompt 12: pies wyczuwa stres (1 zwykły, 2 silny strach), 0 = nic
@@ -149,6 +150,11 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 			map[id] = e
 		e.lady = lady
 		e.lady_k = float(p.get("ladyK", 0.0))
+		if lady == "search" and not info.is_empty() and e.state == "sit":
+			bags[id] = {"pos": info.pos, "open": true}
+			if e.act == "doze":
+				e.act = "idle"
+				e.act_dur = 0.0
 		if lady == "nap" or lady == "napped":
 			# autorka, 18 grudnia: pani drzemie z otwartą torebką na kolanach (zamiast toalety)
 			if not info.is_empty() and e.state == "sit":
@@ -194,6 +200,20 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		var e: Pax = map[id]
 		if e.seen != frame_no and not (e.state in ["leave", "vanish", "photo", "taken", "fade"]):
 			_start_exit(e, phase, workers.has(id))
+	# autorka, 18 grudnia: po kradzieży maści sąsiedzi pani odwracają wzrok (boją się konduktora), dlatego nikt
+	# jej nie budzi ani nic nie mówi; trwa to do końca szukania w torebce
+	var lady_at := []
+	for id in map:
+		if map[id].lady in ["napped", "search"] and map[id].state == "sit":
+			lady_at.append(map[id].pos)
+	for id in map:
+		var e: Pax = map[id]
+		e.avert = false
+		if e.lady != "" or e.state != "sit":
+			continue
+		for lp in lady_at:
+			if absf(e.pos.x - lp.x) < 62.0:
+				e.avert = true
 	first = false
 
 
@@ -694,6 +714,23 @@ func pose(e: Pax, ctx: Dictionary) -> Dictionary:
 		o.arms = "read"
 		o.prop = "masc"
 		eyes = "d"
+	var hd := e.head
+	if e.avert and not e.frozen:
+		# odwraca wzrok: w okno albo w podłogę, ręce zaciśnięte
+		act = ""
+		hd = "window" if e.id % 2 == 0 else "down"
+		o.arms = "grip"
+		o.prop = ""
+		o.hdy = 0
+		eyes = "d"
+		mouth = "n"
+	if e.lady == "search" and not e.frozen and e.state == "sit":
+		# szuka maści w torebce i się rozgląda
+		var ph := int(time * 1.4 + e.id) % 3
+		hd = ["left", "down", "right"][ph]
+		o.arms = "grip"
+		o.prop = ""
+		eyes = "w" if ph != 1 else "d"
 	if e.scared > 0.0 and eyes != "c":
 		eyes = "w"
 	if e.flinch > 0.0:
@@ -715,7 +752,7 @@ func pose(e: Pax, ctx: Dictionary) -> Dictionary:
 	if not reduced and float(ctx.get("speed", 0.0)) > 0.3 and (beat + max(e.seat, 0) * 7) % 5 == 0:
 		o.dy += 1
 	o.dx = e.jitter.x
-	o.head = _head_key(e, e.head, eyes, mouth, o)
+	o.head = _head_key(e, hd, eyes, mouth, o)
 	return o
 
 

@@ -41,7 +41,8 @@ func _ready() -> void:
 func set_state(st: Dictionary) -> void:
 	_st = st
 	var bl := float(st.get("blur", 0.0))
-	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01 or float(st.get("scratch", 0.0)) > 0.0
+	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01 or float(st.get("scratch", 0.0)) > 0.0 \
+		or float(st.get("lids", 0.0)) > 0.0 or float(st.get("dark", 0.0)) > 0.0
 	if bl > 0.01 and _blur == null:
 		_blur = ColorRect.new()
 		_blur.name = "Blur"
@@ -107,3 +108,16 @@ func _draw() -> void:
 			draw_circle(p, r * 1.25, Color(0, 0, 0, 0.35 * f))
 			draw_circle(p, r, Color(0, 0, 0, minf(1.0, 0.55 + 0.45 * f)))
 		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, 0.25 * f))
+	# senność: powieki opadają (czarne pasy z góry i z dołu), chwilowe zaśnięcie i sen to ciemność
+	var lk := float(_st.get("lids", 0.0))
+	if lk > 0.0:
+		var lh := h * 0.5 * lk
+		draw_rect(Rect2(0, 0, w, lh), Color(0, 0, 0, 0.97))
+		draw_rect(Rect2(0, h - lh, w, lh), Color(0, 0, 0, 0.97))
+		for i in 4:
+			var a := 0.5 * (1.0 - float(i) / 4.0)
+			draw_rect(Rect2(0, lh + i * 4.0, w, 4.0), Color(0, 0, 0, a))
+			draw_rect(Rect2(0, h - lh - (i + 1) * 4.0, w, 4.0), Color(0, 0, 0, a))
+	var dk := float(_st.get("dark", 0.0))
+	if dk > 0.0:
+		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, dk))

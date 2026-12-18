@@ -1181,6 +1181,7 @@ func arrive() -> void:
 	Cond.pax_lost_check()
 	var st := Data.station_at(int(r.station))
 	var kind := kind_of(st)
+	Cond.sleep_arrive(kind)
 	# Odpowiedź autorki: zaczęta zwierzyna nie przepada, gdy pojawia się przystanek (dobita, mięso trafia do gracza);
 	# rzeczy do kliknięcia zostają, aż same znikną (poza stołem demona)
 	for v in r.vermin.duplicate():
@@ -1392,6 +1393,10 @@ func roll_dice() -> void:
 	else:
 		d.hunger = (1.0 + float(Cond.pace("hungerStep", 0.7)) * (int(r.journey) - 1)) * Cond.hunger_life_mul()
 		d.need = maxi(2, int(round((sum + int(r.mods.diceMod) - mu("m_lead")) * float(d.hunger))) + d.traitors.size() * 2)
+	# sen (autorka, 18 grudnia): za każdy przespany przystanek bez serum demon chce więcej (nikt nie kasował biletów)
+	d.need = int(d.need) + Cond.sleep_debt()
+	if typeof(r.get("v2")) == TYPE_DICTIONARY:
+		r.v2.slept = 0
 
 	var first_loop := int(meta.loops) == 0
 	if ph < 2:

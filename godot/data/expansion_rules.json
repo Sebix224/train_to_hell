@@ -32,6 +32,7 @@
   "sol": {"name": "Sól", "group": "jedzenie", "desc": "", "flat": true},
   "pieprz": {"name": "Pieprz", "group": "jedzenie", "desc": "", "flat": true},
   "ryz": {"name": "Ryż", "group": "jedzenie", "desc": "", "flat": true},
+  "kawa": {"name": "Ziarna kawy", "group": "jedzenie", "desc": "", "flat": true},
   "makaron": {"name": "Makaron", "group": "jedzenie", "desc": "", "flat": true},
   "warzywa": {"name": "Warzywa", "group": "jedzenie", "desc": "", "flat": true},
   "owoce": {"name": "Owoce", "group": "jedzenie", "desc": "", "flat": true},

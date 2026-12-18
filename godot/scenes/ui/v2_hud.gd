@@ -265,6 +265,7 @@ func _build_right() -> void:
 	pv.add_child(_punch_slots)
 	_punch_chip.add_child(pv)
 	_right.add_child(_punch_chip)
+	_punch_chip.visible = false   # autorka: kasownik widać nad głowami pasażerów i na maszynce, nie w panelu
 	# autokliker i turbo
 	_auto_btn = V.hbtn("Auto", func():
 		V.c("toggle_auto")
@@ -394,6 +395,8 @@ func _update(_force: bool) -> void:
 	# stan
 	var cyc := int(V.c("cycle", [], vv.get("cycle", 0)))
 	_set_lbl(_cycle_lbl, "Cykl %d" % cyc if cyc > 0 else "Koniec cyklu")
+	# autorka, 18 grudnia: bez podpisanych stanów (cykl, choroba, pech) i bez kasownika w panelu
+	_cycle_lbl.visible = false
 	# paska „Siły” nie ma (autorka): zmęczenie widać tylko po rozmyciu ekranu
 	var en := int(V.c("energy", [], vv.get("energy", 0)))
 	_energy_lbl.tooltip_text = "Energia %d s" % en
@@ -401,7 +404,7 @@ func _update(_force: bool) -> void:
 		_energy_bar.frac = float(en) / float(maxi(1, int(V.c("energy_full", [], 100))))
 		_energy_bar.queue_redraw()
 	var il := V.cd("illness")
-	_ill_btn.visible = not il.is_empty()
+	_ill_btn.visible = false
 	if not il.is_empty():
 		var nm := str(il.get("name", "Choroba")) if bool(il.get("known", false)) else "Coś ci jest"
 		_set_text(_ill_btn, nm.get_slice(" ", 0) if bool(il.get("known", false)) else nm)
@@ -409,7 +412,7 @@ func _update(_force: bool) -> void:
 		_ill_btn.add_theme_color_override("font_color", Pal.ZLE)
 	var lk := V.cd("luck")
 	var pech := float(lk.get("pech", vv.get("pech", 0.0)))
-	_pech_lbl.visible = pech > 0.0
+	_pech_lbl.visible = false
 	if pech > 0.0:
 		var pt := float(lk.get("pechT", 0.0))
 		_set_lbl(_pech_lbl, "Pech" + (" %s" % V.sec(pt) if pt > 0.0 else ""))
@@ -428,7 +431,7 @@ func _update(_force: bool) -> void:
 			m.custom_minimum_size = Vector2(clampf(130.0 / slots, 18.0, 130.0), 6)
 			m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_punch_slots.add_child(m)
-	_punch_chip.visible = in_wagon
+	_punch_chip.visible = false
 	var led := String(V.c("led_state", [], ""))
 	var lc: Color = {"red": Color("#d8454f"), "green": Color("#5ccf7c"), "yellow": Color("#e7cf55")}.get(led, Pal.SCIANA_3)  # KEEP_COLOR: dioda
 	if _punch_led.color != lc:
@@ -459,7 +462,8 @@ func _update(_force: bool) -> void:
 		# Prompt 27: dziennik to ikona w prawym dolnym rogu (kropka = coś nowego)
 		_set_text(_book, ("• %s" if fresh else "%s") % _key("dziennik", "P"))
 		_book.tooltip_text = "Dziennik [%s]" % _key("dziennik", "P")
-	_q_drone.visible = V.cb("drone_unlocked")
+	# autorka: dron ma sens tylko, gdy pociąg stoi na peronie
+	_q_drone.visible = V.cb("drone_unlocked") and str(Game.run.phase) == "stop"
 	_q_drone.text = "Dron •" if V.cb("drone_ready") else "Dron"
 	_q_trade.visible = V.cb("trade_open")
 

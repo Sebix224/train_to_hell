@@ -56,6 +56,7 @@ func _ready() -> void:
 	_cold()
 	_curios()
 	_body()
+	_sleep()
 	_radio(keep_dark)
 	_thoughts()
 	_parts_10_11()
@@ -64,6 +65,66 @@ func _ready() -> void:
 
 
 ## Świeża gra. Domyślnie pociąg już zawrócił (turn = false), żeby testy mogły ustawiać numer przystanku.
+## Autorka, 18 grudnia: senność, objawy, sen z przespanymi przystankami (więcej daniny u demona), serum, tabletki z kofeiną.
+func _sleep() -> void:
+	_fresh()
+	var v = Game.run.v2
+	ok(not Cond.sleep_on(), "1. życie: bez senności")
+	Game.meta.loops = 1
+	v.erase("l0")
+	ok(Cond.sleep_on() and Cond.sleepy() == 0.0, "od 2. życia senność od zera")
+	Game.run.phase = "travel"
+	v.sleepy = 80.0
+	var ps: Dictionary = Cond._ps()
+	ps.lidsT = 0.05
+	Cond._tick_sleep(0.1, 0.1)
+	ok(float(ps.get("lids", 0.0)) > 0.0 and not Cond.on_click() and Cond.pstate().lids >= 0.0, "powieki opadają, klik nie trafia")
+	ps.lids = 0.0
+	v.sleepy = 99.99
+	Cond._tick_sleep(1.0, 1.0)
+	ok(Cond.sleeping() and bool(v.sleep.forced) and not Cond.can_act() and Cond.time_scale() > 1.0, "przy pełnej senności zasypia tam, gdzie stoi; czas leci szybciej")
+	Game.run.phase = "stop"
+	var bp: Dictionary = Game.make_passenger("", false)
+	bp.board = true
+	bp.ticket = true
+	Game.run.passengers.append(bp)
+	ok(not Cond.train_closed(), "śpiący nie kasuje: pociąg odjeżdża bez skasowanych biletów")
+	Game.run.passengers.erase(bp)
+	Game.run.phase = "travel"
+	var n := int(v.sleep.left)
+	for i in n - 1:
+		Cond.sleep_arrive("safe")
+	ok(Cond.sleeping(), "śpi przez kilka przystanków")
+	Cond.sleep_arrive("safe")
+	ok(not Cond.sleeping() and Cond.can_act() and Cond.sleep_debt() == n and bool(Game.meta.v2.get("sleptOnce", false)), "budzi się; przespane przystanki (%d) to dług u demona" % n)
+	# łóżko: przy senności sen, z serum tylko do następnego przystanku
+	v.sleepy = 40.0
+	v.meds["serum_sen"] = 1
+	Cond.rest()
+	ok(Cond.sleeping() and bool(v.sleep.serum) and int(v.sleep.left) == 1 and int(v.meds.serum_sen) == 0, "serum: sen do następnego przystanku")
+	Cond.sleep_arrive("safe")
+	ok(not Cond.sleeping() and Cond.sleepy() == 0.0 and Cond.sleep_debt() == n, "po serum bez długu i bez senności")
+	# demon budzi śpiącego i chce więcej
+	v.sleepy = 40.0
+	Cond.rest()
+	ok(Cond.sleeping() and not bool(v.sleep.serum), "bez serum: długi sen")
+	Cond.sleep_arrive("demon")
+	ok(not Cond.sleeping() and Cond.sleep_debt() == n + 1, "demon budzi śpiącego")
+	# tabletki z kofeiną: przepis z kartki kn_sen, senność spada, każda następna słabiej
+	ok(not Cond.recipe_known("tabl_kof"), "bez kartki nie ma przepisu na tabletki")
+	Game.meta.v2.found["kn_sen"] = true
+	ok(Cond.recipe_known("tabl_kof"), "kartka kn_sen uczy przepisu na tabletki z kofeiną")
+	v.sleepy = 90.0
+	v.meds["tabl_kof"] = 2
+	Cond.use_med("tabl_kof")
+	var a := 90.0 - Cond.sleepy()
+	v.sleepy = 90.0
+	Cond.use_med("tabl_kof")
+	var b := 90.0 - Cond.sleepy()
+	ok(a > 0.0 and b > 0.0 and b < a, "tabletki zmniejszają senność, następna słabiej (%.0f, %.0f)" % [a, b])
+	ok(not Cond.use_med("serum_sen"), "serum bierze się przy łóżku")
+
+
 func _fresh(upgrades: Dictionary = {}, keep_start: bool = false) -> void:
 	Game.meta = Game.new_meta()
 	for k in upgrades.keys():
@@ -867,7 +928,9 @@ func _run_all() -> void:
 	ok(Cond.lady_steal() and int(r.v2.meds.get("masc_kwiat", 0)) == 3 and Cond.flower_known(), "kradzież z torebki: maść z kwiatem i wiedza o kwiecie")
 	ok(not Cond.lady_steal() and Cond.lady_view(lady) == "napped", "torebka pusta, pani drzemie dalej")
 	_tick(float(Cond._rule(["flower", "napT"], 20.0)) + 0.5)
-	ok(String(r.v2.lady.stage) == "done" and Cond.lady_view(lady) == "", "pani budzi się i zostaje zwykłą pasażerką")
+	ok(String(r.v2.lady.stage) == "search" and Cond.lady_view(lady) == "search", "pani budzi się i szuka maści w torebce")
+	_tick(float(Cond._rule(["flower", "searchT"], 5.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "done" and Cond.lady_view(lady) == "", "potem zostaje zwykłą pasażerką")
 	ok(Cond.use_med("masc_kwiat") and not Cond.scratched(), "maść goi zadrapanie")
 	r.phase = "stop"
 	var flower_id := Cond.spawn_flower()
@@ -2147,6 +2210,7 @@ func _prompt8() -> void:
 	ok(not dying.is_empty(), "P8: kobieta prowadzi do umierającego")
 	var res := Cond.dialog_choose(woman.id, "ft_kneel")
 	ok(not r.passengers.has(dying) and String(r.v2.ft.stage) == "done" and String(res.text) != "", "P8: pasażer umiera w wagonie")
+	ok(typeof(Game.meta.v2.get("ftLook")) == TYPE_DICTIONARY, "twarz kobiety zapamiętana do zdjęcia (ciekawostka)")
 	var il := Cond.info_list()
 	var t0 := String(il[0].text) if il.size() > 0 else ""
 	ok(Cond.bands_known() and il.size() == 2 and String(il[0].id) == "bandGreen" and (t0 == "Facet z czarną walizką i zieloną opaską okazał się lekarzem." or t0 == "Kobieta z czarną walizką i zieloną opaską okazała się lekarką.") and String(il[1].id) == "bandAsk", "odp.: wpis o lekarzu z zieloną opaską i o kobiecie, która pytała (bez listy kolorów): " + t0)
@@ -4000,7 +4064,18 @@ func _curios() -> void:
 	r.turn = false
 	r.phase = "travel"
 	var keep: Dictionary = (Data.story.curios as Dictionary).duplicate(true)
-	ok((keep.list as Array).size() == 10, "Ciekawostki: 6 zdjęć i 4 notatki autorki")
+	ok((keep.list as Array).size() == 11, "Ciekawostki: 7 zdjęć i 4 notatki autorki")
+	# autorka, 18 grudnia: zdjęcie dziewczyny jak kobieta z pierwszego testu, dopiero po śmierci pasażera
+	Data.story.curios.list = (keep.list as Array).filter(func(x): return String(x.id) == "c_ft")
+	var keep_ch0 = Data.v2.curios.duplicate()
+	Data.v2.curios.chance = 1.0
+	ok(Cond.curio_try("mirror").is_empty(), "zdjęcie kobiety: nie przed pierwszym testem")
+	Game.meta.v2.ftLook = {"gender": "f"}
+	var cft := Cond.curio_try("mirror")
+	ok(String(cft.get("id", "")) == "c_ft" and not Cond.curio_face(cft).is_empty() and not (Cond.curios()[0].face as Dictionary).is_empty(), "zdjęcie kobiety z jej twarzą")
+	Game.meta.v2.erase("ftLook")
+	Game.meta.v2.curios = {}
+	Data.v2.curios = keep_ch0
 	Data.story.curios.list = []
 	ok(Cond.curio_try("mirror").is_empty() and Cond.curios().is_empty(), "Ciekawostki: bez tekstów autorki nic się nie pokazuje")
 	var keep_ch = Data.v2.curios.duplicate()

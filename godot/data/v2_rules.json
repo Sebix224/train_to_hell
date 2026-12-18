@@ -37,6 +37,7 @@
  "body": {"_": "Autorka (18 grudnia): głód i pragnienie konduktora, bez liczb na ekranie (od 1. życia). hungerMin/thirstMin: ile przybywa na minutę gry (0–100); warn: myśl konduktora; weak: od tego progu szybsze zmęczenie i słabszy odpoczynek (weakMul za każdą potrzebę); przy 100 siły uciekają same (starve na sekundę), więc konduktor mdleje. food/drink: co zjada i pije z ekwipunku i ile ubywa.",
   "on": true, "hungerMin": 2.5, "thirstMin": 4.0, "warn": 60.0, "weak": 80.0, "weakMul": 0.5, "starve": 0.5,
   "food": {"kanapka": 70.0}, "drink": {"woda": 60.0, "herbata": 40.0}},
+ "sleep": {"_": "Autorka, 18 grudnia: senność bez liczby na ekranie, od 2. życia. rise na sekundę bez snu; od blurAt dwa razy częstsze rozmycie, od lidsAt opadają powieki (klik nie trafia), od microAt chwilowe zaśnięcie (czarny ekran), przy 100 konduktor zasypia, gdzie stoi (forcedStops). Łóżko przy senności od sleepAt: sen bez serum to stops przystanków, z serum do następnego przystanku. Za każdy przespany przystanek bez serum demon chce debt pasażerów więcej. Tabletki z kofeiną: -tablet senności, każda następna w tym życiu słabiej (tolerance).", "fromLife": 2, "rise": 0.07, "bedFall": 0.5, "sleepAt": 30, "blurAt": 50, "lidsAt": 75, "lidsEvery": [16, 28], "lidsTime": 1.3, "microAt": 92, "microEvery": [18, 30], "microTime": 2.5, "stops": [3, 5], "forcedStops": [5, 6], "mul": 8.0, "debt": 1, "wakeLeft": 10, "tablet": 45, "tolerance": 0.75},
  "stamina": {
   "max": 100.0, "click": 0.12, "drain": 0.05, "idleRegen": 2.0, "idleAfter": 1.5, "bedRegen": 14.0,
   "riskBelow": 20.0, "riskPerSec": 0.03, "qteNeed": 12, "qteTime": 4.0, "fainted": 5.0, "saved": 40.0, "woke": 35.0
@@ -55,13 +56,15 @@
  "illnessSlow": 0.25,
  "illnessFaint": 0.003,
  "faint": {"modes": ["click", "key", "arrow"], "bareNeed": 1.5, "dropsNeed": 0.5, "energyLoss": [0.15, 0.25]},
- "flower": {"chance": 0.35, "ointment": 3, "leaves": [2, 3], "useT": 6, "napT": 20, "_lady": "Autorka (18 grudnia): starsza pani nie podchodzi do konduktora. Smaruje ręce maścią przez useT s (sucha skóra się poprawia, nad nią mały kwiat), potem drzemie napT s z otwartą torebką na kolanach; gracz klika torebkę i kradnie maść. Bez kradzieży wszystko się powtarza."},
+ "flower": {"chance": 0.35, "ointment": 3, "leaves": [2, 3], "useT": 6, "napT": 20, "searchT": 5, "_lady": "Autorka (18 grudnia): starsza pani nie podchodzi do konduktora. Smaruje ręce maścią przez useT s (sucha skóra się poprawia, nad nią mały kwiat), potem drzemie napT s z otwartą torebką na kolanach; gracz klika torebkę i kradnie maść. Bez kradzieży wszystko się powtarza. Po kradzieży drzemie dalej, potem przez searchT s szuka w torebce i się rozgląda; sąsiedzi od kradzieży do końca szukania odwracają wzrok (boją się konduktora)."},
  "_medsSyringes": "Autorka (17 grudnia): tylko 3 strzykawki, każda na kilka rzeczy z jednej dziedziny (jak opaski); podział Claude'a: biała = emocje (strach, presja, bezsenność i dezorientacja), żółta = ból (ból głowy i słabość, oparzenia), zielona = ciało (krwotok, gorączka i dreszcze, mdłości i zawroty głowy).",
  "meds": {
   "strz_bialy": {"name": "Strzykawka z białym lekiem", "price": 18, "inject": ["fear", "press"], "ills": ["bezsennosc"]},
   "strz_zielony": {"name": "Strzykawka z zielonym lekiem", "price": 18, "inject": ["bleed"], "ills": ["goraczka", "mdlosci"], "sci": true},
   "strz_presja": {"name": "Strzykawka z żółtym lekiem", "price": 18, "inject": [], "ills": ["slabosc", "oparzenia"]},
   "masc": {"name": "Maść na oparzenia", "price": 14, "illness": "oparzenia"},
+  "tabl_kof": {"name": "Tabletki z kofeiną", "price": 10, "awake": true},
+  "serum_sen": {"name": "Serum na sen", "price": 30, "sleep": true},
   "tabl_usp": {"name": "Tabletki uspokajające", "price": 12, "illness": "bezsennosc"},
   "tabl_gor": {"name": "Tabletki przeciwgorączkowe", "price": 12, "illness": "goraczka"},
   "oklad": {"name": "Okłady", "price": 6, "illness": "goraczka"},
@@ -94,6 +97,8 @@
    {"id": "wyciag", "name": "Maść z wyciągu z kwiatu", "in": {"lisc": 4, "alkohol": 1, "sloik": 1}, "out": {"wyciag": 2}, "time": 25, "machine": "destylator"},
    {"id": "masc_czarna", "name": "Maść z czarnego kwiatu", "in": {"czarny_kwiat": 2, "alkohol": 1, "sloik": 1}, "out": {"masc_czarna": 1}, "time": 25, "machine": "destylator"},
    {"id": "tabl_glowa", "name": "Tabletki na ból głowy", "in": {"lisc": 2, "szklo": 1}, "out": {"tabl_glowa": 1}, "time": 20, "illness": "slabosc"},
+   {"id": "tabl_kof", "name": "Tabletki z kofeiną", "in": {"kawa": 4, "woda": 1}, "out": {"tabl_kof": 2}, "time": 25, "przepis": true},
+   {"id": "serum_sen", "name": "Serum na sen", "in": {"lisc": 3, "alkohol": 1, "fiolka": 1}, "out": {"serum_sen": 1}, "time": 40, "afterSleep": true},
    {"id": "tabl_cykl", "name": "Tabletki na skutki zmian cykli", "in": {"lisc": 3, "alkohol": 1, "szklo": 1}, "out": {"tabl_cykl": 1}, "time": 30, "przepis": true},
    {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "szklo": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},
    {"id": "tabl_gor", "name": "Tabletki przeciwgorączkowe", "in": {"lisc": 2, "szklo": 1, "kartki": 4}, "out": {"tabl_gor": 1}, "time": 25, "illness": "goraczka"},
@@ -191,7 +196,7 @@
  },
  "suitcase": {"chance": 0.3, "perLost": 0.15, "max": 0.85, "ttl": 20, "rolls": [2, 3], "tierAt": [10, 20], "travelerTier": 1,
   "pool": [
-   [{"id": "ubrania", "n": [1, 3], "w": 3}, {"id": "kartki", "n": [3, 8], "w": 3}, {"id": "woda", "n": [1, 3], "w": 3}, {"id": "ryz", "n": [1, 2], "w": 2}, {"id": "makaron", "n": [1, 2], "w": 2},
+   [{"id": "ubrania", "n": [1, 3], "w": 3}, {"id": "kartki", "n": [3, 8], "w": 3}, {"id": "woda", "n": [1, 3], "w": 3}, {"id": "ryz", "n": [1, 2], "w": 2}, {"id": "kawa", "n": [1, 3], "w": 2}, {"id": "makaron", "n": [1, 2], "w": 2},
     {"id": "sol", "n": [1, 1], "w": 1.5}, {"id": "pieprz", "n": [1, 1], "w": 1.5}, {"id": "bandaz", "n": [1, 2], "w": 1.5}, {"id": "igla", "n": [1, 1], "w": 1}, {"id": "nic", "n": [1, 3], "w": 2},
     {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}, {"id": "strz_bialy", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_zielony", "n": [1, 1], "w": 0.6, "med": true, "sci": true}],
    [{"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},

@@ -189,7 +189,7 @@ func _tour() -> void:
 	check(hud._auto_btn.visible, "autoklik widoczny")
 	check(hud._turbo_btn.visible == Cond.turbo_unlocked(), "turbo widoczne dopiero od 25. przystanku")
 	check(hud._prev.visible and hud._next.visible, "strzałki wagonów")
-	check(hud._ill_btn.visible, "choroba w HUD")
+	check(not hud._ill_btn.visible and not hud._cycle_lbl.visible and not hud._pech_lbl.visible, "autorka, 18 grudnia: bez podpisanych stanów w panelu (choroba, cykl, pech)")
 	check(hud._punch_slots.get_child_count() == 2, "2 sloty kasownika, jest %d" % hud._punch_slots.get_child_count())
 	# zakup w drzewku
 	T.branch = "kasownik"
@@ -752,6 +752,17 @@ func _main_tour() -> void:
 	check(Cond.lady_steal(), "kradzież maści z torebki")
 	await _wait(0.3)
 	check(int(Game.run.v2.meds.get("masc_kwiat", 0)) >= 1 and Cond.flower_known(), "maść z kwiatem w apteczce")
+	# autorka, 18 grudnia: sąsiedzi odwracają wzrok, pani po przebudzeniu szuka w torebce
+	var nav := 0
+	for nid in lcr.map:
+		if lcr.map[nid].avert:
+			nav += 1
+	check(nav > 0 or lcr.map.size() < 3, "sąsiedzi pani odwracają wzrok po kradzieży")
+	await shot("starsza_pani_sasiedzi")
+	Game.run.v2.lady.t = 0.0
+	await _wait(0.5)
+	check(String(Game.run.v2.lady.stage) == "search" and lcr.map[lady_pid].lady == "search", "pani szuka maści w torebce")
+	await shot("starsza_pani_szuka")
 	# autorka (18 grudnia): omeny widać delikatnie na szybach (szron, mgła, pęknięcie), bez nazwy
 	var om_keep := String(Game.run.omenId)
 	for oid in ["zima", "mgla", "peknienie"]:
@@ -760,6 +771,19 @@ func _main_tour() -> void:
 		check(Cond.life0() or String(Game.view().get("omen", "")) == oid, "omen %s w widoku" % oid)
 		await shot("omen_" + oid)
 	Game.run.omenId = om_keep
+	# autorka, 18 grudnia: senność bez liczb: powieki opadają, sen to ciemność
+	var sps: Dictionary = Cond._ps()
+	sps.lids = float(Cond._rule(["sleep", "lidsTime"], 1.3)) * 0.5
+	sps.lidsT = 99.0
+	await _wait(0.05)
+	await shot("sennosc_powieki")
+	sps.lids = 0.0
+	Game.run.v2.sleep = {"left": 3, "serum": false, "forced": false, "n": 0}
+	await _wait(0.3)
+	check(not Cond.can_act() and float(Cond.pstate().get("dark", 0.0)) > 0.5, "sen: ciemność i bez klikania")
+	await shot("sen")
+	Game.run.v2.sleep = {}
+	await _wait(0.2)
 	# autorka (18 grudnia): ciekawostki — zdjęcie (przód, „Odwróć”: podpis i data) i notatka
 	main.ov.show_curio({"id": "c_z2", "form": "zdjecie", "title": "", "text": "Zdjęcie tył.", "date": "13.07.1589"})
 	await _wait(0.4)
@@ -781,6 +805,13 @@ func _main_tour() -> void:
 	main.ov.show_curio({"id": "c_n2", "form": "notatka", "title": "", "text": String(nn[0].text)})
 	await _wait(0.4)
 	await shot("ciekawostka_notatka")
+	main.hide_overlay()
+	# autorka, 18 grudnia: zdjęcie dziewczyny, która wygląda dokładnie jak kobieta z pierwszego testu
+	var fw_look: Dictionary = (Game.run.passengers[0].look as Dictionary).duplicate(true)
+	fw_look.gender = "f"
+	main.ov.show_curio({"id": "c_ft", "form": "zdjecie", "title": "", "text": "", "date": "", "face": fw_look})
+	await _wait(0.4)
+	await shot("ciekawostka_zdjecie_kobieta")
 	main.hide_overlay()
 	Game.run.phase = "stop"
 	var fid: int = Cond.spawn_flower()
