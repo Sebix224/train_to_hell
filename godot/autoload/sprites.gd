@@ -1275,6 +1275,13 @@ func prop(id: String) -> Texture2D:
 				R(img, Color("#4a4d5a"), 1, 0, 1, 2)
 				R(img, Color("#664f7a"), 1, 0, 1, 1)
 				R(img, Color("#b2b7c8"), 0, 3, 1, 2)
+			"masc":  # maść starszej pani: żółto-fioletowy kwiat na wieczku
+				img = new_img(5, 3)
+				R(img, Color("#c9c4d0"), 0, 1, 5, 2)
+				R(img, Color("#8d8796"), 0, 0, 5, 1)
+				R(img, Color("#9a63c9"), 1, 0, 1, 1)
+				R(img, Color("#e8c547"), 2, 0, 1, 1)
+				R(img, Color("#9a63c9"), 3, 0, 1, 1)
 			"bottleLap":
 				img = new_img(7, 3)
 				R(img, Color("#4a4d5a"), 0, 0, 5, 3)

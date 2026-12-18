@@ -2804,6 +2804,9 @@ func pax_stress(p: Dictionary) -> int:
 ## tak samo jak ten, kto boi się o życie albo myśli o czymś innym (p.stressN). Zwierzę zauważa tylko część
 ## spiętych (pet.sense według poziomu czujności, najwyżej ok. 70%), więc gracz i tak musi rozmawiać i decydować sam.
 func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
+	var lv := lady_view(p)
+	if lv != "":
+		e.lady = lv
 	var w := pet_power("watch")
 	if w <= 0:
 		return
@@ -3161,8 +3164,6 @@ func on_arrive(kind: String) -> void:
 		bar_talk_board()
 	if n == 2:
 		_lady_arrive()
-	elif String(v.lady.get("stage", "none")) == "offer":
-		_lady_give(true)
 	if kind == "safe":
 		maybe_flower()
 		maybe_suitcase()
@@ -4839,10 +4840,6 @@ func speak(pid) -> Dictionary:
 		_note_btn(p, out)
 		_tv_speak(p, out)
 		return out
-	if bool(p.get("lady", false)):
-		out.text = _say(["flower", "lady"], LADY_LINE)
-		out.options.append({"id": "lady_take", "label": "Weź maść", "ok": true})
-		return out
 	# Prompt 7: informacje o pasażerze pojawiają się dopiero po kliknięciu wykrzyknika (i trafiają do dziennika)
 	out.info = pax_info(p)
 	_band_learn(p)
@@ -4968,11 +4965,6 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 			if Game.photo(p.id):
 				return {"text": _pax_say(["photo", "done"], "Błysk."), "close": false}
 			return {"text": "Nie możesz teraz zrobić zdjęcia.", "close": false}
-		"lady_take":
-			if not bool(p.get("lady", false)):
-				return {"text": "", "close": true}
-			_lady_give(false)
-			return {"text": _say(["flower", "given"], ""), "close": true}
 		"give":
 			if p.need == null:
 				return {"text": "", "close": true}
@@ -5041,7 +5033,6 @@ func _tick_auto_window(real: float) -> void:
 # Prompt 6: starsza pani z maścią na 2. przystanku i leczniczy kwiat na peronach
 # =====================================================================
 
-const LADY_LINE := "Ma to skaleczenie? Proszę, ta maść pomoże. Na opakowaniu jest kwiat, żółto-fioletowy. Takie kwiaty rosną bardzo rzadko, ale esencja z nich wystarcza na długi czas. Proszę ją wziąć. Ta praca bardzo łatwo prowadzi do zranień."
 const LADY_DELAY := 4.0
 
 
@@ -5063,19 +5054,73 @@ func _lady_arrive() -> void:
 	v.lady = {"stage": "wait", "t": LADY_DELAY, "pid": 0}
 
 
+## Autorka (18 grudnia): nikt nie podchodzi do konduktora, bo się boją. Starsza pani siedzi w wagonie
+## i smaruje ręce maścią (using), potem idzie do toalety, a torebka zostaje na siedzeniu (toilet).
+## Gracz może wtedy ukraść maść z torebki. Bez kradzieży pani wraca i wszystko się powtarza.
 func _tick_lady(dt: float) -> void:
 	var v: Dictionary = Game.run.v2
 	var l: Dictionary = v.lady
+	var st := String(l.get("stage", "none"))
+	if st == "offer":
+		# stary zapis: pani już nie podchodzi, tylko smaruje ręce
+		var lp := _lady_pax()
+		if not lp.is_empty():
+			lp.chat = false
+		l.stage = "using"
+		l.t = float(_rule(["flower", "useT"], 15.0))
+		st = "using"
+	if not (st in ["wait", "using", "toilet", "stolen"]):
+		return
 	# 2. przystanek to Bezimienna (czarny): czekamy, aż wróci światło i pociąg ruszy albo stanie
-	if String(l.get("stage", "none")) != "wait" or not can_act() or not (Game.run.phase == "travel" or Game.run.phase == "stop"):
+	if not can_act() or not (Game.run.phase == "travel" or Game.run.phase == "stop"):
 		return
 	l.t = float(l.t) - dt
 	if float(l.t) > 0.0:
 		return
-	_lady_scratch()
+	match st:
+		"wait":
+			_lady_scratch()
+		"using":
+			_lady_away(true)
+			l.stage = "toilet"
+			l.t = float(_rule(["flower", "toiletT"], 15.0))
+		"toilet":
+			_lady_away(false)
+			l.stage = "using"
+			l.t = float(_rule(["flower", "useT"], 15.0))
+		"stolen":
+			_lady_away(false)
+			for p in Game.run.passengers:
+				if int(p.id) == int(l.pid):
+					p.lady = false
+			l.stage = "done"
 
 
-## Konduktor drapie się o kasownik. Podchodzi starsza pani z maścią (wykrzyknik nad głową).
+func _lady_pax() -> Dictionary:
+	var pid := int(Game.run.v2.lady.get("pid", 0))
+	for p in Game.run.passengers:
+		if int(p.id) == pid:
+			return p
+	return {}
+
+
+func _lady_away(away: bool) -> void:
+	var p := _lady_pax()
+	if not p.is_empty():
+		p.ladyAway = away
+	_ev("lady", {"stage": "toilet" if away else "back", "pid": int(Game.run.v2.lady.get("pid", 0))})
+
+
+## Stan pani dla widoku: "use" smaruje ręce, "away" w toalecie (torebka do kradzieży), "gone" w toalecie po kradzieży.
+func lady_view(p: Dictionary) -> String:
+	if not bool(p.get("lady", false)):
+		return ""
+	if not bool(p.get("ladyAway", false)):
+		return "use"
+	return "gone" if String(Game.run.v2.lady.get("stage", "")) == "stolen" else "away"
+
+
+## Konduktor drapie się o kasownik. W jego wagonie siada starsza pani z maścią (bez rozmowy).
 func _lady_scratch() -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
@@ -5085,7 +5130,7 @@ func _lady_scratch() -> void:
 	_log(text, "bad")
 	Bus.sfx.emit("bad")
 	var p: Dictionary = Game.make_passenger("", false)
-	# starsza pani nie może być podróżnikiem: jego oferta przykryłaby rozmowę o maści
+	# starsza pani nie może być podróżnikiem: jego oferta zabrałaby ją z wagonu
 	if is_traveler(p):
 		p.job = "pomocnik"
 	p.name = String(_say(["flower", "ladyName"], "Starsza pani"))
@@ -5097,12 +5142,12 @@ func _lady_scratch() -> void:
 	p.look = look
 	p.age = Rng.irange(68, 84)
 	p.lady = true
+	p.ladyAway = false
 	p.ticket = false
 	p.stow = null
 	p.traitor = false
 	p.need = null
-	p.chat = true
-	p.chatT = 99999.0
+	p.chat = false
 	place(p)
 	var w := wagon()
 	if int(p.wagon) != w:
@@ -5116,33 +5161,23 @@ func _lady_scratch() -> void:
 		p.wagon = w
 		p.seat = seat
 	r.passengers.append(p)
-	v.lady = {"stage": "offer", "t": 0.0, "pid": p.id}
-	var near := _say(["flower", "approach"], "")
-	_ev("lady", {"stage": "offer", "pid": p.id, "text": near})
+	v.lady = {"stage": "using", "t": float(_rule(["flower", "useT"], 15.0)), "pid": p.id}
+	_ev("lady", {"stage": "using", "pid": p.id})
 
 
-## Maść przechodzi do apteczki, a gracz wie już o kwiecie (trwale). auto = nie porozmawiał z panią.
-func _lady_give(auto: bool) -> void:
-	var r = Game.run
-	var v: Dictionary = r.v2
-	if String(v.lady.get("stage", "none")) == "done":
-		return
-	var pid := int(v.lady.get("pid", 0))
-	for p in r.passengers:
-		if int(p.id) == pid:
-			p.lady = false
-			p.chat = false
-	v.lady.stage = "done"
+## Klik w torebkę, gdy pani jest w toalecie: maść trafia do apteczki, a gracz wie już o kwiecie (trwale).
+func lady_steal() -> bool:
+	var v = _v()
+	if v == null or String(v.lady.get("stage", "none")) != "toilet":
+		return false
+	v.lady.stage = "stolen"
 	v.meds["masc_kwiat"] = int(v.meds.get("masc_kwiat", 0)) + int(_rule(["flower", "ointment"], 3))
 	_ensure_meta()
 	var first := not flower_known()
 	Game.meta.v2.flower = true
-	var text := ""
-	if auto:
-		text = _say(["flower", "auto"], "Masz maść z żółto-fioletowym kwiatem na wieczku.")
-		_log(text, "good")
-	_ev("lady", {"stage": "done", "first": first, "auto": auto, "text": text})
+	_ev("lady", {"stage": "stolen", "first": first, "pid": int(v.lady.pid)})
 	_ev("med", {"id": "masc_kwiat", "ok": true, "text": "Maść z kwiatem trafia do apteczki w toalecie. Rozglądaj się za tym kwiatem na peronach."})
+	return true
 
 
 ## Na bezpiecznym peronie czasem rośnie leczniczy kwiat (tylko gdy gracz już o nim wie).
@@ -8895,7 +8930,8 @@ func _curio_def(id: String) -> Dictionary:
 
 func _curio_pool(where: String) -> Array:
 	var got := curios_found()
-	return _curio_list().filter(func(c): return String(c.get("where", "")) == where and not got.has(String(c.get("id", ""))))
+	# puste „where” = każde miejsce poza rozmową (autorka, 18 grudnia: „Gdzie” bez przypisania)
+	return _curio_list().filter(func(c): return (String(c.get("where", "")) == where or (String(c.get("where", "")) == "" and where != "talk")) and not got.has(String(c.get("id", ""))))
 
 
 func curio_try(where: String) -> Dictionary:
@@ -8914,7 +8950,7 @@ func _curio_get(c: Dictionary) -> void:
 	# autorka (18 grudnia): zdjęcie z podpisem z tyłu albo notatka (SCHEMATY.md, pkt 10)
 	var photo := String(c.get("form", "")) == "zdjecie"
 	_ev("curio", {"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
-		"text": String(c.get("back", "")) if photo else String(c.get("text", ""))})
+		"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", ""))})
 
 
 ## Znalezione ciekawostki do Kolekcji: [{id, title, text}], w kolejności z listy autorki.
@@ -8925,7 +8961,7 @@ func curios() -> Array:
 		if got.has(String(c.get("id", ""))):
 			var photo := String(c.get("form", "")) == "zdjecie"
 			out.append({"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
-				"text": String(c.get("back", "")) if photo else String(c.get("text", ""))})
+				"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", ""))})
 	return out
 
 

@@ -898,10 +898,6 @@
  "flower": {
   "scratch": "Kasownik rani ci dłoń.",
   "ladyName": "Starsza pani",
-  "approach": "",
-  "lady": "Ma to skaleczenie? Proszę, ta maść pomoże. Na opakowaniu jest kwiat, żółto-fioletowy. Takie kwiaty rosną bardzo rzadko, ale esencja z nich wystarcza na długi czas. Proszę ją wziąć. Ta praca bardzo łatwo prowadzi do zranień.",
-  "given": "",
-  "auto": "Masz maść z żółto-fioletowym kwiatem na wieczku.",
   "seen": "W szparze peronu rośnie kwiat, taki jak na maści.",
   "picked": "Kwiat."
  },
@@ -2217,9 +2213,97 @@
   ]
  },
  "curios": {
-  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa), title; notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu); dla talk także lines: [{him, ok, bad: [...]}].",
+  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa; puste = każde miejsce poza rozmową), title (puste = bez tytułu); notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu), date (data w rogu z tyłu); dla talk także lines: [{him, ok, bad: [...]}].",
   "title": "Ciekawostki",
-  "list": []
+  "list": [
+   {
+    "id": "c_z1",
+    "form": "zdjecie",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "shows": "Różni ludzie i konduktor pozują uśmiechnięci z dziwną maszyną (przypomina coś, dzięki czemu konduktor może przenieść rzeczy z życia do życia).",
+    "back": ""
+   },
+   {
+    "id": "c_z2",
+    "form": "zdjecie",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "shows": "Sam konduktor, zmęczony, stary, z krwią na ubraniach i czarnymi plamami, trzyma hełm przy sercu, mając własny hełm.",
+    "back": "Zdobyliśmy stację! Jednak zapamiętajmy ten dzień jako pamięć naszych bohaterów.",
+    "date": "13.07.1589"
+   },
+   {
+    "id": "c_z3",
+    "form": "zdjecie",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "shows": "Horyzont pięknego, czystego krajobrazu lasu z widocznym niebem.",
+    "back": "Dawno nie widzieliśmy nieba, oby przyszłość miała takie codziennie."
+   },
+   {
+    "id": "c_z4",
+    "form": "zdjecie",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "shows": "Ramen na stole z uśmiechniętą kobietą wyglądającą jak naukowiec.",
+    "back": ""
+   },
+   {
+    "id": "c_z5",
+    "form": "zdjecie",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "shows": "Dziecko biegnące do dumnego, szczęśliwego konduktora.",
+    "back": ""
+   },
+   {
+    "id": "c_z6",
+    "form": "zdjecie",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "shows": "Pola upraw.",
+    "back": "Znaleźliśmy coś pięknego… dzięki temu ani ja, ani żaden pasażer nie będzie już głodował. Smacznego!"
+   },
+   {
+    "id": "c_n1",
+    "form": "notatka",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "text": "Jeszcze zdrowe zwierzęta istnieją, bez chorób śmiertelnych, bez tego przekleństwa okropnego… Gdybym nie stracił nóg… Pociąg nigdy by nie stanął na tyle czasu, aby je zabrać… Jest tłoczno i… śmierdzi, ale każda frakcja ma teraz szansę na mięso, mleko"
+   },
+   {
+    "id": "c_n2",
+    "form": "notatka",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "text": "Dzisiaj polegliśmy… Potwory zaatakowały nas… tym razem były szybsze, większe i… mądrzejsze. Niestety za dużo ofiar… Konduktor nie żyje… uratował mnie, a ja muszę żyć ze stratą i walczyć dla niej, aby nasze dzieci mogły żyć… Więc to jest ostatni wpis w tym dzienniku. Kocham Cię, Leia. Gdziekolwiek jesteś, obyś była już wolna i szczęśliwa."
+   },
+   {
+    "id": "c_n3",
+    "form": "notatka",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "text": "Nasza historia polegnie… Kultura… Zwyczaje… Dla dobra przyszłości musimy pożegnać się z przeszłością i zmienić siebie i następne pokolenie… Musimy wszyscy się rozumieć i znać… Musimy znać jeden język, te same zasady i jeden, ten sam bieg wydarzeń… Wiara już nam nie pomoże… Teraz jest tylko nadzieja… Mój drogi… Zostawiam Cię w rękach historii ludzkości."
+   },
+   {
+    "id": "c_n4",
+    "form": "notatka",
+    "topic": "oba",
+    "where": "",
+    "title": "",
+    "text": "Czas był na granicy… jeszcze chwila i bym nie zdążył na pociąg… Powiadomiłem wszystkich o swoim odkryciu, teraz wrócić tam z najmądrzejszymi ludźmi na świecie i zdobyć nieskończony wodopój."
+   }
+  ]
  },
  "body": {
   "_": "Claude (18 grudnia), do akceptacji autorki: myśl konduktora, gdy robi się głodny albo spragniony (za każdym razem, gdy przekroczy próg).",

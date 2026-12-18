@@ -5,6 +5,7 @@ extends RefCounted
 const K = preload("res://scenes/ui/theme_kit.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
 const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
+const TornNote = preload("res://scenes/ui/torn_note.gd")
 
 var ui
 var intro_i := 0
@@ -324,21 +325,6 @@ func show_meadow() -> void:
 
 # ---------------------------------------------------------------- bocznica i potwierdzenia
 
-func show_offline(time: String, gains: Dictionary) -> void:
-	var s := _sheet(false)
-	var v: VBoxContainer = s[1]
-	v.add_child(_h2("Bocznica", false))
-	v.add_child(_p("Nie było cię %s." % time, false))
-	var t := K.ticket(true, Pal.KARTON)
-	var col := K.vbox(2)
-	t.add_child(col)
-	for k in gains.keys():
-		col.add_child(K.spread(K.ink(Data.items[k].name, 12, false, false), K.data_lbl("+" + Pal.fmt(gains[k]))))
-	v.add_child(t)
-	_btns(v).add_child(K.btn("Wróć do wagonu", "lamp", func(): ui.hide_overlay()))
-	ui.show_overlay(s[0])
-
-
 func show_confirm(title: String, text: String, no_label: String, no_cb: Callable, yes_label: String, yes_cb: Callable) -> void:
 	var s := _sheet(false)
 	s[1].add_child(_h2(title, false))
@@ -445,6 +431,63 @@ func _decide(cid, what: String) -> void:
 	else:
 		show_caught()
 	ui.refresh_panel(true)
+
+
+## Autorka (18 grudnia): ciekawostka bez tytułu. Notatka to urwana kartka; zdjęcie to stare zdjęcie
+## (rysunek później), a po „Odwróć” podpis z tyłu i data w rogu (albo pusty tył).
+func show_curio(info: Dictionary) -> void:
+	var s := _sheet(true, 560)
+	var id := str(info.get("id", ""))
+	var h: HBoxContainer
+	if str(info.get("form", "")) != "zdjecie":
+		var n: Control = TornNote.make("curio_" + id, str(info.get("title", "")), str(info.get("text", "")))
+		n.custom_minimum_size = Vector2(480, 0)
+		s[1].add_child(n)
+		h = _btns(s[1])
+	else:
+		if str(info.get("title", "")) != "":
+			s[1].add_child(_h2(str(info.title), true))
+		var front := _photo_side(false, "", "")
+		var back := _photo_side(true, str(info.get("text", "")), str(info.get("date", "")))
+		back.visible = false
+		s[1].add_child(front)
+		s[1].add_child(back)
+		h = _btns(s[1])
+		h.add_child(K.btn("Odwróć", "ghost_light", _flip.bind(front, back)))
+	h.add_child(K.btn("Dalej", "lamp_dark", func(): ui.hide_overlay()))
+	ui.show_overlay(s[0])
+
+
+func _flip(a: Control, b: Control) -> void:
+	a.visible = not a.visible
+	b.visible = not b.visible
+
+
+## Strona starego zdjęcia: przód (pusty, sepia; rysunek później) albo tył z podpisem i datą w rogu.
+func _photo_side(back: bool, text: String, date: String) -> Control:
+	var frame := K.panel(Color("#ece6d8"), 12, 12)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var front := not back
+	var inner := K.panel(Color("#d9ccb0") if front else Color("#e4dccb"), 18, 14)
+	inner.custom_minimum_size = Vector2(400, 270)
+	frame.add_child(inner)
+	if not front:
+		var v := K.vbox(8)
+		inner.add_child(v)
+		var t: Dictionary = TornNote.TOOLS[0]
+		if text != "":
+			var l: Label = TornNote.ink(text, int(t.px), String(t.font), t.c, float(t.bleed))
+			l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			v.add_child(l)
+		else:
+			var sp := Control.new()
+			sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			v.add_child(sp)
+		if date != "":
+			var d: Label = TornNote.ink(date, int(t.px) - 4, String(t.font), t.c, float(t.bleed))
+			d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			v.add_child(d)
+	return frame
 
 
 func show_note(title: String, text: String, dark: bool = true) -> void:

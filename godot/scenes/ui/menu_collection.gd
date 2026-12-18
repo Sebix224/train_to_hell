@@ -54,7 +54,10 @@ func rebuild() -> void:
 		add_child(K.sep_line(Pal.KARTON_2))
 		add_child(K.title(str(Data.story.get("curios", {}).get("title", "Ciekawostki")), 24, Pal.KARTON))
 		for c in cur:
-			var l := K.lbl("• " + str(c.get("title", "")), 14, Pal.KARTON, "maszyna", true)
+			var nm := str(c.get("title", ""))
+			if nm == "":
+				nm = "Zdjęcie" if str(c.get("form", "")) == "zdjecie" else "Notatka"
+			var l := K.lbl("• " + nm, 14, Pal.KARTON, "maszyna", true)
 			l.name = "Curio_" + str(c.get("id", ""))
 			l.tooltip_text = str(c.get("text", ""))
 			l.mouse_filter = Control.MOUSE_FILTER_PASS

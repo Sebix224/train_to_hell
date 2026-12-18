@@ -2005,43 +2005,9 @@ func now_sec() -> float:
 	return Time.get_unix_time_from_system()
 
 
-## Nic nie zbiera się samo podczas nieobecności gracza (Prompt 5): nagród offline nie ma.
+## Nic nie zbiera się samo podczas nieobecności gracza (Prompt 5; autorka, 18 grudnia: kto odchodzi, naciska Esc).
 func compute_offline():
 	return null
-	@warning_ignore("unreachable_code")
-	if run == null or run.over or float(meta.savedAt) <= 0.0:
-		return null
-	var elapsed := now_sec() - float(meta.savedAt)
-	if elapsed < 120.0:
-		return null
-	calc()
-	var cap := (8.0 + 2.0 * mu("m_offline")) * 3600.0
-	var sec := minf(elapsed, cap)
-	var mult := 0.5 * (1.0 + 0.05 * mu("m_offline"))
-	var gains := {}
-	var rates := production_rates()
-	for k in rates.keys():
-		gains[k] = rates[k] * sec * mult
-	var rolls: float = float(S.auto) * sec * mult
-	var table: Array = Data.loot_tables.car
-	var total_w := 0.0
-	for e in table:
-		total_w += float(e.w)
-	for e in table:
-		var scale: float = 1.0 if Data.items[e.id].get("flat", false) else float(S.autoPower) * float(S.qty)
-		gains[e.id] = float(gains.get(e.id, 0.0)) + rolls * (float(e.w) / total_w) * ((float(e.min) + float(e.max)) / 2.0) * scale
-	for k in gains.keys():
-		if gains[k] < 0.5:
-			gains.erase(k)
-	if gains.is_empty():
-		return {"sec": sec, "gains": null}
-	return {"sec": sec, "gains": gains}
-
-
-func apply_offline(res) -> void:
-	if res != null and res.gains != null:
-		for k in res.gains.keys():
-			add(k, float(res.gains[k]))
 
 
 # =====================================================================

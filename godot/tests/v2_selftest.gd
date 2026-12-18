@@ -846,29 +846,37 @@ func _run_all() -> void:
 	ok(String(r.v2.lady.stage) == "wait", "2. przystanek: czekamy na zadrapanie")
 	r.phase = "travel"
 	_tick(5.0)
-	ok(Cond.scratched() and String(r.v2.lady.stage) == "offer", "konduktor się drapie")
+	ok(Cond.scratched() and String(r.v2.lady.stage) == "using", "konduktor się drapie, pani smaruje ręce maścią")
 	var lady := {}
 	for p in r.passengers:
 		if bool(p.get("lady", false)):
 			lady = p
-	ok(not lady.is_empty() and bool(lady.chat), "starsza pani z wykrzyknikiem")
-	ok(not Cond.is_traveler(lady), "starsza pani nie jest podróżnikiem (jego oferta przykryłaby maść)")
-	var sp := Cond.speak(lady.id)
-	ok(String(sp.text).find("żółto-fioletowy") >= 0 and String(sp.options[0].id) == "lady_take", "starsza pani mówi tekst autora")
-	var lady_res := Cond.dialog_choose(lady.id, "lady_take")
-	ok(bool(lady_res.close) and int(r.v2.meds.get("masc_kwiat", 0)) == 3 and Cond.flower_known(), "maść z kwiatem i wiedza o kwiecie")
+	ok(not lady.is_empty() and not bool(lady.get("chat", false)), "starsza pani nie podchodzi do konduktora (bez wykrzyknika)")
+	ok(not Cond.is_traveler(lady), "starsza pani nie jest podróżnikiem")
+	ok(Cond.lady_view(lady) == "use", "widok: pani smaruje ręce")
+	ok(not Cond.lady_steal(), "nie da się ukraść maści, gdy pani siedzi")
+	_tick(float(Cond._rule(["flower", "useT"], 15.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "toilet" and Cond.lady_view(lady) == "away", "pani idzie do toalety, torebka zostaje")
+	_tick(float(Cond._rule(["flower", "toiletT"], 15.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "using" and Cond.lady_view(lady) == "use", "bez kradzieży pani wraca i znów smaruje ręce")
+	_tick(float(Cond._rule(["flower", "useT"], 15.0)) + 0.5)
+	ok(Cond.lady_steal() and int(r.v2.meds.get("masc_kwiat", 0)) == 3 and Cond.flower_known(), "kradzież z torebki: maść z kwiatem i wiedza o kwiecie")
+	ok(not Cond.lady_steal() and Cond.lady_view(lady) == "gone", "torebka pusta, pani jeszcze w toalecie")
+	_tick(float(Cond._rule(["flower", "toiletT"], 15.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "done" and Cond.lady_view(lady) == "" and not bool(lady.get("ladyAway", false)), "pani wraca i zostaje zwykłą pasażerką")
 	ok(Cond.use_med("masc_kwiat") and not Cond.scratched(), "maść goi zadrapanie")
 	r.phase = "stop"
 	var flower_id := Cond.spawn_flower()
 	var lisc0 := Ext.inv_count("lisc")
 	ok(Cond.collect_pickup(flower_id) and Ext.inv_count("lisc") >= lisc0 + 2.0, "kwiat z peronu daje liście")
+	var masc0 := int(r.v2.meds.get("masc_kwiat", 0))
 	r.v2.lady = {"stage": "none", "t": 0.0, "pid": 0}
 	Cond._lady_arrive()
 	r.v2.lady.t = 0.0
 	_tick(0.2)
 	r.station = 3
 	Cond.on_arrive("safe")
-	ok(String(r.v2.lady.stage) != "offer", "nieodebraną maść pani wciska przy następnym przystanku")
+	ok(String(r.v2.lady.stage) == "using" and int(r.v2.meds.get("masc_kwiat", 0)) == masc0, "nikt nie wciska maści: bez kradzieży jej nie ma")
 
 	# --- Autokliker, turbo, dron
 	_fresh({"v_auto": 1, "v_auto_rate": 2, "x_turbo": 1, "v_drone": 2})
@@ -3987,8 +3995,10 @@ func _curios() -> void:
 	var r = Game.run
 	r.turn = false
 	r.phase = "travel"
-	ok(Cond.curio_try("mirror").is_empty() and Cond.curios().is_empty(), "Ciekawostki: bez tekstów autorki nic się nie pokazuje")
 	var keep: Dictionary = (Data.story.curios as Dictionary).duplicate(true)
+	ok((keep.list as Array).size() == 10, "Ciekawostki: 6 zdjęć i 4 notatki autorki")
+	Data.story.curios.list = []
+	ok(Cond.curio_try("mirror").is_empty() and Cond.curios().is_empty(), "Ciekawostki: bez tekstów autorki nic się nie pokazuje")
 	var keep_ch = Data.v2.curios.duplicate()
 	Data.v2.curios.chance = 1.0
 	Data.v2.curios.talkChance = 1.0
@@ -4015,6 +4025,12 @@ func _curios() -> void:
 	ok(String(d.text).contains("B?"), "Ciekawostki: drugi krok rozmowy")
 	Cond.dialog_choose(pb.id, "curio_ok")
 	ok(Cond.curios_found().has("c2") and Cond.curios().size() == 2, "Ciekawostki: właściwe zdania dają ciekawostkę do Kolekcji")
+	# autorka (18 grudnia): „Gdzie” bez przypisania = każde miejsce poza rozmową; zdjęcie: podpis z tyłu i data
+	Data.story.curios.list = [{"id": "z1", "form": "zdjecie", "where": "", "title": "", "shows": "S.", "back": "Tył.", "date": "13.07.1589"}]
+	ok(Cond._curio_pool("talk").is_empty() and Cond._curio_pool("toilet").size() == 1, "Ciekawostki: puste miejsce = wszędzie poza rozmową")
+	var cz := Cond.curio_try("cold")
+	var got: Array = Cond.curios().filter(func(x): return String(x.id) == "z1")
+	ok(String(cz.get("id", "")) == "z1" and got.size() == 1 and String(got[0].text) == "Tył." and String(got[0].date) == "13.07.1589", "Ciekawostki: zdjęcie z podpisem i datą z tyłu")
 	Data.story.curios = keep
 	Data.v2.curios = keep_ch
 

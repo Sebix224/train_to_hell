@@ -636,7 +636,7 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 	match kind:
 		"curio":
 			# autorka (18 grudnia): ciekawostka o tym, co było kiedyś
-			ov.show_note(str(info.get("title", "")), str(info.get("text", "")))
+			ov.show_curio(info)
 		"sudden_death":
 			# autorka (18 grudnia): ciało można schować w chłodni, gdy konduktor ją zna i jest miejsce
 			if bool(info.get("cold", false)):
@@ -1367,30 +1367,10 @@ func resume_game() -> void:
 		else:
 			r.eventId = null
 	else:
-		show_offline()
+		_mark_seen()
 	refresh_panel(true)
 
 
-func show_offline() -> bool:
-	if not Game.has_method("compute_offline"):
-		return false
-	var res = Game.compute_offline()
-	_mark_seen()
-	if res == null:
-		return false
-	var secs := float(res.sec)
-	var h := int(secs / 3600.0)
-	var m := int(fmod(secs, 3600.0) / 60.0)
-	var time := ("%d h " % h if h > 0 else "") + "%d min" % m
-	if res.get("gains") == null:
-		toast("Nie było cię %s. Pociąg czekał." % time)
-		return false
-	Game.apply_offline(res)
-	ov.show_offline(time, res.gains)
-	return true
-
-
-## Po policzeniu nagród offline zegar zaczyna liczyć od teraz (jak G.meta.savedAt = Date.now()).
 func _mark_seen() -> void:
 	if Game.meta.has("savedAt"):
 		Game.meta["savedAt"] = Game.now_sec()
@@ -1495,6 +1475,9 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			Cond.curio_try("lost")
 		"pet", "coco":
 			Game.click_pet()
+		"lady_bag":
+			# autorka (18 grudnia): konduktor kradnie maść z torebki starszej pani, gdy ona jest w toalecie
+			Cond.lady_steal()
 		"need", "exclaim":
 			# wykrzyknik nad głową: rozmowa w dolnej części ekranu
 			open_dialog(int(hit.id))
@@ -1627,8 +1610,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_save_now()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		# autorka (18 grudnia): nic nie zbiera się pod nieobecność; kto odchodzi, naciska Esc (pauza)
 		if playing():
-			show_offline()
+			_mark_seen()
 
 
 

@@ -350,6 +350,9 @@ func pick(p: Vector2) -> Dictionary:
 	var fl: int = life.pick_flyer(p)
 	if fl >= 0:
 		return {"type": "flyer", "id": fl}
+	var bag: int = crowd.pick_bag(p)
+	if bag >= 0:
+		return {"type": "lady_bag", "id": bag}
 	var ex: int = crowd.pick_exclaim(p)
 	if ex >= 0:
 		return {"type": "exclaim", "id": ex}
@@ -787,6 +790,7 @@ func _draw_in2(ci: CanvasItem) -> void:
 		crowd.draw_pax(ci, e, ctx)
 	# stoliki przed osobą siedzącą za stolikiem
 	ci.draw_texture(art.table_fore, Vector2.ZERO)
+	crowd.draw_bags(ci, reduced)
 	_draw_table_screen(ci)
 	crowd.draw_shimmer(ci)
 	# aktorzy na podłodze posortowani po wysokości stóp

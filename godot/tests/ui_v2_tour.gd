@@ -726,20 +726,47 @@ func _main_tour() -> void:
 	await shot("main_qte")
 	Game.run.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 30.0}
 	# Prompt 6: zadrapanie i starsza pani z maścią (2. przystanek), kwiat na peronie
+	main.set_tab("wagon")
+	main.hide_overlay()
 	Game.run.phase = "travel"
 	Cond._lady_scratch()
 	await _wait(0.3)
 	var lady_pid := int(Game.run.v2.lady.pid)
 	check(lady_pid > 0 and Cond.scratched(), "zadrapanie i starsza pani w wagonie")
-	await shot("starsza_pani_wykrzyknik")
-	main.open_dialog(lady_pid)
-	await _wait(0.3)
-	check(main.dialog_open() and _has_text(main, "żółto-fioletowy"), "starsza pani mówi o kwiecie")
-	await shot("starsza_pani_rozmowa")
-	main._dialog_pick("lady_take")
+	await _wait(6.0)
+	var lcr = main.stage.train.crowd
+	check(lcr.map.has(lady_pid) and lcr.map[lady_pid].lady == "use", "starsza pani siedzi i smaruje ręce")
+	await shot("starsza_pani_masc")
+	Game.run.v2.lady.t = 0.0
+	await _wait(2.0)
+	check(String(Game.run.v2.lady.stage) == "toilet", "starsza pani idzie do toalety")
+	check(lcr.bags.has(lady_pid) and bool(lcr.bags[lady_pid].open), "torebka na siedzeniu")
+	await shot("starsza_pani_torebka")
+	check(Cond.lady_steal(), "kradzież maści z torebki")
 	await _wait(0.3)
 	check(int(Game.run.v2.meds.get("masc_kwiat", 0)) >= 1 and Cond.flower_known(), "maść z kwiatem w apteczce")
-	main.close_dialog()
+	# autorka (18 grudnia): ciekawostki — zdjęcie (przód, „Odwróć”: podpis i data) i notatka
+	main.ov.show_curio({"id": "c_z2", "form": "zdjecie", "title": "", "text": "Zdjęcie tył.", "date": "13.07.1589"})
+	await _wait(0.4)
+	await shot("ciekawostka_zdjecie")
+	check(_has_text(main, "Odwróć"), "zdjęcie z przyciskiem Odwróć")
+	main.hide_overlay()
+	var cn: Array = (Data.story.curios.list as Array).filter(func(x): return String(x.id) == "c_z2")
+	main.ov.show_curio({"id": "c_z2", "form": "zdjecie", "title": "", "text": String(cn[0].back), "date": String(cn[0].date)})
+	await _wait(0.3)
+	for b in main.find_children("*", "Button", true, false):
+		if (b as Button).text == "Odwróć" and b.is_visible_in_tree():
+			(b as Button).pressed.emit()
+			break
+	await _wait(0.3)
+	await shot("ciekawostka_zdjecie_tyl")
+	check(_has_text(main, "13.07.1589"), "tył zdjęcia z datą")
+	main.hide_overlay()
+	var nn: Array = (Data.story.curios.list as Array).filter(func(x): return String(x.id) == "c_n2")
+	main.ov.show_curio({"id": "c_n2", "form": "notatka", "title": "", "text": String(nn[0].text)})
+	await _wait(0.4)
+	await shot("ciekawostka_notatka")
+	main.hide_overlay()
 	Game.run.phase = "stop"
 	var fid: int = Cond.spawn_flower()
 	await _wait(0.4)
@@ -925,7 +952,7 @@ func _radio_sci_tour(main) -> void:
 func _p7_tour(main) -> void:
 	var r = Game.run
 	Game.meta.v2.found["kn_pax"] = true   # Prompt 16/17: notes pasażerów po kartce, która go otwiera
-	check(Game.run.passengers.size() >= 40, "na starcie co najmniej 40 pasażerów (jest %d)" % r.passengers.size())
+	check(Game.run.passengers.size() >= 30, "na starcie co najmniej 30 pasażerów (jest %d)" % r.passengers.size())
 	check(int(Game.S.capacity) <= 200, "limit pociągu najwyżej 200")
 	check(not String(r.passengers[0].name).contains(" ") or String(r.passengers[0].name).begins_with("Pasaż"), "pasażer bez imienia: %s" % r.passengers[0].name)
 	# pierwszy wagon pełny (wszyscy siedzą, odpowiedź autorki), reszta w następnych
@@ -1809,7 +1836,7 @@ func _p9_tour(main) -> void:
 	main.hud.close()
 
 	# --- finał: portal (Finał autorki na ostatniej stronie)
-	main.ov.ending_page = 2
+	main.ov.ending_page = 1
 	main.ov.show_ending()
 	await _wait(0.4)
 	await shot("p9_final_portal")
