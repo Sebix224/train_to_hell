@@ -187,6 +187,9 @@ func go(loc: String) -> void:
 	v.resting = false
 	_ev("location", {"location": loc, "wagon": int(v.wagon)})
 	Bus.sfx.emit("door")
+	if loc == "toaleta":
+		cold_found()
+		curio_try("toilet")
 
 
 func wagon() -> int:
@@ -1038,8 +1041,19 @@ func meds() -> Array:
 
 
 ## Ulepszenie z drzewka, które odblokowuje lek lub przepis (`"tree": id` w v2_rules).
+## Autorka (18 grudnia): zielony lek („sci”) wynajdują naukowcy, więc jest dopiero z naukowcem-sojusznikiem
+## (wiedza zostaje po śmierci, `meta.v2.learned`).
 func tree_ok(def: Dictionary) -> bool:
+	if bool(def.get("sci", false)) and not sci_learned():
+		return false
 	return not def.has("tree") or mu(String(def.tree)) >= 1
+
+
+func sci_learned() -> bool:
+	for j in end_rule("scientists", []):
+		if ally_job(String(j)):
+			return true
+	return false
 
 
 func syringe_seen(id: String) -> bool:
@@ -1338,6 +1352,7 @@ func _drone_compute() -> void:
 	v.drone.scan = {"stations": out, "acc": acc, "range": rng, "at": int(r.station)}
 	v.drone.cd = float(_rule(["drone", "cooldown"], 40.0)) * pow(0.85, mu("v_machines"))
 	_ev("drone", {"state": "done"})
+	curio_try("drone")
 
 
 func drone_scan() -> Dictionary:
@@ -1406,7 +1421,7 @@ func trade_buy(oid) -> bool:
 		if int(o.oid) != int(oid) or o.sold:
 			continue
 		if float(Game.run.items.pieniadze) < float(o.price):
-			_ev("trade", {"text": _say(["trader", "noMoney"], "Handlarz kręci głową. Za mało.")})
+			_ev("trade", {"text": _say(["trader", "noMoney"], "Za mało.")})
 			Bus.sfx.emit("bad")
 			return false
 		if not _give(String(o.item), float(o.n)):
@@ -1414,7 +1429,7 @@ func trade_buy(oid) -> bool:
 			return false
 		Game.add("pieniadze", -float(o.price))
 		o.sold = true
-		_ev("trade", {"text": _say(["trader", "deal"], "Handlarz podaje towar przez okno.")})
+		_ev("trade", {"text": _say(["trader", "deal"], "")})
 		Bus.sfx.emit("coin")
 		return true
 	return false
@@ -1506,7 +1521,7 @@ func machine_recipes(machine: String) -> Array:
 		if bool(def.get("endLearn", false)) and not end_learned(String(def.id)):
 			continue
 		# Odpowiedź autorki: strzykawki robi się z przedmiotów; przepis widać, gdy gracz już taką znalazł,
-		# a zielony lek dopiero po ulepszeniu w drzewku
+		# a zielony lek dopiero od naukowca-sojusznika
 		if not tree_ok(def) or (_rule(["meds", String(def.id), "inject"]) != null and not syringe_seen(String(def.id))):
 			continue
 		if not machine_ready(machine):
@@ -1592,6 +1607,81 @@ func stash_look() -> bool:
 		Game.meta.v2.oldPhoto = true
 		think("t45")
 		_ev("old_photo", {})
+	return true
+
+
+## Autorka (18 grudnia): po 1. śmierci konduktor przechodzi przez wagony i trafia na chłodnię (szafa przerobiona
+## z lodówką sklepową) w toalecie, na końcu wagonów. Przy pierwszym wejściu myśl t48 (`v2_rules.cold`).
+func cold_open() -> bool:
+	return Game.run != null and not life0() and int(Game.meta.get("loops", 0)) >= 1
+
+
+func cold_known() -> bool:
+	_ensure_meta()
+	return bool(Game.meta.v2.get("coldKnown", false))
+
+
+func cold_found() -> void:
+	if not cold_open() or cold_known():
+		return
+	Game.meta.v2.coldKnown = true
+	think("t48")
+	_ev("cold_found", {})
+
+
+func bodies() -> Array:
+	var v = _v()
+	if v == null:
+		return []
+	if typeof(v.get("bodies")) != TYPE_ARRAY:
+		v.bodies = []
+	return v.bodies
+
+
+func cold_space() -> bool:
+	return cold_known() and bodies().size() < int(_rule(["cold", "cap"], 2))
+
+
+## „Schowaj ciało” po nagłej śmierci (v.coldWait: kto właśnie zmarł).
+func cold_hide() -> bool:
+	var v = _v()
+	if v == null or typeof(v.get("coldWait")) != TYPE_DICTIONARY or not cold_space():
+		return false
+	var b: Dictionary = v.coldWait
+	b.at = int(Game.run.stats.stations)
+	bodies().append(b)
+	v.coldWait = null
+	_ev("cold_hide", {"n": bodies().size()})
+	return true
+
+
+func cold_skip() -> void:
+	var v = _v()
+	if v != null:
+		v.coldWait = null
+
+
+## Ciało psuje się po dniu (2→17→2).
+func cold_tick() -> void:
+	var st := int(Game.run.stats.stations)
+	var keep := int(_rule(["cold", "keep"], 30))
+	var b := bodies()
+	for i in range(b.size() - 1, -1, -1):
+		if st - int(b[i].get("at", st)) >= keep:
+			b.remove_at(i)
+
+
+## U demona ciało z chłodni spłaca jedną brakującą osobę, raz na wizytę.
+func cold_can_give() -> bool:
+	var d = Game.run.demon if Game.run != null else null
+	return d != null and not bodies().is_empty() and not bool(d.get("coldUsed", false))
+
+
+func cold_give() -> bool:
+	if not cold_can_give():
+		return false
+	bodies().pop_front()
+	Game.run.demon.coldUsed = true
 	return true
 
 
@@ -3072,6 +3162,7 @@ func on_depart() -> void:
 		p.erase("board")
 	_ft_depart()
 	_l0_depart()
+	cold_tick()
 	sudden_death()
 	v.trade = {"station": -1, "offers": []}
 	v.paxDepart = Game.run.passengers.size()
@@ -3088,7 +3179,7 @@ func on_depart() -> void:
 
 ## Autorka (17 grudnia): więcej nagłych śmierci w wagonie, takich jak przy pierwszym teście (bez rany: zdrajca
 ## zabrał czas bez maszynki). Po pierwszym teście, co najmniej minGap przystanków odstępu, szansa chance po odjeździe.
-## Ciało na razie znika z pociągu (chowanie ciał: propozycja w raporcie, czeka na autorkę).
+## Autorka (18 grudnia): gdy konduktor zna chłodnię i jest miejsce, gracz może schować ciało (`cold_hide`).
 func sudden_death() -> Dictionary:
 	var r = Game.run
 	var v = _v()
@@ -3115,7 +3206,8 @@ func sudden_death() -> Dictionary:
 	people_gone(p)
 	r.passengers.erase(p)
 	_log(_pax_say(["died"], "{name} umiera w wagonie.").replace("{name}", nm), "bad")
-	_ev("sudden_death", {"pid": int(p.id)})
+	v.coldWait = {"pid": int(p.id), "name": nm} if cold_space() else null
+	_ev("sudden_death", {"pid": int(p.id), "name": nm, "cold": cold_space()})
 	return p
 
 
@@ -3248,6 +3340,7 @@ func tick(dt: float, real: float) -> void:
 		ally_open_check()
 	_tick_chat(dt)
 	_tick_talk(dt)
+	_tick_doc()
 	_tick_talk_reply(dt)
 	_tick_screens(dt)
 	_tick_auto_window(real)
@@ -4492,12 +4585,12 @@ func monitor_print() -> bool:
 	return true
 
 
-## Treść wydruku: to, co konduktor ostatnio czytał na monitorze, a bez tego losowo z `story_v2.prints`
-## (schemat dla autorki: rodzaj, nagłówek, zdania, frakcja, wskazówka). Gdzie ją czytać, czeka na autorkę.
+## Autorka (18 grudnia): wydruk to książka, gazeta i inne rzeczy, które wybiera pasażer; widać tylko okładkę
+## (1 strona: rodzaj i tytuł). Z monitora w pokoju drukuje się okładka z tym nagłówkiem, bez tego losowo z `story_v2.prints`.
 func print_pick() -> Dictionary:
 	var v = _v()
 	if v != null and typeof(v.get("monitor")) == TYPE_DICTIONARY and not (v.monitor as Dictionary).is_empty():
-		return (v.monitor as Dictionary).duplicate(true)
+		return {"kind": String(v.monitor.get("kind", "")), "head": String(v.monitor.get("head", ""))}
 	var P: Dictionary = Data.story.get("prints", {})
 	return _mix_sheet(P.get("list", []), P.get("mix", {}), P.get("words", {}), "printSeen")
 
@@ -4621,9 +4714,17 @@ func speak(pid) -> Dictionary:
 	if bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false)):
 		_sci_talk_speak(p, out)
 		return out
+	if bool(p.get("docTalk", false)) and not bool(p.get("docDone", false)):
+		_doc_speak(p, out)
+		return out
 	if bool(p.get("barTalk", false)) and not bool(p.get("barDone", false)):
 		_bar_talk_speak(p, out)
 		return out
+	if not bool(p.get("curioDone", false)):
+		_curio_roll(p)
+		if p.has("curio") and not _curio_def(String(p.curio)).get("lines", []).is_empty():
+			_curio_speak(p, out)
+			return out
 	# Prompt 8: podróżnik przynosi rzeczy zza przystanków (zamówienie, kredyt, zapłata)
 	if bool(p.get("tvKeep", false)) or (is_traveler(p) and p.need == null):
 		out.info = pax_info(p)
@@ -4731,6 +4832,10 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _ft_choose(p, opt)
 	if bool(p.get("sciTalk", false)) and opt.begins_with("sci_"):
 		return _sci_talk_choose(p, opt)
+	if bool(p.get("docTalk", false)) and opt.begins_with("doc_"):
+		return _doc_choose(p, opt)
+	if p.has("curio") and opt.begins_with("curio_"):
+		return _curio_choose(p, opt)
 	if bool(p.get("barTalk", false)) and opt.begins_with("bar_"):
 		return _bar_talk_choose(p, opt)
 	if opt == "radio_tell":
@@ -4772,7 +4877,7 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 			if p.need == null:
 				return {"text": "", "close": true}
 			var trade: bool = String(p.need.get("kind", "")) != ""
-			var refuse := "Wzrusza ramionami." if trade else _need_text(["need", "refuse"], "Rozumiem. Każdy ma swoje.", p)
+			var refuse := "" if trade else _need_text(["need", "refuse"], "Rozumiem. Każdy ma swoje.", p)
 			var lie := need_lie(p)
 			p.need = null
 			if not trade and not lie:
@@ -6749,7 +6854,7 @@ func _tr_neglect_chat(p: Dictionary) -> void:
 	if not Rng.chance(float(tr_rule("neglectChat", 0.25)) * traitor_mul()):
 		return
 	if make_traitor(p, "chat"):
-		_log(_tr_say("neglectChatF" if _fem(p) else "neglectChat", "{name} odwraca się do okna.").replace("{name}", String(p.name)), "bad")
+		_log(_tr_say("neglectChatF" if _fem(p) else "neglectChat", "{name} przestaje czekać na rozmowę.").replace("{name}", String(p.name)), "bad")
 
 
 ## Nikt nie uspokoił dzieci: ktoś z dorosłych w wagonie to zapamięta.
@@ -7215,7 +7320,7 @@ func _bear_speak(p: Dictionary, out: Dictionary) -> void:
 			out.options.append({"id": "bear_ok", "label": "Okej", "ok": true})
 			out.options.append({"id": "bear_no", "label": "Nie", "ok": true})
 		_:
-			out.text = "Poprawia kaptur z niedźwiedziej sierści i patrzy w okno."
+			out.text = ""
 			out.options.append({"id": "close", "label": "Zamknij", "ok": true})
 
 
@@ -7256,7 +7361,8 @@ func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
 ## i z powrotem (jeden cykl). Gapowicza widać od razu, bo energia życiowa jest jak DNA.
 func pax_special(p: Dictionary) -> bool:
 	return bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("freeRide", false)) or bool(p.get("story", false)) or bool(p.get("tvKeep", false)) \
-			or (bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false))) or (bool(p.get("barTalk", false)) and not bool(p.get("barDone", false)))
+			or (bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false))) or (bool(p.get("barTalk", false)) and not bool(p.get("barDone", false))) \
+			or (bool(p.get("docTalk", false)) and not bool(p.get("docDone", false)))
 
 
 ## Ile przystanków już jedzie (licznik przyjazdów w tej pętli, więc zawracanie na starcie nic nie psuje).
@@ -7591,9 +7697,9 @@ func stagger_start() -> void:
 
 
 ## red: nie dał sekundy życia · green: dał · yellow: wraca do domu
-## Autorka (17 grudnia): maszynka pokazuje TYLKO, czy bilet jest skasowany: zielona tak, czerwona nie (gapowicz).
+## Autorka (17–18 grudnia): maszynka pokazuje TYLKO bilet: zielona = jedzie do pracy, żółta = wraca do domu, czerwona = gapowicz.
 func ticket_led(kind: String) -> String:
-	return "red" if kind == "none" else "green"
+	return {"none": "red", "home": "yellow"}.get(kind, "green")
 
 
 func show_led(kind: String) -> void:
@@ -8563,6 +8669,191 @@ func ghost2_try() -> bool:
 ## na jego wpisie w dzienniku) i wysiada na następnym przystanku. Raz na całą grę (meta.v2.sciTalk: aboard | done).
 func _st(key: String, def = ""):
 	return Data.story.get("sciTalk", {}).get(key, def)
+
+
+## Autorka (18 grudnia): przy pierwszej utracie części ciała konduktor woła o lekarza. Lekarz pomaga i zostaje sojusznikiem
+## tylko według zwykłych zasad sojuszników; gdy się nie da albo lekarza nie ma, myśl „Lekarz w wagonie by się przydał.”
+func _dt(key: String, def = ""):
+	return Data.story.get("docTalk", {}).get(key, def)
+
+
+func doc_on_limb() -> void:
+	var r = Game.run
+	if r == null or life0():
+		return
+	_ensure_meta()
+	if bool(Game.meta.v2.get("docDone", false)):
+		return
+	r.v2.docDue = true
+
+
+func _tick_doc() -> void:
+	var r = Game.run
+	var v: Dictionary = r.v2
+	if not bool(v.get("docDue", false)) or r.phase != "travel" or location() != "wagon" or scene_active() or life0():
+		return
+	v.docDue = false
+	_ensure_meta()
+	Game.meta.v2.docDone = true
+	_ev("self_say", {"text": String(_dt("ask", ""))})
+	var docs: Array = []
+	for q in r.passengers:
+		if String(q.get("job", "")) == "lekarz" and not pax_special(q) and not bool(q.get("traitor", false)) \
+				and not bool(q.get("impost", false)) and not bool(q.get("gapa", false)) and q.get("stow") == null:
+			docs.append(q)
+	if docs.is_empty() or Ext.bleeding_key() == "":
+		think("t47")
+		return
+	var p: Dictionary = Rng.pick(docs)
+	p.docTalk = true
+	p.docStep = 0
+	p.chat = true
+	p.chatT = 99999.0
+	p.need = null
+	_seat_here(p)
+	_ev("doc_talk", {"stage": "aboard", "pid": int(p.id)})
+
+
+## Przenosi pasażera na wolne miejsce w wagonie konduktora.
+func _seat_here(p: Dictionary) -> void:
+	var w := wagon()
+	if int(p.get("wagon", -1)) == w:
+		return
+	var used := {}
+	for q in Game.run.passengers:
+		if int(q.get("wagon", 0)) == w and q != p:
+			used[int(q.seat)] = true
+	var seat := 0
+	while used.has(seat):
+		seat += 1
+	p.wagon = w
+	p.seat = seat
+
+
+func _doc_speak(p: Dictionary, out: Dictionary) -> void:
+	var lines: Array = _dt("lines", [])
+	var step := clampi(int(p.get("docStep", 0)), 0, lines.size() - 1)
+	out.kind = "docTalk"
+	out.text = "„%s”" % String(lines[step].get("him", ""))
+	if step + 1 < lines.size():
+		out.options.append({"id": "doc_next", "label": String(lines[step + 1].get("me", "")), "ok": true, "me": true})
+	else:
+		out.options.append({"id": "doc_end", "label": "Zamknij", "ok": true})
+
+
+func _doc_choose(p: Dictionary, opt: String) -> Dictionary:
+	var lines: Array = _dt("lines", [])
+	if opt == "doc_next":
+		p.docStep = int(p.get("docStep", 0)) + 1
+		return {"text": "", "close": false}
+	# koniec rozmowy: krwotok zatrzymany na stałe, wpis w dzienniku, sojusznik tylko według zasad
+	p.docDone = true
+	p.chat = false
+	p.spoke = true
+	var key := Ext.bleeding_key()
+	if key != "":
+		Ext.close_bleeding(key)
+	pax_note(p, String(_dt("factF" if _fem(p) else "fact", "")), true)
+	var added := false
+	if can_ally(p) and not ally_pw_open():
+		added = ally_add(int(p.id)) == ""
+	if not added:
+		think("t47")
+	people_keep(p)
+	_ev("doc_talk", {"stage": "done", "pid": int(p.id), "ally": added})
+	return {"text": "", "close": true}
+
+
+## Autorka (18 grudnia): ciekawostki o tym, co było kiedyś (teksty autorki: story_v2.curios.list, schemat w SCHEMATY.md).
+## Znajduje się je w miejscach (skrytka, rzeczy zgubione, dron, toaleta, chłodnia, szafka, lustro, pokój) albo w krótkiej
+## rozmowie z pasażerem, w której trzeba wybrać właściwe zdania. Zostają na całą grę (meta.v2.curios), widać je w Kolekcji.
+func curios_found() -> Dictionary:
+	_ensure_meta()
+	if typeof(Game.meta.v2.get("curios")) != TYPE_DICTIONARY:
+		Game.meta.v2.curios = {}
+	return Game.meta.v2.curios
+
+
+func _curio_list() -> Array:
+	var l = Data.story.get("curios", {}).get("list", [])
+	return l if typeof(l) == TYPE_ARRAY else []
+
+
+func _curio_def(id: String) -> Dictionary:
+	for c in _curio_list():
+		if String(c.get("id", "")) == id:
+			return c
+	return {}
+
+
+func _curio_pool(where: String) -> Array:
+	var got := curios_found()
+	return _curio_list().filter(func(c): return String(c.get("where", "")) == where and not got.has(String(c.get("id", ""))))
+
+
+func curio_try(where: String) -> Dictionary:
+	if Game.run == null or life0():
+		return {}
+	var pool := _curio_pool(where)
+	if pool.is_empty() or not Rng.chance(float(_rule(["curios", "chance"], 0.15))):
+		return {}
+	var c: Dictionary = Rng.pick(pool)
+	_curio_get(c)
+	return c
+
+
+func _curio_get(c: Dictionary) -> void:
+	curios_found()[String(c.id)] = true
+	_ev("curio", {"id": String(c.id), "title": String(c.get("title", "")), "text": String(c.get("text", ""))})
+
+
+## Znalezione ciekawostki do Kolekcji: [{id, title, text}], w kolejności z listy autorki.
+func curios() -> Array:
+	var got := curios_found() if Game.meta != null else {}
+	var out := []
+	for c in _curio_list():
+		if got.has(String(c.get("id", ""))):
+			out.append({"id": String(c.id), "title": String(c.get("title", "")), "text": String(c.get("text", ""))})
+	return out
+
+
+## Krótka rozmowa o ciekawostce: losowana raz na pasażera, gdy ma zwykłą rozmowę.
+func _curio_roll(p: Dictionary) -> void:
+	if p.has("curioRoll"):
+		return
+	p.curioRoll = true
+	if life0() or pax_special(p) or p.get("need") != null or bool(p.get("traitor", false)) or p.has("impost") or bool(p.get("gapa", false)):
+		return
+	var pool := _curio_pool("talk")
+	if pool.is_empty() or not Rng.chance(float(_rule(["curios", "talkChance"], 0.1))):
+		return
+	p.curio = String(Rng.pick(pool).id)
+	p.curioStep = 0
+
+
+func _curio_speak(p: Dictionary, out: Dictionary) -> void:
+	var lines: Array = _curio_def(String(p.curio)).get("lines", [])
+	var ln: Dictionary = lines[clampi(int(p.get("curioStep", 0)), 0, lines.size() - 1)]
+	out.kind = "curio"
+	out.text = "„%s”" % String(ln.get("him", ""))
+	var opts := [{"id": "curio_ok", "label": String(ln.get("ok", "")), "ok": true, "me": true}]
+	for b in ln.get("bad", []):
+		opts.append({"id": "curio_bad", "label": String(b), "ok": true, "me": true})
+	out.options = Rng.shuffle(opts)
+
+
+func _curio_choose(p: Dictionary, opt: String) -> Dictionary:
+	var c := _curio_def(String(p.get("curio", "")))
+	var lines: Array = c.get("lines", [])
+	if opt == "curio_ok":
+		p.curioStep = int(p.get("curioStep", 0)) + 1
+		if int(p.curioStep) < lines.size():
+			return {"text": "", "close": false}
+		_curio_get(c)
+	# złe zdanie kończy rozmowę; ciekawostka zostaje do znalezienia u kogoś innego
+	p.curioDone = true
+	p.chat = false
+	return {"text": "", "close": true}
 
 
 func sci_talk_board() -> void:

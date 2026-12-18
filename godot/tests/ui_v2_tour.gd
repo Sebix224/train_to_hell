@@ -1259,7 +1259,7 @@ func _p7_tour(main) -> void:
 	r.v2.auto.on = true
 	Ext.punch(int(p3.id), null, null)
 	r.v2.punching = []
-	check(Cond.led_state() == "green", "dioda zielona także w drodze do domu (tylko skasowany albo nie)")
+	check(Cond.led_state() == "yellow", "żółta dioda: wraca z pracy do domu")
 	# gapowicz przygarnięty bez mięsa: demon zabiera czas
 	var p4: Dictionary = r.passengers[6]
 	var stories: Array = Ext._lines(["stowaways"])

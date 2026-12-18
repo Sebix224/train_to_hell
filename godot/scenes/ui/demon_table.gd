@@ -460,6 +460,8 @@ func render() -> void:
 			_body.add_child(_text("Brakuje ludzi. Demon przyjmie to, co masz.", 15, Pal.KARTON_3, true))
 			if float(r.items.get("osobliwosci", 0)) >= 1.0:
 				_act("Oddaj Osobliwość, spłaca 1 (masz %s)" % Pal.fmt(floorf(float(r.items.osobliwosci))), "ghost_big", _da("osobliwosc"))
+			if Cond.cold_can_give():
+				_act("Oddaj ciało z chłodni, spłaca 1 (masz %d)" % Cond.bodies().size(), "ghost_big", _da("cold"))
 			if not Game.body_left().is_empty():
 				_act("Oddaj część siebie, spłaca 3", "ghost_big", _da("body"))
 			if Ext.can_give_train():

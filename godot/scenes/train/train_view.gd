@@ -1406,6 +1406,8 @@ func _pick_toilet(p: Vector2) -> Dictionary:
 		return {"type": "mirror"}
 	if Art.TOILET_CABINET.has_point(p):
 		return {"type": "cabinet"}
+	if Art.TOILET_COLD.has_point(p) and Cond.cold_open():
+		return {"type": "cold"}
 	var d := _pick_door(p, true)
 	return d if not d.is_empty() else {"type": "car"}
 
@@ -1650,7 +1652,48 @@ func _draw_toilet(ci: CanvasItem) -> void:
 	if ill_kind != "" and ill_a > 0.01:
 		ci.draw_texture(S.reflection(ill_kind), at, Color(1, 1, 1, minf(1.0, ill_a * 1.2)))
 	ci.draw_texture(art.mirror_glare, Vector2(g.position))
+	if Cond.cold_open():
+		_draw_cold(ci)
 	_draw_plaques(ci)
+
+
+## Chłodnia: wysoka szafa z dociętymi drzwiami, pod nią sklepowa zamrażarka (niska, jak stolik), taśma i kable.
+func _draw_cold(ci: CanvasItem) -> void:
+	var r: Rect2 = Art.TOILET_COLD
+	var x := r.position.x
+	var y := r.position.y
+	var w := r.size.x
+	var h := r.size.y
+	var fz := 34.0   # wysokość zamrażarki
+	var wood := Color("#3b3140")
+	var dark := Color("#241d2a")
+	var white := Color("#cfcad8")
+	var shade := Color("#9a94a8")
+	# cień na ścianie
+	ci.draw_rect(Rect2(x + 3, y + 3, w, h - 3), Color(0, 0, 0, 0.25))
+	# szafa (węższa niż zamrażarka, stoi na niej)
+	ci.draw_rect(Rect2(x + 3, y, w - 6, h - fz), wood)
+	ci.draw_rect(Rect2(x + 3, y, w - 6, 3), dark)
+	ci.draw_rect(Rect2(x + w / 2 - 0.5, y + 4, 1, h - fz - 6), dark)
+	ci.draw_rect(Rect2(x + 6, y + 8, w / 2 - 9, h - fz - 16), Color("#43394a"))
+	ci.draw_rect(Rect2(x + w / 2 + 3, y + 8, w / 2 - 9, h - fz - 16), Color("#43394a"))
+	ci.draw_rect(Rect2(x + w / 2 - 4, y + (h - fz) / 2, 2, 6), shade)
+	ci.draw_rect(Rect2(x + w / 2 + 2, y + (h - fz) / 2, 2, 6), shade)
+	# docięty dół szafy, przykręcony blachą
+	ci.draw_rect(Rect2(x + 3, y + h - fz - 6, w - 6, 6), Color("#6c6678"))
+	for i in 4:
+		ci.draw_rect(Rect2(x + 6 + i * (w - 14) / 3.0, y + h - fz - 4, 1, 1), dark)
+	# zamrażarka sklepowa
+	ci.draw_rect(Rect2(x, y + h - fz, w, fz), white)
+	ci.draw_rect(Rect2(x, y + h - fz, w, 4), Color("#e6e3ee"))
+	ci.draw_rect(Rect2(x + 3, y + h - fz + 6, w - 6, 8), Color("#b7c0cc"))
+	ci.draw_rect(Rect2(x, y + h - 3, w, 3), shade)
+	ci.draw_rect(Rect2(x + 2, y + h - fz + 18, w - 4, 1), shade)
+	# taśma na łączeniu i kabel do ściany
+	ci.draw_rect(Rect2(x + 8, y + h - fz - 3, 9, 4), Color("#8d869a"))
+	ci.draw_rect(Rect2(x + w - 16, y + h - fz - 2, 7, 4), Color("#8d869a"))
+	ci.draw_rect(Rect2(x + w, y + h - 12, 2, 1), dark)
+	ci.draw_rect(Rect2(x + w + 1, y + 40, 1, h - 52), dark)
 
 
 func _draw_place_lamps(ci: CanvasItem) -> void:

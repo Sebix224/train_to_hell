@@ -527,6 +527,11 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 		"toaleta":
 			_ctx.add_child(V.hbtn("Lustro", func(): open("mirror")))
 			_ctx.add_child(V.hbtn("Apteczka", func(): open("cabinet")))
+			if Cond.cold_open():
+				_ctx.add_child(V.hbtn("Chłodnia", func():
+					Cond.cold_found()
+					Cond.curio_try("cold")
+					ui.ov.show_cold()))
 	_ctx.visible = _ctx.get_child_count() > 0
 
 

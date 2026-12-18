@@ -63,7 +63,7 @@ func _my_open(i: int) -> void:
 		return
 	if res == "fatal":
 		_paint_open(i, "fatal", "ty")
-		say("Twoje imię w twojej ręce. Demon się śmieje.")
+		say("Twoje imię w twojej ręce.")
 		end(false, "Otwarto kopertę z twoim imieniem.")
 		return
 	_paint_open(i, "empty", "ty")

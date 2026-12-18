@@ -591,7 +591,7 @@ func judge(pid, let_pass: bool) -> Dictionary:
 			res.text = ""
 		else:
 			Cond.make_traitor(p, "stow")
-			res.text = "%s przez chwilę uśmiecha się do kogoś za twoimi plecami." % p.name
+			res.text = ""
 		# Prompt 7: brakującą sekundę życia trzeba spłacić demonowi (mięsem albo czasem na zbieranie)
 		res.deal = Cond.stow_deal(p)
 		res.text = (String(res.text) + " " + String(res.deal)).strip_edges()
@@ -1215,13 +1215,15 @@ func try_take_heart() -> bool:
 		return false
 	x.heart = "deficit"
 	_add_deficit("heart", "serce", "heart", "Serce")
-	_log("Demon sięga głębiej i wyjmuje ci serce. Wciąż żyjesz. Na razie.", "bad")
+	_log("Demon bierze: Serce.", "bad")
 	return true
 
 
 func on_body_taken(part: String) -> void:
 	var def: Dictionary = Data.body_parts[part]
 	_add_deficit("body:" + part, part, "limb" if def.kind == "limb" else "innards", def.name)
+	if def.kind == "limb":
+		Cond.doc_on_limb()
 
 
 func can_give_train() -> bool:

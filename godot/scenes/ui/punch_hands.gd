@@ -6,7 +6,7 @@ extends Control
 const PX := 3.0
 const W := 76
 const H := 48
-const LED := {"red": Color("#d8454f"), "green": Color("#5ccf7c")}  # KEEP_COLOR: dioda
+const LED := {"red": Color("#d8454f"), "green": Color("#5ccf7c"), "yellow": Color("#e7cf55")}  # KEEP_COLOR: dioda
 
 var frac := 0.0
 var led := ""

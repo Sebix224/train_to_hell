@@ -814,7 +814,7 @@
   "mix": {}
  },
  "prints": {
-  "_": "Wydruki (schemat dla autorki, opis w SCHEMATY.md). Rzecz w „list”: {\"kind\": \"gazeta|fragment książki|ulotka|…\", \"head\": \"nagłówek\", \"lines\": [\"1–3 zdania\"], \"faction\": \"id frakcji (można pominąć)\", \"hint\": \"nic|kłamca|zdrajca\"}; zamiast tekstu lista wariantów; „mix” jak w monitorze, słowa w klamrach jak w rozmowach. Wydruk bierze to, co konduktor ostatnio czytał na monitorze, a bez tego losuje stąd. Gdzie gracz czyta wydruk i jak działa wskazówka, czeka na autorkę.",
+  "_": "Wydruki (schemat dla autorki, SCHEMATY.md, pkt 5). Autorka (18 grudnia): książki, gazety i inne rzeczy, które wybiera pasażer; widać tylko okładkę (1 strona). Rzecz w „list”: {\"kind\": \"książka|gazeta|…\", \"head\": \"tytuł na okładce\"}; zamiast tekstu lista wariantów.",
   "words": {},
   "mix": {},
   "list": []
@@ -1759,6 +1759,22 @@
   "growl": "{pet} warczy.",
   "bye": "Pożegnaj się"
  },
+ "docTalk": {
+  "_": "Autorka, 18 grudnia: przy pierwszej utracie części ciała konduktor prosi pasażerów o pomoc; lekarz (zasady: ratuje życie bez względu na to, czyje) zatrzymuje krwotok. Szkic Claude'a z raportu 17 grudnia, zatwierdzony. `ask` mówi konduktor na głos, `lines` jak w sciTalk (`me` konduktor, `him` lekarz). Sojusznikiem zostaje tylko według zasad sojuszników; inaczej myśl t47.",
+  "ask": "Pomocy! Jest tu lekarz?",
+  "lines": [
+   {
+    "me": "",
+    "him": "Jestem. Proszę się nie ruszać."
+   },
+   {
+    "me": "Pomagasz mi?",
+    "him": "Ratuję życie. Nie pytam czyje."
+   }
+  ],
+  "fact": "Zatrzymał mi krwotok.",
+  "factF": "Zatrzymała mi krwotok."
+ },
  "sciTalk": {
   "_": "Odpowiedź autorki (11 grudnia): rozmowa z naukowcem przed sojusznikami (8e, wariant A), jej wersja z poprawioną pisownią. Dopiski Claude na prośbę autorki: pierwsze zdanie konduktora (opaski: zielona to lekarz; dlatego podszedł akurat do niego), czego szuka (`what`, zależnie od tego, co trzeba zbudować), mama i babcia (skąd naukowiec zna starszą panią konduktorkę), samo „Do widzenia.” i myśl konduktora pod nosem (`after`); do poprawy przez autorkę. Naukowiec to zawsze mężczyzna (inżynier, niebieska opaska). `me` mówi konduktor (przycisk), `him` naukowiec (lista = kilka stron z „Dalej”).",
   "lines": [
@@ -2176,6 +2192,18 @@
    "ev": "",
    "_": "pierwsze kasowanie bez maszynki: konduktor rozumie, jak kobieta z pierwszego testu zabiła pasażera (propozycja Claude'a, autorka 17 grudnia: „Tak, zrób tak”; kod: Ext.punch)",
    "text": "Tak to zrobiła."
+  },
+  {
+   "id": "t47",
+   "ev": "",
+   "_": "autorka, 18 grudnia: gdy lekarz nie może zostać sojusznikiem albo nikt nie odpowiada; myśl, żeby później kogoś znaleźć (kod: Cond.doc_finish)",
+   "text": "Lekarz w wagonie by się przydał."
+  },
+  {
+   "id": "t48",
+   "ev": "",
+   "_": "autorka, 18 grudnia: konduktor po 1. śmierci przechodzi przez wagony i trafia na chłodnię (kod: Cond.cold_found); słowa autorki, poprawione tylko znaki",
+   "text": "Co to, kurwa, jest? Na co to jest? Dlaczego duch mi o tym nie mówił?"
   }
  ],
  "_thoughts": "Myśli konduktora wybrane przez autorkę 17 grudnia (z 20 propozycji Claude'a; 7, 12, 15 i 17 w jej wersji). Każda raz na całą grę. Autorka wie, że głosów w radiu w ostateczności nikt nie mówi (informacja tylko dla Claude'a).",
@@ -2195,5 +2223,10 @@
     "me": "Proszę wybaczyć, pomyliłem panią najwyraźniej z kimś innym."
    }
   ]
+ },
+ "curios": {
+  "_": "Autorka (18 grudnia): ciekawostki o tym, co było kiedyś (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu). Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa), title, text; dla talk także lines: [{him, ok, bad: [...]}].",
+  "title": "Ciekawostki",
+  "list": []
  }
 }

@@ -52,6 +52,9 @@ func _ready() -> void:
 	_pets_scares()
 	_dark(keep_dark)
 	_sci_talk()
+	_doc_talk()
+	_cold()
+	_curios()
 	_radio(keep_dark)
 	_thoughts()
 	_parts_10_11()
@@ -276,10 +279,9 @@ func _mixer() -> void:
 	Data.story.monitor = keep_m
 	Cond.monitor_open(false)
 	var keep_p: Dictionary = (Data.story.prints as Dictionary).duplicate(true)
-	Data.story.prints.list = [{"kind": "gazeta", "head": ["G1", "G2"], "lines": ["L {x}."], "hint": "kłamca"}]
-	Data.story.prints.words = {"x": ["y"]}
+	Data.story.prints.list = [{"kind": "książka", "head": ["G1", "G2"]}]
 	var pp := Cond.print_pick()
-	ok(String(pp.get("kind", "")) == "gazeta" and ["G1", "G2"].has(String(pp.get("head", ""))) and String(pp.lines[0]) == "L y." and String(pp.hint) == "kłamca", "wydruk bez monitora: losowo z listy autorki")
+	ok(String(pp.get("kind", "")) == "książka" and ["G1", "G2"].has(String(pp.get("head", ""))) and not pp.has("lines"), "wydruk: sama okładka (rodzaj i tytuł) z listy autorki")
 	Data.story.prints = keep_p
 	ok(Cond.print_pick().is_empty(), "bez treści autorki wydruk jest pusty")
 
@@ -339,10 +341,10 @@ func _syringes() -> void:
 	ok(not ids.call().has("strz_bialy"), "przepis na strzykawkę dopiero, gdy gracz jakąś znalazł")
 	Cond._give("strz_bialy", 1)
 	Cond._give("strz_zielony", 1)
-	ok(ids.call().has("strz_bialy") and not ids.call().has("strz_zielony") and Cond.info_known("green"), "białą strzykawkę zrobisz z przedmiotów; zielonej bez ulepszenia nie")
-	Game.meta.upgrades["v_green"] = 1
-	ok(ids.call().has("strz_zielony"), "ulepszenie „Zielony lek” odblokowuje przepis")
-	Game.meta.upgrades.erase("v_green")
+	ok(ids.call().has("strz_bialy") and not ids.call().has("strz_zielony") and Cond.info_known("green"), "białą strzykawkę zrobisz z przedmiotów; zielonej bez naukowca nie")
+	Cond.learned_jobs()["biochemik"] = true
+	ok(ids.call().has("strz_zielony"), "naukowiec-sojusznik wynajduje zielony lek (przepis)")
+	Cond.learned_jobs().erase("biochemik")
 	var seen := false
 	Game.meta.loops = 2
 	for i in 40:
@@ -350,7 +352,7 @@ func _syringes() -> void:
 		Cond._open_suitcase()
 		if int(v.meds.get("strz_zielony", 0)) > 0:
 			seen = true
-	ok(not seen, "bez ulepszenia zielonej strzykawki nie ma w walizkach")
+	ok(not seen, "bez naukowca zielonej strzykawki nie ma w walizkach")
 
 
 func _p26_29() -> void:
@@ -1446,7 +1448,7 @@ func _prompt7() -> void:
 	yel.toWork = false
 	yel.ticket = true
 	Ext.punch(yel.id, null, null)
-	ok(Cond.led_state() == "green", "Dioda: wraca z pracy, ale skasowany, więc zielona (tylko skasowany albo nie)")
+	ok(Cond.led_state() == "yellow", "P7: żółta dioda: w drugiej połowie cyklu wraca z pracy")
 	ok(Cond.ticket_kind(grn) == Cond.ticket_kind(grn) and Cond.ticket_kind(yel) == "home", "P7: dioda bez losowania (zawsze ta sama dla tej samej osoby)")
 	# Prompt 32: każdy wysiada na swoim przystanku pracy albo domu
 	var here := Cond._here_stop()
@@ -3846,6 +3848,139 @@ func _sci_talk() -> void:
 	Cond.sci_talk_board()
 	ok(r.passengers.size() == n1, "Naukowiec: raz na całą grę")
 	Bus.v2_event.disconnect(rec)
+
+
+## Autorka (18 grudnia): pierwsza utrata ręki lub nogi: „Pomocy! Jest tu lekarz?”. Lekarz zatrzymuje krwotok;
+## sojusznikiem zostaje tylko według zasad, inaczej myśl „Lekarz w wagonie by się przydał.”
+func _doc_talk() -> void:
+	for with_doc in [true, false]:
+		Game.meta = Game.new_meta()
+		Game.meta.v2 = {}
+		Cond._ensure_meta()
+		Game.meta.v2.life0Done = true
+		Game.meta.loops = 3
+		Game.start_run({"pet": "dog"})
+		var r = Game.run
+		r.turn = false
+		r.phase = "travel"
+		Game.meta.v2.allyOpen = true
+		Game.meta.v2.journalOpen = true
+		Game.meta.v2.found["kn_pax"] = true
+		var doc: Dictionary = {}
+		for p in r.passengers:
+			if String(p.get("job", "")) == "lekarz":
+				p.job = "kucharz"
+			if with_doc and doc.is_empty() and not Cond.pax_special(p) and not bool(p.get("traitor", false)) and not bool(p.get("impost", false)) and not bool(p.get("gapa", false)) and p.get("stow") == null:
+				doc = p
+				p.job = "lekarz"
+				p.empathy = true
+		Ext.on_body_taken("prawa_reka")
+		ok(bool(r.v2.get("docDue", false)) and Ext.bleeding_key() != "", "Lekarz: po utracie ręki konduktor zawoła")
+		Cond._tick_doc()
+		ok(not bool(r.v2.get("docDue", false)) and bool(Game.meta.v2.get("docDone", false)), "Lekarz: raz na grę")
+		var t47 := String(Data.story.thoughts.filter(func(x): return String(x.id) == "t47")[0].text)
+		if not with_doc:
+			ok(Cond._v().thinkQ.has(t47), "Lekarz: nie ma lekarza, myśl „Lekarz w wagonie by się przydał.”")
+			continue
+		ok(bool(doc.get("docTalk", false)) and int(doc.wagon) == Cond.wagon() and bool(doc.get("chat", false)) and Cond.pax_special(doc), "Lekarz: przychodzi do wagonu konduktora")
+		var d := Cond.speak(doc.id)
+		ok(String(d.get("kind", "")) == "docTalk" and String(d.text).contains("Proszę się nie ruszać") and String(d.options[0].label) == "Pomagasz mi?", "Lekarz: pierwsza kwestia")
+		Cond.dialog_choose(doc.id, "doc_next")
+		d = Cond.speak(doc.id)
+		ok(String(d.text).contains("Nie pytam czyje") and String(d.options[0].id) == "doc_end", "Lekarz: druga kwestia")
+		Cond.dialog_choose(doc.id, "doc_end")
+		ok(Ext.bleeding_key() == "" and bool(doc.get("docDone", false)) and Cond.pax_noted(doc), "Lekarz: krwotok zatrzymany, wpis w dzienniku")
+		ok(not Cond.ally_of(doc.id).is_empty() and not Cond._v().thinkQ.has(t47), "Lekarz: zostaje sojusznikiem według zasad")
+		Ext.on_body_taken("lewa_reka")
+		ok(not bool(r.v2.get("docDue", false)), "Lekarz: drugi raz już nie woła")
+
+
+## Autorka (18 grudnia): chłodnia od 2. życia, myśl t48 przy pierwszym wejściu do toalety, chowanie ciał.
+func _cold() -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 0
+	Game.start_run({"pet": "dog"})
+	Cond.go("toaleta")
+	ok(not Cond.cold_open() and not Cond.cold_known(), "Chłodnia: w 1. życiu jej nie ma")
+	Game.meta.loops = 1
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	Cond._v().thinkQ = []
+	Cond.go("toaleta")
+	var t48 := String(Data.story.thoughts.filter(func(x): return String(x.id) == "t48")[0].text)
+	ok(Cond.cold_known() and Cond._v().thinkQ.has(t48), "Chłodnia: po 1. śmierci konduktor ją znajduje, myśl t48")
+	Game.meta.v2.firstTestDone = true
+	var chance: float = Data.v2.suddenDeath.chance
+	Data.v2.suddenDeath.chance = 1.0
+	var got := {}
+	var rec := func(kind: String, info: Dictionary):
+		if kind == "sudden_death":
+			got.clear()
+			got.merge(info)
+	Bus.v2_event.connect(rec)
+	Cond.sudden_death()
+	ok(bool(got.get("cold", false)) and Cond.cold_hide() and Cond.bodies().size() == 1, "Chłodnia: „Schowaj ciało” po nagłej śmierci")
+	Cond._v().sdLast = -999
+	Cond.sudden_death()
+	Cond.cold_hide()
+	Cond._v().sdLast = -999
+	got.clear()
+	Cond.sudden_death()
+	ok(Cond.bodies().size() == 2 and not bool(got.get("cold", true)), "Chłodnia: mieści dwa ciała")
+	Bus.v2_event.disconnect(rec)
+	Data.v2.suddenDeath.chance = chance
+	r.demon = {"short": 2, "stage": "shortage"}
+	ok(Cond.cold_give() and not Cond.cold_can_give() and Cond.bodies().size() == 1, "Chłodnia: u demona ciało raz na wizytę")
+	r.demon = null
+	r.stats.stations = int(r.stats.stations) + 30
+	Cond.cold_tick()
+	ok(Cond.bodies().is_empty(), "Chłodnia: ciało psuje się po dniu")
+
+
+## Autorka (18 grudnia): ciekawostki w miejscach i w krótkiej rozmowie (właściwe zdania); teksty tylko od autorki.
+func _curios() -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 2
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.turn = false
+	r.phase = "travel"
+	ok(Cond.curio_try("mirror").is_empty() and Cond.curios().is_empty(), "Ciekawostki: bez tekstów autorki nic się nie pokazuje")
+	var keep: Dictionary = (Data.story.curios as Dictionary).duplicate(true)
+	var keep_ch = Data.v2.curios.duplicate()
+	Data.v2.curios.chance = 1.0
+	Data.v2.curios.talkChance = 1.0
+	Data.story.curios.list = [{"id": "c1", "where": "mirror", "title": "T1", "text": "X1."},
+		{"id": "c2", "where": "talk", "title": "T2", "text": "X2.", "lines": [{"him": "A?", "ok": "Dobre.", "bad": ["Złe."]}, {"him": "B?", "ok": "Dobre 2.", "bad": ["Złe 2."]}]}]
+	var c := Cond.curio_try("mirror")
+	ok(String(c.get("id", "")) == "c1" and Cond.curio_try("mirror").is_empty() and Cond.curios().size() == 1, "Ciekawostki: z lustra, raz na całą grę")
+	var pa: Dictionary = {}
+	var pb: Dictionary = {}
+	for p in r.passengers:
+		if Cond.pax_special(p) or p.get("need") != null or bool(p.get("traitor", false)) or p.has("impost") or bool(p.get("gapa", false)):
+			continue
+		if pa.is_empty():
+			pa = p
+		elif pb.is_empty():
+			pb = p
+	var d := Cond.speak(pa.id)
+	ok(String(d.get("kind", "")) == "curio" and String(d.text).contains("A?") and d.options.size() == 2, "Ciekawostki: krótka rozmowa, do wyboru dobre i złe zdanie")
+	Cond.dialog_choose(pa.id, "curio_bad")
+	ok(bool(pa.get("curioDone", false)) and not Cond.curios_found().has("c2"), "Ciekawostki: złe zdanie kończy rozmowę")
+	d = Cond.speak(pb.id)
+	Cond.dialog_choose(pb.id, "curio_ok")
+	d = Cond.speak(pb.id)
+	ok(String(d.text).contains("B?"), "Ciekawostki: drugi krok rozmowy")
+	Cond.dialog_choose(pb.id, "curio_ok")
+	ok(Cond.curios_found().has("c2") and Cond.curios().size() == 2, "Ciekawostki: właściwe zdania dają ciekawostkę do Kolekcji")
+	Data.story.curios = keep
+	Data.v2.curios = keep_ch
 
 
 ## Radio (autorka wybrała 3. pomysł): zostaje po ciemności, szumi przed następną, czysty dźwięk chroni wagon,

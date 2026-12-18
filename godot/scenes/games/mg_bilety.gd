@@ -67,10 +67,10 @@ func _settle(swap: bool) -> void:
 	if swap:
 		tickets[model.picked].set_picked(false)
 		tickets[model.final_pick].set_picked(true)
-		say("Zamieniasz bilet. Demon się śmieje.")
+		say("Zamieniasz bilet.")
 	else:
-		say("Zostajesz przy swoim. Demon się śmieje.")
-	set_status("Demon odwraca wszystkie.")
+		say("Zostajesz przy swoim.")
+	set_status("")
 	await wait(620)
 	if not alive():
 		return
@@ -88,5 +88,5 @@ func _settle(swap: bool) -> void:
 	if r.win:
 		say("Bilet jest ważny. Demon prycha.")
 	else:
-		say("Pusty. Zamiana tym razem nie pomogła. Demon się śmieje." if swap else "Pusty. Demon się śmieje.")
+		say("Pusty. Zamiana tym razem nie pomogła." if swap else "Pusty.")
 	end(r.win, "Bilet po zamianie." if swap else "Twój pierwszy wybór.")

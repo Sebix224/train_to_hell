@@ -625,11 +625,26 @@ func show_life0_end(text: String) -> void:
 	add_child(_l0_end)
 
 
+func _cold_answer(hide: bool) -> void:
+	if hide:
+		Cond.cold_hide()
+	else:
+		Cond.cold_skip()
+	hide_overlay()
+
+
 ## Prompt 28: czerwona dioda zaczyna rozmowę; pasażerowie czasem mówią sami, w tle (gra się nie zatrzymuje).
 func _on_v2_talk(kind: String, info: Dictionary) -> void:
 	if mode != "game":
 		return
 	match kind:
+		"curio":
+			# autorka (18 grudnia): ciekawostka o tym, co było kiedyś
+			ov.show_note(str(info.get("title", "")), str(info.get("text", "")))
+		"sudden_death":
+			# autorka (18 grudnia): ciało można schować w chłodni, gdy konduktor ją zna i jest miejsce
+			if bool(info.get("cold", false)):
+				ov.show_confirm(str(info.get("name", "")), "", "Zostaw", _cold_answer.bind(false), "Schowaj ciało", _cold_answer.bind(true))
 		"self_say":
 			# słowa samego konduktora (jego kolor), np. po znalezieniu skrawka o maszynie
 			if str(info.get("text", "")) != "":
@@ -1481,6 +1496,7 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			Game.click_vermin(int(hit.id), logical.x, logical.y)
 		"loot":
 			Game.click_loot(int(hit.id), logical.x, logical.y)
+			Cond.curio_try("lost")
 		"pet", "coco":
 			Game.click_pet()
 		"need", "exclaim":
@@ -1511,15 +1527,22 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 		"bed":
 			Cond.rest()
 		"stash", "chest":
+			Cond.curio_try("stash" if str(hit.type) == "stash" else "room")
 			ov.show_storage(str(hit.type))
 		"journal":
 			_hud_open("journal")
 		"mirror":
+			Cond.curio_try("mirror")
 			_hud_open("mirror")
 		"monitor":
 			_hud_open("monitor")
 		"cabinet":
+			Cond.curio_try("cabinet")
 			_hud_open("cabinet")
+		"cold":
+			Cond.cold_found()
+			Cond.curio_try("cold")
+			ov.show_cold()
 		"door_left":
 			_door(hit, -1)
 		"door_right":
@@ -1945,7 +1968,7 @@ func _speak(pid: int) -> Dictionary:
 		text = "%s (%s ×%d)" % [str(p.get("needLine", "Potrzebuję pomocy.")), Data.item_name(str(need.item)), int(need.n)]
 		opts.append({"id": "give", "label": "Daj %s ×%d" % [Data.item_name(str(need.item)), int(need.n)], "ok": Game.has({need.item: need.n})})
 	else:
-		text = str(p.get("quirk", "Patrzy na ciebie i czeka."))
+		text = str(p.get("quirk", ""))
 	if Ext.can_talk(pid):
 		opts.append({"id": "talk", "label": "Porozmawiaj", "ok": true})
 	opts.append({"id": "close", "label": "Odejdź", "ok": true})

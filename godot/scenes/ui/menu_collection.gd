@@ -48,6 +48,17 @@ func rebuild() -> void:
 			var l := K.lbl("• " + str(a.get("name", "")), 14, Pal.KARTON, "maszyna", true)
 			l.name = "Achv_" + str(a.get("id", ""))
 			add_child(l)
+	# autorka (18 grudnia): ciekawostki o tym, co było kiedyś; widać tylko znalezione
+	var cur: Array = Cond.curios()
+	if not cur.is_empty():
+		add_child(K.sep_line(Pal.KARTON_2))
+		add_child(K.title(str(Data.story.get("curios", {}).get("title", "Ciekawostki")), 24, Pal.KARTON))
+		for c in cur:
+			var l := K.lbl("• " + str(c.get("title", "")), 14, Pal.KARTON, "maszyna", true)
+			l.name = "Curio_" + str(c.get("id", ""))
+			l.tooltip_text = str(c.get("text", ""))
+			l.mouse_filter = Control.MOUSE_FILTER_PASS
+			add_child(l)
 	add_child(K.sep_line(Pal.KARTON_2))
 	add_child(K.title("Przystanki", 24, Pal.KARTON))
 	var j := _journal()

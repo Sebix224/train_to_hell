@@ -308,7 +308,7 @@ static func mirror() -> Control:
 	inner.add_child(col)
 	var look := ""
 	if il.is_empty():
-		look = "Z lustra patrzy konduktor w mundurze. Trzydzieści dwa lata, a oczy starsze."
+		look = ""
 	else:
 		look = str(il.get("mirror", st.get("mirror", "")))
 		if look == "":

@@ -130,6 +130,20 @@ func show_storage(kind: String) -> void:
 	ui.show_overlay(s[0])
 
 
+## Autorka (18 grudnia): chłodnia w toalecie; ciała psują się po dniu.
+func show_cold() -> void:
+	var s := _sheet(true, 520)
+	var v: VBoxContainer = s[1]
+	v.add_child(_h2("Chłodnia", true))
+	var b: Array = Cond.bodies()
+	for e in b:
+		v.add_child(K.lbl(String(e.get("name", "")), 14, Pal.KARTON, "maszyna"))
+	if b.is_empty():
+		v.add_child(K.lbl("Pusto.", 13, Pal.KARTON_3, "maszyna"))
+	_btns(v).add_child(K.btn("Zamknij", "lamp_dark", func(): ui.hide_overlay()))
+	ui.show_overlay(s[0])
+
+
 # ---------------------------------------------------------------- intro i nowa pętla
 
 func show_intro() -> void:

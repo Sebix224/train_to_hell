@@ -92,7 +92,7 @@ func _peek() -> void:
 	var info: Dictionary = model.use_peek()
 	var text := ("Figura" if info.figure else "Nie figura") + ", kolor " + ("czerwony" if info.red else "czarny") + "."
 	note.text = "Podgląd: " + text
-	say("Podglądasz kartę. Demon się śmieje.")
+	say("Podglądasz kartę.")
 	_ask_guess()
 
 
@@ -113,7 +113,7 @@ func _guess(dir: String) -> void:
 			say("Trzy razy z rzędu. Demon prycha.")
 			end(true, line)
 		else:
-			say("Równa wartość. Remis liczy się na korzyść demona." if r.tie else "Błąd. Wystarczy jeden. Demon się śmieje.")
+			say("Równa wartość. Remis liczy się na korzyść demona." if r.tie else "Błąd. Wystarczy jeden.")
 			end(false, line)
 		return
 	sfx("thunk")

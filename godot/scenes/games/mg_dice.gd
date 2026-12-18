@@ -90,7 +90,7 @@ func _throw_round() -> void:
 
 func _reroll() -> void:
 	sfx("dice")
-	say("Przerzucasz. Demon patrzy z kpiną.")
+	say("Przerzucasz.")
 	set_odds("")
 	model.reroll()
 	sum_me.text = "–"
@@ -139,5 +139,5 @@ func _settle() -> void:
 	if o == "win":
 		say("Twoja suma jest wyższa. Demon przestaje się śmiać.")
 	else:
-		say("Suma demona jest wyższa. Demon się śmieje.")
+		say("Suma demona jest wyższa.")
 	end(o == "win", "Wynik: " + score)

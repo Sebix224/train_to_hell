@@ -577,6 +577,8 @@ const TOILET_WIN := Rect2i(108, 46, 48, 50)
 const TOILET_MIRROR := Rect2(202, 40, 76, 94)
 const MIRROR_GLASS := Rect2i(210, 52, 60, 76)
 const TOILET_CABINET := Rect2(292, 52, 50, 64)
+## Autorka (18 grudnia): chłodnia od 2. życia, przy prawych drzwiach toalety (szafa przerobiona z lodówką sklepową).
+const TOILET_COLD := Rect2(386, 66, 44, 144)
 
 var room: Texture2D
 var toilet: Texture2D

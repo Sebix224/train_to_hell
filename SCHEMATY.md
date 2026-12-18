@@ -92,19 +92,14 @@ Gra bierze jeden nagłówek, 1–3 zdania i czasem zdjęcie. Działają warianty
 
 ## 5. Wydruki
 
-Teraz: wydruk to przedmiot „Wydruk” (4 kartki i tusz, 20 s w maszynie do przekładania książek). Pasażerowie kupują go za 16. Nie ma na nim żadnej treści, bo monitor jest pusty i szumi.
+Twoja odpowiedź (18 grudnia): wydruk to książka, gazeta albo inna rzecz, którą wybiera pasażer; widać tylko okładkę (1 strona). Teraz w grze: wydruk to przedmiot „Wydruk” (4 kartki i tusz, 20 s w maszynie do przekładania książek); pasażerowie kupują go za 16.
 
-Schemat jednego wydruku (klucz `prints`):
+Schemat jednej okładki (klucz `prints`):
 
 | Pole | Co wpisać |
 | --- | --- |
-| Rodzaj | gazeta, fragment książki, ulotka, rozkład, przepis, list, plakat… |
-| Nagłówek | kilka wariantów |
-| Zdania | 1–3, kilka wariantów |
-| Frakcja | z której frakcji (można pominąć) |
-| Wskazówka | nic, kłamca albo zdrajca: drobny szczegół, który pomaga rozpoznać kłamcę albo zdrajcę z tej frakcji |
-
-W grze: każdy wydruk dostaje treść, to, co konduktor ostatnio czytał na monitorze, a gdy nic nie czytał, wylosowaną z `prints` (warianty i słowa w klamrach działają jak w rozmowach). Na razie treści nigdzie nie widać. Gdzie gracz ma ją czytać i jak działa wskazówka, czekam na twoje zasady.
+| Rodzaj | książka, gazeta, czasopismo, ulotka, rozkład… |
+| Tytuł na okładce | kilka wariantów |
 
 ## 6. Symulacja (1101 minut, teraz 2376)
 
@@ -183,3 +178,18 @@ Bez powtórek: każdy banknot ma 8 cech (waluta, kształt, środek, kolor, ramka
 Własny banknot: gracz składa go z części znalezionych banknotów (kształt, ramka, kropki albo kreski, twarz albo rzecz ze środka, kolor).
 
 Osiągnięcia: pierwszy banknot, 10, 50, 100 banknotów; własny banknot.
+
+## 10. Ciekawostki (autorka, 18 grudnia)
+
+O tym, co było kiedyś: walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu. Każda znaleziona ciekawostka zostaje na całą grę i widać ją w menu, w Kolekcji (tytuł, a po najechaniu treść). Teraz w grze lista jest pusta, więc nic się nie pokazuje.
+
+Schemat jednej ciekawostki (klucz `curios.list`):
+
+| Pole | Co wpisać |
+| --- | --- |
+| Gdzie | skrytka, rzeczy zgubione, dron, toaleta, chłodnia, szafka, lustro, pokój albo rozmowa |
+| Tytuł | krótki, do Kolekcji |
+| Treść | 1–3 krótkie zdania (karteczka, która się pokazuje) |
+| Rozmowa (tylko „rozmowa”) | kilka kroków: co mówi pasażer, jedno dobre zdanie konduktora i 1–2 złe; złe zdanie kończy rozmowę, ciekawostka zostaje do znalezienia u kogoś innego |
+
+W grze: przy kliknięciu miejsca jest 15% szansy na ciekawostkę z tego miejsca, której jeszcze nie masz; zwykły pasażer ma 10% szansy, że zacznie krótką rozmowę o ciekawostce (`v2_rules.curios`).

@@ -1595,7 +1595,7 @@ func resolve_shortage() -> void:
 	if int(d.short) <= 0:
 		after_deal()
 		return
-	if float(r.items.osobliwosci) < 1.0 and body_left().is_empty() and not Ext.can_give_train():
+	if float(r.items.osobliwosci) < 1.0 and body_left().is_empty() and not Ext.can_give_train() and not Cond.cold_can_give():
 		die("tribute")
 		return
 	d.stage = "shortage"
@@ -1868,6 +1868,10 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 				d.short = maxi(0, int(d.short) - 2)
 				calc()
 				Bus.sfx.emit("thunk")
+				resolve_shortage()
+		"shortage:cold":
+			if Cond.cold_give():
+				d.short = int(d.short) - 1
 				resolve_shortage()
 		"shortage:osobliwosc":
 			if float(r.items.osobliwosci) >= 1.0:

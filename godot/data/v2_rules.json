@@ -1,6 +1,8 @@
 {
  "journalPause": 5.0,
  "suddenDeath": {"_": "Autorka (17 grudnia): więcej nagłych śmierci w wagonie, jak przy pierwszym teście (zdrajcy zabierają czas bez maszynki). Po pierwszym teście; szansa po odjeździe, najmniej minGap przystanków odstępu.", "on": true, "chance": 0.08, "minGap": 10},
+ "curios": {"_": "Autorka (18 grudnia): ciekawostki o tym, co było kiedyś (teksty autorki w story_v2.curios.list). chance: szansa przy kliknięciu miejsca; talkChance: szansa, że zwykły pasażer ma krótką rozmowę o ciekawostce.", "chance": 0.15, "talkChance": 0.1},
+ "cold": {"_": "Autorka (18 grudnia): chłodnia (szafa przerobiona z lodówką sklepową) w toalecie, od 2. życia; myśl t48 przy pierwszym wejściu. Po nagłej śmierci „Schowaj ciało” (najwyżej cap ciał); u demona ciało spłaca 1 brakującą osobę, raz na wizytę; ciało psuje się po dniu (keep przystanków: 2→17→2).", "cap": 2, "keep": 30},
  "pace": {"_": "Autorka (17 grudnia): 1. życie ok. 30 min, cała gra ok. kilku wieczorów, bez ujmowania zbierania informacji, rzeczy, ciekawostek i kolekcji. Głód demona rośnie o hungerStep na podróż (było 0,7), podróż trwa journeyCycles wizyt u demona (było 2–6); byLife nadpisuje dla numeru życia. Od 3. życia głód rośnie jeszcze o lifeGrow na każde życie (najwyżej growCap razy), bo konduktor jest coraz silniejszy, a życia nie mogą się wydłużać. pointMul: punkty po śmierci razy tyle (krótsze życia, to samo tempo drzewka).", "hungerStep": 1.6, "journeyCycles": [2, 3], "lifeGrow": 0.45, "growCap": 8, "pointMul": 3.5, "byLife": {"1": {"hungerStep": 1.4, "journeyCycles": [2, 3]}}},
  "ending": {"_": "Odpowiedź autorki: przy ok. 75% ulepszeń kartka o maszynie (skrawek); gracz daje ją naukowcom-sojusznikom, a oni w drodze do pracy mówią, co zebrać, aż zbierze wszystko. Pod koniec coraz więcej ataków. Kroki i maszyny pomocnicze zaproponował Claude.",
   "notePct": 0.75, "_apart": "Pomysł autorki (kolejka, pkt 13): węzeł k_bare po skrawku o wybuchu; z inżynierem (fach poznany) i naukowcem-sojusznikiem w pociągu konduktor rozbiera maszynkę raz na życie; każda część działa z szansą apartChance, co najmniej jedna.", "apartSkill": "k_bare", "apartParts": ["cewki", "przewody_wn", "kondensator", "zasilacz", "rezonator", "stabilizator"], "apartChance": 0.5, "_stepGap": "Odpowiedź autorki: w 11. części kroki bardziej rozłożone; tyle przystanków po oddaniu części, zanim naukowiec powie o następnym kroku.", "stepGap": 25, "scientists": ["uczony", "inzynier", "chemik", "biochemik", "biolog"], "callAfter": [15, 35],
@@ -54,7 +56,7 @@
  "_medsSyringes": "Autorka (17 grudnia): tylko 3 strzykawki, każda na kilka rzeczy z jednej dziedziny (jak opaski); podział Claude'a: biała = emocje (strach, presja, bezsenność i dezorientacja), żółta = ból (ból głowy i słabość, oparzenia), zielona = ciało (krwotok, gorączka i dreszcze, mdłości i zawroty głowy).",
  "meds": {
   "strz_bialy": {"name": "Strzykawka z białym lekiem", "price": 18, "inject": ["fear", "press"], "ills": ["bezsennosc"]},
-  "strz_zielony": {"name": "Strzykawka z zielonym lekiem", "price": 18, "inject": ["bleed"], "ills": ["goraczka", "mdlosci"], "tree": "v_green"},
+  "strz_zielony": {"name": "Strzykawka z zielonym lekiem", "price": 18, "inject": ["bleed"], "ills": ["goraczka", "mdlosci"], "sci": true},
   "strz_presja": {"name": "Strzykawka z żółtym lekiem", "price": 18, "inject": [], "ills": ["slabosc", "oparzenia"]},
   "masc": {"name": "Maść na oparzenia", "price": 14, "illness": "oparzenia"},
   "tabl_usp": {"name": "Tabletki uspokajające", "price": 12, "illness": "bezsennosc"},
@@ -97,7 +99,7 @@
    {"id": "krople", "name": "Krople z kwiatu (na omdlenia)", "in": {"lisc": 4, "fiolka": 1}, "out": {"krople": 2}, "time": 30},
    {"id": "strz_bialy", "name": "Strzykawka z białym lekiem", "in": {"lisc": 2, "fiolka": 1, "szklo": 1}, "out": {"strz_bialy": 1}, "time": 25},
    {"id": "strz_presja", "name": "Strzykawka z żółtym lekiem", "in": {"lisc": 2, "alkohol": 1, "szklo": 1}, "out": {"strz_presja": 1}, "time": 25},
-   {"id": "strz_zielony", "name": "Strzykawka z zielonym lekiem", "in": {"czarny_kwiat": 1, "fiolka": 1, "szklo": 1}, "out": {"strz_zielony": 1}, "time": 30, "tree": "v_green"}
+   {"id": "strz_zielony", "name": "Strzykawka z zielonym lekiem", "in": {"czarny_kwiat": 1, "fiolka": 1, "szklo": 1}, "out": {"strz_zielony": 1}, "time": 30, "sci": true}
   ],
   "sol": [
    {"id": "sol", "name": "Sól z odparowanej wody", "in": {"woda": 2}, "out": {"sol": 1}, "time": 20}
@@ -188,7 +190,7 @@
   "pool": [
    [{"id": "ubrania", "n": [1, 3], "w": 3}, {"id": "kartki", "n": [3, 8], "w": 3}, {"id": "woda", "n": [1, 3], "w": 3}, {"id": "ryz", "n": [1, 2], "w": 2}, {"id": "makaron", "n": [1, 2], "w": 2},
     {"id": "sol", "n": [1, 1], "w": 1.5}, {"id": "pieprz", "n": [1, 1], "w": 1.5}, {"id": "bandaz", "n": [1, 2], "w": 1.5}, {"id": "igla", "n": [1, 1], "w": 1}, {"id": "nic", "n": [1, 3], "w": 2},
-    {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}, {"id": "strz_bialy", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_zielony", "n": [1, 1], "w": 0.6, "med": true, "tree": "v_green"}],
+    {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}, {"id": "strz_bialy", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_zielony", "n": [1, 1], "w": 0.6, "med": true, "sci": true}],
    [{"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},
     {"id": "warzywa", "n": [1, 3], "w": 2}, {"id": "alkohol", "n": [1, 1], "w": 1}, {"id": "okladka", "n": [1, 1], "w": 1}, {"id": "masc", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_presja", "n": [1, 1], "w": 0.6, "med": true}],
    [{"id": "fiolka", "n": [1, 1], "w": 1}, {"id": "osobliwosci", "n": [1, 1], "w": 0.6}, {"id": "zloto", "n": [1, 1], "w": 0.5}, {"id": "film", "n": [1, 1], "w": 0.6}]

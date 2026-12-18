@@ -115,7 +115,7 @@ func _remove_last() -> void:
 func _discard() -> void:
 	set_odds("")
 	var c: Dictionary = model.discard()
-	say("Wyrzucasz kartę. Demon się śmieje.")
+	say("Wyrzucasz kartę.")
 	set_status("Odrzucono: " + M.card_name(c) + ".")
 	_remove_last()
 	_paint_totals(perks.peek)
@@ -168,7 +168,7 @@ func _hit() -> void:
 
 
 func _lost_bust() -> void:
-	say("Za dużo. Demon się śmieje.")
+	say("Za dużo.")
 	end(false, "Przebicie: %d." % M.hand_total(model.me))
 
 
@@ -203,9 +203,9 @@ func _demon_turn() -> void:
 	var b := M.hand_total(model.demon)
 	var win: bool = model.win()
 	if b > 21:
-		say("Demon przebił. Śmieje się mimo to.")
+		say("Demon przebił.")
 	elif a == b:
 		say("Remis liczy się na korzyść demona.")
 	else:
-		say("Masz więcej. Demon przestaje się śmiać." if win else "Demon ma więcej. Śmieje się.")
+		say("Masz więcej." if win else "Demon ma więcej.")
 	end(win, "Ty %d, demon %d%s." % [a, b, " (przebicie)" if b > 21 else ""])
