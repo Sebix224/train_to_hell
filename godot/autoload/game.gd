@@ -426,7 +426,7 @@ func calc() -> Dictionary:
 		"meatMul": (1.0 + 0.04 * ph) * float(m.meatMul) * (1.0 + buff("meat")) * (1.0 + float(cp.get("meat", 0))),
 		"vigilPts": vigil_pts,
 		"vigil": minf(0.85, 1.0 - exp(-vigil_pts / 40.0)),
-		"capacity": int(Cond.pax_rule("wagonCap", 44)) + 3 * part_l("siedzenia") + int(m.capacity),
+		"capacity": int(Cond.pax_rule("wagonCap", 33)) + 3 * part_l("siedzenia") + int(m.capacity),
 		"stopDur": (10.0 + 2 * part_l("hamulce")) * body_v("prawa_noga", 1, 0.92, 0.75) * body_v("lewa_noga", 1, 0.92, 0.75),
 		"legMul": om("leg", 1.0) * (1.0 - 0.05 * part_l("sprzegi")) * body_v("pluco", 1, 1.05, 1.12),
 		"spoil": 0.12 * om("spoil", 1.0) * pow(0.7, part_l("chlodnia")) * body_v("zoladek", 1, 1.3, 2),
@@ -1693,34 +1693,11 @@ func leave_demon() -> void:
 		depart()
 
 
+## Autorka (18 grudnia): ekranu tunelu z darami nie ma (zostałość wersji 0.1). Podróż liczy się dalej
+## (numer podróży, długość następnej), a pociąg od razu jedzie dalej.
 func enter_tunnel() -> void:
 	var r = run
-	r.phase = "tunnel"
-	var count := 3 + mu("m_boon")
-	var choices := []
-	for b in Rng.shuffle(Data.boons).slice(0, count):
-		choices.append(b.id)
-	r.tunnel = {"choices": choices, "line": Rng.pick(Data.story.tunnel)}
 	meta.bestJourney = maxi(int(meta.bestJourney), int(r.journey))
-	Bus.tunnel.emit(r.tunnel)
-
-
-func choose_boon(id: String) -> void:
-	var r = run
-	if r.phase != "tunnel" or r.tunnel == null:
-		return
-	var b := Data.find_by_id(Data.boons, id)
-	if b.is_empty() or not (id in r.tunnel.choices):
-		return
-	r.boons.append(id)
-	if b.has("mods"):
-		for k in b.mods.keys():
-			if k == "clickMul" or k == "meatMul":
-				r.mods[k] = float(r.mods[k]) * float(b.mods[k])
-			else:
-				r.mods[k] = r.mods[k] + b.mods[k]
-	calc()
-	apply_fx(b.get("fx", []))
 	r.journey = int(r.journey) + 1
 	r.cycles = 0
 	r.journeyCycles = _journey_cycles()
@@ -1728,11 +1705,11 @@ func choose_boon(id: String) -> void:
 	for o in Data.omens:
 		if o.id != r.omenId:
 			others.append(o)
-	r.omenId = Rng.pick(others).id
+	if not others.is_empty():
+		r.omenId = Rng.pick(others).id
 	r.usedHalve = false
 	r.tunnel = null
 	calc()
-	_log("Podróż %d. Omen: %s." % [r.journey, omen().name], "info")
 	depart()
 
 
@@ -2107,7 +2084,7 @@ func start_run(opts: Dictionary = {}) -> void:
 	Cond.pet_carry()
 	Cond.world_carry()
 	calc()
-	add_passengers(int(Cond.pax_rule("start", 40)) + 2 * mu("m_pass"))
+	add_passengers(int(Cond.pax_rule("start", 30)) + 2 * mu("m_pass"))
 	Cond.stagger_start()
 	Cond.first_test_setup()
 	if Cond.life0_due():
@@ -2130,7 +2107,6 @@ func start_run(opts: Dictionary = {}) -> void:
 		Cond.give_luggage(free[1])
 	refill_quests()
 	calc()
-	_log("Omen tej podróży: %s." % omen().name, "info")
 	Save.save()
 
 

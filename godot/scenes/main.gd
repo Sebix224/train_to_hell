@@ -580,12 +580,8 @@ func _connect_bus() -> void:
 		close_dialog()
 		ov.show_death())
 	Bus.event_started.connect(func(ev): ov.show_event(ev))
-	Bus.tunnel.connect(func(_i):
-		hide_demon()
-		get_tree().create_timer(0.9).timeout.connect(func(): ov.show_tunnel()))
 	Bus.departed.connect(func(_i): hide_demon())
 	Bus.knowledge.connect(func(t): toast("Wiedza: %s. %s" % [t.get("name", ""), t.get("perkName", "")]))
-	Bus.challenge_done.connect(func(c): toast("Wyzwanie ukończone: " + str(c.name)))
 	Bus.black_summary.connect(func(s): toast("Zniknęło %d. Pojawiło się %d. Wygląda inaczej: %d." % [int(s.gone), int(s.came), int(s.changed)]))
 	Bus.exposed.connect(func(e): toast("Podmieniec zdemaskowany." if e.ok else "%s był sobą." % e.name))
 	Bus.arrived.connect(_on_arrived)
@@ -1363,7 +1359,7 @@ func resume_game() -> void:
 	if r.phase == "demon" and r.get("demon") != null:
 		show_demon()
 	elif r.phase == "tunnel":
-		ov.show_tunnel()
+		Game.enter_tunnel()   # stary zapis stojący na ekranie tunelu (ekranu już nie ma)
 	elif r.get("eventId") != null:
 		var ev := Data.find_by_id(Data.events, str(r.eventId))
 		if not ev.is_empty():

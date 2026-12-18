@@ -783,9 +783,11 @@ func _draw_in2(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(xc - 11, 10, 22, 4), Color("#eedeff") if a > 0.4 else Color("#5f526a"))
 		ci.draw_rect(Rect2(xc - 9, 11, 18, 1), Color("#faf5ff") if a > 0.7 else Color("#8b74a8"))
 	var ctx := _crowd_ctx()
-	_draw_table_screen(ci)
 	for e in crowd.seated():
 		crowd.draw_pax(ci, e, ctx)
+	# stoliki przed osobą siedzącą za stolikiem
+	ci.draw_texture(art.table_fore, Vector2.ZERO)
+	_draw_table_screen(ci)
 	crowd.draw_shimmer(ci)
 	# aktorzy na podłodze posortowani po wysokości stóp
 	var items: Array = []
@@ -1469,7 +1471,7 @@ func _draw_table_screen(ci: CanvasItem) -> void:
 	var e = crowd.map.get(int(sc.get("pid", -1)))
 	if e == null or e.seat < 0:
 		return
-	var bay: int = e.seat / crowd.PER_BAY
+	var bay: int = crowd.seat_bay(e.seat).x
 	if bay < 0 or bay >= Art.BAYS.size() or Art.BAYS[bay] != "comp":
 		return
 	var x: float = Art.CENTERS[bay] + Art.SCREEN_DX

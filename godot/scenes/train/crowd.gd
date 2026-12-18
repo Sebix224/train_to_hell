@@ -7,10 +7,11 @@ const Art = preload("res://scenes/train/world_art.gd")
 const DOOR_X := 23.0
 const AISLE_HIP_Y := 204.0      # biodro osoby idącej przejściem (stopy na 226)
 const WALK_SPEED := 64.0
-## Odpowiedź autorki: pasażerowie siedzą, nie stoją. W wagonie 24 miejsca: w przedziale dwie ławki
-## po trzy osoby (przy oknie, w środku, od przejścia), pod oknem bez przedziału ławka na sześć osób.
-const SEATS := 24
-const PER_BAY := 6
+## Odpowiedź autorki: pasażerowie siedzą, nie stoją. Autorka (18 grudnia): w wagonie 15 miejsc i każdego widać.
+## Przy każdym z trzech stolików trzy osoby (z lewej i z prawej z profilu, trzecia za stolikiem twarzą do gracza),
+## pod oknem bez przedziału ławka na sześć osób.
+const SEATS := 15
+const BAY_SEATS := [3, 6, 3, 3]
 const BACK_MOD := Color(0.76, 0.76, 0.8)
 const MID_MOD := Color(0.88, 0.88, 0.9)
 const COAT := Color("#e8e5f0")      # fartuch naukowca
@@ -88,29 +89,41 @@ func _init() -> void:
 # ---------- układ miejsc ----------
 
 
+## Zatoka (pod którym oknem) i numer miejsca w niej; (-1, -1) poza wagonem.
+static func seat_bay(seat: int) -> Vector2i:
+	var s := seat
+	if s < 0:
+		return Vector2i(-1, -1)
+	for b in BAY_SEATS.size():
+		if s < int(BAY_SEATS[b]):
+			return Vector2i(b, s)
+		s -= int(BAY_SEATS[b])
+	return Vector2i(-1, -1)
+
+
 static func seat_info(seat: int, _id: int) -> Dictionary:
-	if seat < 0 or seat >= SEATS:
+	var bk := seat_bay(seat)
+	if bk.x < 0:
 		return {}
-	var bay := seat / PER_BAY
-	var k := seat % PER_BAY
+	var bay := bk.x
+	var k := bk.y
 	var xc: int = Art.CENTERS[bay]
 	if Art.BAYS[bay] == "front":
 		return {"pos": Vector2(xc - 40 + k * 16, 198), "orient": "F", "facing": 0, "back": false, "depth": 2, "standing": false}
-	var side := -1 if k < 3 else 1
-	var d := k % 3
-	var dx: int = [23, 29, 35][d]
-	var y: int = [192, 195, 199][d]
-	return {"pos": Vector2(xc + side * dx, y), "orient": "S", "facing": -side, "back": d == 0, "depth": d, "standing": false}
+	if k == 2:
+		# za stolikiem, twarzą do gracza (stolik rysuje się na nim: Art.table_fore)
+		return {"pos": Vector2(xc + 1, 186), "orient": "F", "facing": 0, "back": false, "depth": 2, "standing": false}
+	var side := -1 if k == 0 else 1
+	return {"pos": Vector2(xc + side * 29, 195), "orient": "S", "facing": -side, "back": false, "depth": 2, "standing": false}
 
 
 static func partner_seat(seat: int) -> int:
-	if seat < 0 or seat >= SEATS:
+	var bk := seat_bay(seat)
+	if bk.x < 0:
 		return -1
-	var bay := seat / PER_BAY
-	var k := seat % PER_BAY
-	if Art.BAYS[bay] == "front":
-		return seat + 1 if k % 2 == 0 else seat - 1
-	return bay * PER_BAY + (k + 3) % PER_BAY
+	if Art.BAYS[bk.x] == "front":
+		return seat + 1 if bk.y % 2 == 0 else seat - 1
+	return seat - bk.y + [1, 0, 0][bk.y]
 
 
 # ---------- synchronizacja z widokiem ----------

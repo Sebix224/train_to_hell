@@ -70,6 +70,7 @@ void fragment() {
 var S: Node
 var _ramps := {}
 var interior: Texture2D
+var table_fore: Texture2D      # same stoliki (przezroczyste tło), rysowane na osobie za stolikiem
 var door_panel: Image
 var door_tex: Texture2D
 var glow: Texture2D
@@ -650,6 +651,11 @@ func build() -> void:
 	_left_end(g, true)
 	_gangway_door(g)
 	interior = S.tex(g)
+	var tf: Image = S.new_img(W, H)
+	for bi in 4:
+		if BAYS[bi] != "front":
+			_table(tf, CENTERS[bi], bi)
+	table_fore = S.tex(tf)
 
 	# skrzydło lewych drzwi (wsiadanie na postojach)
 	var d: Image = S.new_img(30, 174)
@@ -961,7 +967,17 @@ func _compartment(g: Image, xc: int, bi: int) -> void:
 		var leg_x: int = sx + 16 if side < 0 else sx + 2
 		S.R(g, K("trim"), leg_x, 204, 2, 9)
 		S.R(g, K("trim_d"), leg_x + 1, 204, 1, 9)
-	# stolik
+	# Autorka (18 grudnia): trzecie miejsce za stolikiem, oparcie pod oknem
+	S.R(g, K("wood_d"), xc - 11, 157, 24, 30)
+	S.R(g, K("velvet"), xc - 10, 159, 22, 27)
+	S.R(g, K("velvet_l"), xc - 10, 159, 22, 1)
+	S.R(g, K("velvet_d"), xc - 10, 172, 22, 1)
+	S.R(g, K("trim"), xc - 11, 156, 24, 1)
+	_table(g, xc, bi)
+
+
+## Stolik z ekranem i drobiazgami (też osobno na table_fore, przed osobą za stolikiem).
+func _table(g: Image, xc: int, bi: int) -> void:
 	S.P(g, K("wood_l"), [xc - 9, 184, xc + 9, 184, xc + 12, 181, xc - 6, 181])
 	S.R(g, K("wood"), xc - 9, 184, 18, 2)
 	S.R(g, K("trim"), xc - 9, 186, 18, 1)

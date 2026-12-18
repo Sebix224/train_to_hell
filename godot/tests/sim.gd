@@ -558,9 +558,6 @@ func play_loop():
 			if r.phase != "demon":
 				_buy_tree()
 			continue
-		if r.phase == "tunnel":
-			Game.choose_boon(r.tunnel.choices[0])
-			continue
 		if r.eventId != null:
 			var ev := Game.current_event()
 			var idx := -1
@@ -587,6 +584,10 @@ func play_loop():
 			continue
 		if Cond.life0():
 			bot_life0()
+		# Głodny albo spragniony bot je i pije, co ma (autorka, 18 grudnia)
+		for need in ["hunger", "thirst"]:
+			if (Cond.hunger() if need == "hunger" else Cond.thirst()) >= 60.0 and Cond.body_use(need):
+				v2s[need] = int(v2s.get(need, 0)) + 1
 		# Zmęczony bot idzie się położyć
 		if Cond.stamina() < 12.0 and Cond.location() == "wagon":
 			Cond.rest()

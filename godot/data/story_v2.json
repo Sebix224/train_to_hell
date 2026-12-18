@@ -57,14 +57,6 @@
    }
   ]
  },
- "loopWake": [
-  "Obok kreski na nadgarstku pojawiła się nowa, cieńsza.",
-  "Na stole znowu leży cudza kartka. Ta sama plama po herbacie."
- ],
- "tunnel": [
-  "Księżyc wschodzi, choć słońce jeszcze nie zaszło.",
-  "Ściany tunelu lśnią czernią."
- ],
  "topics": [
   {
    "id": "dziecinstwo",
@@ -2225,8 +2217,17 @@
   ]
  },
  "curios": {
-  "_": "Autorka (18 grudnia): ciekawostki o tym, co było kiedyś (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu). Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa), title, text; dla talk także lines: [{him, ok, bad: [...]}].",
+  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa), title; notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu); dla talk także lines: [{him, ok, bad: [...]}].",
   "title": "Ciekawostki",
   "list": []
+ },
+ "body": {
+  "_": "Claude (18 grudnia), do akceptacji autorki: myśl konduktora, gdy robi się głodny albo spragniony (za każdym razem, gdy przekroczy próg).",
+  "hungry": [
+   "Muszę coś zjeść."
+  ],
+  "thirsty": [
+   "Muszę się czegoś napić."
+  ]
  }
 }

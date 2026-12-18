@@ -248,11 +248,6 @@ func _tour() -> void:
 	await press("Wracaj do wagonu")
 	Demon.test_phase = 0
 	await _wait(1.3)
-	await shot("tunnel")
-	var boon := _find_choice()
-	if boon != null:
-		boon.emit_signal("pressed")
-	await _wait(0.4)
 
 	# postój i czarna stacja
 	_arrive_at(10)
@@ -322,11 +317,10 @@ func _tour() -> void:
 	await shot("death")
 	if main._overlay.find_child("DeathLobby", true, false) == null:
 		errors.append("P20: brak „wróć do lobby” na ekranie przegranej")
+	# autorka (18 grudnia): bez arkusza między życiami, „Graj dalej” od razu budzi konduktora
 	await press("Graj dalej")
-	await _wait(0.2)
-	await shot("loop_sheet_2")
-	await press("Rusz")
 	await _wait(0.5)
+	await shot("after_death_wake")
 	r = Game.run
 	check(int(r.station) == 2, "po śmierci nowa pętla zaczyna się od 2. przystanku")
 	# na 2. przystanku gracz wybiera zwierzę (Prompt 11); tu od razu, żeby okno nie zostało nad stołem demona

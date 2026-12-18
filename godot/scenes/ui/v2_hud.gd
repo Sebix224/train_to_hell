@@ -503,7 +503,8 @@ func _update_punch() -> void:
 
 func _ctx_update(loc: String, vv: Dictionary) -> void:
 	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
-	var key := "%s|%s|%s|%s" % [loc, str(resting), str(V.cb("journal_unlocked")), S.pet_name_or("-") if Game.run != null and Game.run.get("pet") != null else ""]
+	var key := "%s|%s|%s|%s|%s|%s" % [loc, str(resting), str(V.cb("journal_unlocked")), S.pet_name_or("-") if Game.run != null and Game.run.get("pet") != null else "",
+		Cond.body_item("hunger"), Cond.body_item("thirst")]
 	if key == _ctx_key:
 		return
 	_ctx_key = key
@@ -524,6 +525,11 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 						ui.set_tab("pet"), "Zwierzak"))
 			if not V.cb("journal_unlocked"):
 				_ctx.add_child(V.hbtn("Kartki", func(): open("notes")))
+			# autorka (18 grudnia): głód i pragnienie; jedzenie i picie z ekwipunku
+			if Cond.body_on() and Cond.body_item("hunger") != "":
+				_ctx.add_child(V.hbtn("Zjedz", _body_use.bind("hunger"), Data.item_name(Cond.body_item("hunger"))))
+			if Cond.body_on() and Cond.body_item("thirst") != "":
+				_ctx.add_child(V.hbtn("Wypij", _body_use.bind("thirst"), Data.item_name(Cond.body_item("thirst"))))
 		"toaleta":
 			_ctx.add_child(V.hbtn("Lustro", func(): open("mirror")))
 			_ctx.add_child(V.hbtn("Apteczka", func(): open("cabinet")))
@@ -533,6 +539,12 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 					Cond.curio_try("cold")
 					ui.ov.show_cold()))
 	_ctx.visible = _ctx.get_child_count() > 0
+
+
+func _body_use(need: String) -> void:
+	Cond.body_use(need)
+	_ctx_key = ""
+	_update(true)
 
 
 func _side_mark(info: Array, a: int, b: int) -> String:

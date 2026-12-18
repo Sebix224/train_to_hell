@@ -165,47 +165,12 @@ func _intro_next() -> void:
 		show_loop_sheet()
 
 
+## Autorka (18 grudnia): bez kartki pętli (tekstu przebudzenia i wyzwań). „Graj dalej” od razu budzi konduktora.
 func show_loop_sheet() -> void:
-	var m: Dictionary = Game.meta
-	var loops := int(m.get("loops", 0))
-	var s := _sheet(false, 680)
-	var v: VBoxContainer = s[1]
-	v.add_child(_h2("Kolejna pętla" if loops > 0 else "Pierwsza podróż", false))
-	var wake := "Budzisz się w swoim pokoju. Za oknem znowu inny świat."
-	if loops > 0 and Data.story.has("loopWake") and not Data.story.loopWake.is_empty():
-		wake = str(Rng.pick(Data.story.loopWake))
-	v.add_child(_p(wake, false))
-	var flags: Dictionary = {}
-	if pick_challenge != "":
-		flags = Data.find_by_id(Data.challenges, pick_challenge).get("flags", {})
-	# Prompt 11: zwierzę gracz znajduje na 2. przystanku, więc w arkuszu pętli się go nie wybiera
-	if flags.get("noPet", false):
-		v.add_child(K.ink("To wyzwanie każe zwierzakowi zostać w pokoju. W tej pętli radzisz sobie sam.", 13))
-	if loops >= 1:
-		v.add_child(K.title("Wyzwanie (opcjonalne)", 21, Pal.INK))
-		var col := GridContainer.new()
-		col.columns = 2
-		col.add_theme_constant_override("h_separation", 8)
-		col.add_theme_constant_override("v_separation", 8)
-		for c in Data.challenges:
-			var cid: String = c.id
-			var done: bool = m.challengesDone.get(cid, false)
-			var sub := "%s Cel: stacja %d. Nagroda: %s, %d pkt." % [c.desc, int(c.goal), c.perkText, int(c.echoes)]
-			var b2 := _choice(c.name + ("  [ukończone]" if done else ""), sub, false, func():
-				pick_challenge = "" if pick_challenge == cid else cid
-				show_loop_sheet())
-			if pick_challenge == cid:
-				b2.theme_type_variation = "ChoiceOn"
-			b2.add_theme_font_size_override("font_size", 12)
-			col.add_child(b2)
-		v.add_child(col)
-	_btns(v).add_child(K.btn("Rusz", "lamp_big", func():
-		var ch := pick_challenge
-		pick_challenge = ""
-		pick_pet = ""
-		pick_name = ""
-		ui.start_run("", ch, "")))
-	ui.show_overlay(_scroll_wrap(s[0]))
+	pick_challenge = ""
+	pick_pet = ""
+	pick_name = ""
+	ui.start_run("", "", "")
 
 
 ## Długie arkusze dostają przewijanie, gdy nie mieszczą się w oknie.
@@ -260,25 +225,6 @@ func show_outcome(text: String) -> void:
 
 
 # ---------------------------------------------------------------- tunel
-
-func show_tunnel() -> void:
-	var r = Game.run
-	if r == null or r.get("tunnel") == null:
-		return
-	var s := _sheet(true)
-	var v: VBoxContainer = s[1]
-	v.add_child(_h2("Tunel", true))
-	v.add_child(_p(str(r.tunnel.line), true))
-	v.add_child(_p("Podróż %d dobiegła końca. Pociąg nie. Weź jedną rzecz, zanim światy znów się zejdą." % int(r.journey), true))
-	var col := K.vbox(8)
-	for id in r.tunnel.choices:
-		var b: Dictionary = Data.find_by_id(Data.boons, id)
-		var bid: String = id
-		col.add_child(_choice(b.name, b.desc, true, func():
-			ui.hide_overlay()
-			Game.choose_boon(bid)))
-	v.add_child(col)
-	ui.show_overlay(s[0])
 
 
 # ---------------------------------------------------------------- śmierć

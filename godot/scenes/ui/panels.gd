@@ -519,11 +519,6 @@ func _quest() -> Array:
 	var streak := maxi(0, int(st.streak) + (0 if can else 1))
 	var sig2 := "%s|%d|%d" % [str(can), int(st.day), streak]
 	out.append({"key": "daily", "sig": sig2, "make": func(): return _daily_row(can, int(st.day), streak)})
-	if r.get("challengeId") != null:
-		var c: Dictionary = Data.find_by_id(Data.challenges, r.challengeId)
-		if not c.is_empty():
-			out.append(_section("c_t", "Wyzwanie"))
-			out.append({"key": "chal", "sig": c.id, "make": func(): return _text_ticket(c.name, "%s Cel: stacja %d. Nagroda: %s." % [c.desc, int(c.goal), c.perkText], false)})
 	_odds_rows(out)
 	return out
 

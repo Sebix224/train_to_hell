@@ -55,6 +55,7 @@ func _ready() -> void:
 	_doc_talk()
 	_cold()
 	_curios()
+	_body()
 	_radio(keep_dark)
 	_thoughts()
 	_parts_10_11()
@@ -342,8 +343,16 @@ func _syringes() -> void:
 	Cond._give("strz_bialy", 1)
 	Cond._give("strz_zielony", 1)
 	ok(ids.call().has("strz_bialy") and not ids.call().has("strz_zielony") and Cond.info_known("green"), "białą strzykawkę zrobisz z przedmiotów; zielonej bez naukowca nie")
-	Cond.learned_jobs()["biochemik"] = true
-	ok(ids.call().has("strz_zielony"), "naukowiec-sojusznik wynajduje zielony lek (przepis)")
+	var tree_ids := func() -> Array:
+		return Prog.nodes().map(func(u): return String(u.id))
+	ok(not tree_ids.call().has("v_green"), "zielonego leku nie ma w drzewku, zanim naukowiec go wynajdzie")
+	Cond.allies().append({"pid": -77, "job": "biochemik"})
+	ok(ids.call().has("strz_zielony") and tree_ids.call().has("v_green"), "naukowiec-sojusznik wynajduje zielony lek (przepis); węzeł widać w drzewku")
+	Cond.allies().pop_back()
+	ok(not ids.call().has("strz_zielony"), "bez naukowca i bez węzła zielonego nie zrobisz")
+	Game.meta.upgrades["v_green"] = 1
+	ok(ids.call().has("strz_zielony"), "węzeł z drzewka: gracz robi zielony lek sam")
+	Game.meta.upgrades.erase("v_green")
 	Cond.learned_jobs().erase("biochemik")
 	var seen := false
 	Game.meta.loops = 2
@@ -478,8 +487,8 @@ func _run_all() -> void:
 	ok(r.has("v2"), "run.v2 istnieje")
 	ok(Game.meta.has("v2"), "meta.v2 istnieje")
 	ok(r.pet != null and r.pet.kind == "dog", "zwierzak to pies")
-	# odpowiedź autorki: wszyscy siedzą, 24 miejsca w wagonie, więc 40 osób jedzie w dwóch wagonach
-	ok(Cond.location() == "wagon" and Cond.wagon() == 0 and Cond.wagons() == ceili(float(Game.S.capacity) / 24.0), "start w wagonie 1, wagonów tyle, ile trzeba na miejsca (%d)" % Cond.wagons())
+	# autorka (18 grudnia): wszyscy siedzą, 15 miejsc w wagonie, więc 30 osób jedzie w dwóch wagonach
+	ok(Cond.location() == "wagon" and Cond.wagon() == 0 and Cond.wagons() == ceili(float(Game.S.capacity) / 15.0), "start w wagonie 1, wagonów tyle, ile trzeba na miejsca (%d)" % Cond.wagons())
 	var all_seated := true
 	for p in r.passengers:
 		if not Cond.pax_visible(p):
@@ -528,7 +537,7 @@ func _run_all() -> void:
 	Game.calc()
 	ok(int(Game.S.capacity) == mini(200, int(Game.S.seatCap) * 2), "pojemność ×2 przy ulepszeniu „Dodatkowy wagon”")
 	var nw := Cond.wagons()
-	ok(nw == ceili(float(Game.S.capacity) / 24.0), "wagonów tyle, ile trzeba na pojemność (%d)" % nw)
+	ok(nw == ceili(float(Game.S.capacity) / 15.0), "wagonów tyle, ile trzeba na pojemność (%d)" % nw)
 	var per := []
 	per.resize(nw)
 	per.fill(0)
@@ -1315,8 +1324,8 @@ func _run_all() -> void:
 func _prompt7() -> void:
 	_fresh()
 	var r = Game.run
-	ok(r.passengers.size() >= 40, "P7: 40 pasażerów na start (jest %d)" % r.passengers.size())
-	ok(int(Game.S.capacity) >= 40 and int(Game.S.capacity) <= 200, "P7: pojemność między 40 a 200 (%d)" % int(Game.S.capacity))
+	ok(r.passengers.size() >= 30, "P7: 30 pasażerów na start (autorka, 18 grudnia; jest %d)" % r.passengers.size())
+	ok(int(Game.S.capacity) >= 30 and int(Game.S.capacity) <= 200, "P7: pojemność między 30 a 200 (%d)" % int(Game.S.capacity))
 	Game.meta.upgrades["v_wagons"] = 4
 	Game.meta.upgrades["v_seats"] = 0
 	Game.calc()
@@ -1344,7 +1353,7 @@ func _prompt7() -> void:
 	r.phase = "demon"
 	r.demon = {"stage": "rolled", "mode": "tribute", "need": 2, "hunger": 1.0, "meat": {"accepted": true, "per": 40}, "traitors": [], "line": ""}
 	r.items.mieso = 10.0
-	ok(not Game.auto_pay() and r.passengers.size() >= 40, "P7: automat nie oddaje ludzi, gdy brakuje mięsa")
+	ok(not Game.auto_pay() and r.passengers.size() >= 30, "P7: automat nie oddaje ludzi, gdy brakuje mięsa")
 	r.items.mieso = 100.0
 	var np: int = r.passengers.size()
 	ok(Game.auto_pay() and r.passengers.size() == np and float(r.items.mieso) < 100.0, "P7: automat płaci mięsem")
@@ -2462,7 +2471,7 @@ func _prompt9() -> void:
 	ok(Game.known("ukochana") and Demon.speaker() == "Unmei", "P15: po scenie 3 demon to Unmei")
 	r.demon.sceneDone = ""
 	Game.meta.upgrades["v_dm_heal"] = 5
-	Game.meta.upgrades["m_boon"] = 5
+	Game.meta.upgrades["v_medpower"] = 5
 	dm.since = 3
 	ok(Demon.tree_levels() >= 35 and Demon.scene_due("after") == "s4", "P15: scena 4 po ok. 35 poziomach")
 	Demon.finish("s4")
@@ -2507,7 +2516,7 @@ func _prompt9() -> void:
 	r.station = 30
 	Game.enter_demon()
 	dm.since = 3
-	for id in ["m_meat", "m_lead", "m_boon", "v_wagons"]:
+	for id in ["m_meat", "m_lead", "v_immunity", "v_wagons"]:
 		Game.meta.upgrades[id] = 3
 	Game.meta.upgrades["m_pet"] = 3
 	ok(Demon.tree_levels() >= 60 and Demon.scene_due("after") == "s6a", "P15: scena 6a po ok. 60 poziomach")
@@ -3941,6 +3950,33 @@ func _cold() -> void:
 
 
 ## Autorka (18 grudnia): ciekawostki w miejscach i w krótkiej rozmowie (właściwe zdania); teksty tylko od autorki.
+func _body() -> void:
+	_fresh()
+	var v = Game.run.v2
+	Game.meta.loops = 1
+	v.erase("l0")
+	ok(Cond.body_on() and Cond.hunger() == 0.0 and Cond.thirst() == 0.0, "głód i pragnienie: start życia od zera")
+	var said := []
+	var cb := func(kind, info):
+		if kind == "self_say":
+			said.append(String(info.get("text", "")))
+	Bus.v2_event.connect(cb)
+	Game.run.phase = "travel"
+	for i in 60 * 26:
+		Cond._tick_body(1.0)
+	Bus.v2_event.disconnect(cb)
+	ok(said.has("Muszę się czegoś napić.") and said.has("Muszę coś zjeść."), "myśli konduktora przy głodzie i pragnieniu (%s)" % str(said))
+	ok(Cond.thirst() >= 80.0 and Cond.body_mul() > 1.0, "pragnienie męczy szybciej")
+	v.thirst = 100.0
+	ok(Cond.body_drain() > 0.0, "przy pustym gardle siły uciekają same")
+	ok(not Cond.body_use("thirst"), "bez wody nie ma czego pić")
+	Ext._inv_add("woda", 2.0)
+	ok(Cond.body_item("thirst") == "woda" and Cond.body_use("thirst") and Cond.thirst() == 40.0 and Ext.inv_count("woda") == 1.0, "woda gasi pragnienie")
+	Ext._inv_add("kanapka", 1.0)
+	var h := Cond.hunger()
+	ok(Cond.body_use("hunger") and Cond.hunger() < h, "kanapka zaspokaja głód")
+
+
 func _curios() -> void:
 	Game.meta = Game.new_meta()
 	Game.meta.v2 = {}

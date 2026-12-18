@@ -181,15 +181,30 @@ Osiągnięcia: pierwszy banknot, 10, 50, 100 banknotów; własny banknot.
 
 ## 10. Ciekawostki (autorka, 18 grudnia)
 
-O tym, co było kiedyś: walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu. Każda znaleziona ciekawostka zostaje na całą grę i widać ją w menu, w Kolekcji (tytuł, a po najechaniu treść). Teraz w grze lista jest pusta, więc nic się nie pokazuje.
+Mini ciekawostki, niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka. Mały wstęp do świata i jego historii (więcej tajemnic w 2. grze). Tematy można łączyć: dawne czasy (dawno, masa czasu temu: walki z demonami, bunty w pociągach, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor; nie musi być tylko jedno. Każda znaleziona ciekawostka zostaje na całą grę i widać ją w menu, w Kolekcji (tytuł, a po najechaniu treść). Teraz w grze lista jest pusta, więc nic się nie pokazuje.
 
 Schemat jednej ciekawostki (klucz `curios.list`):
 
 | Pole | Co wpisać |
 | --- | --- |
+| Postać | zdjęcie albo notatka |
+| Temat | dawne czasy, pierwszy konduktor albo oba |
 | Gdzie | skrytka, rzeczy zgubione, dron, toaleta, chłodnia, szafka, lustro, pokój albo rozmowa |
 | Tytuł | krótki, do Kolekcji |
-| Treść | 1–3 krótkie zdania (karteczka, która się pokazuje) |
+| Zdjęcie: co na nim widać | dla rysunku (narysuję je później, w grze tego zdania nie widać) |
+| Zdjęcie: podpis z tyłu | 1–2 krótkie zdania albo słowa (to gracz czyta) |
+| Notatka: treść | 1–3 krótkie zdania |
 | Rozmowa (tylko „rozmowa”) | kilka kroków: co mówi pasażer, jedno dobre zdanie konduktora i 1–2 złe; złe zdanie kończy rozmowę, ciekawostka zostaje do znalezienia u kogoś innego |
 
-W grze: przy kliknięciu miejsca jest 15% szansy na ciekawostkę z tego miejsca, której jeszcze nie masz; zwykły pasażer ma 10% szansy, że zacznie krótką rozmowę o ciekawostce (`v2_rules.curios`).
+Przykład do wypełnienia (bez treści):
+
+```
+Postać: zdjęcie
+Temat: dawne czasy + pierwszy konduktor
+Gdzie: skrytka
+Tytuł:
+Co na nim widać:
+Podpis z tyłu:
+```
+
+W grze: przy kliknięciu miejsca jest 15% szansy na ciekawostkę z tego miejsca, której jeszcze nie masz; zwykły pasażer ma 10% szansy, że zacznie krótką rozmowę o ciekawostce (`v2_rules.curios`). Zdjęcie pokazuje się jako kartka z podpisem z tyłu (rysunek zdjęcia później), notatka jako kartka z treścią.

@@ -254,10 +254,7 @@ func _shots() -> void:
 	await _snap("demon_taken")
 	await _wait(1.5)
 	await _snap("demon")
-	_set_phase("tunnel")
 	view.demon = 0.0
-	await _wait(1.2)
-	await _snap("tunnel")
 	_set_phase("travel")
 	view.worldId = "szklo"
 	await _wait(8.0)

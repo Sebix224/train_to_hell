@@ -211,7 +211,7 @@ func train_wagons() -> int:
 ## Odpowiedź autorki: w wagonie tyle miejsc siedzących, ile się zmieści (pax.seats), i wszyscy siedzą.
 ## Wagonów, między którymi chodzi się strzałkami, jest tyle, ile trzeba na pojemność pociągu.
 func seats_per_wagon() -> int:
-	return maxi(1, int(pax_rule("seats", 24)))
+	return maxi(1, int(pax_rule("seats", 15)))
 
 
 func wagons() -> int:
@@ -450,6 +450,7 @@ func _spend(n: float) -> void:
 	var ill := illness()
 	if not ill.is_empty() and String(ill.effect) == "fever":
 		mult *= 1.3
+	mult *= body_mul()
 	v.stamina = maxf(0.0, float(v.stamina) - n * mult)
 	v.idle = 0.0
 	v.resting = false
@@ -475,6 +476,95 @@ func rest() -> void:
 		return
 	v.resting = true
 	_ev("rest", {"on": true})
+
+
+# =====================================================================
+# Głód i pragnienie konduktora (autorka, 18 grudnia). Bez liczb na ekranie: myśl konduktora,
+# szybsze zmęczenie i słabszy odpoczynek, a przy pustym żołądku albo gardle siły uciekają same (omdlenia).
+# =====================================================================
+
+func body_on() -> bool:
+	var v = _v()
+	return v != null and not life0() and bool(_rule(["body", "on"], true))
+
+
+func hunger() -> float:
+	var v = _v()
+	return float(v.get("hunger", 0.0)) if v != null else 0.0
+
+
+func thirst() -> float:
+	var v = _v()
+	return float(v.get("thirst", 0.0)) if v != null else 0.0
+
+
+## Mnożnik zmęczenia: każda potrzeba powyżej progu „weak” dokłada weakMul.
+func body_mul() -> float:
+	if not body_on():
+		return 1.0
+	var weak := float(_rule(["body", "weak"], 80.0))
+	var add := float(_rule(["body", "weakMul"], 0.5))
+	var m := 1.0
+	if hunger() >= weak:
+		m += add
+	if thirst() >= weak:
+		m += add
+	return m
+
+
+## Siły uciekające na sekundę, gdy głód albo pragnienie dojdą do końca.
+func body_drain() -> float:
+	if not body_on():
+		return 0.0
+	var d := 0.0
+	var st := float(_rule(["body", "starve"], 0.5))
+	if hunger() >= 100.0:
+		d += st
+	if thirst() >= 100.0:
+		d += st
+	return d
+
+
+func _tick_body(dt: float) -> void:
+	var r = Game.run
+	var v = _v()
+	if not body_on() or scene_active() or String(v.faint.state) != "none":
+		return
+	if not (r.phase == "travel" or r.phase == "stop" or r.phase == "black"):
+		return
+	var warn := float(_rule(["body", "warn"], 60.0))
+	for need in ["hunger", "thirst"]:
+		var rate := float(_rule(["body", need + "Min"], 3.0)) / 60.0
+		var was := float(v.get(need, 0.0))
+		var now := minf(100.0, was + rate * dt)
+		v[need] = now
+		if was < warn and now >= warn and not bool(v.get(need + "Said", false)):
+			v[need + "Said"] = true
+			_ev("self_say", {"text": _say(["body", "hungry" if need == "hunger" else "thirsty"], "")})
+
+
+## Co konduktor może zjeść (need "hunger") albo wypić ("thirst") z ekwipunku: pierwsza rzecz z listy, którą ma.
+func body_item(need: String) -> String:
+	var defs: Dictionary = _rule(["body", "food" if need == "hunger" else "drink"], {})
+	for id in defs.keys():
+		if Ext.inv_count(String(id)) >= 1.0:
+			return String(id)
+	return ""
+
+
+## Zjedz albo wypij jedną rzecz (need: "hunger" | "thirst"). Zwraca false, gdy nie ma czego.
+func body_use(need: String) -> bool:
+	var v = _v()
+	var id := body_item(need)
+	if v == null or id == "":
+		return false
+	var defs: Dictionary = _rule(["body", "food" if need == "hunger" else "drink"], {})
+	Ext._inv_take(id, 1.0)
+	v[need] = maxf(0.0, float(v.get(need, 0.0)) - float(defs.get(id, 50.0)))
+	if float(v[need]) < float(_rule(["body", "warn"], 60.0)):
+		v[need + "Said"] = false
+	_ev("body", {"need": need, "id": id})
+	return true
 
 
 func faint() -> Dictionary:
@@ -874,6 +964,9 @@ func _tick_stamina(dt: float, real: float) -> void:
 		s -= float(_rule(["stamina", "drain"], 0.05)) * dt * (1.0 - 0.1 * mu("v_stamina"))
 	if not ill.is_empty() and String(ill.effect) == "fever":
 		s -= float(ill.power) * float(ill.severity) * dt
+	# głód i pragnienie: słabszy odpoczynek, a gdy całkiem pusto, siły uciekają same
+	s -= body_drain() * dt
+	sleep_k /= body_mul()
 	if bool(v.resting) and String(v.location) == "pokoj":
 		s += float(_rule(["stamina", "bedRegen"], 14.0)) * sleep_k * dt
 	elif float(v.idle) > float(_rule(["stamina", "idleAfter"], 1.5)):
@@ -1041,12 +1134,25 @@ func meds() -> Array:
 
 
 ## Ulepszenie z drzewka, które odblokowuje lek lub przepis (`"tree": id` w v2_rules).
-## Autorka (18 grudnia): zielony lek („sci”) wynajdują naukowcy, więc jest dopiero z naukowcem-sojusznikiem
-## (wiedza zostaje po śmierci, `meta.v2.learned`).
+## Autorka (18 grudnia): zielony lek („sci”) wynajduje naukowiec-sojusznik (wiedza zostaje po śmierci,
+## `meta.v2.learned`). Potem gracz może odblokować go w drzewku (`v_green`) i robić sam, bez naukowca.
 func tree_ok(def: Dictionary) -> bool:
-	if bool(def.get("sci", false)) and not sci_learned():
+	if bool(def.get("sci", false)) and not green_ok():
 		return false
 	return not def.has("tree") or mu(String(def.tree)) >= 1
+
+
+## Zielony lek dostępny: wynaleziony i (naukowiec-sojusznik jest teraz albo węzeł v_green kupiony).
+func green_ok() -> bool:
+	if not sci_learned():
+		return false
+	if mu("v_green") >= 1:
+		return true
+	var sci: Array = end_rule("scientists", [])
+	for a in allies():
+		if sci.has(String(a.get("job", ""))):
+			return true
+	return false
 
 
 func sci_learned() -> bool:
@@ -3320,6 +3426,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_dark(dt)
 	_tick_radio(dt)
 	_tick_think(dt)
+	_tick_body(dt)
 	if float(v.get("ghost2T", 0.0)) > 0.0:
 		v.ghost2T = maxf(0.0, float(v.ghost2T) - dt)
 		if float(v.ghost2T) <= 0.0:
@@ -3641,7 +3748,7 @@ func _end_say(key: String, fb: String) -> String:
 func tree_frac() -> float:
 	var total := 0
 	for u in Data.meta_upgrades:
-		if bool(u.get("hidden", false)) or Prog.late(u):
+		if bool(u.get("hidden", false)) or Prog.late(u) or not Prog.sci_ok(u):
 			continue
 		total += int(u.get("max", 1))
 	return float(Demon.tree_levels()) / float(maxi(1, total))
@@ -8804,7 +8911,10 @@ func curio_try(where: String) -> Dictionary:
 
 func _curio_get(c: Dictionary) -> void:
 	curios_found()[String(c.id)] = true
-	_ev("curio", {"id": String(c.id), "title": String(c.get("title", "")), "text": String(c.get("text", ""))})
+	# autorka (18 grudnia): zdjęcie z podpisem z tyłu albo notatka (SCHEMATY.md, pkt 10)
+	var photo := String(c.get("form", "")) == "zdjecie"
+	_ev("curio", {"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
+		"text": String(c.get("back", "")) if photo else String(c.get("text", ""))})
 
 
 ## Znalezione ciekawostki do Kolekcji: [{id, title, text}], w kolejności z listy autorki.
@@ -8813,7 +8923,9 @@ func curios() -> Array:
 	var out := []
 	for c in _curio_list():
 		if got.has(String(c.get("id", ""))):
-			out.append({"id": String(c.id), "title": String(c.get("title", "")), "text": String(c.get("text", ""))})
+			var photo := String(c.get("form", "")) == "zdjecie"
+			out.append({"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
+				"text": String(c.get("back", "")) if photo else String(c.get("text", ""))})
 	return out
 
 
