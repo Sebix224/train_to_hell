@@ -167,7 +167,7 @@ func _tour() -> void:
 	r.body.watroba = "proteza"
 	if r.pet != null:
 		r.pet.bond = 150.0
-	for t in ["pet", "work", "body", "quest", "mem"]:
+	for t in ["pet", "work", "body", "mem"]:
 		main.set_tab(t)
 		await _wait(0.3)
 		await shot("tab_" + t)
@@ -296,14 +296,6 @@ func _tour() -> void:
 	if main._overlay.visible:
 		errors.append("po powrocie pokazał się ekran nagród offline")
 	await shot("back_no_offline")
-	# Prompt 27: bez zakładki Zadania; wykonane zadanie odbiera się samo
-	if not r.quests.is_empty():
-		var q0: Dictionary = r.quests[0]
-		r.stats[q0.stat] = int(q0.base) + int(q0.target)
-		await _wait(0.6)
-		if r.quests.has(q0):
-			errors.append("wykonane zadanie nie odebrało się samo")
-	await shot("quest_claimed")
 
 	# śmierć przez "Zakończ pętlę" i nowa pętla
 	# Prompt 27: „Zakończ pętlę” z dawnej zakładki Pamięć jest w menu pauzy
@@ -719,7 +711,7 @@ func _xtour() -> void:
 ## Długa gra: zakładki i klikanie, żeby sprawdzić, czy liczba osieroconych węzłów rośnie.
 func _soak() -> void:
 	var before: float = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
-	var tabs := ["wagon", "pet", "work", "body", "quest", "mem", "inv", "help"]
+	var tabs := ["wagon", "pet", "work", "body", "mem", "inv", "help"]
 	var t0 := Time.get_ticks_msec()
 	var i := 0
 	while Time.get_ticks_msec() - t0 < 45000:

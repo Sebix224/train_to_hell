@@ -262,9 +262,6 @@ func bot_economy() -> void:
 			Game.craft(c)
 	for k in r.body.keys():
 		Game.fit_body(k)
-	for i in range(r.quests.size() - 1, -1, -1):
-		if i < r.quests.size() and Game.quest_progress(r.quests[i]) >= int(r.quests[i].target):
-			Game.claim_quest(i)
 
 
 ## Odpowiedź autorki: Albumu nie ma; kto uczy robić rzeczy, jest sojusznikiem. Bot zapisuje w dzienniku

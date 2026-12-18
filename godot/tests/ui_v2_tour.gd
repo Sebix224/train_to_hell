@@ -279,7 +279,7 @@ func _tour() -> void:
 	r.phase = "travel"
 
 	# zakładki
-	for tb in ["work", "body", "quest", "pet", "wagon"]:
+	for tb in ["work", "body", "pet", "wagon"]:
 		host.set_tab(tb)
 		await _wait(0.3)
 		await shot("tab_" + tb)
@@ -733,18 +733,33 @@ func _main_tour() -> void:
 	await _wait(0.3)
 	var lady_pid := int(Game.run.v2.lady.pid)
 	check(lady_pid > 0 and Cond.scratched(), "zadrapanie i starsza pani w wagonie")
+	Game.run.v2.lady.t = 999.0
 	await _wait(6.0)
 	var lcr = main.stage.train.crowd
 	check(lcr.map.has(lady_pid) and lcr.map[lady_pid].lady == "use", "starsza pani siedzi i smaruje ręce")
+	# podpowiedź: łuski suchej skóry na początku, kwiat nad głową w połowie
+	Game.run.v2.lady.t = float(Cond._rule(["flower", "useT"], 6.0)) * 0.8
+	await _wait(0.15)
+	await shot("starsza_pani_sucha_skora")
+	Game.run.v2.lady.t = float(Cond._rule(["flower", "useT"], 6.0)) * 0.45
+	await _wait(0.15)
 	await shot("starsza_pani_masc")
 	Game.run.v2.lady.t = 0.0
-	await _wait(2.0)
-	check(String(Game.run.v2.lady.stage) == "toilet", "starsza pani idzie do toalety")
-	check(lcr.bags.has(lady_pid) and bool(lcr.bags[lady_pid].open), "torebka na siedzeniu")
-	await shot("starsza_pani_torebka")
+	await _wait(1.0)
+	check(String(Game.run.v2.lady.stage) == "nap", "starsza pani drzemie")
+	check(lcr.bags.has(lady_pid) and bool(lcr.bags[lady_pid].open) and lcr.map[lady_pid].act == "doze", "torebka otwarta na kolanach drzemiącej pani")
+	await shot("starsza_pani_drzemka")
 	check(Cond.lady_steal(), "kradzież maści z torebki")
 	await _wait(0.3)
 	check(int(Game.run.v2.meds.get("masc_kwiat", 0)) >= 1 and Cond.flower_known(), "maść z kwiatem w apteczce")
+	# autorka (18 grudnia): omeny widać delikatnie na szybach (szron, mgła, pęknięcie), bez nazwy
+	var om_keep := String(Game.run.omenId)
+	for oid in ["zima", "mgla", "peknienie"]:
+		Game.run.omenId = oid
+		await _wait(0.4)
+		check(Cond.life0() or String(Game.view().get("omen", "")) == oid, "omen %s w widoku" % oid)
+		await shot("omen_" + oid)
+	Game.run.omenId = om_keep
 	# autorka (18 grudnia): ciekawostki — zdjęcie (przód, „Odwróć”: podpis i data) i notatka
 	main.ov.show_curio({"id": "c_z2", "form": "zdjecie", "title": "", "text": "Zdjęcie tył.", "date": "13.07.1589"})
 	await _wait(0.4)

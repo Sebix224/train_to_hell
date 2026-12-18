@@ -855,15 +855,19 @@ func _run_all() -> void:
 	ok(not Cond.is_traveler(lady), "starsza pani nie jest podróżnikiem")
 	ok(Cond.lady_view(lady) == "use", "widok: pani smaruje ręce")
 	ok(not Cond.lady_steal(), "nie da się ukraść maści, gdy pani siedzi")
-	_tick(float(Cond._rule(["flower", "useT"], 15.0)) + 0.5)
-	ok(String(r.v2.lady.stage) == "toilet" and Cond.lady_view(lady) == "away", "pani idzie do toalety, torebka zostaje")
-	_tick(float(Cond._rule(["flower", "toiletT"], 15.0)) + 0.5)
-	ok(String(r.v2.lady.stage) == "using" and Cond.lady_view(lady) == "use", "bez kradzieży pani wraca i znów smaruje ręce")
-	_tick(float(Cond._rule(["flower", "useT"], 15.0)) + 0.5)
+	var lt := float(r.v2.lady.t)
+	r.v2.lady.t = float(Cond._rule(["flower", "useT"], 6.0)) * 0.5
+	ok(absf(Cond.lady_k() - 0.5) < 0.05, "postęp smarowania do podpowiedzi (sucha skóra, kwiat)")
+	r.v2.lady.t = lt
+	_tick(float(Cond._rule(["flower", "useT"], 6.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "nap" and Cond.lady_view(lady) == "nap", "pani drzemie, torebka otwarta na kolanach")
+	_tick(float(Cond._rule(["flower", "napT"], 20.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "using" and Cond.lady_view(lady) == "use", "bez kradzieży pani budzi się i znów smaruje ręce")
+	_tick(float(Cond._rule(["flower", "useT"], 6.0)) + 0.5)
 	ok(Cond.lady_steal() and int(r.v2.meds.get("masc_kwiat", 0)) == 3 and Cond.flower_known(), "kradzież z torebki: maść z kwiatem i wiedza o kwiecie")
-	ok(not Cond.lady_steal() and Cond.lady_view(lady) == "gone", "torebka pusta, pani jeszcze w toalecie")
-	_tick(float(Cond._rule(["flower", "toiletT"], 15.0)) + 0.5)
-	ok(String(r.v2.lady.stage) == "done" and Cond.lady_view(lady) == "" and not bool(lady.get("ladyAway", false)), "pani wraca i zostaje zwykłą pasażerką")
+	ok(not Cond.lady_steal() and Cond.lady_view(lady) == "napped", "torebka pusta, pani drzemie dalej")
+	_tick(float(Cond._rule(["flower", "napT"], 20.0)) + 0.5)
+	ok(String(r.v2.lady.stage) == "done" and Cond.lady_view(lady) == "", "pani budzi się i zostaje zwykłą pasażerką")
 	ok(Cond.use_med("masc_kwiat") and not Cond.scratched(), "maść goi zadrapanie")
 	r.phase = "stop"
 	var flower_id := Cond.spawn_flower()
@@ -4028,6 +4032,15 @@ func _curios() -> void:
 	# autorka (18 grudnia): „Gdzie” bez przypisania = każde miejsce poza rozmową; zdjęcie: podpis z tyłu i data
 	Data.story.curios.list = [{"id": "z1", "form": "zdjecie", "where": "", "title": "", "shows": "S.", "back": "Tył.", "date": "13.07.1589"}]
 	ok(Cond._curio_pool("talk").is_empty() and Cond._curio_pool("toilet").size() == 1, "Ciekawostki: puste miejsce = wszędzie poza rozmową")
+	# autorka (18 grudnia): omeny mgła, szron, pęknięcie, cisza, pośpiech (+ tłok, puste ławki); bez omenów z wersji 0.1
+	var oids := []
+	for o in Data.omens:
+		oids.append(String(o.id))
+	ok(oids.size() == 7 and oids.has("peknienie") and oids.has("zima") and not oids.has("uczta") and not oids.has("szostki") and not oids.has("hazard"), "Omeny: 7, z pęknięciem, bez mięsa i gier z wersji 0.1")
+	var om0 := String(Game.run.omenId)
+	Game.run.omenId = "pospiech"
+	ok(String(Game.omen().get("id", "")) == ("" if Cond.life0() else "pospiech") and String(Game.view().get("omen", "?")) == String(Game.omen().get("id", "")), "Omen w widoku (bez nazwy), w samouczku żadnego")
+	Game.run.omenId = om0
 	var cz := Cond.curio_try("cold")
 	var got: Array = Cond.curios().filter(func(x): return String(x.id) == "z1")
 	ok(String(cz.get("id", "")) == "z1" and got.size() == 1 and String(got[0].text) == "Tył." and String(got[0].date) == "13.07.1589", "Ciekawostki: zdjęcie z podpisem i datą z tyłu")

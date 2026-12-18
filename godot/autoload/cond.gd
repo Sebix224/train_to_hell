@@ -2807,6 +2807,7 @@ func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
 	var lv := lady_view(p)
 	if lv != "":
 		e.lady = lv
+		e.ladyK = lady_k()
 	var w := pet_power("watch")
 	if w <= 0:
 		return
@@ -4313,7 +4314,7 @@ func _tick_talk(dt: float) -> void:
 	if float(v.talkT) > 0.0:
 		return
 	var every: Array = pax_rule("talkEvery", [60, 120])
-	v.talkT = float(every[0]) + Rng.next() * (float(every[1]) - float(every[0]))
+	v.talkT = (float(every[0]) + Rng.next() * (float(every[1]) - float(every[0]))) * (3.0 if String(Game.omen().get("id", "")) == "cisza" else 1.0)
 	var pool := []
 	for p in r.passengers:
 		if int(p.get("wagon", 0)) == int(v.wagon) and pax_visible(p) and not pax_special(p) and not bool(p.get("scientist", false)) and p.get("stow") == null:
@@ -5067,9 +5068,16 @@ func _tick_lady(dt: float) -> void:
 		if not lp.is_empty():
 			lp.chat = false
 		l.stage = "using"
-		l.t = float(_rule(["flower", "useT"], 15.0))
+		l.t = float(_rule(["flower", "useT"], 6.0))
 		st = "using"
-	if not (st in ["wait", "using", "toilet", "stolen"]):
+	if st == "toilet":
+		# stary zapis: zamiast toalety pani drzemie z torebką na kolanach
+		var tp := _lady_pax()
+		if not tp.is_empty():
+			tp.ladyAway = false
+		l.stage = "nap"
+		st = "nap"
+	if not (st in ["wait", "using", "nap", "stolen"]):
 		return
 	# 2. przystanek to Bezimienna (czarny): czekamy, aż wróci światło i pociąg ruszy albo stanie
 	if not can_act() or not (Game.run.phase == "travel" or Game.run.phase == "stop"):
@@ -5081,15 +5089,15 @@ func _tick_lady(dt: float) -> void:
 		"wait":
 			_lady_scratch()
 		"using":
-			_lady_away(true)
-			l.stage = "toilet"
-			l.t = float(_rule(["flower", "toiletT"], 15.0))
-		"toilet":
-			_lady_away(false)
+			l.stage = "nap"
+			l.t = float(_rule(["flower", "napT"], 20.0))
+			_ev("lady", {"stage": "nap", "pid": int(l.get("pid", 0))})
+		"nap":
 			l.stage = "using"
-			l.t = float(_rule(["flower", "useT"], 15.0))
+			l.t = float(_rule(["flower", "useT"], 6.0))
+			_ev("lady", {"stage": "using", "pid": int(l.get("pid", 0))})
 		"stolen":
-			_lady_away(false)
+			_ev("lady", {"stage": "wake", "pid": int(l.get("pid", 0))})
 			for p in Game.run.passengers:
 				if int(p.id) == int(l.pid):
 					p.lady = false
@@ -5104,20 +5112,27 @@ func _lady_pax() -> Dictionary:
 	return {}
 
 
-func _lady_away(away: bool) -> void:
-	var p := _lady_pax()
-	if not p.is_empty():
-		p.ladyAway = away
-	_ev("lady", {"stage": "toilet" if away else "back", "pid": int(Game.run.v2.lady.get("pid", 0))})
-
-
-## Stan pani dla widoku: "use" smaruje ręce, "away" w toalecie (torebka do kradzieży), "gone" w toalecie po kradzieży.
+## Stan pani dla widoku (autorka, 18 grudnia: krótsze smarowanie, subtelna podpowiedź, bez toalety):
+## "use" smaruje ręce (sucha skóra się poprawia, nad nią mały kwiat), "nap" drzemie z otwartą torebką na kolanach
+## (maść do kradzieży), "napped" drzemie dalej po kradzieży.
 func lady_view(p: Dictionary) -> String:
 	if not bool(p.get("lady", false)):
 		return ""
-	if not bool(p.get("ladyAway", false)):
-		return "use"
-	return "gone" if String(Game.run.v2.lady.get("stage", "")) == "stolen" else "away"
+	match String(Game.run.v2.lady.get("stage", "")):
+		"nap":
+			return "nap"
+		"stolen":
+			return "napped"
+	return "use"
+
+
+## Postęp smarowania 0..1 (do animacji suchej skóry i kwiatu nad panią).
+func lady_k() -> float:
+	var l: Dictionary = Game.run.v2.get("lady", {})
+	if String(l.get("stage", "")) != "using":
+		return 0.0
+	var u := float(_rule(["flower", "useT"], 6.0))
+	return clampf(1.0 - float(l.get("t", 0.0)) / maxf(0.1, u), 0.0, 1.0)
 
 
 ## Konduktor drapie się o kasownik. W jego wagonie siada starsza pani z maścią (bez rozmowy).
@@ -5142,7 +5157,6 @@ func _lady_scratch() -> void:
 	p.look = look
 	p.age = Rng.irange(68, 84)
 	p.lady = true
-	p.ladyAway = false
 	p.ticket = false
 	p.stow = null
 	p.traitor = false
@@ -5161,14 +5175,15 @@ func _lady_scratch() -> void:
 		p.wagon = w
 		p.seat = seat
 	r.passengers.append(p)
-	v.lady = {"stage": "using", "t": float(_rule(["flower", "useT"], 15.0)), "pid": p.id}
+	v.lady = {"stage": "using", "t": float(_rule(["flower", "useT"], 6.0)), "pid": p.id}
 	_ev("lady", {"stage": "using", "pid": p.id})
 
 
-## Klik w torebkę, gdy pani jest w toalecie: maść trafia do apteczki, a gracz wie już o kwiecie (trwale).
+## Klik w torebkę na kolanach drzemiącej pani: maść trafia do apteczki, a gracz wie już o kwiecie (trwale).
+## Pani drzemie do końca drzemki, potem budzi się i zostaje zwykłą pasażerką.
 func lady_steal() -> bool:
 	var v = _v()
-	if v == null or String(v.lady.get("stage", "none")) != "toilet":
+	if v == null or String(v.lady.get("stage", "none")) != "nap":
 		return false
 	v.lady.stage = "stolen"
 	v.meds["masc_kwiat"] = int(v.meds.get("masc_kwiat", 0)) + int(_rule(["flower", "ointment"], 3))

@@ -450,7 +450,7 @@ func _update(dt: float) -> void:
 	speed += (target - speed) * minf(1.0, dt * 2.3)
 	if speed < 0.003 and target == 0.0:
 		speed = 0.0
-	scroll += speed * dt * (45.0 if reduced else 150.0)
+	scroll += speed * dt * (45.0 if reduced else 150.0) * (1.35 if String(v.get("omen", "")) == "pospiech" else 1.0)
 
 	if stopped:
 		if not plat_shown:
@@ -699,6 +699,7 @@ func _draw_out2(ci: CanvasItem) -> void:
 			_draw_walkers(ci)
 		if loc == "wagon":
 			life.draw_out2(ci)
+			_draw_omen(ci)
 		_draw_drone(ci)
 	if fade > 0.0:
 		ci.draw_rect(Rect2(0, SY, W, SH), Color(0.008, 0.012, 0.012, minf(1.0, fade)))
@@ -730,6 +731,64 @@ func _draw_outside_fx(ci: CanvasItem, kind: String) -> void:
 				ci.draw_rect(Rect2(x, y, 1 + (i % 2), 1), Color("#252426"))
 			"embers":
 				ci.draw_rect(Rect2(x, y, 1, 1 + (i % 2)), Color("#c293ff") if i % 3 else Color("#d1adff"))
+
+
+## Omen podróży (autorka, 18 grudnia: widoczny delikatnie, bez nazwy). Rysowany na szybach czterech okien wagonu:
+## mgła = szara mgiełka i dwa wolne pasma, zima = szron w rogach, pęknięcie = pęknięta szyba w jednym oknie.
+func _draw_omen(ci: CanvasItem) -> void:
+	var om := String(v.get("omen", ""))
+	if om != "mgla" and om != "zima" and om != "peknienie":
+		return
+	var cw: Array = Art.CENTERS
+	var ww: int = Art.WIN_W
+	for i in cw.size():
+		var x0: int = int(cw[i]) - ww / 2
+		match om:
+			"mgla":
+				ci.draw_rect(Rect2(x0, SY, ww, SH), Color(0.7, 0.7, 0.76, 0.2))
+				for b in 2:
+					var yb := SY + 28 + b * 38 + (0.0 if reduced else sin(time * 0.25 + i * 1.7 + b) * 7.0)
+					ci.draw_rect(Rect2(x0, roundf(yb), ww, 9), Color(0.78, 0.78, 0.84, 0.12))
+					ci.draw_rect(Rect2(x0, roundf(yb) + 2, ww, 5), Color(0.8, 0.8, 0.86, 0.1))
+			"zima":
+				# rogi widocznej szyby (boki zasłaniają zasłony, górę falbana)
+				for c in 4:
+					var fx := x0 + 8 if c % 2 == 0 else x0 + ww - 9
+					var fy := SY + 7 if c < 2 else SY + SH - 1
+					var sx := 1 if c % 2 == 0 else -1
+					var sy := 1 if c < 2 else -1
+					for dy in 20:
+						for dx in 20 - dy:
+							var h := _omen_hash(i * 977 + c * 131 + dx * 17 + dy * 29)
+							if h < 0.9 - float(dx + dy) / 21.0:
+								ci.draw_rect(Rect2(fx + dx * sx, fy + dy * sy, 1, 1), Color(0.86, 0.92, 0.98, 0.45 + 0.35 * h))
+	if om == "peknienie":
+		var j := int(v.get("journey", 1))
+		var wi := j % cw.size()
+		var x0: int = int(cw[wi]) - ww / 2
+		var o := Vector2(x0 + 22 + (j * 13) % 40, SY + 30 + (j * 7) % 40)
+		for r in 6:
+			var p := o
+			var ang := float(r) * TAU / 6.0 + _omen_hash(j * 31 + r) * 0.8
+			for seg in 4:
+				var ln := 4.0 + _omen_hash(j * 53 + r * 7 + seg) * 7.0
+				ang += (_omen_hash(j * 71 + r * 11 + seg) - 0.5) * 0.9
+				var q := p + Vector2(cos(ang), sin(ang)) * ln
+				var steps := int(ceil(ln))
+				for k in steps + 1:
+					var pt := p.lerp(q, float(k) / float(maxi(1, steps)))
+					var px := clampf(roundf(pt.x), x0, x0 + ww - 1)
+					var py := clampf(roundf(pt.y), SY, SY + SH - 1)
+					ci.draw_rect(Rect2(px + 1, py + 1, 1, 1), Color(0, 0, 0, 0.22))
+					ci.draw_rect(Rect2(px, py, 1, 1), Color(0.92, 0.94, 1.0, 0.62 - 0.1 * seg))
+				p = q
+		ci.draw_rect(Rect2(o.x - 1, o.y - 1, 3, 3), Color(0.95, 0.96, 1.0, 0.5))
+
+
+func _omen_hash(n: int) -> float:
+	var x := (n * 374761393 + 668265263) & 0x7fffffff
+	x = ((x ^ (x >> 13)) * 1274126177) & 0x7fffffff
+	return float(x % 10000) / 10000.0
 
 
 func _draw_in(ci: CanvasItem) -> void:

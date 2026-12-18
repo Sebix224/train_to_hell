@@ -714,13 +714,8 @@ func _process(delta: float) -> void:
 	_update_hover()
 
 
-## Prompt 27: bez zakładki Zadania. Wykonane zadania i dzienny przydział odbierają się same.
+## Prompt 27: dzienny przydział odbiera się sam (zadania z wersji 0.1 usunięte, autorka 18 grudnia).
 func _auto_claim() -> void:
-	var r = Game.run
-	for i in range(r.quests.size() - 1, -1, -1):
-		var q: Dictionary = r.quests[i]
-		if Game.quest_progress(q) >= int(q.target):
-			Game.claim_quest(i)
 	if bool(Game.daily_status().get("can", false)):
 		Game.claim_daily()
 

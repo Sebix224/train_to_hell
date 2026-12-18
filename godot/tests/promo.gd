@@ -59,7 +59,6 @@ func _setup() -> void:
 	Game.meta = Game.new_meta()
 	Game.meta.seenIntro = true
 	Game.meta.loops = 2
-	Game.meta.tutorial = Data.tutorial_quests.size()
 	Game.run = null
 	main.hide_overlay()
 	main.start_run("cat", "", "Sadza")

@@ -10,7 +10,7 @@ const TreeScript = preload("res://scenes/ui/v2_tree.gd")
 
 const TABS := [
 	["wagon", "Wagon"], ["pet", "Zwierzak"], ["work", "Warsztat"],
-	["body", "Ciało"], ["quest", "Zadania"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
+	["body", "Ciało"], ["mem", "Pamięć"], ["inv", "Ekwipunek"],
 	["help", "Pomoc"],
 ]
 
@@ -47,7 +47,6 @@ func specs(tab: String) -> Array:
 		"pet": return _pet()
 		"work": return _work()
 		"body": return _body()
-		"quest": return _quest()
 		"log": return _log()
 		"mem": return _mem()
 		"inv": return _inv()
@@ -499,42 +498,6 @@ func _body_row(part: String, d: Dictionary, st: String, item: String, can_heal: 
 	return t
 
 
-# ---------------------------------------------------------------- Zadania
-
-func _quest() -> Array:
-	var r = Game.run
-	var out := []
-	out.append(_section("q_t", "Zadania"))
-	for i in r.quests.size():
-		var q: Dictionary = r.quests[i]
-		var p := float(Game.quest_progress(q))
-		var target := float(q.target)
-		var done := p >= target
-		var idx: int = i
-		var sig := "%d|%s|%d|%d" % [i, q.text, int(p), int(target)]
-		out.append({"key": "q%d" % i, "sig": sig, "make": func(): return _quest_row(q, idx, p, target, done)})
-	out.append(_section("d_t", "Przydział konduktora"))
-	var st: Dictionary = Game.daily_status()
-	var can: bool = st.can
-	var streak := maxi(0, int(st.streak) + (0 if can else 1))
-	var sig2 := "%s|%d|%d" % [str(can), int(st.day), streak]
-	out.append({"key": "daily", "sig": sig2, "make": func(): return _daily_row(can, int(st.day), streak)})
-	_odds_rows(out)
-	return out
-
-
-func _quest_row(q: Dictionary, idx: int, p: float, target: float, done: bool) -> Control:
-	var t := K.ticket()
-	var col := K.vbox(4)
-	t.add_child(col)
-	var b := K.btn("Odbierz", "lamp" if done else "", _do(func(): Game.claim_quest(idx)))
-	b.disabled = not done
-	col.add_child(K.spread(K.head(q.text), b))
-	col.add_child(K.spread(K.ink("%s / %d" % [Pal.fmt(floorf(p)), int(target)], 12, false, false), K.rewards(q.reward)))
-	col.add_child(K.meter(p / maxf(1.0, target)))
-	return t
-
-
 func _daily_row(can: bool, day: int, streak: int) -> Control:
 	var t := K.ticket()
 	var col := K.vbox(4)
@@ -875,14 +838,6 @@ func _abandon_row() -> Control:
 func badge(id: String) -> int:
 	var r = Game.run
 	match id:
-		"quest":
-			var n := 0
-			for q in r.quests:
-				if float(Game.quest_progress(q)) >= float(q.target):
-					n += 1
-			if Game.daily_status().can:
-				n += 1
-			return n
 		"help":
 			return _helps().size()
 		"body":

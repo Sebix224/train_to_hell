@@ -15,9 +15,6 @@ var gear: Array
 var train_parts: Array
 var crafts: Array
 var meta_upgrades: Array
-var tutorial_quests: Array
-var quest_pool: Array
-var quest_rewards: Array
 var boons: Array
 var challenges: Array
 var daily_rewards: Array
@@ -52,9 +49,6 @@ func _init() -> void:
 	train_parts = d.trainParts
 	crafts = d.crafts
 	meta_upgrades = d.metaUpgrades
-	tutorial_quests = d.tutorialQuests
-	quest_pool = d.questPool
-	quest_rewards = d.questRewards
 	boons = d.boons
 	challenges = d.challenges
 	daily_rewards = d.dailyRewards

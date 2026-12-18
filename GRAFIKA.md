@@ -80,6 +80,7 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
   - Lampy jaśniejsze i ciemniejsze; światło z okien przesuwa się w czasie jazdy.
   - Ciemność w pociągu.
   - Napięcie przed przystankiem demona.
+  - Znaki omenów na szybach: mgła, szron w rogach, pęknięta szyba (teraz rysowane w kodzie, `train_view._draw_omen`).
 - [ ] **3. Pokój konduktora**
   - Łóżko (kartka pod łóżkiem na start) i obraz ze skrytką.
   - Szafka, lustro, piec, laboratorium.

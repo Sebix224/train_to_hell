@@ -7,7 +7,6 @@ const Art = preload("res://scenes/train/world_art.gd")
 const DOOR_X := 23.0
 const AISLE_HIP_Y := 204.0      # biodro osoby idącej przejściem (stopy na 226)
 const WALK_SPEED := 64.0
-const LADY_X := 470.0           # starsza pani idzie do toalety w prawo
 ## Odpowiedź autorki: pasażerowie siedzą, nie stoją. Autorka (18 grudnia): w wagonie 15 miejsc i każdego widać.
 ## Przy każdym z trzech stolików trzy osoby (z lewej i z prawej z profilu, trzecia za stolikiem twarzą do gracza),
 ## pod oknem bez przedziału ławka na sześć osób.
@@ -72,7 +71,9 @@ class Pax:
 	var scientist := false        # naukowiec z 22. przystanku: biały fartuch
 	var exclaim := false          # „!” nad głową: prośba albo chęć rozmowy (klik otwiera rozmowę)
 	var shiny := false            # coś błyszczy przy piersi (zegarek mężczyzny w polarze): „?” obok zamiast „!”
-	var lady := ""                # starsza pani z maścią: "use" smaruje ręce, "away"/"gone" w toalecie
+	var lady := ""                # starsza pani z maścią: "use" smaruje ręce, "nap"/"napped" drzemie (torebka na kolanach)
+	var lady_k := 0.0             # postęp smarowania 0..1 (sucha skóra, kwiat nad głową)
+	var hand_at := Vector2.ZERO   # gdzie ostatnio narysowano puszkę maści (dłonie)
 	var stress := 0               # Prompt 12: pies wyczuwa stres (1 zwykły, 2 silny strach), 0 = nic
 
 
@@ -81,7 +82,7 @@ var map := {}
 var frame_no := 0
 var first := true
 var time := 0.0
-var bags := {}                 # id starszej pani -> {pos, open}: torebka na siedzeniu, gdy pani jest w toalecie
+var bags := {}                 # id starszej pani -> {pos, open}: torebka na kolanach, gdy pani drzemie
 var particles: Callable        # spawn(x, y, n, kind, spd)
 
 
@@ -141,19 +142,22 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		var info := seat_info(seat, id)
 		var e: Pax = map.get(id)
 		var lady := String(p.get("lady", ""))
-		if lady == "away" or lady == "gone":
-			_lady_away(id, e, lady, info)
-			continue
 		if e == null:
 			if info.is_empty():
 				continue
 			e = _spawn(id, p.look, seat, info, phase)
 			map[id] = e
-			if lady == "use" and not first and e.state == "enter":
-				# wraca od strony toalety
-				e.pos = Vector2(LADY_X, AISLE_HIP_Y)
-				e.walk_dir = -1
 		e.lady = lady
+		e.lady_k = float(p.get("ladyK", 0.0))
+		if lady == "nap" or lady == "napped":
+			# autorka, 18 grudnia: pani drzemie z otwartą torebką na kolanach (zamiast toalety)
+			if not info.is_empty() and e.state == "sit":
+				bags[id] = {"pos": info.pos, "open": lady == "nap"}
+				e.act = "doze"
+				e.act_t = 0.0
+				e.act_dur = 999.0
+		elif e.act == "doze" and e.act_dur >= 999.0:
+			e.act_dur = 0.0
 		e.seen = frame_no
 		e.need = bool(p.get("need", false))
 		e.ticket = bool(p.get("ticket", false))
@@ -191,23 +195,6 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 		if e.seen != frame_no and not (e.state in ["leave", "vanish", "photo", "taken", "fade"]):
 			_start_exit(e, phase, workers.has(id))
 	first = false
-
-
-## Autorka (18 grudnia): starsza pani idzie do toalety, a torebka zostaje na jej siedzeniu.
-func _lady_away(id: int, e: Pax, lady: String, info: Dictionary) -> void:
-	if not info.is_empty():
-		bags[id] = {"pos": info.pos, "open": lady == "away"}
-	if e == null:
-		return
-	e.seen = frame_no
-	e.lady = lady
-	if e.state in ["sit", "appear", "sitdown"]:
-		e.state = "standup" if not e.standing else "leave"
-		e.t = 0.0
-	elif e.state == "enter":
-		e.state = "leave"
-	e.seat = -1
-	e.goal = Vector2(LADY_X, AISLE_HIP_Y)
 
 
 func _spawn(id: int, look: Dictionary, seat: int, info: Dictionary, phase: String) -> Pax:
@@ -702,7 +689,7 @@ func pose(e: Pax, ctx: Dictionary) -> Dictionary:
 		"grip":
 			o.arms = "grip"
 			eyes = "w"
-	if e.lady == "use" and not e.frozen and act in ["idle", "read", "watch", "cross", "doze"] and fmod(time * 0.2 + e.id * 0.13, 1.0) < 0.6:
+	if e.lady == "use" and not e.frozen and e.state == "sit":
 		# smaruje ręce maścią z kwiatem na wieczku
 		o.arms = "read"
 		o.prop = "masc"
@@ -857,6 +844,8 @@ func draw_pax(ci: CanvasItem, e: Pax, ctx: Dictionary, mask_color = null, extra_
 		_part(ci, e.look, torso_key, up, flip, red, true)
 	if e.act == "doze" and e.state == "sit" and not mask and not ctx.get("reduced", false):
 		_draw_z(ci, e, up)
+	if e.lady == "use" and e.state == "sit" and not mask and e.hand_at != Vector2.ZERO:
+		_draw_lady_hint(ci, e, up, bool(ctx.get("reduced", false)))
 
 
 ## Plecak podróżnika ze zwiniętym kocem (rysowany za tułowiem).
@@ -1090,6 +1079,8 @@ func _draw_prop(ci: CanvasItem, e: Pax, o: Dictionary, up: Vector2, mod: Color) 
 			var tx: Texture2D = S.prop(id)
 			at.x = -at.x - tx.get_width()
 	ci.draw_texture(S.prop(id), (up + at).round(), mod)
+	if id == "masc":
+		e.hand_at = (up + at).round()
 	if id == "masc" and fmod(time * 1.5 + e.id * 0.3, 1.0) < 0.25:
 		ci.draw_rect(Rect2((up + at).round() + Vector2(4, 0), Vector2.ONE), Color(1, 1, 1, 0.9))
 
@@ -1225,7 +1216,7 @@ func _draw_stress(ci: CanvasItem, e: Pax, bob: int, reduced: bool) -> void:
 		ci.draw_rect(Rect2(x + i, y + dy, 1, 2), col)
 
 
-## Torebka starszej pani na jej siedzeniu; błyszczy, dopóki maść jest w środku.
+## Torebka na kolanach drzemiącej starszej pani; błyszczy, dopóki maść jest w środku.
 func draw_bags(ci: CanvasItem, reduced: bool) -> void:
 	for id in bags:
 		var b: Dictionary = bags[id]
@@ -1245,13 +1236,43 @@ func draw_bags(ci: CanvasItem, reduced: bool) -> void:
 					ci.draw_rect(Rect2(g + d, Vector2.ONE), Color(1, 1, 1, k))
 
 
-## Klik w torebkę starszej pani (tylko gdy jest w toalecie, a maść jeszcze w torebce): id pani albo -1.
+## Klik w torebkę starszej pani (tylko gdy drzemie, a maść jeszcze jest w torebce): id pani albo -1.
 func pick_bag(p: Vector2) -> int:
 	for id in bags:
 		var b: Dictionary = bags[id]
 		if bool(b.open) and Rect2((b.pos as Vector2) + Vector2(-7, -12), Vector2(14, 14)).has_point(p):
 			return int(id)
 	return -1
+
+
+## Podpowiedź przy smarowaniu (autorka, 18 grudnia: subtelnie, bez słów): przez pierwszą połowę z dłoni sypią się
+## jasne łuski suchej skóry, potem dłonie dwa razy błyskają (skóra się poprawia); nad głową pani unosi się i znika
+## mały fioletowy kwiat z żółtym środkiem, taki jak na wieczku maści.
+func _draw_lady_hint(ci: CanvasItem, e: Pax, up: Vector2, reduced: bool) -> void:
+	var k := e.lady_k
+	var h := e.hand_at + Vector2(2, 1)
+	if k < 0.55:
+		for i in 3:
+			var f := fmod(time * 0.9 + i * 0.33 + e.id * 0.07, 1.0)
+			if reduced:
+				f = 0.3 + i * 0.2
+			var a := (1.0 - f * 0.7) * (1.0 - 0.6 * k / 0.55)
+			var fl := h + Vector2(-2 + i * 2, 2 + roundf(f * 8.0))
+			ci.draw_rect(Rect2(fl + Vector2(1, 1), Vector2.ONE), Color(0, 0, 0, 0.35 * a))
+			ci.draw_rect(Rect2(fl, Vector2.ONE), Color(0.96, 0.95, 0.93, 0.95 * a))
+	elif k < 0.9:
+		var g := fmod((k - 0.55) / 0.35 * 2.0, 1.0)
+		if g < 0.5 or reduced:
+			ci.draw_rect(Rect2(h + Vector2(-1, 0), Vector2.ONE), Color(1, 1, 1, 0.85))
+			ci.draw_rect(Rect2(h + Vector2(3, -1), Vector2.ONE), Color(0.95, 0.9, 1.0, 0.7))
+	if k > 0.1 and k < 0.85:
+		var u := (k - 0.1) / 0.75
+		var fa := sin(u * PI) * 0.85
+		var c := Vector2(up.x - 2, up.y - e.tH - 15 - roundf(u * 6.0)).round()
+		var pet := Color(0.6, 0.39, 0.79, fa)
+		for d in [Vector2(1, 0), Vector2(-1, 1), Vector2(3, 1), Vector2(0, 2), Vector2(2, 2)]:
+			ci.draw_rect(Rect2(c + d, Vector2.ONE), pet)
+		ci.draw_rect(Rect2(c + Vector2(1, 1), Vector2.ONE), Color(0.91, 0.77, 0.28, fa))
 
 
 ## Lewy górny róg ikony „!” (obok „?” gapowicza, gdy oba naraz).

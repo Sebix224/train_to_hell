@@ -268,7 +268,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 		"items": items, "passengers": [], "workers": [], "pet": pet, "petFind": pet_find, "petCarry": pet_carry, "body": body,
 		"gear": {}, "train": {},
 		"mods": {"clickMul": 1.0, "meatMul": 1.0, "capacity": 0, "crit": 0.0, "diceMod": 0, "auto": 0.0},
-		"boons": [], "vermin": [], "loot": [], "buffs": [], "quests": [],
+		"boons": [], "vermin": [], "loot": [], "buffs": [],
 		"favor": 0, "demonVisits": 0, "demon": null, "tunnel": null, "eventId": null, "eventSeen": {},
 		"usedHalve": false, "challengeId": ch.get("id", null), "flags": flags, "over": false, "echoBonus": 0,
 		"timers": {"vermin": 3.0, "loot": 8.0, "need": 22.0, "event": float(Rng.irange(40, 70)), "trap": 0.0, "auto": 0.0},
@@ -301,8 +301,10 @@ func known(t: String) -> bool:
 	return bool(meta.knowledge.get(t, false))
 
 
+## Omen podróży (autorka, 18 grudnia): bez nazwy na ekranie, gracz poznaje go po delikatnym znaku
+## (train_view._draw_omen: mgła, szron, pęknięcie; pośpiech, cisza, tłok, puste ławki). W samouczku z duchem nie ma omenu.
 func omen() -> Dictionary:
-	if run != null:
+	if run != null and not Cond.life0():
 		for o in Data.omens:
 			if o.id == run.omenId:
 				return o
@@ -1004,52 +1006,6 @@ func update_needs(dt: float) -> void:
 				if String(p.need.get("kind", "")) == "" and not bool(p.need.get("lie", false)):
 					Ext._respect(float(Cond.pax_rule("ignoreNeed", -1.0)))
 				p.need = null
-
-
-# =====================================================================
-# Zadania
-# =====================================================================
-
-func refill_quests() -> void:
-	var r = run
-	if int(meta.tutorial) < Data.tutorial_quests.size():
-		if r.quests.is_empty():
-			var t: Dictionary = Data.tutorial_quests[int(meta.tutorial)]
-			r.quests.append({"tutorial": true, "stat": t.stat, "target": int(t.n), "base": int(r.stats.get(t.stat, 0)), "text": t.text, "reward": t.reward})
-		return
-	var guard := 0
-	while r.quests.size() < 3 and guard < 100:
-		guard += 1
-		var q: Dictionary = Rng.weighted(Data.quest_pool, func(x): return x.weight)
-		var dup := false
-		for a in r.quests:
-			if a.stat == q.stat:
-				dup = true
-		if dup:
-			continue
-		var n := Rng.irange(q.n[0], q.n[1])
-		r.quests.append({"stat": q.stat, "target": n, "base": int(r.stats.get(q.stat, 0)), "text": String(q.text).replace("{n}", str(n)), "reward": Rng.pick(Data.quest_rewards)})
-
-
-func quest_progress(q: Dictionary) -> int:
-	return mini(int(q.target), int(run.stats.get(q.stat, 0)) - int(q.base))
-
-
-func claim_quest(i: int) -> void:
-	var r = run
-	if i < 0 or i >= r.quests.size():
-		return
-	var q: Dictionary = r.quests[i]
-	if quest_progress(q) < int(q.target):
-		return
-	var mul := 1.0 if q.get("tutorial", false) else 1.0 + float(r.station) / 12.0 + (int(r.journey) - 1) * 0.5
-	give_reward(q.reward, mul)
-	if q.get("tutorial", false):
-		meta.tutorial = int(meta.tutorial) + 1
-	r.quests.remove_at(i)
-	refill_quests()
-	_log("Zadanie wykonane: %s." % reward_text(q.reward), "good")
-	Bus.sfx.emit("coin")
 
 
 # =====================================================================
@@ -2071,7 +2027,6 @@ func start_run(opts: Dictionary = {}) -> void:
 	if not has_zlom and free.size() > 1:
 		free[1].job = "zlomiarz"
 		Cond.give_luggage(free[1])
-	refill_quests()
 	calc()
 	Save.save()
 
@@ -2079,7 +2034,6 @@ func start_run(opts: Dictionary = {}) -> void:
 func resume() -> void:
 	Ext.ensure()
 	calc()
-	refill_quests()
 
 
 func tick(dt: float) -> void:
@@ -2110,7 +2064,6 @@ func tick(dt: float) -> void:
 	Cond.tick(dt, real)
 	automation(dt)
 	update_loot(dt)
-	refill_quests()
 
 	if int(r.lootPlan) > 0:
 		r.lootGap = float(r.lootGap) - dt
@@ -2197,6 +2150,8 @@ func view():
 		"stopName": String(st.get("name", "")),
 		"stopNo": int(st.get("no", 0)),
 		"travelT": travel_t,
+		"omen": String(omen().get("id", "")),
+		"journey": int(r.journey),
 		"dayT": fmod(float(r.time) / 18.0, 1.0),
 		"blackout": blackout,
 		"demon": 1.0 if r.phase == "demon" else 0.0,

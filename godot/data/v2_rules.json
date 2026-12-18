@@ -55,7 +55,7 @@
  "illnessSlow": 0.25,
  "illnessFaint": 0.003,
  "faint": {"modes": ["click", "key", "arrow"], "bareNeed": 1.5, "dropsNeed": 0.5, "energyLoss": [0.15, 0.25]},
- "flower": {"chance": 0.35, "ointment": 3, "leaves": [2, 3], "useT": 15, "toiletT": 15, "_lady": "Autorka (18 grudnia): starsza pani nie podchodzi; smaruje ręce maścią useT s, idzie do toalety na toiletT s, torebka zostaje na siedzeniu i można z niej ukraść maść."},
+ "flower": {"chance": 0.35, "ointment": 3, "leaves": [2, 3], "useT": 6, "napT": 20, "_lady": "Autorka (18 grudnia): starsza pani nie podchodzi do konduktora. Smaruje ręce maścią przez useT s (sucha skóra się poprawia, nad nią mały kwiat), potem drzemie napT s z otwartą torebką na kolanach; gracz klika torebkę i kradnie maść. Bez kradzieży wszystko się powtarza."},
  "_medsSyringes": "Autorka (17 grudnia): tylko 3 strzykawki, każda na kilka rzeczy z jednej dziedziny (jak opaski); podział Claude'a: biała = emocje (strach, presja, bezsenność i dezorientacja), żółta = ból (ból głowy i słabość, oparzenia), zielona = ciało (krwotok, gorączka i dreszcze, mdłości i zawroty głowy).",
  "meds": {
   "strz_bialy": {"name": "Strzykawka z białym lekiem", "price": 18, "inject": ["fear", "press"], "ills": ["bezsennosc"]},
