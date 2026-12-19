@@ -4358,6 +4358,10 @@ func _madman() -> void:
 		return {}
 	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: nie przed kartką „nie ma kierowcy”")
 	Game.meta.v2.found["kn_kier"] = true
+	# autorka (19 grudnia) usunęła jego zdania: bez zdań nie wsiada; do testu zdania zastępcze
+	var keep_lines: Array = Data.story.madman
+	ok(keep_lines.is_empty() and Cond.madman_board(true).is_empty(), "Obłąkaniec: bez zdań autorki nie wsiada")
+	Data.story.madman = ["Test jeden.", "Test dwa.", "Test trzy."]
 	Game.meta.loops = 0
 	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: nie w 1. życiu")
 	Game.meta.loops = 1
@@ -4385,6 +4389,14 @@ func _madman() -> void:
 	Cond.people_gone(p)
 	r.passengers.erase(p)
 	ok(bool(Game.meta.v2.get("madmanGone", false)) and Cond.madman_board(true).is_empty(), "Obłąkaniec: oddany albo zabity już nie wraca")
+	Data.story.madman = keep_lines
+	# autorka (19 grudnia): gwizd przy odjeździe, choć reszta dźwięków jest wyłączona
+	var heard := []
+	var rec := func(n): heard.append(n)
+	Bus.sfx.connect(rec)
+	Game.depart()
+	Bus.sfx.disconnect(rec)
+	ok(heard.has("whistle") and Audio.SOUND_OFF and Audio.SOUND_KEEP == ["whistle"], "Gwizd przy odjeździe gra mimo wyłączonych dźwięków")
 
 func _parts_10_11() -> void:
 	Game.meta = Game.new_meta()

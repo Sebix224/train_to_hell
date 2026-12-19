@@ -209,3 +209,14 @@ Podpis z tyłu:
 ```
 
 W grze: przy kliknięciu miejsca jest 15% szansy na ciekawostkę z tego miejsca, której jeszcze nie masz; zwykły pasażer ma 10% szansy, że zacznie krótką rozmowę o ciekawostce (`v2_rules.curios`). Zdjęcie pokazuje się jako stare zdjęcie (przód pusty, rysunek później); „Odwróć” pokazuje tył z podpisem i datą w rogu. Notatka to urwana kartka z treścią.
+
+## 11. Obłąkaniec (autorka, 19 grudnia: ma być, zdania usunięte)
+
+W grze: ten sam mężczyzna, od 2. życia, po kartce „nie ma kierowcy”. Czasem wsiada na bezpiecznym przystanku, jedzie 2–4 przystanki i wysiada. Tylko on mówi o maszyniście. Na jeden przejazd mówi jedno zdanie: najpierw po kolei, a po ostatnim losowo. Bez zdań nie wsiada.
+
+```
+Zdanie 1:
+Zdanie 2:
+Zdanie 3:
+(ile chcesz)
+```

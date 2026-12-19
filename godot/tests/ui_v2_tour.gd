@@ -997,20 +997,6 @@ func _radio_sci_tour(main) -> void:
 	check(_has_text(main, "Nie pamięta mnie?"), "Bar: myśl konduktora")
 	await shot("bar_kobieta_mysl")
 	main.close_dialog()
-	# obłąkaniec: o maszyniście mówi tylko on (jedna kwestia, bez opcji)
-	Game.meta.v2.found["kn_kier"] = true
-	Game.meta.v2.erase("madmanGone")
-	while r.passengers.size() >= int(Game.S.capacity):
-		r.passengers.pop_back()
-	var mad: Dictionary = Cond.madman_board(true)
-	check(not mad.is_empty(), "Obłąkaniec: wsiadł")
-	if not mad.is_empty():
-		main.open_dialog(int(mad.id))
-		await _wait(0.5)
-		check(_has_text(main, "aszynista"), "Obłąkaniec: mówi o maszyniście")
-		await shot("oblakaniec")
-		main.close_dialog()
-		r.passengers.erase(mad)
 	Game.meta.loops = keep_loops
 	r.time = keep_time
 	Data.v2.radio.voice = 0.4

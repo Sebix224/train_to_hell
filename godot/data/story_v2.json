@@ -526,15 +526,7 @@
    ""
   ]
  },
- "madman": [
-  "Maszynista mruga do mnie przez ścianę. Tylko do mnie. Mamy umowę.",
-  "Nie mówcie głośno, maszynista nie lubi hałasu. Jak się zdenerwuje, to skręci w niedzielę.",
-  "Widziałem go! Ma czapkę z daszkiem i zegarek bez wskazówek. Pyta o ciebie.",
-  "Maszynista nie śpi, bo jak zaśnie, pociąg zacznie śnić. A wtedy wszyscy wysiądziemy w środku snu.",
-  "Słyszycie? To on gwiżdże. Nie, to ja. Ale to on mnie nauczył.",
-  "Ja wiem, gdzie jest kabina. Pod podłogą. Wszyscy szukają z przodu, a trzeba w dół.",
-  "Zaniosłem maszyniście herbatę. Wypił i powiedział, że jesteśmy już blisko. Mówi tak od zawsze."
- ],
+ "madman": [],
  "cycle": {
   "start": [
    "„Nowy dzień.”"
