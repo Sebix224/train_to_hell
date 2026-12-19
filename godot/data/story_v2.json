@@ -730,7 +730,8 @@
    "id": "kn12",
    "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Ładunek nie wybacza oszczędzania. Rama z grubych płyt, sprężyny napięte do granic, części bez rdzy. Złoto na styki, osobliwości na zapłon."
+   "text": "Ładunek nie wybacza oszczędzania. Rama z grubych płyt, sprężyny napięte do granic, części bez rdzy. Złoto na styki, osobliwości na zapłon.",
+   "needStep": 3
   },
   {
    "id": "kn13",
@@ -748,13 +749,15 @@
    "id": "kn15",
    "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Odpalić tylko tam, gdzie demon siedzi przy stole. Gdzie indziej energia nie ma dokąd spaść."
+   "text": "Odpalić tylko tam, gdzie demon siedzi przy stole. Gdzie indziej energia nie ma dokąd spaść.",
+   "needStep": 7
   },
   {
    "id": "kn16",
    "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Dodatnia energia spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca. Pęknie tylko tunel."
+   "text": "Dodatnia energia spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca. Pęknie tylko tunel.",
+   "needStep": 6
   },
   {
    "id": "kn_na1",
@@ -785,7 +788,8 @@
     "nauka"
    ],
    "title": "Kartka",
-   "text": "Nikt nie prowadzi. Pociąg toczy się tunelem jak w rynnie, a rynna wisi na ujemnej energii. Odwróć jej znak, a tunel się zapadnie."
+   "text": "Nikt nie prowadzi. Pociąg toczy się tunelem jak w rynnie, a rynna wisi na ujemnej energii. Odwróć jej znak, a tunel się zapadnie.",
+   "needStep": 4
   },
   {
    "id": "kn_tu2",
@@ -795,7 +799,8 @@
     "nauka"
    ],
    "title": "Kartka",
-   "text": "Policzyłem. Wybuch zamieni minus w plus, a plus spłynie do jąder planet. Nic nie spłonie. Potrzebny ktoś, kto umie budować, i ktoś, kto umie liczyć."
+   "text": "Policzyłem. Wybuch zamieni minus w plus, a plus spłynie do jąder planet. Nic nie spłonie. Potrzebny ktoś, kto umie budować, i ktoś, kto umie liczyć.",
+   "needStep": 6
   }
  ],
  "monitor": {
@@ -2339,7 +2344,7 @@
   ]
  },
  "body": {
-  "_": "Claude (18 grudnia), do akceptacji autorki: myśl konduktora, gdy robi się głodny albo spragniony (za każdym razem, gdy przekroczy próg).",
+  "_": "Claude (18 grudnia), zatwierdzone przez autorkę 19 grudnia: myśl konduktora, gdy robi się głodny albo spragniony (za każdym razem, gdy przekroczy próg).",
   "hungry": [
    "Muszę coś zjeść."
   ],

@@ -4251,6 +4251,10 @@ func _next_cnote() -> String:
 		# kartka dopiero od którejś gry (np. od drugiej: needLoops 1)
 		if int(Game.meta.get("loops", 0)) < int(d.get("needLoops", 0)):
 			continue
+		# kartki o wybuchu i tunelu rozłożone na kroki Ładunku (needStep = ile kroków oddanych),
+		# żeby nie wpadały naraz i nie wyprzedzały myśli konduktora przy kolejnych krokach
+		if d.has("needStep") and not (bool(_endg().done) or int(_endg().step) >= int(d.needStep)):
+			continue
 		var blocked := false
 		for tp in d.get("needTopics", []):
 			if not Game.known(String(tp)):

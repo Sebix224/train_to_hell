@@ -3404,6 +3404,17 @@ func _ending() -> void:
 	Cond._v().ghost2T = 0.0
 	ok(not Cond.ghost2_on() and not bool(Game.view().v2.ghost), "Duch: znika")
 	Bus.v2_event.disconnect(gcb)
+	# kartki o wybuchu i tunelu rozłożone na kroki Ładunku (needStep), nie wszystkie naraz po skrawku
+	var q_e: Dictionary = Cond._endg()
+	var q_found: Dictionary = Game.meta.v2.found.duplicate()
+	for d in Cond._cnotes():
+		if not d.has("needStep"):
+			Game.meta.v2.found[String(d.id)] = true
+	ok(Cond._next_cnote() == "", "Koniec: kartki o wybuchu i tunelu czekają na kroki Ładunku")
+	q_e.step = 3
+	ok(Cond._next_cnote() == "kn12", "Koniec: kartka o ramie i stykach dopiero po 3. kroku")
+	q_e.step = 0
+	Game.meta.v2.found = q_found
 	# w drodze do pracy naukowiec sam podchodzi i mówi, co teraz zebrać
 	sci.toWork = true
 	sci.boardS = int(r.stats.stations)

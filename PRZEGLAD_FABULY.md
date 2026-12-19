@@ -11,8 +11,8 @@ Autorka poprosiła: „Możesz sprawdzić fabułę gry w całości, czy jest log
 5. Pierwszy test: lekarz oddany na ślepo, chwilę później umiera pasażer, kobieta, która wołała o pomoc, patrzyła na konduktora, nie na umierającego.
 6. Demon zaczyna mówić tylko do tego konduktora: Unmei, Hotei, wieczna zabawa, narzeczona, wioska, ciemność.
 7. Środek gry: zdrajcy, podróżnik, ciemność, mężczyzna w polarze i handel, hasła, sojusznicy, stare zdjęcia.
-8. Od ok. 75% drzewka: naukowiec, kartki o instytucie i tunelu na ujemnej energii, budowa Ładunku.
-9. Życie 10: kobieta z baru jedzie pociągiem i go nie pamięta. Życie 11: rozmowa przy stole demona, Ładunek, portal, demon przechodzi, śmiejąc się. „Czyżby on tego chciał?”. Konduktor ze zwierzakiem ląduje na niebieskiej łące. „Ciąg dalszy nastąpi”.
+8. Od ok. 75% drzewka: naukowiec, kartki o tunelu na ujemnej energii, budowa Ładunku.
+9. Życie 10: kobieta z baru jedzie pociągiem i go nie pamięta. Życie 11: rozmowa przy stole demona, Ładunek, portal, demon przechodzi, śmiejąc się. „Czyżby on tego chciał?”. Konduktor ze zwierzakiem ląduje na zielonej łące pod niebieskim niebem. „Ciąg dalszy nastąpi”.
 
 ## 2. Co działa (mocne strony)
 
