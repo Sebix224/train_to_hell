@@ -580,7 +580,7 @@ func _connect_bus() -> void:
 		close_dialog()
 		ov.show_death())
 	Bus.event_started.connect(func(ev): ov.show_event(ev))
-	Bus.departed.connect(func(_i): hide_demon())
+	Bus.departed.connect(_on_departed)
 	Bus.knowledge.connect(func(t): toast("Wiedza: %s. %s" % [t.get("name", ""), t.get("perkName", "")]))
 	Bus.black_summary.connect(func(s): toast("Zniknęło %d. Pojawiło się %d. Wygląda inaczej: %d." % [int(s.gone), int(s.came), int(s.changed)]))
 	Bus.exposed.connect(func(e): toast("Podmieniec zdemaskowany." if e.ok else "%s był sobą." % e.name))
@@ -1021,6 +1021,20 @@ func _ticker_has(text: String) -> bool:
 		if c is Label and not c.is_queued_for_deletion() and (c.text == text or c.text == "› " + text):
 			return true
 	return false
+
+
+func _on_departed(_i) -> void:
+	hide_demon()
+	# śpiący konduktor gwizdu nie widzi
+	if not Cond.sleeping():
+		whistle()
+
+
+## Autorka (19 grudnia): gwizd przy odjeździe, jako animacja (dźwięki zrobimy później).
+func whistle() -> Control:
+	var fx: Control = preload("res://scenes/ui/whistle_fx.gd").new()
+	_stage_wrap.add_child(fx)
+	return fx
 
 
 func toast(text: String) -> void:

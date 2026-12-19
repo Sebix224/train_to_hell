@@ -997,6 +997,11 @@ func _radio_sci_tour(main) -> void:
 	check(_has_text(main, "Nie pamięta mnie?"), "Bar: myśl konduktora")
 	await shot("bar_kobieta_mysl")
 	main.close_dialog()
+	# gwizd przy odjeździe (animacja, bez dźwięku)
+	var wfx: Control = main.whistle()
+	await _wait(0.45)
+	check(is_instance_valid(wfx) and wfx.is_inside_tree(), "Gwizd: animacja przy odjeździe")
+	await shot("gwizd_odjazd")
 	Game.meta.loops = keep_loops
 	r.time = keep_time
 	Data.v2.radio.voice = 0.4

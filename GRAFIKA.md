@@ -213,13 +213,14 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
   - Wsiadanie i wysiadanie przez drzwi na peronie.
   - Znikanie na czarnym przystanku, zabieranie przez demona.
   - Iskry przy znaleziskach.
+  - Gwizd przy odjeździe (autorka, 19 grudnia: animacja, bez dźwięku; teraz pikselowy gwizdek z falami od Claude'a, `scenes/ui/whistle_fx.gd`).
 - [ ] **32. Duże sceny**
   - Wspomnienie z baru na początku gry.
   - Duch w życiu 0.
   - Sceny z demonem.
   - Rzadkie jumpscare'y.
   - Wybuch i portal (przez portal przechodzi tylko demon).
-  - Niebieska łąka z konduktorem i zwierzakiem, potem „Ciąg dalszy nastąpi”.
+  - Zielona łąka pod niebieskim niebem z konduktorem i zwierzakiem, potem „Ciąg dalszy nastąpi”.
 - [ ] **33. Mina i ruch postaci**
   - Autorka robi to sama po zbudowaniu całej gry. Tu tylko przygotowujemy miejsce: klatki i nazwy plików.
 

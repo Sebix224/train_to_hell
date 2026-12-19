@@ -10,8 +10,6 @@ const AMB_RATE := 16000
 const POOL := 10
 ## Autorka: dźwięki w tej wersji są wyłączone (dodamy je później). false włącza je z powrotem.
 const SOUND_OFF := true
-## Autorka (19 grudnia): gwizd przy odjeździe ma być, choć reszta dźwięków czeka; te grają mimo SOUND_OFF.
-const SOUND_KEEP := ["whistle"]
 const MASTER := 0.75
 const SFX_GAIN := 0.7
 const AMB_GAIN := 0.55
@@ -51,7 +49,7 @@ var _settings_synced := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_disabled = (SOUND_OFF and SOUND_KEEP.is_empty()) or DisplayServer.get_name() == "headless"
+	_disabled = SOUND_OFF or DisplayServer.get_name() == "headless"
 	_setup_buses()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
@@ -149,7 +147,7 @@ func init() -> void:
 
 
 func sfx(name: String) -> void:
-	if _disabled or muted or not SFX_NAMES.has(name) or (SOUND_OFF and not SOUND_KEEP.has(name)):
+	if _disabled or muted or not SFX_NAMES.has(name):
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var cd: float = COOLDOWN.get(name, 0.02)
@@ -198,7 +196,7 @@ func is_ready() -> bool:
 	_mutex.lock()
 	var n := _pcm.size()
 	_mutex.unlock()
-	return n >= (SOUND_KEEP.size() if SOUND_OFF else ORDER.size())
+	return n >= ORDER.size()
 
 
 # ---------------------------------------------------------------- tło
@@ -223,7 +221,7 @@ func _process(_dt: float) -> void:
 			muted = bool(s.get("muted", muted))
 			volume = float(s.get("volume", volume))
 			_apply_volume()
-	if _disabled or SOUND_OFF:
+	if _disabled:
 		return
 	var desired := _auto_kind() if auto_ambient else _wanted
 	if desired != _current:
@@ -316,8 +314,6 @@ func _worker() -> void:
 		if have:
 			continue
 		var kind: String = key.substr(2)
-		if SOUND_OFF and not (key.begins_with("s:") and SOUND_KEEP.has(kind)):
-			continue
 		var entry := _make_sfx(kind, _abort) if key.begins_with("s:") else _make_amb(kind, _abort)
 		if _abort[0]:
 			return

@@ -4390,13 +4390,6 @@ func _madman() -> void:
 	r.passengers.erase(p)
 	ok(bool(Game.meta.v2.get("madmanGone", false)) and Cond.madman_board(true).is_empty(), "Obłąkaniec: oddany albo zabity już nie wraca")
 	Data.story.madman = keep_lines
-	# autorka (19 grudnia): gwizd przy odjeździe, choć reszta dźwięków jest wyłączona
-	var heard := []
-	var rec := func(n): heard.append(n)
-	Bus.sfx.connect(rec)
-	Game.depart()
-	Bus.sfx.disconnect(rec)
-	ok(heard.has("whistle") and Audio.SOUND_OFF and Audio.SOUND_KEEP == ["whistle"], "Gwizd przy odjeździe gra mimo wyłączonych dźwięków")
 
 func _parts_10_11() -> void:
 	Game.meta = Game.new_meta()
