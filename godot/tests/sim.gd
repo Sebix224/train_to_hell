@@ -16,6 +16,10 @@ const STORY_KINDS := ["demon_scene", "note", "lore", "info", "journal", "pet_fou
 	"first_test", "unlock", "theory", "tale", "ghost_say", "sci_talk", "radio"]
 var _end_sig := ""
 var quit_run := false
+var saveload := 0.0   # --saveload=S: co S sekund gry zapis i wczytanie (sprawdzenie zapisu w środku gry)
+var _sl_acc := 0.0
+var _sl_n := 0
+var _sl_diffs := {}
 var loops := 40
 var betrayals := 0
 var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, "caught": 0}
@@ -36,6 +40,7 @@ func _ready() -> void:
 	rich = float(args.get("rich", "0"))
 	enddbg = args.has("enddbg")
 	storylog = args.has("storylog")
+	saveload = float(args.get("saveload", "0"))
 	Bus.knowledge.connect(func(t): _story("temat", String(t.get("id", t.get("name", "")))))
 	Rng.set_seed(int(args.get("seed", "1234")))
 	if args.has("selftest"):
@@ -413,13 +418,15 @@ func _want(item: String, n: float, depth: int) -> void:
 	if depth > 7 or Cond._have_n(item) >= n:
 		return
 	_wanted[item] = true
+	# najpierw przepis, który da się zrobić od razu (np. smar z łoju, gdy nie ma oleju)
+	for rc in Ext.recipes():
+		if rc.def.out.has(item) and rc.ok:
+			Ext.combine(String(rc.def.id))
+			return
 	for rc in Ext.recipes():
 		var def: Dictionary = rc.def
 		if not def.out.has(item):
 			continue
-		if rc.ok:
-			Ext.combine(String(def.id))
-			return
 		if def.has("machine") and not Cond.machine_built(String(def.machine)):
 			_want_machine(String(def.machine), depth + 1)
 		for t in def.get("tools", {}).keys():
@@ -573,6 +580,13 @@ func play_loop():
 		game_t += dt
 		if r.over:
 			break
+		if saveload > 0.0:
+			_sl_acc += dt
+			if _sl_acc >= saveload and r.phase != "demon" and r.eventId == null:
+				_sl_acc = 0.0
+				_roundtrip()
+				r = Game.run
+				m = Game.meta
 		# Omdlenie: szybkie rozcieranie liści (człowiek ~7 kliknięć na sekundę)
 		var fs: String = Cond.faint().state
 		if fs == "warning":
@@ -669,6 +683,8 @@ func simulate() -> void:
 	print("Rozbudowa: ", xstats, " talia=", deck_n, " szacunek końcowy=", snappedf(Ext.respect(), 0.1))
 	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknotes().size(), " cykl=", Cond.cycle())
 	print("Koniec gry (krok, minuta całej gry): ", endlog, " Ładunek=", Cond.charge_ready(), " wszystkie tematy=", Game._all_known())
+	if saveload > 0.0:
+		print("Zapis i wczytanie: %d razy, różnice typów: %s" % [_sl_n, str(_sl_diffs)])
 	print("Łącznie jazdy: %d min, koniec gry: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])
 
 
@@ -693,3 +709,51 @@ func selftest() -> void:
 		Game.tick(0.1)
 	print("SELFTEST load=%s pass %d->%d id_int=%s look_int=%s photo=%s phase=%s station=%s" % [str(ok), before, after, str(t1), str(t2), str(photo_ok), Game.run.phase, str(Game.run.station)])
 	Save.wipe()
+
+
+## Zapis do JSON i wczytanie jak w Save.load_slot, bez dysku; potem gra toczy się dalej na wczytanych danych.
+func _roundtrip() -> void:
+	_sl_n += 1
+	var old_run = Game.run
+	var old_meta = Game.meta
+	var data = Save._normalize(JSON.parse_string(Save.serialize()), "")
+	var blank := Game.new_meta()
+	for k in data.meta.keys():
+		blank[k] = data.meta[k]
+	Game.meta = blank
+	Game.run = data.get("run")
+	Game.death = null
+	_tdiff(old_run, Game.run, "run")
+	_tdiff(old_meta, Game.meta, "meta")
+	Game.resume()
+
+
+func _tdiff(a, b, path: String) -> void:
+	var ta := typeof(a)
+	var tb := typeof(b)
+	if ta == TYPE_DICTIONARY and tb == TYPE_DICTIONARY:
+		for k in a.keys():
+			if typeof(k) != TYPE_STRING and typeof(k) != TYPE_STRING_NAME:
+				_tnote("klucz %s w %s" % [type_string(typeof(k)), _pat(path)])
+				continue
+			if not b.has(k):
+				_tnote("brak " + _pat(path + "." + String(k)))
+				continue
+			_tdiff(a[k], b[k], path + "." + String(k))
+		return
+	if ta == TYPE_ARRAY and tb == TYPE_ARRAY:
+		for i in mini(a.size(), b.size()):
+			_tdiff(a[i], b[i], path + "[]")
+		return
+	if ta != tb and not (ta == TYPE_STRING_NAME and tb == TYPE_STRING):
+		_tnote("%s: %s->%s" % [_pat(path), type_string(ta), type_string(tb)])
+
+
+func _pat(path: String) -> String:
+	var re := RegEx.new()
+	re.compile("\\.[0-9]+")
+	return re.sub(path, ".#", true)
+
+
+func _tnote(k: String) -> void:
+	_sl_diffs[k] = int(_sl_diffs.get(k, 0)) + 1

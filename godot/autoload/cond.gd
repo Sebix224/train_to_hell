@@ -676,9 +676,14 @@ func _tick_body(dt: float) -> void:
 func body_item(need: String) -> String:
 	var defs: Dictionary = _rule(["body", "food" if need == "hunger" else "drink"], {})
 	for id in defs.keys():
-		if Ext.inv_count(String(id)) >= 1.0:
+		if body_n(String(id)) >= 1.0:
 			return String(id)
 	return ""
+
+
+## Ile konduktor ma jedzenia albo picia: materiały (woda, warzywa, dania) leżą w zapasach, reszta w ekwipunku.
+func body_n(id: String) -> float:
+	return float(Game.run.items.get(id, 0)) if Data.items.has(id) else Ext.inv_count(id)
 
 
 ## Zjedz albo wypij jedną rzecz (need: "hunger" | "thirst"). Zwraca false, gdy nie ma czego.
@@ -688,7 +693,10 @@ func body_use(need: String) -> bool:
 	if v == null or id == "":
 		return false
 	var defs: Dictionary = _rule(["body", "food" if need == "hunger" else "drink"], {})
-	Ext._inv_take(id, 1.0)
+	if Data.items.has(id):
+		Game.add(id, -1.0)
+	else:
+		Ext._inv_take(id, 1.0)
 	v[need] = maxf(0.0, float(v.get(need, 0.0)) - float(defs.get(id, 50.0)))
 	if float(v[need]) < float(_rule(["body", "warn"], 60.0)):
 		v[need + "Said"] = false

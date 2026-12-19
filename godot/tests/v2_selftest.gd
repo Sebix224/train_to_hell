@@ -4115,11 +4115,32 @@ func _body() -> void:
 	v.thirst = 100.0
 	ok(Cond.body_drain() > 0.0, "przy pustym gardle siły uciekają same")
 	ok(not Cond.body_use("thirst"), "bez wody nie ma czego pić")
-	Ext._inv_add("woda", 2.0)
-	ok(Cond.body_item("thirst") == "woda" and Cond.body_use("thirst") and Cond.thirst() == 40.0 and Ext.inv_count("woda") == 1.0, "woda gasi pragnienie")
+	Cond._give("woda", 2.0)
+	ok(Cond.body_item("thirst") == "woda" and Cond.body_use("thirst") and Cond.thirst() == 40.0 and Cond.body_n("woda") == 1.0, "woda z zapasów gasi pragnienie")
 	Ext._inv_add("kanapka", 1.0)
 	var h := Cond.hunger()
 	ok(Cond.body_use("hunger") and Cond.hunger() < h, "kanapka zaspokaja głód")
+	# Kucharz (pytanie autorki, 19 grudnia): umie proste dania, ale potrzebne są składniki
+	var why_zupa := func() -> String:
+		for rc in Ext.recipes():
+			if String(rc.def.id) == "zupa":
+				return "" if bool(rc.ok) else String(rc.why)
+		return "brak"
+	Cond.learned_jobs().erase("kucharz")
+	ok(why_zupa.call() != "" and why_zupa.call() != "Brakuje składników", "Jedzenie: zupy uczy kucharz-sojusznik")
+	Cond.learned_jobs()["kucharz"] = true
+	ok(why_zupa.call() == "Brakuje składników", "Jedzenie: kucharz umie, ale trzeba mieć składniki")
+	for k in [["warzywa", 2.0], ["woda", 1.0], ["sol", 1.0]]:
+		Cond._give(k[0], k[1])
+	ok(why_zupa.call() == "" and Ext.combine("zupa") and Cond.body_n("zupa") == 2.0, "Jedzenie: zupa warzywna z warzyw, wody i soli")
+	while Cond.body_n("kanapka") >= 1.0:
+		Cond.body_use("hunger")
+	v.hunger = 90.0
+	ok(Cond.body_item("hunger") == "zupa" and Cond.body_use("hunger") and Cond.hunger() == 40.0, "Jedzenie: zupa syci")
+	# Przegląd środka gry (19 grudnia): smar z łoju, gdy nie ma oleju (łożyska do maszyn końca gry)
+	var sm0: float = Cond._have_n("smar")
+	Cond._give("mieso", 40.0)
+	ok(Ext.combine("smar_l") and Cond._have_n("smar") == sm0 + 1.0, "Smar z łoju: z samego mięsa, bez oleju")
 
 
 func _curios() -> void:
