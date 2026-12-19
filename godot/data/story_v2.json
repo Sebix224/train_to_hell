@@ -1594,7 +1594,7 @@
   "obs": [
    {
     "id": "look",
-    "text": "Czarna postać, jak cień. Bez rogów. Nie wygląda jak żaden pasażer ani nikt z obsługi pociągu."
+    "text": "Czarna postać, jak cień. Bez rogów. Nie wygląda jak żaden pasażer."
    },
    {
     "id": "eyes",
@@ -2192,28 +2192,28 @@
    "id": "t_sen0",
    "ev": "",
    "life": 2,
-   "_": "sen: senność 100, konduktor zasypia tam, gdzie stoi (do akceptacji autorki)",
+   "_": "sen: senność 100, konduktor zasypia tam, gdzie stoi (autorka zatwierdziła 19 grudnia)",
    "text": "Nie dam rady…"
   },
   {
    "id": "t_sen1",
    "ev": "",
    "life": 2,
-   "_": "sen: pierwsze przebudzenie bez serum (do akceptacji autorki)",
+   "_": "sen: pierwsze przebudzenie bez serum (autorka zatwierdziła 19 grudnia)",
    "text": "Ile spałem? Przystanki minęły beze mnie."
   },
   {
    "id": "t_sen2",
    "ev": "",
    "life": 2,
-   "_": "sen: pierwsze przebudzenie po serum (do akceptacji autorki)",
+   "_": "sen: pierwsze przebudzenie po serum (autorka zatwierdziła 19 grudnia)",
    "text": "Krótko. Wystarczy."
   },
   {
    "id": "t_sen3",
    "ev": "",
    "life": 2,
-   "_": "sen: pierwsze przebudzenie po zaśnięciu tam, gdzie stał (do akceptacji autorki)",
+   "_": "sen: pierwsze przebudzenie po zaśnięciu tam, gdzie stał (autorka zatwierdziła 19 grudnia)",
    "text": "Zasnąłem na stojąco."
   }
  ],

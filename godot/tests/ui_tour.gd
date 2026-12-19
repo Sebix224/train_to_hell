@@ -18,6 +18,7 @@ func _ready() -> void:
 	# życie 0 (samouczek z duchem) ma osobną wycieczkę: ui_v2_tour --life0
 	Data.v2.life0.on = false
 	Data.v2.dark.every = 0.0
+	Data.v2.sleep.rise = 0.0  # senność rośnie w długim teście i powieki blokują klawisze (sen ma własne testy)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			folder = a.substr(7)

@@ -1,6 +1,6 @@
 extends Control
 ## Odpowiedź autorki: ostatnia animacja gry. Gracz otwiera oczy: trawa, nikogo, skaczą zwierzęta (17 grudnia:
-## niebieskie, nie fioletowe; niebo też niebieskie). Zwierzak konduktora jest z nim: leży obok, a gdy trzeba uciekać,
+## zwierzęta niebieskie, nie fioletowe; 19 grudnia: ZIELONA łąka, NIEBIESKIE niebo). Zwierzak konduktora jest z nim: leży obok, a gdy trzeba uciekać,
 ## konduktor go łapie i wskakuje z nim do pociągu (autorka: przez portal ucieka tylko demon, wybuch wyrzuca gracza).
 ## Czuje, że ta rzeczywistość jest inna i lepsza niż pociąg, siada i się śmieje. Słyszy pociąg, szybko wstaje
 ## i przerażony patrzy, jak wjeżdża na przystanek. Zwierzęta nagle patrzą na niego. Ucieka (ok. 4 s),
@@ -27,9 +27,9 @@ const T_BTN := 22.6
 
 const SKY_TOP := Color("#2c5788")
 const SKY_LOW := Color("#a9cbe6")
-const GRASS := Color("#5d7a62")
-const GRASS_D := Color("#3f5a48")
-const GRASS_L := Color("#86a382")
+const GRASS := Color("#4f9a3e")
+const GRASS_D := Color("#346f2a")
+const GRASS_L := Color("#7cc35e")
 const BEAST := Color("#3f6fc4")
 const BEAST_D := Color("#28498c")
 const COAT := Color("#2a3150")

@@ -870,7 +870,9 @@ func _run_all() -> void:
 	Ext._inv_add("szklo", 5)
 	ok(Cond.machine_build("sol") and Cond.machine_built("sol"), "maszyna do soli zbudowana")
 	r.items.woda = 4.0
-	ok(Cond.machine_start("sol", "sol"), "sól z odparowanej wody")
+	ok(not Cond.machine_start("sol", "sol"), "ze zwykłej wody soli nie ma (autorka, 19 grudnia)")
+	r.items.woda_morska = 4.0
+	ok(Cond.machine_start("sol", "sol"), "sól z odparowanej wody morskiej")
 	_tick(30.0, 0.5)
 	ok(float(r.items.sol) >= 1.0, "maszyna oddała sól")
 	var q18_jm := Cond.journal_machines()

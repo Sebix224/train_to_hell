@@ -1687,7 +1687,7 @@ const ICONS := {
 ## Prompt 18: nowe przedmioty bez własnego rysunku biorą najbliższą istniejącą ikonę.
 const ICON_ALIAS := {
 	"nic": "sznur", "tkanina": "ubrania", "klej": "fiolka", "miazga": "kartki", "tusz": "fiolka", "alkohol": "butelka",
-	"stal": "plyty", "smar": "fiolka", "sadza": "osobliwosci", "olej": "butelka", "woda": "butelka", "sloik": "fiolka",
+	"stal": "plyty", "smar": "fiolka", "sadza": "osobliwosci", "olej": "butelka", "woda": "butelka", "woda_morska": "butelka", "sloik": "fiolka",
 	"okladka": "ksiazka", "prasa": "plyty", "sol": "kanapka", "pieprz": "kanapka", "ryz": "kanapka", "kawa": "kanapka", "makaron": "kanapka",
 	"warzywa": "lisc", "owoce": "lisc", "bandaz": "oklad", "igla": "gwozdzie", "odkazacz": "fiolka", "druk": "ksiazka",
 	"wyciag": "krople", "tabl_glowa": "tabl_usp", "tabl_cykl": "tabl_gor", "masc_czarna": "masc_kwiat",

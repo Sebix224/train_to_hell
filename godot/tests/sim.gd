@@ -224,7 +224,7 @@ func bot_ext() -> void:
 	for d0 in Ext.deficits():
 		if d0.state == "open":
 			need_vial = true
-	for rid in ["sznur", "notes", "fiolka", "szklo", "herbata", "ksiazka"]:
+	for rid in ["sznur", "notes", "szklo", "herbata", "ksiazka"]:
 		Ext.combine(rid)
 	if need_vial or (Ext.inv_count("fiolka_stazy") < 1.0 and float(r.items.osobliwosci) >= 14.0):
 		Ext.combine("plyn")

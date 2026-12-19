@@ -81,6 +81,7 @@
    {"id": "czesci", "name": "Przetop na części", "in": {"gwozdzie": 20, "sprezyny": 6}, "out": {"czesci": 1}, "time": 20},
    {"id": "plyty", "name": "Płyty z gwoździ", "in": {"gwozdzie": 30}, "out": {"plyty": 2}, "time": 15},
    {"id": "szklo", "name": "Przetop butelek", "in": {"butelka": 2}, "out": {"szklo": 2}, "time": 10},
+   {"id": "fiolka", "name": "Fiolka ze szkła", "in": {"szklo": 3}, "out": {"fiolka": 1}, "time": 15},
    {"id": "proteza", "name": "Proteza", "in": {"plyty": 3, "sprezyny": 4, "czesci": 1}, "out": {"proteza": 1}, "time": 40},
    {"id": "stal", "name": "Stal ze złomu", "in": {"gwozdzie": 15, "plyty": 1}, "out": {"stal": 2}, "time": 15},
    {"id": "sruby", "name": "Śruby", "in": {"gwozdzie": 10}, "out": {"sruby": 6}, "time": 10, "machine": "foremki"},
@@ -110,7 +111,7 @@
    {"id": "strz_zielony", "name": "Strzykawka z zielonym lekiem", "in": {"czarny_kwiat": 1, "fiolka": 1, "szklo": 1}, "out": {"strz_zielony": 1}, "time": 30, "sci": true}
   ],
   "sol": [
-   {"id": "sol", "name": "Sól z odparowanej wody", "in": {"woda": 2}, "out": {"sol": 1}, "time": 20}
+   {"id": "sol", "name": "Sól z odparowanej wody morskiej", "in": {"woda_morska": 2}, "out": {"sol": 1}, "time": 20}
   ],
   "destylator": [
    {"id": "alkohol_o", "name": "Alkohol z owoców", "in": {"owoce": 3}, "out": {"alkohol": 1}, "time": 30},
@@ -199,7 +200,7 @@
    [{"id": "ubrania", "n": [1, 3], "w": 3}, {"id": "kartki", "n": [3, 8], "w": 3}, {"id": "woda", "n": [1, 3], "w": 3}, {"id": "ryz", "n": [1, 2], "w": 2}, {"id": "kawa", "n": [1, 3], "w": 2}, {"id": "makaron", "n": [1, 2], "w": 2},
     {"id": "sol", "n": [1, 1], "w": 1.5}, {"id": "pieprz", "n": [1, 1], "w": 1.5}, {"id": "bandaz", "n": [1, 2], "w": 1.5}, {"id": "igla", "n": [1, 1], "w": 1}, {"id": "nic", "n": [1, 3], "w": 2},
     {"id": "tabl_glowa", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_mdl", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_gor", "n": [1, 1], "w": 1, "med": true}, {"id": "tabl_usp", "n": [1, 1], "w": 1, "med": true}, {"id": "strz_bialy", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_zielony", "n": [1, 1], "w": 0.6, "med": true, "sci": true}],
-   [{"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},
+   [{"id": "woda_morska", "n": [1, 2], "w": 1.5}, {"id": "butelka", "n": [1, 2], "w": 2}, {"id": "olej", "n": [1, 2], "w": 2}, {"id": "sadza", "n": [1, 2], "w": 2}, {"id": "sloik", "n": [1, 2], "w": 2}, {"id": "odkazacz", "n": [1, 1], "w": 1}, {"id": "owoce", "n": [1, 3], "w": 2},
     {"id": "warzywa", "n": [1, 3], "w": 2}, {"id": "alkohol", "n": [1, 1], "w": 1}, {"id": "okladka", "n": [1, 1], "w": 1}, {"id": "masc", "n": [1, 1], "w": 0.6, "med": true}, {"id": "strz_presja", "n": [1, 1], "w": 0.6, "med": true}],
    [{"id": "fiolka", "n": [1, 1], "w": 1}, {"id": "osobliwosci", "n": [1, 1], "w": 0.6}, {"id": "zloto", "n": [1, 1], "w": 0.5}, {"id": "film", "n": [1, 1], "w": 0.6}]
   ]
@@ -223,7 +224,7 @@
   "firstStation": 15, "appear": 0.22, "barter": 0.35, "chatT": 150, "stockN": [2, 3],
   "stock": [
    {"item": "film", "n": [1, 2], "price": 8},
-   {"item": "lisc", "n": [4, 8], "price": 1.5},
+   {"item": "lisc", "n": [4, 8], "price": 1.5}, {"item": "woda_morska", "n": [2, 4], "price": 2},
    {"item": "fiolka", "n": [1, 2], "price": 7},
    {"item": "zloto", "n": [1, 1], "price": 9},
    {"item": "osobliwosci", "n": [1, 2], "price": 6}
