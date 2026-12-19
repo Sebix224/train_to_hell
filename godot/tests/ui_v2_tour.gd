@@ -43,6 +43,8 @@ func _ready() -> void:
 	Data.v2.life0.on = false
 	# ciemność w pociągu tylko tam, gdzie wycieczka ją pokazuje (bez tabeli życia byłaby od razu)
 	Data.v2.dark.every = 0.0
+	# senność nie rośnie sama w czasie wycieczki (powieki blokowałyby kliknięcia); zrzuty senności ustawiają ją ręcznie
+	Data.v2.sleep.rise = 0.0
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1600, 900))
 	if life0:
@@ -758,6 +760,8 @@ func _main_tour() -> void:
 		if lcr.map[nid].avert:
 			nav += 1
 	check(nav > 0 or lcr.map.size() < 3, "sąsiedzi pani odwracają wzrok po kradzieży")
+	var wh: Dictionary = Cond.talk_now()
+	check(wh.is_empty() or String(wh.text) in ["Widziałaś?", "Widziałeś?"], "szept sąsiadów po kradzieży")
 	await shot("starsza_pani_sasiedzi")
 	Game.run.v2.lady.t = 0.0
 	await _wait(0.5)
@@ -778,6 +782,12 @@ func _main_tour() -> void:
 	await _wait(0.05)
 	await shot("sennosc_powieki")
 	sps.lids = 0.0
+	# autorka, 19 grudnia: serum to zastrzyk (sekundowa animacja), potem sen
+	sps.needle = 0.45
+	await _wait(0.05)
+	check(float(Cond.pstate().get("needle", 0.0)) > 0.3, "serum: animacja zastrzyku")
+	await shot("serum_zastrzyk")
+	sps.needle = 0.0
 	Game.run.v2.sleep = {"left": 3, "serum": false, "forced": false, "n": 0}
 	await _wait(0.3)
 	check(not Cond.can_act() and float(Cond.pstate().get("dark", 0.0)) > 0.5, "sen: ciemność i bez klikania")
@@ -1760,6 +1770,7 @@ func _p8_tour(main) -> void:
 	r.v2.energy = Cond.energy_full() - 1
 	await _wait(0.4)
 	await shot("energia_99")
+	r.v2.energy = Cond.energy_full() - 1   # w czasie zrzutu kasowanie mogło dodać sekundy
 	Cond.add_energy(1)
 	check(Cond.energy() == 0, "pasek energii: przy 100 s demon zabiera sekundy")
 	await _wait(0.2)

@@ -1174,10 +1174,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"banknote":
 			_toast("Banknot do kolekcji: " + _banknote_name(str(info.get("id", ""))))
 		"pech":
-			if bool(info.get("on", true)):
-				_toast(txt if txt != "" else "Pech. Przez jakiś czas łup i krytyki są słabsze.")
-			else:
-				_toast(txt if txt != "" else "Pech minął.")
+			pass   # autorka, 19 grudnia: o pechu gracz się nie dowiaduje
 		"cycle":
 			_toast(txt if txt != "" else "„Nowy dzień.”")
 		"machine":

@@ -23,22 +23,22 @@ Autorka poprosiła: „Możesz sprawdzić fabułę gry w całości, czy jest log
 - **Zakończenie zmienia sens całej gry.** „Dawno nie czułem żadnej chęci” (scena 7), „Czemu mnie nie zatrzymujesz?” (część 11) i „Czyżby on tego chciał?” składają się w jedno: gracz przez całą grę mógł robić to, czego chciał demon. Dobry zwrot na „Ciąg dalszy nastąpi”.
 - **Zwierzak** jest jedyną stałą rzeczą, która przeżywa śmierć i trafia na łąkę: emocjonalna kotwica.
 
-## 3. Sprzeczności i niejasności
+## 3. Sprzeczności i niejasności (rozstrzygnięte przez autorkę 19 grudnia)
 
-1. **„Demon nigdy nic nie mówi”** (kartka `kn_demon`), a do gracza mówi już w 1. życiu. To nie musi być błąd, tylko zagadka: czemu mówi akurat do niego? Teraz gra tego nie zauważa. Gracz może pomyśleć, że autor się pomylił. Wystarczy, że gra kiedyś da znać, że to wyjątek.
-2. **Dwa początki zła.** Scena 5 i 7: demona zrobił Hotei (bóg, wieczna zabawa). Kartka `kn_na1`: „Tunelu nie zbudował on. Zbudowali go ludzie z instytutu”. Gracz nie wie, jak to się łączy: czy instytut zbudował tunel dla demona, czy demon tylko w nim siedzi? Jedna kartka albo zdanie demona wystarczy, żeby mit i nauka się spotkały. Może też zostać na ciąg dalszy, ale wtedy warto o tym zdecydować świadomie.
-3. **Hotei w naszym świecie** to wesoły, gruby mnich z workiem, bez zbroi (zbroję nosi inny bóg szczęścia, Bishamonten). Świat jest oparty na naszym. Jeśli złota zbroja jest celowa (Hotei się przebrał), to dobrze; jeśli nie, gracz znający mitologię to zauważy.
-4. **Tabletki z kartki `kn_sen`**: poprzedni konduktor pisze „nie jestem naukowcem” i zostawia przepis dla każdego, a w grze laboratorium wymaga sojusznika (lekarza albo chemika). Do wyboru: tabletki bez sojusznika (prosty przepis) albo tak jak teraz.
-5. **Starsza pani w kartce `kn_zdr`** była zdrajczynią („starsza pani po prostu potrzebuje pomocy… coś mi zrobiła”), a w grze konduktor okrada starszą panią z maścią. Może to być dobra zmyłka (gracz się jej boi), ale tylko jeśli celowa.
-6. **Numer 17 na nadgarstku** pojawia się w pierwszym zdaniu gry i nigdzie później nie jest wyjaśniony. 17 przystanków? 17. konduktor? Jeśli to ma być na ciąg dalszy, dobrze; ale to pierwsza zagadka, jaką gracz widzi, więc będzie na nią czekał.
-7. **Mei i Unmei.** Siostrzenica z kartki `kn_sen` ma na imię Mei, a demon Unmei. Gracze to zauważą i zaczną szukać związku. Jeśli to przypadek, lepiej zmienić imię; jeśli nie, to świetny trop.
+1. „Demon nic nie mówi”: na początku nie mówi, potem się uczłowiecza. Spójne.
+2. Instytut był tylko w kartce `kn_na1`, którą napisał Claude (kartki o nauce i tunelu autorka przepisze na końcu). Zdanie o instytucie usunięte; kartka mówi tylko: „Tunelu nie zbudował on.”
+3. Złota zbroja jest w scenie 4 autorki. Wierzenia japońskie nie mają znaczenia. Bez zmian.
+4. Tabletki z kofeiną zrobi każdy, kto zna przepis z kartki `kn_sen` (bez sojusznika); zielona strzykawka tylko z sojusznikiem.
+5. Pani od maści to KTOŚ INNY niż starsza pani-zdrajczyni z kartki `kn_zdr`. Spójne.
+6. 17 przystanków, bo tyle ich jest. Wyjaśnienie może przyjść w drugiej grze.
+7. Mei i Unmei: interpretacja autorki z japońskiego; Unmei to postać z historii demona (gracz może się domyślić, że przez niego demon nie jest już człowiekiem). Bez zmian.
 
-## 4. Luki (gracz musi to zrozumieć, a gra jeszcze nie mówi)
+## 4. Luki (rozstrzygnięte przez autorkę 19 grudnia)
 
-1. **Czemu kobieta z pierwszego testu zabiła?** W grze tego nie ma. Jest tylko myśl „Patrzyła na mnie, nie na niego. Za barem znałem takie spojrzenia.” i później „Tak to zrobiła.” Twoje odpowiedzi z 17 grudnia (`SCHEMATY.md`, pkt 8: pasażer rozpoznał ją ze starego zdjęcia dziadków, była kiedyś konduktorką, zabrała mu sekundy bicia serca, motyw zazdrości) są tylko w notatkach. Nowe zdjęcie dziewczyny z jej twarzą to pierwszy ślad w grze. Brakuje jeszcze: pasażera, który szeptał na peronie („konduktor dowiaduje się od pasażerów, gdy pyta o tego pasażera”), i chwili, w której konduktor rozumie „jak”.
-2. **Co kończy pętlę poprzednich konduktorów?** Gracz wraca po każdej śmierci, a autorzy kartek „czekają na śmierć” i nie wracają. Gracz zapyta: czemu ja mogę, a oni nie?
-3. **Co dzieje się z pasażerami i sojusznikami po wybuchu?** Demon „pożera tylu ludzi, ilu może”. Gracz przez kilkadziesiąt godzin zbiera sojuszników (naukowiec, lekarz); bez jednego zdania o nich koniec może zostawić niesmak.
-4. **Kobieta z baru** w 10. życiu nie pamięta konduktora („to ta sama osoba z innej rzeczywistości”, tylko dla Claude'a). Gracz zobaczy tylko, że go nie pamięta. Dobrze na ciąg dalszy, ale to jedyna postać z pierwszego wspomnienia, więc jej wątek warto domknąć choć jednym śladem.
+1. Kobieta zabiła, bo pasażer rozpoznał ją ze zdjęcia dziadków. Gracz domyśla się sam z rozmów i zdjęć (zdjęcie dziewczyny z jej twarzą). Nic nie dopisywać.
+2. Pętla poprzednich konduktorów nie skończyła się: konduktor umiera, pojawia się następny. Dopiero ten konduktor niszczy pętlę.
+3. Po wybuchu świat wraca do normy; w tej grze się tego nie wyjaśnia (druga gra).
+4. Zakończenie wątku kobiety z baru: druga gra.
 
 ## 5. Czy jest ciekawa
 

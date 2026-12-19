@@ -487,8 +487,7 @@ func click_flyer(id, x, y) -> void:
 		if f.kind == "bird":
 			# Każda decyzja ma konsekwencje: zabicie ptaka, gdy masz mięso, przynosi pecha
 			if float(r.items.mieso) >= 1.0:
-				Cond.add_pech("bird", 3)
-				_log(Cond.say_line(["birdPech"], "Miałeś mięso, a i tak zabiłeś ptaka. Pech przylgnie do kilku następnych rzutów."), "bad")
+				Cond.add_pech("bird", 3)   # po cichu (autorka, 19 grudnia)
 			var n := float(Rng.irange(10, 20)) * float(Game.S.meatMul)
 			Game.add("mieso", n)
 			Bus.gain.emit({"item": "mieso", "n": n, "x": x, "y": y, "kind": "meat", "source": "kill", "byPlayer": true, "u": f.u, "v": 0.5})
@@ -1597,10 +1596,8 @@ func play_card(cid) -> Dictionary:
 		for f9 in Data.x.fate:
 			if String(f9.id) in ["pech", "trucizna", "rykoszet", "smierc"]:
 				bad.append(f9)
-		var good_name: String = fate.name
 		fate = Rng.pick(bad)
 		d9 = int(fate.face)
-		lines.append("Pech: k9 obraca się na złą stronę (%s → %s)." % [good_name, fate.name])
 	zyw = fate.id == "zywiol"
 
 	# k6: obrażenia
@@ -1612,10 +1609,7 @@ func play_card(cid) -> Dictionary:
 		if d6 != low:
 			lines.append("Szczęśliwa ręka: k6 rzucona jeszcze raz (%d → %d)." % [low, d6])
 	if pech_hit:
-		var d6_was := d6
 		d6 = maxi(1, d6 - 2)
-		if d6 != d6_was:
-			lines.append("Pech: k6 %d → %d." % [d6_was, d6])
 	var raw := d6
 	if fac == "powietrze" and d6 <= 2:
 		d6 = Rng.irange(1, 6)

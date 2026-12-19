@@ -490,15 +490,6 @@
    "max": 5
   },
   {
-   "id": "v_pech",
-   "branch": "los",
-   "name": "Mniej pecha",
-   "desc": "Pech trwa krócej i słabiej działa.",
-   "base": 8,
-   "growth": 1.6,
-   "max": 5
-  },
-  {
    "id": "v_meat",
    "branch": "los",
    "name": "Tańsze mięso",

@@ -1378,7 +1378,6 @@ func roll_dice() -> void:
 				lo = i
 		var was := int(d.dice[lo])
 		d.dice[lo] = mini(6, was + Rng.irange(1, 2))
-		d.luck.append("Pech: %d → %d" % [was, int(d.dice[lo])])
 	var sum := 0
 	for v in d.dice:
 		sum += int(v)

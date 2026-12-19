@@ -594,12 +594,14 @@ func play_loop():
 		if Cond.sleepy() >= 70.0 and int(Game.run.v2.meds.get("tabl_kof", 0)) > 0:
 			Cond.use_med("tabl_kof")
 		if Cond.sleepy() >= 72.0 and Cond.can_act():
-			var had := int(Game.run.v2.meds.get("serum_sen", 0)) > 0
+			# serum to zastrzyk: sekunda animacji, potem sen do następnego przystanku
+			if int(Game.run.v2.meds.get("serum_sen", 0)) > 0 and Cond.use_med("serum_sen"):
+				v2s.sleeps += 1
+				v2s.sleepSerum += 1
+				continue
 			Cond.rest()
 			if Cond.sleeping():
 				v2s.sleeps += 1
-				if had:
-					v2s.sleepSerum += 1
 				continue
 		# Zmęczony bot idzie się położyć
 		if Cond.stamina() < 12.0 and Cond.location() == "wagon":

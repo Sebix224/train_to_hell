@@ -42,7 +42,7 @@ func set_state(st: Dictionary) -> void:
 	_st = st
 	var bl := float(st.get("blur", 0.0))
 	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01 or float(st.get("scratch", 0.0)) > 0.0 \
-		or float(st.get("lids", 0.0)) > 0.0 or float(st.get("dark", 0.0)) > 0.0
+		or float(st.get("lids", 0.0)) > 0.0 or float(st.get("dark", 0.0)) > 0.0 or float(st.get("needle", 0.0)) > 0.0
 	if bl > 0.01 and _blur == null:
 		_blur = ColorRect.new()
 		_blur.name = "Blur"
@@ -121,3 +121,34 @@ func _draw() -> void:
 	var dk := float(_st.get("dark", 0.0))
 	if dk > 0.0:
 		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, dk))
+	# serum na sen (autorka, 19 grudnia): sekundowy zastrzyk w przedramię, potem ciemność snu
+	var nd := float(_st.get("needle", 0.0))
+	if nd > 0.0:
+		draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, 0.45))
+		var cy := h * 0.62
+		# przedramię od dołu z lewej (rękaw munduru), dłoń w środku ekranu
+		var a0 := Vector2(-40, h + 30)
+		var a1 := Vector2(w * 0.24, cy + 70)
+		var a2 := Vector2(w * 0.5, cy + 10)
+		draw_line(a0, a1, Pal.SCIANA_3, 92.0)
+		draw_line(a1, a2, Color("#8d8796"), 64.0)
+		draw_line(a1 + Vector2(0, -22), a2 + Vector2(0, -22), Color("#a29cab"), 12.0)
+		draw_circle(a2, 40.0, Color("#8d8796"))
+		draw_rect(Rect2(a1.x - 12, a1.y - 50, 24, 100), Pal.TUSZ_2)
+		var come := clampf(nd / 0.3, 0.0, 1.0)
+		var push := clampf((nd - 0.3) / 0.55, 0.0, 1.0)
+		var tip := a1.lerp(a2, 0.55) + Vector2(0, -24)
+		draw_set_transform(tip, -0.45, Vector2.ONE)
+		var off := (1.0 - come) * 90.0
+		draw_line(Vector2(off - 4, 0), Vector2(off + 34, 0), Pal.KARTON_2, 2.0)
+		var bx := off + 34.0
+		draw_rect(Rect2(bx, -13, 130, 26), Color(Pal.KARTON_3, 0.35))
+		var stop := bx + 8.0 + 112.0 * (1.0 - push)
+		draw_rect(Rect2(bx, -11, stop - bx, 22), Pal.LAMPA)
+		draw_rect(Rect2(bx, -13, 130, 26), Pal.KARTON, false, 2.0)
+		draw_rect(Rect2(stop, -11, 8, 22), Pal.TUSZ_2)
+		draw_rect(Rect2(stop + 8, -3, 140, 6), Pal.KARTON_2)
+		draw_rect(Rect2(stop + 148, -16, 8, 32), Pal.KARTON)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if nd > 0.85:
+			draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, (nd - 0.85) / 0.15))

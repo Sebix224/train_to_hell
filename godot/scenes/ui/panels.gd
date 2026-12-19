@@ -744,8 +744,6 @@ func _odds_rows(out: Array) -> void:
 	lines.append(["Siła kliknięcia", Pal.fmt(S.get("click", 1))])
 	lines.append(["Samoczynne szperanie na sekundę", Pal.fmt(S.get("auto", 0))])
 	var lk := V.cd("luck")
-	if float(lk.get("pech", 0.0)) > 0.0:
-		lines.append(["Pech (słabszy łup i krytyki)", "−" + V.pct(float(lk.pech))])
 	if float(lk.get("traveler", 0.0)) > 0.0:
 		lines.append(["Podróżnik przerzuca najwyższą kość", V.pct(float(lk.traveler))])
 	out.append({"key": "odds", "sig": str(lines), "make": func(): return _kv_ticket(lines)})

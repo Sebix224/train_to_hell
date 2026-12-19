@@ -57,6 +57,7 @@ func _ready() -> void:
 	_curios()
 	_body()
 	_sleep()
+	_pickables()
 	_radio(keep_dark)
 	_thoughts()
 	_parts_10_11()
@@ -97,10 +98,13 @@ func _sleep() -> void:
 	ok(Cond.sleeping(), "śpi przez kilka przystanków")
 	Cond.sleep_arrive("safe")
 	ok(not Cond.sleeping() and Cond.can_act() and Cond.sleep_debt() == n and bool(Game.meta.v2.get("sleptOnce", false)), "budzi się; przespane przystanki (%d) to dług u demona" % n)
-	# łóżko: przy senności sen, z serum tylko do następnego przystanku
+	# serum to zastrzyk (autorka, 19 grudnia): sekunda animacji, potem sen tylko do następnego przystanku
 	v.sleepy = 40.0
 	v.meds["serum_sen"] = 1
-	Cond.rest()
+	ok(Cond.use_med("serum_sen") and Cond.pstate().get("needle", 0.0) >= 0.0 and not Cond.sleeping() and not Cond.can_act(), "serum: najpierw zastrzyk (animacja)")
+	Cond._tick_sleep(0.6, 0.6)
+	ok(not Cond.sleeping(), "zastrzyk trwa sekundę")
+	Cond._tick_sleep(0.6, 0.6)
 	ok(Cond.sleeping() and bool(v.sleep.serum) and int(v.sleep.left) == 1 and int(v.meds.serum_sen) == 0, "serum: sen do następnego przystanku")
 	Cond.sleep_arrive("safe")
 	ok(not Cond.sleeping() and Cond.sleepy() == 0.0 and Cond.sleep_debt() == n, "po serum bez długu i bez senności")
@@ -114,6 +118,8 @@ func _sleep() -> void:
 	ok(not Cond.recipe_known("tabl_kof"), "bez kartki nie ma przepisu na tabletki")
 	Game.meta.v2.found["kn_sen"] = true
 	ok(Cond.recipe_known("tabl_kof"), "kartka kn_sen uczy przepisu na tabletki z kofeiną")
+	var tk := Cond.machine_recipes("lab").filter(func(e): return String(e.get("id", e.get("def", {}).get("id", ""))) == "tabl_kof")
+	ok(not tk.is_empty() and (Cond.lab_ok().ok or not String(tk[0].get("why", "")).contains("lekarz")), "tabletki bez sojusznika (autorka, 19 grudnia)")
 	v.sleepy = 90.0
 	v.meds["tabl_kof"] = 2
 	Cond.use_med("tabl_kof")
@@ -122,7 +128,32 @@ func _sleep() -> void:
 	Cond.use_med("tabl_kof")
 	var b := 90.0 - Cond.sleepy()
 	ok(a > 0.0 and b > 0.0 and b < a, "tabletki zmniejszają senność, następna słabiej (%.0f, %.0f)" % [a, b])
-	ok(not Cond.use_med("serum_sen"), "serum bierze się przy łóżku")
+	v.meds["serum_sen"] = 1
+	v.sleepy = 40.0
+	Cond.rest()
+	ok(Cond.sleeping() and not bool(v.sleep.serum) and int(v.meds.serum_sen) == 1, "łóżko nie bierze serum samo")
+
+
+## Autorka, 19 grudnia: każdą rzecz do podniesienia da się podnieść (tabele znalezisk i walizki).
+func _pickables() -> void:
+	_fresh()
+	var bad := []
+	for t in Data.loot_tables.keys():
+		for e in Data.loot_tables[t]:
+			var id := String(e.id)
+			if not Data.items.has(id):
+				bad.append(t + ":" + id)
+				continue
+			var was := float(Game.run.items.get(id, 0.0))
+			Game.collect_loot({"item": id, "qty": 1.0, "u": 0.5, "v": 0.5}, 0, 0)
+			if float(Game.run.items.get(id, 0.0)) <= was:
+				bad.append(t + ":" + id)
+	var pool: Array = Cond.suit_rule("pool", [[]])
+	for tier in pool:
+		for e in tier:
+			if Cond._suit_give(e) == "":
+				bad.append("walizka:" + String(e.id))
+	ok(bad.is_empty(), "wszystkie znaleziska i rzeczy z walizek da się podnieść %s" % str(bad))
 
 
 func _fresh(upgrades: Dictionary = {}, keep_start: bool = false) -> void:
@@ -735,6 +766,7 @@ func _run_all() -> void:
 	ok(Cond.lab_ok().ok, "odpowiedź autorki: robić leki uczy sojusznik biochemik")
 	Ext._inv_add("lisc", 10)
 	r.items.alkohol = 2.0
+	r.items.olej = 2.0
 	r.items.sloik = 2.0
 	Game.meta.v2.cures.erase("oparzenia")
 	ok(not Cond.machine_start("lab", "masc"), "laboratorium nie robi nieznanego leku")
@@ -927,6 +959,9 @@ func _run_all() -> void:
 	_tick(float(Cond._rule(["flower", "useT"], 6.0)) + 0.5)
 	ok(Cond.lady_steal() and int(r.v2.meds.get("masc_kwiat", 0)) == 3 and Cond.flower_known(), "kradzież z torebki: maść z kwiatem i wiedza o kwiecie")
 	ok(not Cond.lady_steal() and Cond.lady_view(lady) == "napped", "torebka pusta, pani drzemie dalej")
+	var wh: Dictionary = Cond.talk_now()
+	ok(wh.is_empty() or (String(wh.text) in ["Widziałaś?", "Widziałeś?"] and bool(wh.more)), "sąsiedzi pani szepczą po kradzieży")
+	Cond.talk_leave()
 	_tick(float(Cond._rule(["flower", "napT"], 20.0)) + 0.5)
 	ok(String(r.v2.lady.stage) == "search" and Cond.lady_view(lady) == "search", "pani budzi się i szuka maści w torebce")
 	_tick(float(Cond._rule(["flower", "searchT"], 5.0)) + 0.5)
@@ -2536,7 +2571,7 @@ func _prompt9() -> void:
 	Game.meta.upgrades["v_cards_dmg"] = 6
 	Game.meta.upgrades["v_dice"] = 5
 	Game.meta.upgrades["v_d9"] = 5
-	Game.meta.upgrades["v_pech"] = 4
+	Game.meta.upgrades["v_traveler"] = 4
 	Game.meta.upgrades["v_meat"] = 3
 	Game.meta.upgrades["v_cards_hand"] = 2
 	r.station = 20

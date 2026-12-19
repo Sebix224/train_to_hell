@@ -761,7 +761,7 @@
    "topic": "nauka",
    "needFlag": "scene5",
    "title": "Kartka",
-   "text": "Tunelu nie zbudował on. Zbudowali go ludzie z instytutu, aż dwa światy dotknęły się rogami. Trzyma go otwartym ujemna energia. Najwięcej jej na czarnych przystankach."
+   "text": "Tunelu nie zbudował on. Trzyma go otwartym ujemna energia. Najwięcej jej na czarnych przystankach."
   },
   {
    "id": "kn_na2",
@@ -880,12 +880,6 @@
    "No cóż. Zapamiętam."
   ]
  },
- "birdPech": [
-  "Mięso miałeś, a ptaka zabiłeś. Pech: kolejne rzuty pójdą gorzej.",
-  "Niepotrzebna śmierć. Kilka rzutów wypadnie słabiej.",
-  "„Za darmo nic się nie zabija.” Pech.",
-  "Niepotrzebna śmierć. Kość chętniej pokaże złą stronę."
- ],
  "energy": {
   "name": "Energia życiowa",
   "unit": "s",

@@ -441,7 +441,7 @@ func resting() -> bool:
 
 func can_act() -> bool:
 	var v = _v()
-	return v == null or (String(v.faint.state) == "none" and not scene_active() and not sleeping())
+	return v == null or (String(v.faint.state) == "none" and not scene_active() and not sleeping() and float(_ps().get("needle", 0.0)) <= 0.0)
 
 
 func _spend(n: float) -> void:
@@ -462,7 +462,7 @@ func _spend(n: float) -> void:
 func on_click() -> bool:
 	# senność: gdy powieki opadają albo konduktor przysypia na chwilę, klik nie trafia
 	var ps0 := _ps()
-	if float(ps0.get("lids", 0.0)) > 0.0 or float(ps0.get("micro", 0.0)) > 0.0:
+	if float(ps0.get("lids", 0.0)) > 0.0 or float(ps0.get("micro", 0.0)) > 0.0 or float(ps0.get("needle", 0.0)) > 0.0:
 		return false
 	_spend(float(_rule(["stamina", "click"], 0.12)))
 	var ill := illness()
@@ -516,11 +516,8 @@ func sleep_debt() -> int:
 	return int(v.get("slept", 0)) * int(_rule(["sleep", "debt"], 1)) if v != null else 0
 
 
-func _start_sleep(forced: bool) -> void:
+func _start_sleep(forced: bool, serum: bool = false) -> void:
 	var v = _v()
-	var serum := not forced and int(v.meds.get("serum_sen", 0)) > 0
-	if serum:
-		v.meds["serum_sen"] = int(v.meds.serum_sen) - 1
 	var rng: Array = _rule(["sleep", "forcedStops" if forced else "stops"], [3, 5])
 	var n := 1 if serum else Rng.irange(rng[0], rng[1])
 	v.sleep = {"left": n, "serum": serum, "forced": forced, "n": 0}
@@ -573,6 +570,13 @@ func _tick_sleep(dt: float, real: float) -> void:
 	if not sleep_on():
 		return
 	if sleeping():
+		return
+	# autorka, 19 grudnia: serum to zastrzyk; sekunda animacji, potem sen do następnego przystanku
+	var ps0 := _ps()
+	if float(ps0.get("needle", 0.0)) > 0.0:
+		ps0.needle = maxf(0.0, float(ps0.needle) - real)
+		if float(ps0.needle) <= 0.0:
+			_start_sleep(false, true)
 		return
 	if not (r.phase == "travel" or r.phase == "stop" or r.phase == "black") or String(v.faint.state) != "none":
 		return
@@ -892,7 +896,8 @@ func pstate() -> Dictionary:
 		"blur": blur, "blurPx": float(end_rule("headache", {}).get("px", 10.0)) if bool(ps.get("blurBig", false)) else float(ps_rule("blurPx", 6.0)),
 		"scratch": clampf(float(ps.get("scratch", 0.0)) / maxf(0.01, float(end_rule("scratch", {}).get("time", 1.6))), 0.0, 1.0),
 		"lids": sin(PI * clampf(1.0 - float(ps.get("lids", 0.0)) / maxf(0.1, float(_rule(["sleep", "lidsTime"], 1.3))), 0.0, 1.0)) if float(ps.get("lids", 0.0)) > 0.0 else 0.0,
-		"dark": 1.0 if float(ps.get("micro", 0.0)) > 0.0 else (0.9 if sleeping() else 0.0)}
+		"dark": 1.0 if float(ps.get("micro", 0.0)) > 0.0 else (0.9 if sleeping() else 0.0),
+		"needle": 1.0 - clampf(float(ps.get("needle", 0.0)) / maxf(0.1, float(_rule(["sleep", "needleTime"], 1.0))), 0.0, 1.0) if float(ps.get("needle", 0.0)) > 0.0 else 0.0}
 
 
 ## Odpowiedź autorki: zmęczenie od początku gry, bez wyjaśnienia. Co jakiś czas obraz na chwilę się rozmywa.
@@ -1188,8 +1193,14 @@ func use_med(id: String) -> bool:
 	if def.has("inject"):
 		return _inject(id, def)
 	if bool(def.get("sleep", false)):
-		_ev("med", {"id": id, "ok": false, "text": "%s czeka przy łóżku. Weźmiesz je, gdy położysz się spać." % String(def.name)})
-		return false
+		# serum na sen: zastrzyk (sekunda animacji), potem konduktor idzie spać do następnego przystanku
+		if not sleep_on() or sleeping() or float(_ps().get("needle", 0.0)) > 0.0 or not can_act():
+			return false
+		v.meds[id] = int(v.meds[id]) - 1
+		_ps().needle = float(_rule(["sleep", "needleTime"], 1.0))
+		v.punching = []
+		_ev("med", {"id": id, "ok": true, "text": ""})
+		return true
 	if bool(def.get("awake", false)):
 		# tabletki z kofeiną: senność spada, każda następna w tym życiu działa słabiej
 		v.meds[id] = int(v.meds[id]) - 1
@@ -1777,7 +1788,7 @@ func machine_recipes(machine: String) -> Array:
 			continue
 		if not machine_ready(machine):
 			why = machine_why(machine)
-		elif machine == "lab" and not lab_ok().ok:
+		elif machine == "lab" and not lab_ok().ok and not bool(def.get("noAlly", false)):
 			why = lab_ok().why
 		elif def.has("machine") and not machine_built(String(def.machine)):
 			why = "Potrzebny: " + machine_name(String(def.machine))
@@ -2091,9 +2102,10 @@ func _tick_machines(dt: float) -> void:
 		var q: Array = v.machines[machine]
 		if q.is_empty():
 			continue
-		if machine == "lab" and not lab_ok().ok:
-			continue
 		var e: Dictionary = q[0]
+		# autorka, 19 grudnia: tabletki zrobi każdy, kto zna przepis; resztę leków tylko z sojusznikiem
+		if machine == "lab" and not lab_ok().ok and not bool(_recipe(machine, String(e.rid)).get("noAlly", false)):
+			continue
 		e.t = float(e.t) + dt
 		if float(e.t) < float(e.dur):
 			continue
@@ -3157,16 +3169,16 @@ func add_pech(_src: String = "", rolls: int = 0) -> void:
 	var v = _v()
 	if v == null:
 		return
-	var lvl := mu("v_pech")
+	# autorka, 19 grudnia: pech jest losowy i gracz nie dostaje o nim ani słowa
 	if rolls > 0:
-		v.pech.rolls = maxi(int(v.pech.get("rolls", 0)), maxi(1, rolls - int(lvl / 2)))
+		v.pech.rolls = maxi(int(v.pech.get("rolls", 0)), rolls)
 		_ev("pech", {"on": true, "rolls": int(v.pech.rolls)})
 	var was := float(v.pech.s) > 0.0
-	v.pech.t = float(_rule(["pech", "dur"], 40.0)) * (1.0 - 0.15 * lvl)
-	v.pech.s = float(_rule(["pech", "power"], 0.3)) * (1.0 - 0.15 * lvl)
+	var dur = _rule(["pech", "dur"], [20, 70])
+	v.pech.t = float(Rng.irange(int(dur[0]), int(dur[1]))) if typeof(dur) == TYPE_ARRAY else float(dur)
+	v.pech.s = float(_rule(["pech", "power"], 0.3))
 	if not was:
 		_ev("pech", {"on": true})
-		_log("Pech. Przez chwilę wszystko idzie gorzej: mniej łupu, mniej krytyków.", "bad")
 
 
 ## Zużywa jeden „pechowy” rzut, jeśli jakiś czeka. Zwraca true, gdy rzut ma pójść gorzej.
@@ -5349,7 +5361,29 @@ func lady_steal() -> bool:
 	Game.meta.v2.flower = true
 	_ev("lady", {"stage": "stolen", "first": first, "pid": int(v.lady.pid)})
 	_ev("med", {"id": "masc_kwiat", "ok": true, "text": "Maść z kwiatem trafia do apteczki w toalecie. Rozglądaj się za tym kwiatem na peronach."})
+	_lady_whisper()
 	return true
+
+
+## Autorka (19 grudnia): po kradzieży dwoje sąsiadów pani szepcze w tle (boją się konduktora, więc jej nie budzą).
+func _lady_whisper() -> void:
+	var v = _v()
+	var lady := _passenger(int(v.lady.get("pid", -1)))
+	if lady.is_empty():
+		return
+	var near := []
+	for p in Game.run.passengers:
+		if int(p.id) != int(lady.id) and int(p.get("wagon", 0)) == int(lady.get("wagon", 0)) and pax_visible(p) and not pax_special(p) and int(p.get("seat", 99)) < seats_per_wagon():
+			near.append(p)
+	if near.size() < 2:
+		return
+	var ls := int(lady.get("seat", 0))
+	near.sort_custom(func(a, b): return absi(int(a.seat) - ls) < absi(int(b.seat) - ls))
+	var a: Dictionary = near[0]
+	var b: Dictionary = near[1]
+	var f := String(b.get("look", {}).get("gender", "m")) == "f"
+	v.talk = {"who": {"A": int(a.id), "B": int(b.id)}, "parts": [["A", "Widziałaś?" if f else "Widziałeś?"], ["B", "Cicho. Nie patrz na niego."]], "i": 0}
+	_talk_emit(false)
 
 
 ## Na bezpiecznym peronie czasem rośnie leczniczy kwiat (tylko gdy gracz już o nim wie).

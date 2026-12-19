@@ -915,9 +915,6 @@ func _luck_notes(d: Dictionary) -> void:
 	if typeof(lk) == TYPE_ARRAY:
 		for l in lk:
 			lines.append(str(l))
-	var lu := V.cd("luck")
-	if float(lu.get("pech", 0.0)) > 0.0:
-		lines.append("Ciąży na tobie pech.")
 	if lines.is_empty():
 		return
 	var v := K.vbox(2)
