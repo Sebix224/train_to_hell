@@ -222,9 +222,10 @@ W grze od 12 grudnia: `godot/data/story_v2.json`, klucz `sciTalk` (wersja autork
 
 Autorka (17 grudnia): nie ma pieniędzy na wydanie, ale chce skończyć grę w połowie stycznia, żeby robić następną. Claude ma to pamiętać i przypominać tylko wtedy, gdy zbliża się data (nie za każdym razem).
 
-- Do 20 grudnia: Claude zamyka sprawy techniczne i czytelność sam (punkty 10, 16, 17, 20, 21, 23 starej kolejki).
-- 21 grudnia: koniec nowych mechanik; potem tylko teksty autorki i poprawki.
-- 21 grudnia – 6 stycznia: odpowiedzi z kolejki niżej (przystanki, części 10 i 11, zdrajcy, kartka do ręki, schemat kobiety z pierwszego testu); reszta (E) może zostać w wersji Claude'a.
+- Autorka, 19 grudnia: jeszcze 3 dni na rzeczy do gry (mechaniki i sprawdzanie), więc daty przesunięte o 3 dni. Grafika idzie osobno, w innym czacie (`GRAFIKA.md`).
+- Do 23 grudnia: Claude zamyka sprawy techniczne i czytelność sam (punkty 10, 16, 17, 20, 21, 23 starej kolejki).
+- 24 grudnia: koniec nowych mechanik; potem tylko teksty autorki i poprawki.
+- 25 grudnia – 6 stycznia: odpowiedzi z kolejki niżej (przystanki, części 10 i 11, zdrajcy, kartka do ręki, schemat kobiety z pierwszego testu); reszta (E) może zostać w wersji Claude'a.
 - 7–12 stycznia: testy całej gry i poprawki.
 - Ok. 15 stycznia: gra skończona (bez wydania). Potem (już nie do terminu): schematy F, rozmowy w tle, monitor, wydruki, scena 7, angielski.
 
