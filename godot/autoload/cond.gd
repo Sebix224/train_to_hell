@@ -3320,6 +3320,7 @@ func on_arrive(kind: String) -> void:
 	# Prompt 19: maszyny odkrywa się po kolei, od pasażerów
 	machine_discover()
 	needle_lose(float(_rule(["needleLoss"], 0.06)))
+	madman_tick(kind == "safe")
 	if kind == "safe":
 		_commute(n)
 		sci_talk_board()
@@ -4995,6 +4996,9 @@ func speak(pid) -> Dictionary:
 	if bool(p.get("barTalk", false)) and not bool(p.get("barDone", false)):
 		_bar_talk_speak(p, out)
 		return out
+	if bool(p.get("madman", false)):
+		_madman_speak(p, out)
+		return out
 	if not bool(p.get("curioDone", false)):
 		_curio_roll(p)
 		if p.has("curio") and not _curio_def(String(p.curio)).get("lines", []).is_empty():
@@ -6556,7 +6560,7 @@ func ally_face(p: Dictionary) -> Dictionary:
 func can_ally(p: Dictionary) -> bool:
 	if p.is_empty() or not ally_open() or not journal_pax_open() or not pax_noted(p) or bool(p.get("allyNo", false)):
 		return false
-	for k in ["scientist", "bear", "lady", "ftWoman", "barTalk"]:
+	for k in ["scientist", "bear", "lady", "ftWoman", "barTalk", "madman"]:
 		if bool(p.get(k, false)):
 			return false
 	# autorka: nie każdy naraz może być sojusznikiem (limit); niepotrzebnego można wywalić z dziennika
@@ -7719,7 +7723,7 @@ func _bear_choose(p: Dictionary, opt: String) -> Dictionary:
 func pax_special(p: Dictionary) -> bool:
 	return bool(p.get("scientist", false)) or bool(p.get("bear", false)) or bool(p.get("lady", false)) or bool(p.get("freeRide", false)) or bool(p.get("story", false)) or bool(p.get("tvKeep", false)) \
 			or (bool(p.get("sciTalk", false)) and not bool(p.get("sciDone", false))) or (bool(p.get("barTalk", false)) and not bool(p.get("barDone", false))) \
-			or (bool(p.get("docTalk", false)) and not bool(p.get("docDone", false)))
+			or (bool(p.get("docTalk", false)) and not bool(p.get("docDone", false))) or bool(p.get("madman", false))
 
 
 ## Ile przystanków już jedzie (licznik przyjazdów w tej pętli, więc zawracanie na starcie nic nie psuje).
@@ -7846,6 +7850,10 @@ func people_keep(p: Dictionary) -> void:
 
 ## Osoba znika na zawsze (danina, wyrzucenie, ciemność na czarnym przystanku, więzienie, śmierć w wagonie).
 func people_gone(p: Dictionary) -> void:
+	# obłąkaniec nie jest w puli, ale oddany albo zabity też już nie wraca
+	if bool(p.get("madman", false)) and Game.meta != null:
+		_ensure_meta()
+		Game.meta.v2.madmanGone = true
 	if not people_on() or p.is_empty():
 		return
 	var P := _people()
@@ -9678,6 +9686,107 @@ func _bar_talk_choose(p: Dictionary, opt: String) -> Dictionary:
 	people_keep(p)
 	_ev("bar_talk", {"stage": "done", "pid": int(p.id)})
 	return {"text": "", "close": true}
+
+
+# ---------------------------------------------------------------- obłąkaniec (autorka zatwierdziła pomysł 19 grudnia)
+
+const MADMAN_KEYS := ["id", "no", "name", "job", "age", "world", "look", "home", "quirk", "marks"]
+
+
+## Wysiada po swoich przystankach (każdy przystanek), wsiada czasem na bezpiecznym.
+func madman_tick(safe: bool) -> void:
+	var r = Game.run
+	if r == null:
+		return
+	var now := int(r.stats.get("stations", 0))
+	for i in range(r.passengers.size() - 1, -1, -1):
+		var q: Dictionary = r.passengers[i]
+		if bool(q.get("madman", false)) and now >= int(q.get("madOff", now)) and not _is_punching(q.id):
+			r.passengers.remove_at(i)
+			_ev("madman", {"stage": "off", "pid": int(q.id)})
+			return
+	if safe:
+		madman_board(false)
+
+
+## Obłąkaniec: zawsze ten sam człowiek (meta.v2.madman). O maszyniście mówi tylko on. Od życia lives.madman,
+## po kartce „nie ma kierowcy” (kn_kier). Nie jest zdrajcą, kłamcą ani sojusznikiem. Oddany lub zabity już nie wraca.
+func madman_board(force: bool) -> Dictionary:
+	var r = Game.run
+	if r == null or life0() or not life_ok("madman") or (Data.story.get("madman", []) as Array).is_empty():
+		return {}
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if bool(m.get("madmanGone", false)) or not bool(m.found.get("kn_kier", false)):
+		return {}
+	if r.passengers.size() >= int(Game.S.capacity):
+		return {}
+	for q in r.passengers:
+		if bool(q.get("madman", false)):
+			return {}
+	if not force and not Rng.chance(float(_rule(["madman", "chance"], 0.2))):
+		return {}
+	var p: Dictionary = {}
+	var keep = m.get("madman")
+	if typeof(keep) == TYPE_DICTIONARY and not (keep as Dictionary).is_empty():
+		p = Game.make_passenger("", false)
+		give_luggage(p)
+		for k in keep:
+			var x = keep[k]
+			p[k] = x.duplicate(true) if typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY else x
+		p.id = int(p.id)
+		p.no = int(p.get("no", 0))
+	else:
+		# jego kwestie są w rodzaju męskim
+		for i in 30:
+			p = Game.make_passenger("", false)
+			if String(p.get("look", {}).get("gender", "m")) == "m":
+				break
+		p.look = (p.look as Dictionary).duplicate()
+		p.look.gender = "m"
+		give_luggage(p)
+		var rec := {}
+		for k in MADMAN_KEYS:
+			if p.has(k):
+				var x = p[k]
+				rec[k] = x.duplicate(true) if typeof(x) == TYPE_DICTIONARY or typeof(x) == TYPE_ARRAY else x
+		m.madman = rec
+	p.noPool = true
+	p.madman = true
+	p.ticket = true
+	p.stow = null
+	p.traitor = false
+	p.liar = false
+	p.empathy = false
+	p.need = null
+	for k in ["impost", "gapa", "curio"]:
+		p.erase(k)
+	p.curioDone = true
+	p.chat = true
+	p.chatT = 99999.0
+	var ride: Array = _rule(["madman", "ride"], [2, 4])
+	p.madOff = int(r.stats.get("stations", 0)) + Rng.irange(int(ride[0]), int(ride[1]))
+	place(p)
+	r.passengers.append(p)
+	_ev("madman", {"stage": "aboard", "pid": int(p.id)})
+	return p
+
+
+## Jedna kwestia na przejazd: najpierw kolejne (madmanSaid), po wszystkich losowa. Bez opcji i opisów.
+func _madman_speak(p: Dictionary, out: Dictionary) -> void:
+	var lines: Array = Data.story.get("madman", [])
+	out.kind = "madman"
+	if not p.has("madLine"):
+		_ensure_meta()
+		var m: Dictionary = Game.meta.v2
+		var said := int(m.get("madmanSaid", 0))
+		if said < lines.size():
+			p.madLine = String(lines[said])
+			m.madmanSaid = said + 1
+		else:
+			p.madLine = String(Rng.pick(lines))
+	p.chat = false
+	out.text = "„%s”" % String(p.madLine)
 
 
 ## Część 11: w połowie kroków zakończenia, przy stole demona, konduktor mówi na głos; demon nie reaguje.

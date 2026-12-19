@@ -61,6 +61,7 @@ func _ready() -> void:
 	_radio(keep_dark)
 	_thoughts()
 	_parts_10_11()
+	_madman()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -4341,6 +4342,49 @@ func _thoughts() -> void:
 	Cond._tick_think(0.1)
 	ok(Cond._v().thinkQ.has(txt.call("t36")), "Myśli: zdanie z początku gry")
 	Bus.v2_event.disconnect(rec)
+
+func _madman() -> void:
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.meta.loops = 1
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	var find := func() -> Dictionary:
+		for q in Game.run.passengers:
+			if bool(q.get("madman", false)):
+				return q
+		return {}
+	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: nie przed kartką „nie ma kierowcy”")
+	Game.meta.v2.found["kn_kier"] = true
+	Game.meta.loops = 0
+	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: nie w 1. życiu")
+	Game.meta.loops = 1
+	var p: Dictionary = Cond.madman_board(true)
+	var lines: Array = Data.story.madman
+	ok(not p.is_empty() and String(p.look.gender) == "m" and bool(p.chat) and not bool(p.traitor) and not bool(p.liar), "Obłąkaniec: wsiada od 2. życia, mężczyzna, chce mówić, nie zdrajca ani kłamca")
+	ok(not Cond.can_ally(p) and not Cond.people_ok(p) and not Cond._tr_ok(p), "Obłąkaniec: nie sojusznik, nie w puli, nie zdrajca")
+	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: tylko jeden naraz")
+	var out: Dictionary = Cond.speak(p.id)
+	var out2: Dictionary = Cond.speak(p.id)
+	ok(String(out.text) == "„%s”" % String(lines[0]) and String(out2.text) == String(out.text) and out.options.is_empty() and not bool(p.chat), "Obłąkaniec: pierwsza kwestia, jedna na przejazd, bez opcji")
+	var id0 := int(p.id)
+	var look0: Dictionary = (p.look as Dictionary).duplicate(true)
+	r.stats.stations = int(p.madOff)
+	Cond.madman_tick(false)
+	ok(find.call().is_empty(), "Obłąkaniec: wysiada po kilku przystankach")
+	p = Cond.madman_board(true)
+	out = Cond.speak(p.id)
+	ok(int(p.id) == id0 and p.look == look0 and String(out.text) == "„%s”" % String(lines[1]), "Obłąkaniec: ten sam człowiek, następna kwestia")
+	Game.meta.v2.madmanSaid = lines.size()
+	r.passengers.erase(p)
+	p = Cond.madman_board(true)
+	out = Cond.speak(p.id)
+	ok(lines.has(String(out.text).trim_prefix("„").trim_suffix("”")), "Obłąkaniec: po wszystkich kwestiach losowa")
+	Cond.people_gone(p)
+	r.passengers.erase(p)
+	ok(bool(Game.meta.v2.get("madmanGone", false)) and Cond.madman_board(true).is_empty(), "Obłąkaniec: oddany albo zabity już nie wraca")
 
 func _parts_10_11() -> void:
 	Game.meta = Game.new_meta()
