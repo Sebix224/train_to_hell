@@ -689,6 +689,12 @@
    "text": "Z ciekawości wyszedłem z pociągu, żeby szybko obejrzeć tory. Naiwnie myślałem, że znajdę tam odpowiedzi na kilka pytań. Gdy tylko przekroczyłem próg, zakręciło mi się w głowie, a nieopisany ból w klatce piersiowej nie pozwalał mi oddychać. Wróciłem do pociągu tylko dzięki jednemu z pasażerów, który złapał mnie za rękę i wciągnął do środka. Wniosek jest taki, że jestem więźniem tego transportu."
   },
   {
+   "id": "kn_zdr",
+   "title": "Kartka",
+   "needLoops": 2,
+   "text": "Właśnie dowiedziałam się, że istnieją zdrajcy. Panoszą się po pociągu i zachowują się normalnie, ale atakują wtedy, gdy jest się najmniej przygotowanym, i to na różne sposoby. Raz myślałam, że starsza pani po prostu potrzebuje pomocy. Próbowałam się czegoś dowiedzieć i zanim się obejrzałam, minęły cztery przystanki, a ja nie skasowałam biletów. Coś mi zrobiła w ciągu tych pięciu sekund. Zapłaciłam u demona ogromną cenę: zabrał mi rękę. Odebrał też na moich oczach ludzi, których pamiętałam z poprzedniego życia, kochałam i którzy byli powodem mojej walki. Tym razem zdrajca był okrutny: odwróciłam się, a on zabił mojego towarzysza, który jako ostatni dawał mi nadzieję. Teraz czekam na śmierć. Nie mam już po co walczyć."
+  },
+  {
    "id": "kn_zupa",
    "title": "Kartka",
    "needLoops": 2,
@@ -698,12 +704,6 @@
    "id": "kn_demon",
    "title": "Kartka",
    "text": "Demon nigdy nic nie mówi, tylko się śmieje i uśmiecha za każdym razem, gdy gramy. Raz zapytałem, czy coś powie, czy coś podpowie. Rzucił kością i odebrał mi kolejne życia, wybuchając histerycznym, nieszczerym śmiechem. Myślałem, że ten demon trzyma się jakichś zasad. Wierzyłem w to jak głupi."
-  },
-  {
-   "id": "kn_zdr",
-   "title": "Kartka",
-   "needLoops": 2,
-   "text": "Właśnie dowiedziałam się, że istnieją zdrajcy. Panoszą się po pociągu i zachowują się normalnie, ale atakują wtedy, gdy jest się najmniej przygotowanym, i to na różne sposoby. Raz myślałam, że starsza pani po prostu potrzebuje pomocy. Próbowałam się czegoś dowiedzieć i zanim się obejrzałam, minęły cztery przystanki, a ja nie skasowałam biletów. Coś mi zrobiła w ciągu tych pięciu sekund. Zapłaciłam u demona ogromną cenę: zabrał mi rękę. Odebrał też na moich oczach ludzi, których pamiętałam z poprzedniego życia, kochałam i którzy byli powodem mojej walki. Tym razem zdrajca był okrutny: odwróciłam się, a on zabił mojego towarzysza, który jako ostatni dawał mi nadzieję. Teraz czekam na śmierć. Nie mam już po co walczyć."
   },
   {
    "id": "kn_pax",

@@ -62,6 +62,7 @@ func _ready() -> void:
 	_thoughts()
 	_parts_10_11()
 	_madman()
+	_pacing()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -860,11 +861,15 @@ func _run_all() -> void:
 	ok(not Cond.machine_discover() and not Cond.machine_known("foremki"), "jedna maszyna na przystanek")
 	ok(Cond.machine_ready("piec") and not Cond.machine_built("piec"), "sojusznik kowal przetapia bez własnego pieca")
 	r.station = 8
+	ok(not Cond.machine_discover(), "kolejna maszyna dopiero po kilku przystankach")
+	r.stats.stations = int(r.stats.get("stations", 0)) + 4
 	ok(Cond.machine_discover() and Cond.machine_known("foremki"), "potem foremki")
 	r.station = 9
+	r.stats.stations = int(r.stats.stations) + 4
 	ok(not Cond.machine_discover() and not Cond.machine_known("sol"), "destylator przed maszyną do soli (bez lekarza czeka)")
 	Game.meta.v2.mKnown["destylator"] = true
 	r.station = 10
+	r.stats.stations = int(r.stats.stations) + 4
 	ok(Cond.machine_discover() and Cond.machine_known("sol"), "kucharz: maszyna do soli po destylatorze")
 	r.items.plyty = 10.0
 	r.items.kable = 5.0
@@ -965,9 +970,16 @@ func _run_all() -> void:
 	var wh: Dictionary = Cond.talk_now()
 	ok(wh.is_empty() or (String(wh.text) in ["Widziałaś?", "Widziałeś?"] and bool(wh.more)), "sąsiedzi pani szepczą po kradzieży")
 	Cond.talk_leave()
-	_tick(float(Cond._rule(["flower", "napT"], 20.0)) + 0.5)
+	# na czarnym przystanku pani czeka (gra stoi), więc tykamy, aż się obudzi (najwyżej 2 minuty)
+	for i in 120:
+		if String(r.v2.lady.stage) == "search":
+			break
+		_tick(1.0)
 	ok(String(r.v2.lady.stage) == "search" and Cond.lady_view(lady) == "search", "pani budzi się i szuka maści w torebce")
-	_tick(float(Cond._rule(["flower", "searchT"], 5.0)) + 0.5)
+	for i in 120:
+		if String(r.v2.lady.stage) != "search":
+			break
+		_tick(1.0)
 	ok(String(r.v2.lady.stage) == "done" and Cond.lady_view(lady) == "", "potem zostaje zwykłą pasażerką")
 	ok(Cond.use_med("masc_kwiat") and not Cond.scratched(), "maść goi zadrapanie")
 	r.phase = "stop"
@@ -2034,6 +2046,8 @@ func _lives_table() -> void:
 	r.station = 40
 	ok(not Cond.traveler_ok(), "Życia: w 1. życiu nie ma podróżnika")
 	_life(3)
+	ok(not Cond.make_traitor(p, "chat"), "Zdrajcy: kolejni dopiero po pierwszym")
+	Cond._v().trFirst = true
 	ok(Cond.make_traitor(p, "chat") and Cond.traveler_ok(), "Życia: zdrajcy i podróżnik od 3. życia")
 	# mężczyzna w niedźwiedzim polarze od 4. życia
 	_life(3)
@@ -2398,6 +2412,8 @@ func _prompt8() -> void:
 	r.v2.sabPunch = 0.0
 	r.x.window.jamT = 0.0
 	ok(String(Game.meta.v2.get("trFirstLast", "")) == k1, "Autorka: zapamiętany sposób pierwszego zdrajcy")
+	Cond._v().trFirst = true
+	Cond._v().erase("trFirstS")
 	TR.neglectChat = 5.0
 	var cp: Dictionary = {}
 	for p in r.passengers:
@@ -3930,6 +3946,10 @@ func _sci_talk() -> void:
 	Game.meta.v2.allyOpen = true
 	Game.meta.v2.journalOpen = true
 	Game.meta.v2.found["kn_pax"] = true   # dziennik pasażerów otwarty (przed sojusznikami jest zawsze)
+	r.time = 0.0
+	Cond.sci_talk_board()
+	ok(not r.passengers.any(func(q): return bool(q.get("sciTalk", false))), "Naukowiec: nie w pierwszych minutach życia")
+	r.time = 300.0
 	Cond.sci_talk_board()
 	var sci: Dictionary = {}
 	for p in r.passengers:
@@ -4342,6 +4362,23 @@ func _thoughts() -> void:
 	Cond._tick_think(0.1)
 	ok(Cond._v().thinkQ.has(txt.call("t36")), "Myśli: zdanie z początku gry")
 	Bus.v2_event.disconnect(rec)
+
+func _pacing() -> void:
+	# przegląd początku gry (19 grudnia): odstęp między kartkami konduktorów
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {}
+	Cond._ensure_meta()
+	Game.meta.v2.life0Done = true
+	Game.start_run({"pet": "dog"})
+	var r = Game.run
+	r.time = 100.0
+	ok(Cond.note_gap_ok(), "Kartki: pierwsza bez czekania")
+	Cond._v().noteAt = 100.0
+	r.time = 200.0
+	ok(not Cond.note_gap_ok(), "Kartki: następna nie od razu")
+	r.time = 100.0 + float(Cond._rule(["notesGap"], 150.0))
+	ok(Cond.note_gap_ok(), "Kartki: następna po odstępie")
+
 
 func _madman() -> void:
 	Game.meta = Game.new_meta()

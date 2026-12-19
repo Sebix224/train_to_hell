@@ -1999,6 +1999,10 @@ func machine_discover() -> bool:
 	var v = _v()
 	if v == null or int(v.get("mFoundAt", -1)) == int(Game.run.station):
 		return false
+	# przegląd początku gry: pięć maszyn wpadało w 3 minuty; kolejna dopiero po kilku przystankach
+	var now := int(Game.run.stats.get("stations", 0))
+	if v.has("mFoundS") and now - int(v.mFoundS) < int(_rule(["machineGap"], 4)):
+		return false
 	for d in machine_defs():
 		if machine_known(String(d.id)) or (d.get("from", []) as Array).has("scientist"):
 			continue
@@ -2009,6 +2013,7 @@ func machine_discover() -> bool:
 			Game.meta.v2.mKnown = {}
 		Game.meta.v2.mKnown[String(d.id)] = true
 		v.mFoundAt = int(Game.run.station)
+		v.mFoundS = now
 		var text := "Brawo, odkryłeś %s." % String(d.get("achv", d.name))
 		_log(text, "good")
 		_ev("machine_found", {"id": d.id, "text": text})
@@ -4270,6 +4275,15 @@ func notes_left() -> bool:
 	return _next_cnote() != ""
 
 
+## Przegląd początku gry (19 grudnia): po dzienniku cztery kartki wpadały w 2–3 minuty, więc między
+## znalezionymi kartkami jest odstęp (v2_rules.notesGap, sekundy jazdy w tym życiu).
+func note_gap_ok() -> bool:
+	var v = _v()
+	if v == null or not v.has("noteAt"):
+		return true
+	return float(Game.run.time) - float(v.noteAt) >= float(_rule(["notesGap"], 150.0))
+
+
 ## Kartki do znalezienia w bieżącym miejscu (do rysowania): [{id, where, u, v}].
 func pickups_here() -> Array:
 	var v = _v()
@@ -4304,7 +4318,7 @@ func _tick_pickups(dt: float) -> void:
 		if String(q.get("kind", "note")) == "note":
 			notes_n += 1
 	# Prompt 16: kartki to wyrwane strony dziennika, leżą dopiero, gdy gracz ma dziennik
-	if notes_n >= 2 or not notes_left() or not journal_unlocked():
+	if notes_n >= 2 or not notes_left() or not journal_unlocked() or not note_gap_ok():
 		return
 	var opts := ["wagon"]
 	if r.phase == "stop":
@@ -4369,6 +4383,7 @@ func _collect_note(where: String) -> bool:
 		_log("To tylko stary, skasowany bilet. Ktoś go tu zgubił dawno temu.", "info")
 		return false
 	Game.meta.v2.found[nid] = true
+	_v().noteAt = float(Game.run.time)
 	var d := _cnote(nid, where)
 	# Prompt 22: sama kartka, bez opisu, tytułu i podpisu
 	_ev("note", {"id": nid, "title": "", "front": d.text, "back": "", "found": "", "pocket": "", "again": false, "where": where})
@@ -4391,7 +4406,7 @@ func _collect_note(where: String) -> bool:
 
 ## Czy za otwartym oknem może przelecieć kartka (Ext przy losowaniu ptaków i liści).
 func window_note_chance() -> float:
-	return 0.12 if notes_left() and journal_unlocked() else 0.0
+	return 0.12 if notes_left() and journal_unlocked() and note_gap_ok() else 0.0
 
 
 
@@ -6669,6 +6684,7 @@ func ally_open_check() -> bool:
 	if why != "deficit" and why != "end":
 		return false
 	Game.meta.v2.allyOpen = true
+	_v().allyOpenS = int(Game.run.stats.get("stations", 0))
 	_ev("ally_open", {"why": why})
 	return true
 
@@ -7171,6 +7187,12 @@ func _tr_ok(p: Dictionary) -> bool:
 func make_traitor(p: Dictionary, why: String) -> bool:
 	if not life_ok("traitors") or not _tr_ok(p) or not traitor_room():
 		return false
+	# Prompt 8: pierwszy zdrajca pojawia się sam, kolejni (losowo i z zaniedbań) dopiero po nim
+	if why != "first" and not bool(_v().get("trFirst", false)):
+		return false
+	# przegląd początku gry: kolejni nie zaraz po pierwszym (v2_rules.traitors.afterFirst przystanków)
+	if why != "first" and _v().has("trFirstS") and int(Game.run.stats.get("stations", 0)) - int(_v().trFirstS) < int(tr_rule("afterFirst", 6)):
+		return false
 	p.traitor = true
 	p.trWhy = why
 	_ev("traitor", {"pid": int(p.id), "why": why})
@@ -7201,6 +7223,7 @@ func _tr_first() -> void:
 		return
 	var t: Dictionary = Rng.pick(pool)
 	if make_traitor(t, "first"):
+		v.trFirstS = int(r.stats.get("stations", 0))
 		# bez zapowiedzi; sposób przeszkadzania inny niż w poprzedniej grze
 		var kinds := ["steal", "punch", "window"]
 		var last := String(Game.meta.v2.get("trFirstLast", ""))
@@ -9237,7 +9260,10 @@ func _curio_choose(p: Dictionary, opt: String) -> Dictionary:
 
 func sci_talk_board() -> void:
 	var r = Game.run
-	if r == null or life0() or not ally_open():
+	if r == null or life0() or not ally_open() or float(r.time) < float(_rule(["sciTalk", "after"], 240.0)):
+		return
+	# przegląd początku gry: nie w tej samej chwili, w której demon zabrał coś i otworzył sojuszników
+	if _v().has("allyOpenS") and int(r.stats.get("stations", 0)) - int(_v().allyOpenS) < int(_rule(["sciTalk", "afterOpen"], 3)):
 		return
 	_ensure_meta()
 	var m: Dictionary = Game.meta.v2
