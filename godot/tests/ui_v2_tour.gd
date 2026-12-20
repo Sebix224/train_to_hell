@@ -908,7 +908,7 @@ func _radio_sci_tour(main) -> void:
 	await _wait(0.3)
 	check(Cond.radio_has(), "Radio: podniesione")
 	# szum przed ciemnością
-	Cond._v().darkWait = 15.0
+	Cond._dark_store().darkWait = 15.0
 	Data.v2.radio.voice = 0.0
 	Cond._tick_radio(0.1)
 	await _wait(0.5)
@@ -926,11 +926,14 @@ func _radio_sci_tour(main) -> void:
 	await shot("radio_czysty_dzwiek")
 	Cond._v().radioOn = false
 	Cond._v().radioVoice = ""
-	Cond._v().erase("darkWait")
+	Cond._dark_store().erase("darkWait")
 	Game.meta.v2.radio.voices = 1
 	# naukowiec wsiada na przystanku i konduktor go zagaduje
 	Game.meta.v2.allyOpen = true
 	Game.meta.v2.erase("sciTalk")
+	# naukowiec wsiada dopiero po 240 s życia i 3 przystankach od otwarcia sojuszników (przegląd 19 grudnia)
+	r.time = maxf(float(r.time), 300.0)
+	Cond._v().erase("allyOpenS")
 	Cond.sci_talk_board()
 	var sci: Dictionary = {}
 	for p in r.passengers:
@@ -961,7 +964,10 @@ func _radio_sci_tour(main) -> void:
 			n += 1
 	check(mama, "Naukowiec: mama i babcia")
 	await _wait(0.3)
-	check(not main.dialog_open() and bool(sci.get("sciDone", false)), "Naukowiec: po „Do widzenia.” rozmowa zamknięta")
+	# (gapowicz z czerwonej diody, który czekał, może się teraz pokazać: liczy się, że rozmowa z naukowcem jest zamknięta)
+	check(not (main.dialog_open() and main._dlg_pid == int(sci.id)) and bool(sci.get("sciDone", false)), "Naukowiec: po „Do widzenia.” rozmowa zamknięta")
+	if main.dialog_open():
+		main.close_dialog()
 	await shot("naukowiec_mysl_pod_nosem")
 	# opowieść o głosach naukowcowi-sojusznikowi
 	Cond.allies().append({"pid": int(sci.id), "a": "", "b": "", "look": (sci.look as Dictionary).duplicate(true), "name": "", "bg": "black",
@@ -969,12 +975,30 @@ func _radio_sci_tour(main) -> void:
 	main.open_dialog(int(sci.id))
 	await _wait(0.5)
 	check(_btn(main._dialog, String(Data.story.radio.tell)) != null, "Radio: opcja opowiedzenia naukowcowi")
+	# przegląd 20 grudnia: gapowicz (czerwona dioda) w trakcie rozmowy nie zastępuje jej, czeka na koniec
+	var stw: Dictionary = {}
+	for p in r.passengers:
+		if int(p.id) != int(sci.id) and p.get("stow") == null and not bool(p.get("sciTalk", false)):
+			stw = p
+			break
+	var stories: Array = Ext._lines(["stowaways"])
+	if not stw.is_empty() and not stories.is_empty():
+		stw.stow = stories[0].id
+		Bus.v2_event.emit("stow", {"pid": int(stw.id)})
+		await _wait(0.3)
+		check(_btn(main._dialog, String(Data.story.radio.tell)) != null, "Gapowicz w trakcie rozmowy: rozmowa z naukowcem zostaje")
 	await shot("radio_opowiedz_naukowcowi")
 	main._dialog_pick("radio_tell")
 	await _wait(0.5)
 	check(Cond.radio_lvl() == 2, "Radio: naukowiec myśli, radio łapie czyściej")
 	await shot("radio_naukowiec_mysli")
 	main.close_dialog()
+	if not stw.is_empty() and not stories.is_empty():
+		await _wait(0.3)
+		check(main.dialog_open() and _btn(main._dialog, "Wyrzuć") != null, "Gapowicz w trakcie rozmowy: po jej końcu jego rozmowa")
+		await shot("gapowicz_po_rozmowie")
+		stw.stow = null
+		main.close_dialog()
 	# część 10: kobieta z baru nie pamięta konduktora (myśl pod jej słowami)
 	var keep_loops := int(Game.meta.loops)
 	var keep_time := float(r.time)
@@ -1491,7 +1515,10 @@ func _p16_tour(main) -> void:
 		check(br.end.x > hr.end.x - 40 and br.end.y > hr.end.y - 40, "P16: przycisk w prawym dolnym rogu sceny")
 	await shot("p16_dziennik_w_rogu")
 	await _key_press(KEY_P)
-	await _wait(0.4)
+	for _i in 10:
+		await _wait(0.2)
+		if hud.is_modal_open():
+			break
 	check(hud.is_modal_open() and _has_text(main._overlay, "Jestem na siódmym przystanku"), "P16/P17: P otwiera dziennik, pierwsza strona jest w środku")
 	await shot("p16_dziennik_pierwsza_strona")
 	await _key_press(KEY_P)
@@ -1972,6 +1999,10 @@ func _p11_tour(main) -> void:
 	# losowe omdlenie (gorączka z wcześniejszej części) nie może przerwać wyboru i imienia
 	r.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 999.0}
 	r.v2.illness = {}
+	# losowy atak zdrajcy (piasek w kasowniku, zabrane zwierzę) też nie
+	for p in r.passengers:
+		p.traitor = false
+	r.v2.erase("sabPunch")
 	Cond.set_wagon(0)
 	main.set_tab("wagon")
 	# --- 2. przystanek: gracz woła, pojawiają się zwierzęta, wybiera jedno
@@ -2008,13 +2039,22 @@ func _p11_tour(main) -> void:
 	if main.overlay_visible():
 		main.hide_overlay()
 	check(int(r.station) == 3 and main.find_child("PetName", true, false) == null, "P11: na 3. przystanku okno imienia dopiero po biletach")
+	# losowy atak zdrajcy (piasek w kasowniku, zabrane zwierzę) nie może trafić w ten fragment wycieczki
+	for p in r.passengers:
+		p.traitor = false
+	r.v2.erase("sabPunch")
 	r.v2.punching.clear()
 	for p in r.passengers:
 		p.ticket = false
 	r.passengers[0].ticket = true
 	Ext.punch(r.passengers[0].id, null, null)
-	await _wait(0.6)
-	var ed = main.find_child("PetName", true, false)
+	# okno imienia może przyjść chwilę później (obciążona maszyna): czekamy do 3 s
+	var ed = null
+	for _i in 15:
+		await _wait(0.2)
+		ed = main.find_child("PetName", true, false)
+		if ed != null:
+			break
 	check(ed != null and String(ed.text) == "", "P11: po skasowaniu biletów okno imienia, pole puste")
 	check(_btn(main, "Pimpek") != null and _btn(main, "Fiołek") != null, "P11: propozycje imion")
 	await shot("p11_imie_propozycje")
@@ -2032,7 +2072,7 @@ func _p11_tour(main) -> void:
 	if okb != null:
 		okb.emit_signal("pressed")
 	await _wait(0.4)
-	check(String(r.pet.name) == "Kostek" and not main.hud.is_modal_open(), "P11: imię nadane")
+	check(r.pet != null and String(r.pet.name) == "Kostek" and not main.hud.is_modal_open(), "P11: imię nadane")
 	# --- zakładka zwierzaka: umiejętności (już po ulepszeniu czegoś innego)
 	r.pet.bond = 400.0
 	Cond.pet_skill_buy("collect")

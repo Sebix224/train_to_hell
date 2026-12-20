@@ -61,7 +61,10 @@ func _row(s: Dictionary, last: int) -> Control:
 	else:
 		var sm: Dictionary = s.get("summary", {})
 		var line1 := ""
-		if bool(sm.get("inRun", false)):
+		if bool(sm.get("done", false)):
+			# gra ukończona: słowa autorki z ostatniej animacji
+			line1 = "Ciąg dalszy nastąpi"
+		elif bool(sm.get("inRun", false)):
 			line1 = "Stacja %d · podróż %d · cykl %d" % [int(sm.get("station", 0)), int(sm.get("journey", 0)), int(sm.get("cycle", 0))]
 		else:
 			line1 = "Między pętlami"

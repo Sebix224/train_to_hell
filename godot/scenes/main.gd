@@ -107,6 +107,7 @@ var _xt := 0.0
 var _dialog: PanelContainer
 var _dlg_box: HBoxContainer
 var _dlg_pid := -1
+var _stow_wait: Array = []   # gapowicze czekający, aż skończy się trwająca rozmowa
 var _dlg_last := {}
 var _dlg_token := 0
 
@@ -664,7 +665,12 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 		"stow":
 			var pid := int(info.get("pid", -1))
 			if pid >= 0:
-				open_stow.call_deferred(pid)
+				# przegląd 20 grudnia: gapowicz nie przerywa trwającej rozmowy (np. jedynej z naukowcem), czeka na jej koniec
+				if dialog_open() and _dlg_pid != pid:
+					if not _stow_wait.has(pid):
+						_stow_wait.append(pid)
+				else:
+					open_stow.call_deferred(pid)
 		"pax_talk":
 			# odpowiedź drugiego pasażera zastępuje pierwszą wypowiedź w pasku
 			if dialog_open() or (_speech != null and _speech.visible and not bool(info.get("reply", false))) or str(info.get("text", "")) == "":
@@ -1208,7 +1214,11 @@ func _enter_loaded() -> void:
 	hide_demon()
 	clear_log()
 	clear_panels()
-	if Game.run != null and not Game.run.get("over", false):
+	if bool(Game.meta.get("part1Done", false)):
+		# ukończony zapis: jeszcze raz ostatnia animacja, potem menu (nowa gra w „Nowa gra”)
+		Game.run = null
+		ov.show_meadow()
+	elif Game.run != null and not Game.run.get("over", false):
 		set_tab("wagon")
 		resume_game()
 	elif not Game.meta.get("seenIntro", false):
@@ -1926,6 +1936,14 @@ func close_dialog() -> void:
 	_dlg_pid = -1
 	_dlg_last = {}
 	_fit_stage()
+	# gapowicz, który czekał na koniec rozmowy (jeśli dalej jest w pociągu i bez decyzji; inaczej open_stow nic nie robi)
+	if Game.run == null:
+		_stow_wait.clear()
+	while not _stow_wait.is_empty():
+		var wp := int(_stow_wait.pop_front())
+		if not Ext.stow_story(wp).is_empty():
+			open_stow.call_deferred(wp)
+			break
 
 
 func _pax(pid: int) -> Dictionary:

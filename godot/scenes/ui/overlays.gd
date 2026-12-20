@@ -318,7 +318,11 @@ func show_meadow() -> void:
 	m.finished.connect(func():
 		ui.hide_overlay()
 		ui.hide_demon()
-		Game.demon_act("continue")
+		if bool(Game.meta.get("part1Done", false)):
+			# koniec gry: po wybuchu nie ma już jazdy (ciąg dalszy w następnej grze); zapis zostaje ukończony
+			Game.run = null
+		elif Game.run != null:
+			Game.demon_act("continue")
 		ui.exit_to_lobby())
 	ui.show_overlay(m)
 

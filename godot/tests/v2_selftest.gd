@@ -3464,7 +3464,12 @@ func _ending() -> void:
 		if String(rc.def.id) == "rdzen":
 			hidden = false
 	ok(hidden, "Koniec: przepisu na rdzeń nie widać, dopóki go nie opiszą")
-	Cond._give("cewki", 2.0)
+	# przegląd końca gry (20 grudnia): część można oddać od razu, naukowcy ją zatrzymują
+	Cond._give("cewki", 1.0)
+	ok(_opt_ids(Cond.speak(sci.id)).has("end_give"), "Koniec: część zebranych rzeczy też można oddać")
+	res = Cond.dialog_choose(sci.id, "end_give")
+	ok(int(Game.meta.v2.endg.step) == 0 and int(Game.meta.v2.endg.got.get("cewki", 0)) == 1 and Cond._have_n("cewki") == 0.0 and String(res.text).find("Przewody") >= 0, "Koniec: oddana część zostaje u naukowców (w zapisie gry, też po śmierci) %s" % str(res.text))
+	Cond._give("cewki", 1.0)
 	Cond._give("przewody_wn", 1.0)
 	ok(_opt_ids(Cond.speak(sci.id)).has("end_give"), "Koniec: zebrane części można oddać")
 	res = Cond.dialog_choose(sci.id, "end_give")
@@ -3854,7 +3859,7 @@ func _dark(every: float) -> void:
 		min_gap = minf(min_gap, float(starts[i]) - float(starts[i - 1]))
 	ok(starts.size() >= 3 and starts.size() <= 8 and min_gap >= 180.0, "Ciemność: mniej więcej co `every` s jazdy, nigdy dwie tuż po sobie (%d razy, najmniejszy odstęp %d s)" % [starts.size(), int(min_gap)])
 	r.passengers = keep_pax
-	Cond._v().erase("darkWait")
+	Cond._dark_store().erase("darkWait")
 	Cond._v().darkT = 0.0
 	evs.clear()
 	Data.v2.dark.every = 0.0
@@ -4246,13 +4251,13 @@ func _radio(every: float) -> void:
 	ok(Cond.radio_has() and Cond.radio_lvl() == 1 and stage.call("found"), "Radio: gracz je podnosi")
 	ok(r.loot.filter(func(l): return bool(l.get("radio", false))).is_empty(), "Radio: znika z podłogi")
 	# szum przed ciemnością
-	Cond._v().darkWait = 100.0
+	Cond._dark_store().darkWait = 100.0
 	Data.v2.dark.every = 5000.0
 	r.eventId = null
 	Cond._tick_dark(1.0)
 	Cond._tick_radio(1.0)
 	ok(not Cond.radio_on(), "Radio: cicho, gdy do ciemności daleko")
-	Cond._v().darkWait = 20.0
+	Cond._dark_store().darkWait = 20.0
 	Cond._tick_radio(1.0)
 	ok(Cond.radio_on() and stage.call("hiss") and not Cond.radio_tuned(), "Radio: szumi przed ciemnością")
 	ok(bool(Cond.radio_view().get("on", false)), "Radio: widok pokazuje szum")
@@ -4282,7 +4287,7 @@ func _radio(every: float) -> void:
 	ok(not taken.is_empty() and Game.meta.v2.info.has("radio") and Game.meta.v2.info.has("radioTune"), "Radio: w innych wagonach ludzie znikają, wpisy w „Informacjach”")
 	ok(r.passengers.filter(func(p): return int(p.get("wagon", 0)) == w).size() == mine, "Radio: w chronionym wagonie nikt nie znika")
 	# bez strojenia: ochrony nie ma
-	Cond._v().darkWait = 10.0
+	Cond._dark_store().darkWait = 10.0
 	Cond._tick_radio(1.0)
 	evs.clear()
 	Cond.dark_start()

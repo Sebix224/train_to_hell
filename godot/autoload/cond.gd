@@ -3943,7 +3943,32 @@ func _endg() -> Dictionary:
 		m.endg = {"given": false, "step": 0, "said": -1, "done": false, "learned": {}}
 	if typeof(m.endg.get("learned")) != TYPE_DICTIONARY:
 		m.endg.learned = {}
+	# przegląd końca gry (20 grudnia): części oddane naukowcom do bieżącego kroku zostają po śmierci konduktora
+	if typeof(m.endg.get("got")) != TYPE_DICTIONARY:
+		m.endg.got = {}
 	return m.endg
+
+
+## Czego jeszcze brakuje do kroku (to, co już oddane naukowcom, się nie liczy).
+func end_left(s: Dictionary) -> Dictionary:
+	var got: Dictionary = _endg().got
+	var out := {}
+	for k in s.get("need", {}).keys():
+		var n := int(s.need[k]) - int(got.get(k, 0))
+		if n > 0:
+			out[k] = n
+	return out
+
+
+## Co konduktor może oddać teraz: część albo całość tego, czego brakuje.
+func end_give_now(s: Dictionary) -> Dictionary:
+	var out := {}
+	var left := end_left(s)
+	for k in left.keys():
+		var n := mini(int(left[k]), int(floor(_have_n(String(k)))))
+		if n > 0:
+			out[k] = n
+	return out
 
 
 ## Koniec gry trwa od znalezienia skrawka.
@@ -3990,7 +4015,7 @@ func end_can_give() -> bool:
 		return false
 	if s.has("build"):
 		return machine_built(String(s.build))
-	return Ext._have(s.get("need", {}))
+	return not end_give_now(s).is_empty()
 
 
 ## Pomysł autorki (kolejka, pkt 13): umiejętność „bez maszynki” (węzeł drzewka widoczny dopiero po skrawku
@@ -4082,7 +4107,7 @@ func _end_talk_text(p: Dictionary) -> String:
 		return ""
 	if s.has("build"):
 		return _end_step_text(s, "say")
-	return _end_say("still", "Wciąż potrzebuję: {items}.").replace("{items}", _end_items_text(s.get("need", {})))
+	return _end_say("still", "Wciąż potrzebuję: {items}.").replace("{items}", _end_items_text(end_left(s)))
 
 
 ## Przyciski przy naukowcu-sojuszniku (po haśle w tym przejeździe): pokaż skrawek albo oddaj zebrane.
@@ -4095,7 +4120,7 @@ func _end_options(p: Dictionary) -> Array:
 	if not end_can_give():
 		return []
 	var s := end_step()
-	var label := _end_say("built", "Gotowe") if s.has("build") else _end_say("give", "Daj: {items}").replace("{items}", _end_items_text(s.get("need", {})))
+	var label := _end_say("built", "Gotowe") if s.has("build") else _end_say("give", "Daj: {items}").replace("{items}", _end_items_text(end_give_now(s)))
 	return [{"id": "end_give", "label": label, "ok": true}]
 
 
@@ -4116,7 +4141,15 @@ func _end_choose(p: Dictionary, opt: String) -> Dictionary:
 				return {"text": "", "close": true}
 			var s := end_step()
 			if not s.has("build"):
-				Ext._pay(s.get("need", {}))
+				var now := end_give_now(s)
+				Ext._pay(now)
+				for k in now.keys():
+					e.got[k] = int(e.got.get(k, 0)) + int(now[k])
+				if not end_left(s).is_empty():
+					_ev("end_give", {"step": String(s.id), "done": false, "part": true})
+					Bus.sfx.emit("build")
+					return {"text": _end_say("still", "Wciąż potrzebuję: {items}.").replace("{items}", _end_items_text(end_left(s))), "close": false}
+			e.got = {}
 			e.step = int(e.step) + 1
 			e.stepAtS = int(Game.meta.get("stats", {}).get("stations", 0))
 			var text := _end_step_text(s, "theory")
@@ -7503,7 +7536,7 @@ func trade_need(p: Dictionary) -> bool:
 		var sid := String(end_step().get("id", ""))
 		for eo in end_rule("offers", []):
 			var steps: Array = eo.get("steps", [eo.get("step", "")])
-			if end_learned(String(eo.item)) and sid != "" and steps.has(sid):
+			if (end_learned(String(eo.item)) or not bool(eo.get("learn", true))) and sid != "" and steps.has(sid):
 				offers.append(eo)
 				offers.append(eo)
 				offers.append(eo)
@@ -8926,14 +8959,22 @@ func _tick_dark(dt: float) -> void:
 	if every <= 0.0:
 		return
 	# odliczanie, nie rzut monetą: nigdy dwie ciemności tuż po sobie
-	if not v.has("darkWait"):
+	var ds := _dark_store()
+	if not ds.has("darkWait"):
 		var gap: Array = dark_rule("gap", [0.6, 1.4])
-		v.darkWait = every * lerpf(float(gap[0]), float(gap[gap.size() - 1]), Rng.next())
-	v.darkWait = float(v.darkWait) - dt
-	if float(v.darkWait) > 0.0:
+		ds.darkWait = every * lerpf(float(gap[0]), float(gap[gap.size() - 1]), Rng.next())
+	ds.darkWait = float(ds.darkWait) - dt
+	if float(ds.darkWait) > 0.0:
 		return
-	v.erase("darkWait")
+	ds.erase("darkWait")
 	dark_start()
+
+
+## Odliczanie do ciemności liczy jazdę przez całą grę, nie od nowa w każdym życiu
+## (przegląd 20 grudnia: w krótszych życiach jazdy nie starczało i ciemność była pierwszy raz w 18. życiu).
+func _dark_store() -> Dictionary:
+	_ensure_meta()
+	return Game.meta.v2
 
 
 ## Gaśnie światło (też do testów i wycieczki).
@@ -9508,9 +9549,9 @@ func _tick_radio(dt: float) -> void:
 					_ev("radio", {"stage": "voice", "text": String(v.radioVoice)})
 		return
 	# szum zaczyna się, gdy do ciemności zostało kilkanaście sekund jazdy
-	if float(v.get("darkT", 0.0)) > 0.0 or not v.has("darkWait"):
+	if float(v.get("darkT", 0.0)) > 0.0 or not _dark_store().has("darkWait"):
 		return
-	if float(v.darkWait) > float(radio_rule("warn", 25.0)):
+	if float(_dark_store().darkWait) > float(radio_rule("warn", 25.0)):
 		return
 	v.radioOn = true
 	v.radioT = 0.08 + Rng.next() * 0.84

@@ -135,6 +135,7 @@ func slots() -> Array:
 			"station": st, "journey": int(r.journey) if r != null else 0, "cycle": cyc,
 			"loops": int(m.get("loops", 0)), "savedAt": float(m.get("savedAt", 0)), "inRun": r != null,
 			"bestStation": int(m.get("bestStation", 0)), "echoes": int(m.get("echoes", 0)),
+			"done": bool(m.get("part1Done", false)),
 		}})
 	return out
 

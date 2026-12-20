@@ -364,7 +364,8 @@ func _tour() -> void:
 	main._enter_loaded()
 	await _wait(0.8)
 	await shot("after_ending")
-	check(not bool(Game.run.demon != null and Game.run.demon.get("canFinal", false)), "zakończenie się nie powtarza")
+	var mw2 = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
+	check(Game.run == null and mw2 != null and mw2.has_signal("finished"), "ukończona gra: po wczytaniu znowu ostatnia animacja, bez dalszej jazdy po wybuchu")
 	await _xtour()
 	await _sizes()
 

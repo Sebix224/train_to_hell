@@ -20,6 +20,8 @@ var saveload := 0.0   # --saveload=S: co S sekund gry zapis i wczytanie (sprawdz
 var _sl_acc := 0.0
 var _sl_n := 0
 var _sl_diffs := {}
+var evn := {}   # ile razy każde zdarzenie v2 (rzadkie sytuacje)
+var ev_life := {}   # w którym życiu pierwszy raz
 var loops := 40
 var betrayals := 0
 var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, "caught": 0}
@@ -65,6 +67,9 @@ func _story(kind: String, id: String) -> void:
 
 
 func _on_v2(kind: String, info: Dictionary) -> void:
+	evn[kind] = int(evn.get(kind, 0)) + 1
+	if not ev_life.has(kind):
+		ev_life[kind] = int(Game.meta.loops) + 1
 	if storylog and (kind == "dark_take" or kind == "dark_back"):
 		print("  [ciemność życie %d, %d min] %s %s" % [int(Game.meta.loops) + 1, int(game_t / 60.0), kind, str(info.get("ids", info.get("pid", ""))) + (" sojusznik" if bool(info.get("ally", false)) else "")])
 	if storylog and STORY_KINDS.has(kind):
@@ -685,6 +690,11 @@ func simulate() -> void:
 	print("Koniec gry (krok, minuta całej gry): ", endlog, " Ładunek=", Cond.charge_ready(), " wszystkie tematy=", Game._all_known())
 	if saveload > 0.0:
 		print("Zapis i wczytanie: %d razy, różnice typów: %s" % [_sl_n, str(_sl_diffs)])
+	var evs := []
+	for k in evn.keys():
+		evs.append("%s %d (od %d.)" % [k, evn[k], ev_life[k]])
+	evs.sort()
+	print("Zdarzenia: ", ", ".join(evs))
 	print("Łącznie jazdy: %d min, koniec gry: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])
 
 
