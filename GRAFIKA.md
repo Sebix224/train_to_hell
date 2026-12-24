@@ -221,6 +221,11 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
   - Rzadkie jumpscare'y.
   - Wybuch i portal (przez portal przechodzi tylko demon).
   - Zielona łąka pod niebieskim niebem z konduktorem i zwierzakiem, potem „Ciąg dalszy nastąpi”.
+- [ ] **32a. Chwile konduktora i zwierzaka (autorka, 24 grudnia: krótkie animacje bez czytania, „żeby gracz polubił postać”)**
+  - Wspomnienia konduktora jako krótkie animacje, nie tekst (dawny tekst „Twoje wspomnienia” usunięty z dziennika).
+  - Chwila ciszy na dłuższym postoju: konduktor patrzy przez okno.
+  - Konduktor śpi; konduktor mdleje.
+  - Momenty zwierzaka (autorka wybrała 2, 3 i 4): po śmierci, gdy konduktor się budzi, zwierzak już na niego czeka; gdy sojusznik zniknie w ciemności, zwierzak szuka go w wagonie; przy stole demona zwierzak się chowa. (Siadanie na kolanach w chwili ciszy: nie wybrane.)
 - [ ] **33. Mina i ruch postaci**
   - Autorka robi to sama po zbudowaniu całej gry. Tu tylko przygotowujemy miejsce: klatki i nazwy plików.
 

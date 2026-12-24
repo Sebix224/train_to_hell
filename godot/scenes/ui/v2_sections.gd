@@ -171,17 +171,7 @@ static func notes() -> Control:
 		for nt in others:
 			out.append(_note_ticket(nt, i))
 			i += 1
-	# Wspomnienia gracza: pamięta całe życie z czasów, gdy był pasażerem (to jego własne, nie kartki)
-	var mem = V.story().get("memories")
-	if typeof(mem) == TYPE_DICTIONARY and typeof(mem.get("pages")) == TYPE_ARRAY and not mem.pages.is_empty():
-		var b := _box()
-		var mc: VBoxContainer = b[1]
-		mc.add_child(K.head("Twoje wspomnienia"))
-		for pg in mem.pages:
-			var ml := K.lbl(str(pg), 13, Pal.INK, "maszyna", true)
-			ml.add_theme_constant_override("line_spacing", 3)
-			mc.add_child(ml)
-		out.append(b[0])
+	# Wspomnień konduktora nie ma w dzienniku jako tekstu (autorka, 24 grudnia: mają być animacje, gracz nie ma czytać).
 	return _wrap(out)
 
 
