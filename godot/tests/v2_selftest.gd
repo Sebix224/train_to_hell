@@ -63,6 +63,7 @@ func _ready() -> void:
 	_parts_10_11()
 	_madman()
 	_pacing()
+	_extra()
 	print("WYNIK: %s (%d sprawdzeń, %d błędów)" % ["OK" if errors == 0 else "BŁĘDY", checks, errors])
 	get_tree().quit(1 if errors > 0 else 0)
 
@@ -156,6 +157,29 @@ func _pickables() -> void:
 			if Cond._suit_give(e) == "":
 				bad.append("walizka:" + String(e.id))
 	ok(bad.is_empty(), "wszystkie znaleziska i rzeczy z walizek da się podnieść %s" % str(bad))
+
+
+## Testy w osobnych plikach (tests/extra/*.gd, funkcja run(t), gdzie t to ten test: t.ok, t._fresh, t._tick, t._ally_with),
+## żeby kilka zmian robionych naraz nie zderzało się w tym pliku. Pliki idą w kolejności nazw.
+func _extra() -> void:
+	var dir := DirAccess.open("res://tests/extra")
+	if dir == null:
+		return
+	var names: Array = []
+	for f in dir.get_files():
+		if String(f).ends_with(".gd"):
+			names.append(String(f))
+	names.sort()
+	for f in names:
+		var sc = load("res://tests/extra/" + f)
+		if sc == null:
+			ok(false, "nie wczytano tests/extra/" + f)
+			continue
+		var o = sc.new()
+		if o.has_method("run"):
+			o.run(self)
+		else:
+			ok(false, "tests/extra/%s bez funkcji run(t)" % f)
 
 
 func _fresh(upgrades: Dictionary = {}, keep_start: bool = false) -> void:
