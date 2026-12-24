@@ -508,7 +508,7 @@ func _update_punch() -> void:
 func _ctx_update(loc: String, vv: Dictionary) -> void:
 	var resting := V.cb("resting", [], bool(vv.get("resting", false)))
 	var key := "%s|%s|%s|%s|%s|%s" % [loc, str(resting), str(V.cb("journal_unlocked")), S.pet_name_or("-") if Game.run != null and Game.run.get("pet") != null else "",
-		Cond.body_item("hunger"), Cond.body_item("thirst")]
+		Cond.body_item("hunger"), Cond.body_item("thirst")] + "|" + str(V.cb("quiet_ok"))
 	if key == _ctx_key:
 		return
 	_ctx_key = key
@@ -522,6 +522,9 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 				_ctx_key = ""
 				_update(true), "Odpoczynek")
 			_ctx.add_child(b)
+			# autorka (24 grudnia): chwila ciszy na dłuższym postoju
+			if V.cb("quiet_ok"):
+				_ctx.add_child(V.hbtn("Popatrz przez okno", _quiet, "Chwila ciszy"))
 			# Prompt 27: zwierzak (dawna zakładka) jest w pokoju
 			if Game.run != null and Game.run.get("pet") != null:
 				_ctx.add_child(V.hbtn(S.pet_name_or("Zwierzak"), func():
@@ -543,6 +546,20 @@ func _ctx_update(loc: String, vv: Dictionary) -> void:
 					Cond.curio_try("cold")
 					ui.ov.show_cold()))
 	_ctx.visible = _ctx.get_child_count() > 0
+
+
+## Chwila ciszy: gra stoi, interfejs znika, zostaje widok; po czasie interfejs wraca.
+func _quiet() -> void:
+	var sec := float(V.c("quiet_use", [], 0.0))
+	_ctx_key = ""
+	if sec <= 0.0 or ui == null or not ui.has_method("hold_game"):
+		return
+	ui.hold_game(sec)
+	visible = false
+	get_tree().create_timer(sec).timeout.connect(func():
+		if is_instance_valid(self):
+			visible = true
+			_update(true))
 
 
 func _body_use(need: String) -> void:

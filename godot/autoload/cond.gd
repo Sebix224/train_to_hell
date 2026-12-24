@@ -4244,6 +4244,20 @@ func worker_stop() -> bool:
 	return r != null and r.phase == "stop" and is_worker_station(int(r.station))
 
 
+## Autorka (24 grudnia): chwila ciszy na dłuższym postoju. W pokoju „Popatrz przez okno”: gra stoi kilka
+## sekund (`v2_rules.quiet.sec`), nic nie trzeba robić. Raz na postój. Animacja przyjdzie z grafiką (`GRAFIKA.md`, 32a).
+func quiet_ok() -> bool:
+	return worker_stop() and int(Game.run.v2.get("quietAt", -1)) != int(Game.run.station)
+
+
+func quiet_use() -> float:
+	if not quiet_ok():
+		return 0.0
+	Game.run.v2.quietAt = int(Game.run.station)
+	_ev("quiet", {})
+	return float(_rule(["quiet", "sec"], 15.0))
+
+
 ## Pokój jest otwarty na dłuższym postoju i na samym starcie gry (do pierwszego przyjazdu).
 func room_open() -> bool:
 	var r = Game.run

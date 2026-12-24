@@ -1174,6 +1174,20 @@ func _place_keys() -> void:
 		if not Cond.worker_stop() or not Cond.room_open():
 			errors.append("na dłuższym postoju (przystanek %d) pokój się nie otworzył" % int(r.station))
 		await shot("worker_stop")
+		# autorka (24 grudnia): chwila ciszy w pokoju na dłuższym postoju
+		Cond.go("pokoj")
+		await _wait(0.3)
+		if not Cond.quiet_ok():
+			errors.append("brak chwili ciszy na dłuższym postoju")
+		else:
+			main.hud._quiet()
+			await _wait(0.5)
+			if main.hud.visible or not main.held() or Cond.quiet_ok():
+				errors.append("chwila ciszy: interfejs widoczny albo gra nie stoi")
+			await shot("quiet")
+			await _wait(float(Data.v2.quiet.sec))
+			if not main.hud.visible:
+				errors.append("chwila ciszy: interfejs nie wrócił")
 	Cond.go("wagon")
 	Cond.set_wagon(0)
 	await key(rk)
