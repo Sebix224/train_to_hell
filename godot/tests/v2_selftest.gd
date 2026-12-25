@@ -3539,12 +3539,12 @@ func _ending() -> void:
 	ok(Cond.charge_ready() and String(res.text) == "Ładunek jest gotowy.", "Koniec: Ładunek złożony przez naukowców")
 	ok(tunnel_at == steps.size() - 2, "Koniec: teoria o tunelu dopiero na końcu")
 	ok(Cond._end_options(sci).is_empty() and not Cond._end_wants(sci), "Koniec: po złożeniu naukowiec nie ma już nic do roboty")
-	# przy stole demona można pokazać Ładunek
+	# przy stole demona można pokazać Ładunek (autorka, 25 grudnia: tylko na Bone Station, licznik 5 bez przesunięcia)
 	for t in Game.BASE_TOPICS:
 		Game.meta.knowledge[t] = true
-	r.station = 4
+	r.station = 5
 	Game.enter_demon()
-	ok(bool(r.demon.canFinal), "Koniec: Ładunek do pokazania przy stole demona")
+	ok(bool(r.demon.canFinal), "Koniec: Ładunek do pokazania przy stole demona na Bone Station")
 	r.demon = null
 	# pod koniec gry coraz więcej ataków, które da się przejść
 	ok(Cond.end_attack_mul() > 1.5, "Koniec: ataki częstsze z każdym krokiem")

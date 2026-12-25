@@ -496,7 +496,10 @@ func bot_demon() -> void:
 				for t in Game.BASE_TOPICS:
 					if not Game.known(t):
 						miss.append(t)
-				print("  [demon %d min] canFinal=%s brak tematów: %s" % [int(game_t / 60.0), str(d.canFinal), str(miss)])
+				print("  [demon %d min, przystanek %d] canFinal=%s brak tematów: %s" % [int(game_t / 60.0), Data.stop_no(int(r.station)), str(d.canFinal), str(miss)])
+			# autorka (25 grudnia): Ładunek tylko na Bone Station (canFinal liczy Game.enter_demon)
+			if d.canFinal:
+				endlog.append(["Ładunek", int(game_t / 60.0), "przystanek %d" % Data.stop_no(int(r.station))])
 			Game.demon_act("final" if d.canFinal else "continue")
 		"betrayal":
 			betrayals += 1

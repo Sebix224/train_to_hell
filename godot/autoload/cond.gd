@@ -3381,7 +3381,7 @@ func on_arrive(kind: String) -> void:
 	# Prompt 19: maszyny odkrywa się po kolei, od pasażerów
 	machine_discover()
 	needle_lose(float(_rule(["needleLoss"], 0.06)))
-	madman_tick(kind == "safe")
+	madman_tick(kind == "safe", kind == "demon")
 	if kind == "safe":
 		_commute(n)
 		sci_talk_board()
@@ -3402,7 +3402,8 @@ func on_arrive(kind: String) -> void:
 		_sci_board()
 	_ft_arrive()
 	_tr_first()
-	if n == BEAR_STATION:
+	# przy stole demona nikt nie wsiada ani nie wysiada: gdy 17. przystanek wypada u demona, wsiada na następnym
+	if n == _open_from(BEAR_STATION):
 		_bear_arrive()
 	# Prompt 16: dziennik leży w widocznym miejscu od 6. przystanku, po pierwszej grze z demonem
 	if not journal_unlocked() and n >= int(_rule(["journal", "station"], 6)) and int(Demon.st().meet) > 0:
@@ -4050,6 +4051,13 @@ func end_learned(id: String) -> bool:
 ## Ładunek złożony: przy stole demona można go pokazać.
 func charge_ready() -> bool:
 	return bool(_endg().done)
+
+
+## Autorka (25 grudnia, karteczka naukowca: „Odpalić tylko na Bone Station.”): Ładunek pokazuje się demonowi tylko
+## przy stole na tym przystanku (v2_rules.ending.fireStop, numer na rozkładzie), w obu kierunkach jazdy.
+func fire_stop_here() -> bool:
+	var r = Game.run
+	return r != null and Data.stop_no(int(r.station)) == int(end_rule("fireStop", 5))
 
 
 func is_scientist(p: Dictionary) -> bool:
@@ -8207,6 +8215,39 @@ func _here_stop() -> int:
 	return Data.stop_no(int(r.station) if String(r.get("phase", "")) != "travel" else Game.next_station_n())
 
 
+## Autorka (25 grudnia): „z przystanku z demonem z kolei żaden pasażer nie może wysiąść”. no: numer na rozkładzie.
+func demon_stop(no: int) -> bool:
+	return String(Data.stop_info(no).get("kind", "")) == "demon"
+
+
+## Pierwszy przystanek po bieżącym (w kierunku jazdy), na którym da się wysiąść: następny, a gdy to przystanek
+## demona, pierwszy zwykły po nim (naukowiec i kobieta z baru po rozmowie).
+func next_off_stop() -> int:
+	return Data.stop_no(_open_from(Game.next_station_n()))
+
+
+## Licznik pierwszego przystanku od licznika c (razem z nim), który nie jest przystankiem demona.
+func _open_from(c: int) -> int:
+	var k := c
+	while k < c + Data.day_len() and demon_stop(Data.stop_no(k)):
+		k += 1
+	return k
+
+
+## Przystanki demona minięte tuż przed _here_stop() (zwykle żaden albo jeden).
+func _demon_passed() -> Array:
+	var out := []
+	var r = Game.run
+	if r == null:
+		return out
+	var n: int = int(r.station) if String(r.get("phase", "")) != "travel" else Game.next_station_n()
+	var k := 1
+	while k <= Data.day_len() and demon_stop(Data.stop_no(n - k)):
+		out.append(Data.stop_no(n - k))
+		k += 1
+	return out
+
+
 ## Stałe przystanki pasażera: wsiada na `from` (dom, jeśli jedzie do pracy), wysiada na drugim.
 func _set_commute(p: Dictionary, from: int, to_work: bool) -> void:
 	var stops: Array = Data.commute_stops()
@@ -8455,6 +8496,11 @@ func commute_leave() -> int:
 	if not r.has("offTrain"):
 		r.offTrain = []
 	var here := _here_stop()
+	# autorka (25 grudnia): na przystanku demona nikt nie wysiada
+	if demon_stop(here):
+		return 0
+	# kto miał wysiąść na przystanku demona (stary zapis), wysiada na pierwszym zwykłym po nim i odtąd to jego przystanek
+	var passed := _demon_passed()
 	var now := int(r.stats.get("stations", 0))
 	var n := 0
 	for i in range(r.passengers.size() - 1, -1, -1):
@@ -8465,7 +8511,12 @@ func commute_leave() -> int:
 			if pax_rode(p) < int(pax_rule("ride", 5)):
 				continue
 		elif pax_dest(p) != here:
-			continue
+			if not passed.has(pax_dest(p)):
+				continue
+			if bool(p.get("toWork", true)):
+				p.stopW = here
+			else:
+				p.stopH = here
 		r.passengers.remove_at(i)
 		n += 1
 		if not p.has("stopH"):
@@ -9871,13 +9922,14 @@ func _sci_talk_choose(p: Dictionary, opt: String) -> Dictionary:
 	if step < lines.size():
 		return {"text": "", "close": false}
 	# „Do widzenia.”: naukowiec zgadza się pomóc, zostaje w dzienniku i wysiada na następnym przystanku
+	# (autorka, 25 grudnia: gdy następny to przystanek demona, na pierwszym zwykłym po nim)
 	p.sciDone = true
 	p.chat = false
 	p.empathy = true
 	p.spoke = true
 	_ensure_meta()
 	Game.meta.v2.sciTalk = "done"
-	var next_stop := int(Data.stop_no(Game.next_station_n()))
+	var next_stop := next_off_stop()
 	p.toWork = true
 	p.stopW = next_stop
 	p.stopH = int(p.get("stopH", next_stop)) if int(p.get("stopH", next_stop)) != next_stop else int(Rng.pick(Data.commute_stops()))
@@ -10255,8 +10307,9 @@ func _bar_talk_choose(p: Dictionary, opt: String) -> Dictionary:
 	Game.meta.v2.barTalk = "done"
 	# autorka (9 grudnia): po tej rozmowie konduktor jest smutny i nie słyszy zwierzaka (bar_sad)
 	_v().barSad = true
+	# wysiada na następnym przystanku (autorka, 25 grudnia: gdy to przystanek demona, na pierwszym zwykłym po nim)
 	p.toWork = true
-	p.stopW = int(Data.stop_no(Game.next_station_n()))
+	p.stopW = next_off_stop()
 	people_keep(p)
 	_ev("bar_talk", {"stage": "done", "pid": int(p.id)})
 	return {"text": "", "close": true}
@@ -10268,14 +10321,15 @@ const MADMAN_KEYS := ["id", "no", "name", "job", "age", "world", "look", "home",
 
 
 ## Wysiada po swoich przystankach (każdy przystanek), wsiada czasem na bezpiecznym.
-func madman_tick(safe: bool) -> void:
+## Autorka (25 grudnia): z przystanku z demonem nikt nie wysiada, więc wtedy wysiada na następnym.
+func madman_tick(safe: bool, demon: bool = false) -> void:
 	var r = Game.run
 	if r == null:
 		return
 	var now := int(r.stats.get("stations", 0))
 	for i in range(r.passengers.size() - 1, -1, -1):
 		var q: Dictionary = r.passengers[i]
-		if bool(q.get("madman", false)) and now >= int(q.get("madOff", now)) and not _is_punching(q.id):
+		if not demon and bool(q.get("madman", false)) and now >= int(q.get("madOff", now)) and not _is_punching(q.id):
 			r.passengers.remove_at(i)
 			_ev("madman", {"stage": "off", "pid": int(q.id)})
 			return

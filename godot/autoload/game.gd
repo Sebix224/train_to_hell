@@ -1349,8 +1349,9 @@ func enter_demon() -> void:
 	for s in r.body.values():
 		if s == "lost":
 			hurt = true
-	# odpowiedź autorki: Ładunek składają naukowcy-sojusznicy z części zebranych przez gracza
-	var can_final: bool = Cond.charge_ready() and _all_known() and not bool(r.get("ended", false))
+	# odpowiedź autorki: Ładunek składają naukowcy-sojusznicy z części zebranych przez gracza;
+	# autorka (25 grudnia): pokazać go można tylko na Bone Station (na Forgotten Acts stół jak zwykle)
+	var can_final: bool = Cond.charge_ready() and Cond.fire_stop_here() and _all_known() and not bool(r.get("ended", false))
 	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "short": 0, "rescue": null, "traitors": [], "final": null, "canFinal": can_final, "scene": "", "sceneAfter": "", "sceneDone": "", "eaten": {}, "carded": "", "cardPick": [], "paxHeal": 0}
 	Demon.on_meet(r.demon)
 
@@ -1750,13 +1751,14 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 			to_roll()
 		"greet:final":
 			# odpowiedź autorki: zbudowany sprzęt → wybuch, portal, gracz przechodzi przez portal = koniec gry
-			# (bez ostatnich gier z demonem; demon nie ginie)
-			meta.part1Done = true
-			r.ended = true
-			d.line = ""
-			d.stage = "victory"
-			Save.save()
-			Bus.ending.emit()
+			# (bez ostatnich gier z demonem; demon nie ginie). Tylko gdy Ładunek jest do pokazania i tylko na Bone Station.
+			if bool(d.get("canFinal", false)) and Cond.fire_stop_here():
+				meta.part1Done = true
+				r.ended = true
+				d.line = ""
+				d.stage = "victory"
+				Save.save()
+				Bus.ending.emit()
 		"final_offer:accept":
 			d.final = {"wins": 0, "losses": 0, "used": []}
 			d.stake = {"kind": "life", "label": "Życie"}
@@ -2040,6 +2042,9 @@ func start_run(opts: Dictionary = {}) -> void:
 
 func resume() -> void:
 	Ext.ensure()
+	# stary zapis przy stole demona: Ładunek pokazuje się tylko na Bone Station (autorka, 25 grudnia)
+	if run != null and typeof(run.get("demon")) == TYPE_DICTIONARY and bool(run.demon.get("canFinal", false)) and not Cond.fire_stop_here():
+		run.demon.canFinal = false
 	calc()
 
 
