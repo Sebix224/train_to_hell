@@ -819,7 +819,7 @@
    "id": "kn15",
    "title": "Kartka",
    "needFlag": "explosion",
-   "text": "Odpalić tylko tam, gdzie demon siedzi przy stole. Gdzie indziej energia nie ma dokąd spaść.",
+   "text": "Odpalić tylko przy stole demona na Bone Station. Gdzie indziej energia nie ma dokąd spaść.",
    "needStep": 7
   },
   {

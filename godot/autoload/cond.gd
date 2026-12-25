@@ -7997,9 +7997,10 @@ func traitor_room() -> bool:
 	return traitor_count() < int(pax_rule("maxTraitors", 6))
 
 
-## Mnożnik szans na nowego zdrajcę. Autorka (25 grudnia): szacunku nie ma, więc zawsze 1 (jak dawniej przy średnim szacunku).
+## Mnożnik szans na nowego zdrajcę. Autorka (25 grudnia): szacunku nie ma. Dawny szacunek był prawie zawsze pełny
+## (rósł z każdym biletem), a wtedy zdrajców było o połowę mniej, więc stały mnożnik zostawia grę taką jak dotąd.
 func traitor_mul() -> float:
-	return 1.0
+	return float(_rule(["pax", "traitorMul"], 0.5))
 
 
 ## Prompt 8: pierwszy zdrajca pojawia się sam, kolejni (losowo i z zaniedbań) do 6 naraz.

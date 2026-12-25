@@ -27,7 +27,7 @@
   "start": 30, "limit": 200, "wagonCap": 33, "seats": 15, "fare": 0.4, "maxTraitors": 6, "ride": 5, "homeFrom": 2, "stowBoard": 0.08,
   "useful": ["inzynier", "mechanik", "lekarz", "biochemik", "historyk", "podroznik", "lowca", "fotograf", "kucharz", "spawacz", "kowal", "chemik"],
   "liars": {"base": 0.06, "jobs": {"kieszonkowiec": 0.55, "hazardzista": 0.4, "pomocnik": 0.12, "zlotnik": 0.2}, "factions": {"lawa": 0.3, "blyskawica": 0.2}},
-  "fareFlat": 1.5, "_fareFlat": "Autorka (25 grudnia): szacunku nie ma. Dawny szacunek mnożył wpływy z biletów przez 1 + szacunek/200 (×1,15–1,5), a u gracza, który kasuje bilety, dochodził do 100 po 2–3 przystankach (symulacja: średnio ×1,495), więc stały mnożnik 1,5 zostawia wpływy z biletów jak dotąd.",
+  "traitorMul": 0.5, "_traitorMul": "Autorka (25 grudnia): bez szacunku. Dawniej przy pełnym szacunku (prawie zawsze) nowych zdrajców było o połowę mniej (traitorHighMul 0,5); stały mnożnik zostawia ich tyle co dotąd.", "fareFlat": 1.5, "_fareFlat": "Autorka (25 grudnia): szacunku nie ma. Dawny szacunek mnożył wpływy z biletów przez 1 + szacunek/200 (×1,15–1,5), a u gracza, który kasuje bilety, dochodził do 100 po 2–3 przystankach (symulacja: średnio ×1,495), więc stały mnożnik 1,5 zostawia wpływy z biletów jak dotąd.",
   "chatEvery": [45, 90], "chatOpen": 1, "talkEvery": [25, 50], "talkPair": 0.15, "talkLeave": 3, "talkReadPerChar": 0.04,
   "stow": {"meatPerSec": 10, "accept": 0.5, "noCollect": 60.0, "rare": 0.25, "echo": 0.08, "echoN": 1},
   "trade": {"station": 17, "food": 0.35, "sell": 0.25, "paper": 0.2, "ebook": 0.03, "ebookT": 900, "foodN": [10, 30], "foodPrice": 0.25, "foodItemPrice": 4, "sandwichPrice": 9, "sandwichFind": 0.3,

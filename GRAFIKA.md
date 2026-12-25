@@ -228,6 +228,11 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
   - Odklejenie przy stole demona (autorka, 25 grudnia): przystanek przygasa falami, słowa demona bledną, przyciski „Skup się” i „Przypomnij sobie”. Po „Przypomnij sobie” wspomnienie na cały ekran (teraz zaślepka: jasna mgła z plamami, `scenes/ui/memory_fx.gd`, 6 s). Każde wspomnienie dostanie własną animację według zdania „co widać” (`story_v2.memoryScenes`, `SCHEMATY.md` pkt 12).
   - Obłąkaniec (autorka, 25 grudnia: „ma robić coś szalonego”): teraz zaślepka w wagonie (`scenes/train/crowd.gd`, `mad`): kołysze się z szeroko otwartymi oczami, mamrocze raz w lewo, raz w prawo, choć obok nikogo nie ma, wpatruje się w gracza, gapi się w okno. Do zatwierdzenia albo zamiany na jej ruchy.
   - Momenty zwierzaka (autorka wybrała 2, 3 i 4): po śmierci, gdy konduktor się budzi, zwierzak już na niego czeka; gdy sojusznik zniknie w ciemności, zwierzak szuka go w wagonie; przy stole demona zwierzak się chowa. (Siadanie na kolanach w chwili ciszy: nie wybrane.)
+- [ ] **32b. Banknoty (autorka, 25 grudnia: „pomóż mi zrobić wszystkie banknoty”) — propozycja czeka na zgodę**
+  - Każdy banknot rysuje się z cech z list autorki (`SCHEMATY.md` pkt 9): kształt (11), kolor słowa albo przejście kolorów, wzór w tle, ramka, rzecz albo twarz w jasnym kółku (prawdziwe waluty: znak i liczba), nominał w rogach, nazwa waluty, jeśli się mieści, stan (zgięty, naderwany róg, taśma, pogniecione). `Sprites.banknote_tex(b, w)`, kolory `Sprites.BN_COLORS`.
+  - Arkusze do oceny: `godot/tests/scene_banknotes.gd` → `banknotes_sheet.png` (24 losowe banknoty z podpisami cech) i `banknotes_parts.png` (wszystkie części podpisane słowami autorki).
+  - Do decyzji autorki: kolory do słów, rysunki rzeczy i twarzy, jasne kółko pod rzeczą, wygląd pętli i falbanek.
+- [ ] **32c. Ikony przedmiotów:** kawa i ryż mają tę samą zastępczą ikonę (kanapka), tabletki z kofeiną nie mają ikony (pokazuje się „?”).
 - [ ] **33. Mina i ruch postaci**
   - Autorka robi to sama po zbudowaniu całej gry. Tu tylko przygotowujemy miejsce: klatki i nazwy plików.
 

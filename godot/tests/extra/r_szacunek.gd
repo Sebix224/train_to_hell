@@ -76,7 +76,7 @@ func run(t) -> void:
 	t.ok(not Cond.has_method("liar_hint") and not Cond.has_method("pax_price_mul"), "Szacunek: bez podpowiedzi o kłamcach i bez cen od szacunku")
 	var pax_txt: Dictionary = Data.story.get("pax", {})
 	t.ok(not pax_txt.has("liarHint") and not pax_txt.has("liarHintF"), "Szacunek: bez zdań podpowiadających, kto kłamie")
-	t.ok(is_equal_approx(Cond.traitor_mul(), 1.0), "Szacunek: zdrajców zawsze tyle co dawniej przy średnim szacunku (mnożnik 1)")
+	t.ok(is_equal_approx(Cond.traitor_mul(), 0.5), "Szacunek: zdrajców zawsze tyle co dawniej przy pełnym szacunku (mnożnik 0,5)")
 
 	# --- bilety: stały mnożnik zamiast szacunku
 	Game.calc()

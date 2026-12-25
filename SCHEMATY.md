@@ -148,7 +148,7 @@ Pytanie innych o zmarłego (pkt 5; od 25 grudnia gotowe w grze, czeka na twoje z
 
 Jak to działa w grze, gdy wpiszesz zdania: od 2. życia w zwykłej rozmowie z „!” jest przycisk z twoim napisem. Każdego można zapytać raz na całą grę, najwyżej 2 osoby na życie. Raz na życie, na zwykłym przystanku (szansa 12%), jeden ze świadków może wsiąść do wagonu konduktora z „!”. Zdania w złym rodzaju (np. „widziałem” u kobiety) gra pomija, więc możesz pisać w obu formach.
 
-## 9. Banknoty kolekcjonerskie (autorka, 17 grudnia; listy do potwierdzenia)
+## 9. Banknoty kolekcjonerskie (autorka, 17 grudnia; w grze od 25 grudnia)
 
 Banknoty są bardzo rzadkie, ale można je znajdować przez całą grę (ok. 100–120 na całą grę, mniej więcej jeden na 40 minut). Znaleziony banknot widać wyraźnie, nie da się go przeoczyć. Bez historii władców i bez opisów: liczy się tylko wygląd.
 
@@ -192,7 +192,12 @@ Własny banknot: gracz składa go z części znalezionych banknotów (kształt, 
 
 Osiągnięcia: pierwszy banknot, 10, 50, 100 banknotów; własny banknot.
 
-Jak jest w grze od 25 grudnia: banknot trafia się średnio raz na 40 minut (ok. 25 na całą grę). Znaleziony banknot widać przez 2,5 s nad wagonem (obrazek, nazwa i nominał); czeka, gdy trwa rozmowa, scena, stół demona, pauza albo otwarte okienko. W Kolekcji przy banknocie jest tylko nazwa i nominał, bez opisu. Waluty z twoich list, wygląd, zasada bez powtórek, własny banknot i osiągnięcia za banknoty jeszcze nie weszły (wygląd przyjdzie z grafiką). Sprzeczność: „100–120 na całą grę” i osiągnięcia za 50 i 100 banknotów nie pasują do „jeden na 40 minut” (to ok. 25 na grę).
+Jak jest w grze od 25 grudnia (druga paczka, po Twojej odpowiedzi: „Banknot nie ma się pokazywać”, „gracz musi go podnieść czy kliknąć”, „ma ich być dużo”, „w kolekcji nie ma pokazywać się ile jest banknotów”):
+- Banknot leży na podłodze wagonu (po skasowanym bilecie albo po stole demona; minutę) albo na peronie przy drzwiach (na bezpiecznym postoju; do odjazdu) i lekko błyska. Gracz musi go kliknąć. Po podniesieniu nie ma okienka ani napisu: banknot unosi się i znika. Naraz leży najwyżej jeden; w samouczku z duchem ich nie ma.
+- Ok. 7 na godzinę gry, ok. 110 na całą grę (wybrane „100–120”; „jeden na 40 minut” dawałoby ok. 25).
+- Waluty, nowe waluty sklejane ze słów, wszystkie listy wyglądu, zasada bez powtórek, własny banknot (Kolekcja, przycisk „Własny banknot” od 2 banknotów) i osiągnięcia weszły. Kolory słów, których nie podałaś, i rysunki rzeczy dobrał Claude; arkusz wyglądu czeka na Twoją zgodę (`GRAFIKA.md`).
+- W Kolekcji same obrazki w kolejności znalezienia, bez liczby, podpisów i opisów.
+- Zasada bez powtórek przy tych listach wystarcza na ok. 100–110 banknotów; potem nowy banknot może mieć 3 cechy wspólne z jednym z wcześniejszych. Lu, Coppers, Myths i Plastic nie mają rzeczy na środek, więc mają zawsze twarz.
 
 ## 10. Ciekawostki (autorka, 18 grudnia)
 
