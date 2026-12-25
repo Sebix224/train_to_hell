@@ -286,7 +286,7 @@ func _build_hud() -> Control:
 	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_route)
 	_stats_box = K.hbox(14)
-	for t in ["stacja", "podróż", "pasażerowie", "szacunek", "PT"]:
+	for t in ["stacja", "podróż", "pasażerowie", "PT"]:
 		var v := K.vbox(0)
 		var num := K.lbl("0", 21, Pal.KARTON_3, "dane")
 		v.add_child(num)
@@ -730,14 +730,13 @@ func _update_hud() -> void:
 	var r = Game.run
 	var S: Dictionary = Game.S
 	var rx = r.get("x")
-	var resp := int(rx.get("respect", 30)) if typeof(rx) == TYPE_DICTIONARY else 30
 	var ptv := int(rx.get("pt", 0)) if typeof(rx) == TYPE_DICTIONARY else 0
-	var vals := [str(Data.stop_no(int(r.station))), str(int(r.journey)), "%d/%d" % [r.passengers.size(), int(S.get("capacity", 24))], str(resp), str(ptv)]
+	var vals := [str(Data.stop_no(int(r.station))), str(int(r.journey)), "%d/%d" % [r.passengers.size(), int(S.get("capacity", 24))], str(ptv)]
 	for i in vals.size():
 		if _stat_labels[i].text != vals[i]:
 			_stat_labels[i].text = vals[i]
 	# Prompt 31: punkty trasy liczą się dopiero w kartach (faza 3), więc licznik nie pojawia się wcześniej
-	var pt_box: Control = _stat_labels[4].get_parent()
+	var pt_box: Control = _stat_labels[3].get_parent()
 	var pt_on: bool = Demon.game_phase() >= 3 and not Ext.deck().is_empty()
 	if pt_box.visible != pt_on:
 		pt_box.visible = pt_on
@@ -1852,10 +1851,6 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 				add_log(t, "info")
 		"deficit":
 			toast(str(info.get("text", "")))
-		"respect":
-			var dl := float(info.get("delta", 0))
-			if absf(dl) >= 2.0:
-				add_log("Szacunek pasażerów %s%d." % ["+" if dl > 0 else "−", int(absf(dl))], "good" if dl > 0 else "bad")
 		"judge":
 			if str(info.get("text", "")) != "":
 				add_log(str(info.get("text", "")), "good" if info.get("honest", true) else "info")

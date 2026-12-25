@@ -685,7 +685,7 @@ func simulate() -> void:
 			r.stats.gamesWon, r.stats.gamesLost, snappedf(Cond.tree_frac(), 0.01), int(Game.meta.get("v2", {}).get("endg", {}).get("step", -1))]
 		print(" ".join(row.map(func(x): return str(x))))
 	var deck_n: int = Ext.deck().size()
-	print("Rozbudowa: ", xstats, " talia=", deck_n, " szacunek końcowy=", snappedf(Ext.respect(), 0.1))
+	print("Rozbudowa: ", xstats, " talia=", deck_n)
 	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknotes().size(), " cykl=", Cond.cycle())
 	print("Koniec gry (krok, minuta całej gry): ", endlog, " Ładunek=", Cond.charge_ready(), " wszystkie tematy=", Game._all_known())
 	if saveload > 0.0:

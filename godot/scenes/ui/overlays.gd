@@ -376,8 +376,8 @@ func show_stow(pid: int) -> void:
 		v.add_child(K.lbl(hunch, 13, Pal.KREW_2, "maszyna", true))
 	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, rzeczą niemożliwą w tym wagonie.", 12, Pal.INK_2, "maszyna", true))
 	var b := _btns(v)
-	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Demon nic za to nie chce. Trafnie: +szacunek i łup. Niesłusznie: −6 szacunku."))
-	b.add_child(K.btn("Przepuść", "lamp", func(): _judge(pid, true), "Demon żąda brakującej sekundy: 10 kawałków mięsa (zgadza się w połowie przypadków), inaczej zabiera ci czas na zbieranie. Uczciwy: +szacunek i czasem się odwdzięczy. Kłamca zostaje jako zdrajca."))
+	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Demon nic za to nie chce. Trafnie: łup."))
+	b.add_child(K.btn("Przepuść", "lamp", func(): _judge(pid, true), "Demon żąda brakującej sekundy: 10 kawałków mięsa (zgadza się w połowie przypadków), inaczej zabiera ci czas na zbieranie. Uczciwy: czasem się odwdzięczy. Kłamca zostaje jako zdrajca."))
 	ui.show_overlay(s[0])
 
 

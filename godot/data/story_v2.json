@@ -946,14 +946,6 @@
    "stara"
   ],
   "logIntro": "Pusto.",
-  "liarHint": [
-   "„On tak mówi na każdej stacji.”",
-   "„Wczoraj sprzedał to, co mu daliście.”"
-  ],
-  "liarHintF": [
-   "„Ona tak mówi na każdej stacji.”",
-   "„Wczoraj sprzedała to, co jej daliście.”"
-  ],
   "liarCaught": "Na następnej stacji sprzedaje to, co mu dałeś. Kłamca.",
   "liarCaughtF": "Na następnej stacji sprzedaje to, co jej dałeś. Kłamczyni.",
   "liarPattern": "Z notatek wynika, że najczęściej kłamią: {list}.",

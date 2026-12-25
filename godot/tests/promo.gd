@@ -83,7 +83,6 @@ func _setup() -> void:
 	r.items.zloto = 3.0
 	Ext._unlock_inv()
 	r.x.inv = {"notes": 7.0, "ksiazka": 1.0, "lisc": 14.0, "herbata": 2.0, "fiolka_stazy": 1.0, "sznur": 2.0}
-	r.x.respect = 58.0
 	r.x.pt = 720
 	for job in ["inzynier", "biolog", "lekarz"]:
 		var p: Dictionary = Game.make_passenger(job)

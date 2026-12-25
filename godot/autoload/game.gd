@@ -1004,9 +1004,6 @@ func update_needs(dt: float) -> void:
 		if p.need != null:
 			p.need.t = float(p.need.t) - dt
 			if p.need.t <= 0.0:
-				# zignorowana prawdziwa prośba kosztuje trochę szacunku
-				if String(p.need.get("kind", "")) == "" and not bool(p.need.get("lie", false)):
-					Ext._respect(float(Cond.pax_rule("ignoreNeed", -1.0)))
 				p.need = null
 
 

@@ -844,9 +844,6 @@ func _faint_fail() -> void:
 		var n := ceilf(float(r.x.inv[k]) * 0.5)
 		Ext._inv_take(k, n)
 		text += " Zniknęło: %s ×%s." % [Data.item_name(k), Pal.fmt(n)]
-	else:
-		Ext._respect(-6.0)
-		text += " Pasażerowie widzieli, jak padasz. Szacunek spada."
 	add_pech("faint")
 	# odpowiedź autorki: po przebudzeniu „Wygląda to, jakbym ominął przystanek”: przystanek mija bez gracza
 	v.faintSkip = _faint_skip_stop()
@@ -4592,7 +4589,6 @@ func _tick_chat(dt: float) -> void:
 				if bool(p.get("impFirst", false)):
 					_impost_betray(p)
 					return
-				Ext._respect(float(pax_rule("ignoreChat", -0.5)))
 				_tr_neglect_chat(p)
 	if not (r.phase == "travel" or r.phase == "stop") or life0():
 		return
@@ -5208,9 +5204,6 @@ func speak(pid) -> Dictionary:
 		out.kind = "need"
 		var line := String(p.get("needLine", ""))
 		out.text = line if line != "" else _need_text(["need", "ask"], "Konduktorze, potrzebuję {item} ×{n}. Pomoże pan?", p)
-		var hint := liar_hint(p)
-		if hint != "":
-			out.text += "\n" + hint
 		var c := {String(p.need.item): float(p.need.n)}
 		out.options.append({"id": "give", "label": "Daj: %s ×%d" % [Data.item_name(String(p.need.item)), int(p.need.n)], "ok": Game.has(c)})
 		out.options.append({"id": "refuse", "label": "Nie teraz", "ok": true})
@@ -5331,10 +5324,7 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 				return {"text": "", "close": true}
 			var trade: bool = String(p.need.get("kind", "")) != ""
 			var refuse := "" if trade else _need_text(["need", "refuse"], "Rozumiem. Każdy ma swoje.", p)
-			var lie := need_lie(p)
 			p.need = null
-			if not trade and not lie:
-				Ext._respect(-1.0)
 			return {"text": refuse, "close": true}
 		"talk":
 			p.chat = false
@@ -6854,8 +6844,7 @@ func can_throw(p: Dictionary) -> bool:
 	return bool(m.get("liar", false)) or bool(m.get("traitor", false))
 
 
-## Wyrzucenie z pociągu osoby zaznaczonej w notesie jako kłamca albo zdrajca. Szacunek zawsze trochę spada,
-## a mocno, gdy to był ktoś niewinny.
+## Wyrzucenie z pociągu osoby zaznaczonej w notesie jako kłamca albo zdrajca.
 func throw_off(pid) -> Dictionary:
 	var r = Game.run
 	var p := _passenger(pid)
@@ -6866,7 +6855,6 @@ func throw_off(pid) -> Dictionary:
 	pax_note(p, _pax_say(["facts", "thrown"], "Wyrzucono z pociągu."))
 	people_gone(p)
 	r.passengers.erase(p)
-	Ext._respect(float(pax_rule("throwGuilty" if guilty else "throwInnocent", -1.0)))
 	# odpowiedź autorki: gracz wie, że kogoś wyrzucił, więc nie ma o tym tekstu
 	var text := ""
 	_ev("throw", {"pid": int(p.id), "guilty": guilty, "text": text})
@@ -7502,7 +7490,6 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 			p.erase("petGrowl")
 			people_gone(p)
 			r.passengers.erase(p)
-			Ext._respect(float(pax_rule("throwGuilty", -1.0)))
 			_ev("throw", {"pid": int(p.id), "guilty": true, "text": ""})
 			Bus.sfx.emit("thunk")
 			return {"text": "", "close": true}
@@ -7513,17 +7500,6 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 
 func need_lie(p: Dictionary) -> bool:
 	return p.get("need") != null and bool(p.need.get("lie", false))
-
-
-## Wysoki szacunek: ludzie podpowiadają, kto kłamie (raz na prośbę).
-func liar_hint(p: Dictionary) -> String:
-	if not need_lie(p):
-		return ""
-	if not p.need.has("hint"):
-		var rs := Ext.respect()
-		var c := 0.8 if rs >= float(pax_rule("respectHigh", 60)) else (0.25 if rs >= 40.0 else 0.0)
-		p.need.hint = Rng.chance(c)
-	return _pax_say(["liarHintF" if _fem(p) else "liarHint"], "") if bool(p.need.hint) else ""
 
 
 ## Oddane rzeczy przepadają, kłamca trafia do notesu, a wzór (fach, frakcja) do pamięci między pętlami.
@@ -7553,7 +7529,7 @@ func liar_caught(p: Dictionary) -> void:
 	_ev("liar", {"pid": int(p.id)})
 
 
-# ---------------------------------------------------------------- zdrajcy (maks. 6, więcej przy niskim szacunku)
+# ---------------------------------------------------------------- zdrajcy (maks. 6)
 
 func traitor_count() -> int:
 	var n := 0
@@ -7567,12 +7543,8 @@ func traitor_room() -> bool:
 	return traitor_count() < int(pax_rule("maxTraitors", 6))
 
 
+## Mnożnik szans na nowego zdrajcę. Autorka (25 grudnia): szacunku nie ma, więc zawsze 1 (jak dawniej przy średnim szacunku).
 func traitor_mul() -> float:
-	var rs := Ext.respect()
-	if rs < float(pax_rule("respectLow", 25)):
-		return float(pax_rule("traitorLowMul", 1.8))
-	if rs >= float(pax_rule("respectHigh", 60)):
-		return float(pax_rule("traitorHighMul", 0.5))
 	return 1.0
 
 
@@ -7889,12 +7861,6 @@ func trade_unlocked() -> bool:
 	return bool(Game.meta.v2.get("paxTrade", false))
 
 
-## Szacunek poprawia ceny: pasażerowie płacą więcej i sprzedają taniej.
-func pax_price_mul(selling: bool) -> float:
-	var k := clampf(Ext.respect() / 100.0, 0.0, 1.0)
-	return (0.8 + 0.5 * k) if selling else (1.2 - 0.4 * k)
-
-
 ## Prośba handlowa zamiast zwykłej: głodny pasażer albo ktoś, kto coś sprzedaje. Zwraca true, gdy powstała.
 func trade_need(p: Dictionary) -> bool:
 	if not trade_unlocked():
@@ -7910,7 +7876,7 @@ func trade_need(p: Dictionary) -> bool:
 	# Prompt 18 i odpowiedź autorki: kto wysiada w połowie książki, może już nie znaleźć dalszego ciągu,
 	# więc prosi konduktora o wydruk za uczciwą cenę
 	if Rng.chance(float(T.get("ebook", 0.03))) and not _ebook_open():
-		var pay := maxi(1, int(round(float(T.get("ebookPrice", 60)) * pax_price_mul(true))))
+		var pay := maxi(1, int(round(float(T.get("ebookPrice", 60)))))
 		p.need = {"kind": "ebook", "item": "druk", "n": 1, "price": pay, "t": float(T.get("ebookT", 900))}
 		p.needLine = String(_pax_say(["trade", "ebook"], "Wydrukuje mi pan resztę książki? Zapłacę uczciwie."))
 		_ensure_meta()
@@ -7932,7 +7898,7 @@ func trade_need(p: Dictionary) -> bool:
 			return false
 		var o: Dictionary = Rng.pick(offers)
 		var n := Rng.irange(int(o.n[0]), int(o.n[1]))
-		var price := maxi(1, int(round(float(o.price) * n * pax_price_mul(false))))
+		var price := maxi(1, int(round(float(o.price) * n)))
 		p.need = {"kind": "sell", "item": String(o.item), "n": n, "price": price, "t": 45.0}
 		p.needLine = String(Rng.pick(lines.get("sell", ["Mam coś na sprzedaż."])))
 		return true
@@ -7943,7 +7909,7 @@ func trade_need(p: Dictionary) -> bool:
 			return false
 		var w: Dictionary = Rng.pick(wants)
 		var pn := Rng.irange(int(w.n[0]), int(w.n[1]))
-		var pay := maxi(1, int(round(float(w.price) * pn * pax_price_mul(true))))
+		var pay := maxi(1, int(round(float(w.price) * pn)))
 		p.need = {"kind": "paper", "item": String(w.item), "n": pn, "price": pay, "t": 45.0}
 		p.needLine = String(_pax_say(["trade", "paper"], "Kupię papier."))
 		# autorka (18 grudnia): wydruk to książka, gazeta albo inna rzecz, którą wybiera pasażer; widać tylko okładkę
@@ -7980,14 +7946,14 @@ func _food_have() -> String:
 
 func _food_item_price(item: String = "") -> int:
 	var mul := 2.0 if item == "danie" else 1.0
-	return maxi(1, int(round(float(pax_rule("trade", {}).get("foodItemPrice", 4)) * mul * pax_price_mul(true) * pet_trade_mul())))
+	return maxi(1, int(round(float(pax_rule("trade", {}).get("foodItemPrice", 4)) * mul * pet_trade_mul())))
 
 
 func food_price(p: Dictionary, sandwich: bool) -> int:
 	var T: Dictionary = pax_rule("trade", {})
 	if sandwich:
-		return maxi(1, int(round(float(T.get("sandwichPrice", 9)) * pax_price_mul(true))))
-	return maxi(1, int(round(float(p.need.n) * float(T.get("foodPrice", 0.25)) * pax_price_mul(true) * pet_trade_mul())))
+		return maxi(1, int(round(float(T.get("sandwichPrice", 9)))))
+	return maxi(1, int(round(float(p.need.n) * float(T.get("foodPrice", 0.25)) * pet_trade_mul())))
 
 
 func _trade_options(p: Dictionary, out: Dictionary) -> void:
@@ -8026,7 +7992,6 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 			Game.add("mieso", -n)
 			Game.add("pieniadze", money)
 			p.need = null
-			Ext._respect(0.5)
 			Bus.sfx.emit("coin")
 			return {"text": _say(lines + ["ateMeat"], "Płaci: +{money}.").replace("{money}", Pal.fmt(money)), "close": true}
 		"sell_sandwich":
@@ -8036,7 +8001,6 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 			Ext._inv_take("kanapka", 1.0)
 			Game.add("pieniadze", money2)
 			p.need = null
-			Ext._respect(1.5)
 			Bus.sfx.emit("coin")
 			return {"text": _say(lines + ["ateSandwich"], "Płaci więcej: +{money}.").replace("{money}", Pal.fmt(money2)), "close": true}
 		"sell_food":
@@ -8047,7 +8011,6 @@ func _trade_do(p: Dictionary, opt: String) -> Dictionary:
 			Game.add(fh, -1)
 			Game.add("pieniadze", money3)
 			p.need = null
-			Ext._respect(0.5)
 			Bus.sfx.emit("coin")
 			return {"text": "+%s." % Pal.fmt(money3), "close": true}
 		"sell_paper":

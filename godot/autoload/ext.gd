@@ -1,6 +1,6 @@
 # EXT_READY
 extends Node
-## Rozbudowa gry (EXPANSION.md): podróż między stacjami, szacunek, ekwipunek i łączenie, okno, bilety,
+## Rozbudowa gry (EXPANSION.md): podróż między stacjami, ekwipunek i łączenie, okno, bilety,
 ## gapowicze, incydenty, rozmowy, zdrajcy i więzienie, nauka (ubytki, fiolki, budowy), karty i gra kartami.
 ## Stan: Game.run.x i Game.meta.x. Istniejąca logika w game.gd woła tu tylko punktowe haki.
 
@@ -40,7 +40,7 @@ func ensure() -> void:
 		r.x = {}
 	var x: Dictionary = r.x
 	var defs := {
-		"respect": 30.0, "inv": {}, "invOpen": bool(Game.meta.x.invSeen) or Game.mu("x_inv") > 0, "pt": 0,
+		"inv": {}, "invOpen": bool(Game.meta.x.invSeen) or Game.mu("x_inv") > 0, "pt": 0,
 		"window": {"open": false, "threat": 0.0, "threatOn": false, "threatWorld": "", "attackT": 0.0, "cool": 25.0, "nextFly": 3.0},
 		"flyers": [], "kids": [], "incidents": [], "caught": [], "bound": [], "prison": [], "deficits": {},
 		"heart": "ok", "tempo": 1.0, "cardsPlayed": 0, "cardFree": 0, "hand": [], "cardPool": 0.0, "talked": {},
@@ -49,6 +49,8 @@ func ensure() -> void:
 	for k in defs.keys():
 		if not x.has(k):
 			x[k] = defs[k]
+	# autorka (25 grudnia): szacunku nie ma; stary zapis może jeszcze mieć jego licznik
+	x.erase("respect")
 	for p in r.passengers:
 		decorate_passenger(p, true)
 	Cond.ensure()
@@ -89,22 +91,6 @@ func _ev(kind: String, info: Dictionary) -> void:
 	Bus.x_event.emit(kind, info)
 
 
-func respect() -> float:
-	var x = _x()
-	return float(x.respect) if x != null else 30.0
-
-
-func _respect(delta: float) -> void:
-	var x = _x()
-	if x == null or delta == 0.0:
-		return
-	# Zaufanie (drzewko): szacunek rośnie szybciej i spada wolniej
-	var lvl := Game.mu("v_respect")
-	delta *= (1.0 + 0.25 * lvl) if delta > 0.0 else maxf(0.2, 1.0 - 0.2 * lvl)
-	x.respect = clampf(float(x.respect) + delta, 0.0, 100.0)
-	_ev("respect", {"delta": delta})
-
-
 func _pt(n: int) -> void:
 	var x = _x()
 	if x != null:
@@ -134,7 +120,8 @@ func calc_hook(S: Dictionary) -> void:
 	S.autoPower = maxf(1.0, float(S.click) * 0.4)
 	S.dmg = 1.0 + Game.gear_lvl("wnyki") + sqrt(float(S.click)) * 0.5
 	S.stopDur = float(S.stopDur) + 2.0 * Game.mu("x_stop")
-	S.fareMul = float(S.fareMul) * (1.0 + respect() / 200.0)
+	# autorka (25 grudnia): szacunku nie ma; dawny mnożnik biletów od szacunku zastępuje stała (v2_rules.pax.fareFlat)
+	S.fareMul = float(S.fareMul) * float(Cond.pax_rule("fareFlat", 1.5))
 	Cond.calc_hook(S)
 
 
@@ -154,8 +141,7 @@ func stop_loot_bonus() -> int:
 
 
 func on_stop(_fare: float) -> void:
-	if respect() >= 60.0:
-		Game.add_passengers(1)
+	pass
 
 
 func on_arrive(_kind: String) -> void:
@@ -186,7 +172,7 @@ func on_black(came: int) -> void:
 		return
 	var n: int = r.passengers.size()
 	for i in range(maxi(0, n - came), n):
-		# Prompt 7: niski szacunek to więcej zdrajców, ale nigdy więcej niż 6 naraz
+		# Prompt 7: zdrajców nigdy więcej niż 6 naraz (Cond.make_traitor)
 		if Rng.chance(0.1 * maxf(0.2, 1.0 - 0.15 * Game.mu("v_traitors")) * Cond.traitor_mul()):
 			Cond.make_traitor(r.passengers[i], "black")
 
@@ -250,11 +236,11 @@ func decorate_view_passenger(e: Dictionary, p: Dictionary) -> void:
 func view_x() -> Dictionary:
 	var x = _x()
 	if x == null:
-		return {"window": {"open": false, "threat": 0.0, "threatWorld": "", "attack": 0.0}, "flyers": [], "kids": [], "respect": 30.0, "pt": 0}
+		return {"window": {"open": false, "threat": 0.0, "threatWorld": "", "attack": 0.0}, "flyers": [], "kids": [], "pt": 0}
 	var w: Dictionary = x.window
 	return {
 		"window": {"open": w.open, "threat": float(w.threat), "threatWorld": w.threatWorld, "attack": clampf(float(w.attackT), 0.0, 1.0)},
-		"flyers": x.flyers, "kids": x.kids, "respect": float(x.respect), "pt": int(x.pt),
+		"flyers": x.flyers, "kids": x.kids, "pt": int(x.pt),
 	}
 
 
@@ -396,7 +382,6 @@ func _attack() -> void:
 		Cond.people_gone(p)
 		r.passengers.erase(p)
 		text += " Zabiera: %s." % p.name
-		_respect(-3.0)
 	elif roll < 0.7 and not r.x.inv.is_empty():
 		var k: String = Rng.pick(r.x.inv.keys())
 		var n := ceilf(float(r.x.inv[k]) * 0.5)
@@ -406,7 +391,6 @@ func _attack() -> void:
 		for i in 2:
 			Game.spawn_vermin()
 		text += " Do wagonu wpadają zwierzęta."
-	_respect(-2.0)
 	Cond.add_pech("window")
 	_ev("window", {"event": "attack", "text": text})
 	_log(text, "bad")
@@ -532,7 +516,6 @@ func punch(pid, x, y) -> void:
 	# Bilet to nie papierek, tylko sekunda życia pasażera (bilet tam i z powrotem)
 	Cond.add_energy(1)
 	r.stats.tickets = int(r.stats.get("tickets", 0)) + 1
-	_respect(0.5)
 	_pt(5)
 	var g := {"item": "energia", "n": 1, "x": x, "y": y, "kind": "energy", "source": "energy", "pid": pid}
 	if x == null and Cond.location() == "wagon":
@@ -594,7 +577,6 @@ func judge(pid, let_pass: bool) -> Dictionary:
 	var res := {"honest": honest, "text": ""}
 	if let_pass:
 		if honest:
-			_respect(3.0)
 			_pt(10)
 			# odpowiedź autorki: bez opisu tego, co gracz sam zrobił (przepuścił, wyrzucił)
 			res.text = ""
@@ -608,12 +590,8 @@ func judge(pid, let_pass: bool) -> Dictionary:
 		Cond.people_gone(p)
 		r.passengers.erase(p)
 		# odpowiedź autorki: bez narracji po wyrzuceniu pasażera (bez „prawdy” i bez zdania o pieniądzach; pieniądze zostają)
-		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona; ludzie w wagonie mają swoje zdanie
-		if honest:
-			_respect(-6.0)
-			res.text = ""
-		else:
-			_respect(4.0)
+		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona
+		if not honest:
 			_pt(10)
 			var cash := float(Rng.irange(8, 20))
 			Game.add("pieniadze", cash)
@@ -694,7 +672,6 @@ func _ignored(inc: Dictionary) -> void:
 				others.erase(p)
 				if not others.is_empty() and r.phase == "travel":
 					_start_fight(p, Rng.pick(others))
-			_respect(-2.0)
 		"fight":
 			for pid in inc.pids:
 				var q := _passenger(pid)
@@ -709,7 +686,6 @@ func _ignored(inc: Dictionary) -> void:
 				Cond.people_gone(leaver)
 				r.passengers.erase(leaver)
 				_log("%s wysiada z rozbitym nosem i nie wraca." % leaver.name, "bad")
-			_respect(-5.0)
 		"kids":
 			var x: Dictionary = r.x
 			for k in x.kids.duplicate():
@@ -717,7 +693,6 @@ func _ignored(inc: Dictionary) -> void:
 					x.kids.erase(k)
 			var lost := float(r.items.kartki) * 0.05
 			Game.add("kartki", -lost)
-			_respect(-3.0)
 			Cond.on_kids_ignored()
 	_log(_line(["incidents", "ignored"], "Nikt nie zareagował. Wagon to zapamięta."), "bad")
 
@@ -733,15 +708,12 @@ func _resolve(inc: Dictionary, x, y) -> void:
 	_pt(8)
 	match String(inc.kind):
 		"drunk":
-			_respect(2.0)
 			if _inv_add("butelka", 1):
 				Bus.gain.emit({"item": "butelka", "n": 1, "x": x, "y": y, "kind": "item", "source": "loot"})
 			_log(_line(["incidents", "drunkTaken"], "Zabierasz butelkę."), "good")
 		"fight":
-			_respect(3.0)
 			_log(_line(["incidents", "fightStopped"], "Rozdzielasz kłócących się."), "good")
 		"kids":
-			_respect(1.0)
 			_log(_line(["incidents", "kidsSat"], "Dzieci siedzą. Na chwilę."), "good")
 	Bus.sfx.emit("good")
 
@@ -773,7 +745,6 @@ func use_herbata_on(iid) -> bool:
 	if inc.is_empty() or inv_count("herbata") < 1.0:
 		return false
 	_inv_take("herbata", 1)
-	_respect(2.0)
 	_resolve(inc, null, null)
 	return true
 
@@ -808,7 +779,6 @@ func click_kid(id, x, y) -> void:
 		k.sat = true
 		k.t = 0.0
 		_pt(3)
-		_respect(0.5)
 		var inc := _incident_by(k.inc)
 		if not inc.is_empty():
 			var all_sat := true
@@ -851,7 +821,6 @@ func talk(pid) -> Dictionary:
 		return {}
 	r.x.talked[str(pid)] = int(r.station)
 	_pt(4)
-	_respect(0.5)
 	var res := {"pid": pid, "name": p.name, "kind": "chatter", "text": ""}
 	if p.traitor:
 		res.kind = "evasive"
@@ -874,15 +843,9 @@ func talk(pid) -> Dictionary:
 			res.faction = fac
 			res.text = _line(["factionLore", fac], "Mówi o żywiołach swojego świata.")
 		elif roll < 0.75:
-			var tr := _hidden_traitors()
-			if not tr.is_empty() and respect() >= 40.0:
-				var t: Dictionary = Rng.pick(tr)
-				t.traitorHint = true
-				res.kind = "rumor"
-				res.text = _line(["talk", "rumor"], "Uważaj na {name}.").replace("{name}", t.name)
-			else:
-				res.kind = "rumor"
-				res.text = _line(["talk", "rumorVague"], "Ktoś tu nie jest tym, za kogo się podaje.")
+			# autorka (25 grudnia): szacunku nie ma, więc plotka nigdy nie podaje imienia zdrajcy
+			res.kind = "rumor"
+			res.text = _line(["talk", "rumorVague"], "Ktoś tu nie jest tym, za kogo się podaje.")
 		else:
 			res.text = _line(["talk", "chatter"], "Mówi o pogodzie, której nie widać za oknem.")
 		Cond.on_talk(res)
@@ -895,7 +858,7 @@ func talk(pid) -> Dictionary:
 # =====================================================================
 
 func accuse(pid) -> bool:
-	# Prompt 31: zdrajcy są dopiero w swoim życiu (v2_rules.lives.traitors); wcześniej nie ma kogo oskarżać (bez kary szacunku)
+	# Prompt 31: zdrajcy są dopiero w swoim życiu (v2_rules.lives.traitors); wcześniej nie ma kogo oskarżać
 	if not Cond.life_ok("traitors"):
 		return false
 	var r = Game.run
@@ -908,10 +871,8 @@ func accuse(pid) -> bool:
 		r.passengers.erase(p)
 		Cond.journal_traitor(p)
 		caught_add(p, "passenger")
-		_respect(3.0)
 		Bus.sfx.emit("good")
 		return true
-	_respect(-8.0)
 	_log(_line(["traitor", "accuseWrong"], "Pomyłka."), "bad")
 	Bus.sfx.emit("bad")
 	return false
@@ -1502,7 +1463,6 @@ func to_cards(given: Array) -> void:
 			fac = Rng.pick(Data.x.factions).id
 		m.deck.append({"cid": int(m.cid), "name": p.name, "look": p.look.duplicate(), "age": int(p.age), "home": p.get("home", ""), "faction": fac, "poison": 0})
 		m.cid = int(m.cid) + 1
-		_respect(-0.5)
 	while m.deck.size() > DECK_MAX:
 		m.deck.remove_at(0)
 

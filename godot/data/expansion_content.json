@@ -1647,8 +1647,7 @@
    "Ktoś podbiera nam rzeczy. Pieniądze, chleb, guziki. Same drobiazgi, żeby nikt nie krzyczał.",
    "Przy ostatnim liczeniu ktoś się nie zgadzał. Liczba się zgadzała, a ktoś nie.",
    "Ktoś tu rozmawia z kośćmi. Słychać grzechot, kiedy wszyscy śpią.",
-   "Słyszało się, że zdrajca nie umie powiedzieć, skąd jest. Wystarczy zapytać.",
-   "Gdyby było tu więcej szacunku, łatwiej byłoby mówić. Na razie wszyscy milczą."
+   "Słyszało się, że zdrajca nie umie powiedzieć, skąd jest. Wystarczy zapytać."
   ],
   "evasive": [
    "Skąd jestem? Z tego samego miejsca co wszyscy. Z pociągu.",
@@ -1997,7 +1996,6 @@
    "Wystarczy stanąć między nimi.",
    "Kłótnia gaśnie.",
    "Uspokajasz ich.",
-   "Jedno słowo i obie strony siadają. Szacunek ma swoją wagę.",
    "Kłótnia się kończy. Kanapka zostaje podzielona na pół."
   ],
   "kids": [
@@ -2018,7 +2016,6 @@
   "ignored": [
    "Nikt nie zareagował.",
    "Zamieszanie przycicha samo, ale ludzie zapamiętują, kto nic nie zrobił.",
-   "Rozbita walizka, rozsypane kartki. Szacunek spada.",
    "Nikt nie pomógł."
   ]
  },
@@ -2115,9 +2112,7 @@
   ],
   "accuseWrong": [
    "Pomyłka.",
-   "To był zwykły pasażer. Szacunek nie lubi pomyłek.",
    "Niewinna osoba.",
-   "Ta osoba niczego nie zrobiła. Pasażerowie to zapamiętają.",
    "Zły trop."
   ],
   "interrogate": [

@@ -436,7 +436,7 @@ func _life_view() -> void:
 			{"id": 801, "u": 0.32, "vx": 0.22, "sat": false},
 			{"id": 802, "u": 0.66, "vx": -0.26, "sat": false},
 		],
-		"respect": 42.0, "pt": 120,
+		"pt": 120,
 	}
 
 
@@ -516,7 +516,7 @@ func _cards_gallery() -> Control:
 		row.add_child(_tr(Sprites.card(c, 144)))
 	var row2 := HBoxContainer.new()
 	v.add_child(row2)
-	for id in ["notes", "ksiazka", "lisc", "herbata", "szklo", "fiolka", "plyn", "fiolka_stazy", "sznur", "butelka", "pt", "szacunek"]:
+	for id in ["notes", "ksiazka", "lisc", "herbata", "szklo", "fiolka", "plyn", "fiolka_stazy", "sznur", "butelka", "pt"]:
 		row2.add_child(_tr(Sprites.item_icon(id, 48)))
 	var row3 := HBoxContainer.new()
 	v.add_child(row3)
@@ -722,7 +722,7 @@ func _v2_gallery() -> Control:
 		r3.add_child(_tr(Sprites.portrait(L, 80)))
 	var r4 := HBoxContainer.new()
 	v.add_child(r4)
-	for id in ["kartki", "gwozdzie", "kable", "ubrania", "pieniadze", "zloto", "film", "mieso", "osobliwosci", "proteza", "organ", "fiolka", "lisc", "butelka", "pt", "szacunek"]:
+	for id in ["kartki", "gwozdzie", "kable", "ubrania", "pieniadze", "zloto", "film", "mieso", "osobliwosci", "proteza", "organ", "fiolka", "lisc", "butelka", "pt"]:
 		r4.add_child(_tr(Sprites.item_icon(id, 40)))
 	var r5 := HBoxContainer.new()
 	v.add_child(r5)
