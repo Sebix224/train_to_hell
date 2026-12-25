@@ -117,12 +117,14 @@ func _sleep() -> void:
 	ok(Cond.sleeping() and not bool(v.sleep.serum), "bez serum: długi sen")
 	Cond.sleep_arrive("demon")
 	ok(not Cond.sleeping() and Cond.sleep_debt() == n + 1, "demon budzi śpiącego")
-	# tabletki z kofeiną: przepis z kartki kn_sen, senność spada, każda następna słabiej
+	# tabletki z kofeiną: przepis z kartki kn_sen daje sojusznik z laboratorium (autorka, 25 grudnia; więcej
+	# w tests/extra/r_przepis.gd), senność spada, każda następna słabiej
 	ok(not Cond.recipe_known("tabl_kof"), "bez kartki nie ma przepisu na tabletki")
 	Game.meta.v2.found["kn_sen"] = true
-	ok(Cond.recipe_known("tabl_kof"), "kartka kn_sen uczy przepisu na tabletki z kofeiną")
-	var tk := Cond.machine_recipes("lab").filter(func(e): return String(e.get("id", e.get("def", {}).get("id", ""))) == "tabl_kof")
-	ok(not tk.is_empty() and (Cond.lab_ok().ok or not String(tk[0].get("why", "")).contains("lekarz")), "tabletki bez sojusznika (autorka, 19 grudnia)")
+	ok(not Cond.recipe_known("tabl_kof"), "sama kartka kn_sen nie daje przepisu na tabletki (autorka, 25 grudnia)")
+	# laboratorium poznane od sojusznika lekarza (meta.v2.learned; bez losowania nowego pasażera)
+	Cond.learned_jobs()["lekarz"] = true
+	ok(Cond.recipe_known("tabl_kof"), "kartka kn_sen i laboratorium od sojusznika lekarza: przepis na tabletki z kofeiną")
 	v.sleepy = 90.0
 	v.meds["tabl_kof"] = 2
 	Cond.use_med("tabl_kof")

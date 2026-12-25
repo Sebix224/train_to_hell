@@ -372,8 +372,7 @@ func _work() -> Array:
 func _work_v2(out: Array) -> void:
 	var rf := func(): ui.refresh_panel(true)
 	# Prompt 19: maszyny odkryte od pasażerów; zbudowana pokazuje swoje przepisy
-	# Laboratorium wymaga sojusznika (lekarz albo chemik): ukryte, dopóki sojusznicy się nie otworzą,
-	# chyba że gracz zna przepis bez sojusznika (tabletki z kofeiną z kartki)
+	# Laboratorium wymaga sojusznika (lekarz albo chemik): ukryte, dopóki sojusznicy się nie otworzą
 	var shown := ["lab"] if V.cb("lab_open", [], true) else []
 	for m in V.ca("machines_list"):
 		var mid := str(m.get("id", ""))

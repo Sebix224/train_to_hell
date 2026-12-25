@@ -1777,15 +1777,10 @@ func lab_ok() -> Dictionary:
 	return {"ok": true, "why": ""}
 
 
-## Laboratorium widać od etapu sojuszników albo wcześniej, gdy gracz zna przepis, który robi się bez sojusznika
-## (autorka, 19 grudnia: tabletki z kofeiną z przepisu z kartki kn_sen; `noAlly` w v2_rules.machines.lab).
+## Laboratorium widać od etapu sojuszników (P31: nic przed swoim etapem). Autorka (25 grudnia): przepis z kartki
+## kn_sen (tabletki z kofeiną) też daje sojusznik z laboratorium, więc przed sojusznikami laboratorium nie ma.
 func lab_open() -> bool:
-	if ally_open():
-		return true
-	for def in _rule(["machines", "lab"], []):
-		if bool(def.get("noAlly", false)) and recipe_known(String(def.id)):
-			return true
-	return false
+	return ally_open()
 
 
 func machine_speed(machine: String) -> float:
@@ -1800,8 +1795,8 @@ func machine_recipes(machine: String) -> Array:
 	var q: Array = v.machines.get(machine, [])
 	for def in _rule(["machines", machine], []):
 		var why := ""
-		# P31: przed sojusznikami w laboratorium tylko przepisy bez sojusznika (tabletki z kofeiną z kartki)
-		if machine == "lab" and not bool(def.get("noAlly", false)) and not ally_open():
+		# P31: laboratorium dopiero od etapu sojuszników
+		if machine == "lab" and not ally_open():
 			continue
 		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
 			continue
@@ -1816,7 +1811,7 @@ func machine_recipes(machine: String) -> Array:
 			continue
 		if not machine_ready(machine):
 			why = machine_why(machine)
-		elif machine == "lab" and not lab_ok().ok and not bool(def.get("noAlly", false)):
+		elif machine == "lab" and not lab_ok().ok:
 			why = lab_ok().why
 		elif def.has("machine") and not machine_built(String(def.machine)):
 			why = "Potrzebny: " + machine_name(String(def.machine))
@@ -2081,12 +2076,14 @@ func machine_build(id: String) -> bool:
 	return true
 
 
-## Przepisy na leki i urządzenia z wymiany za przełożoną książkę.
+## Przepisy na leki i urządzenia: z kartki poprzedniego konduktora (pole `recipe`) albo z wymiany za przełożoną
+## książkę (meta.v2.recipes).
 func recipe_known(id: String) -> bool:
 	_ensure_meta()
-	# kartka z przepisem (np. kn_sen: tabletki z kofeiną) uczy przepisu, gdy gracz ją znalazł
+	# autorka (25 grudnia): przepis z kartki (kn_sen: tabletki z kofeiną) daje sojusznik z laboratorium. Znany, gdy gracz
+	# ma kartkę i konduktor nauczył się laboratorium od sojusznika z fachem (lab_ok; nauka zostaje po śmierci w meta.v2.learned).
 	for c in _cnotes():
-		if String(c.get("recipe", "")) == id and bool(Game.meta.v2.get("found", {}).get(String(c.id), false)):
+		if String(c.get("recipe", "")) == id and bool(Game.meta.v2.get("found", {}).get(String(c.id), false)) and lab_ok().ok:
 			return true
 	var k = Game.meta.v2.get("recipes")
 	return typeof(k) == TYPE_DICTIONARY and bool(k.get(id, false))
@@ -2136,8 +2133,8 @@ func _tick_machines(dt: float) -> void:
 		if q.is_empty():
 			continue
 		var e: Dictionary = q[0]
-		# autorka, 19 grudnia: tabletki zrobi każdy, kto zna przepis; resztę leków tylko z sojusznikiem
-		if machine == "lab" and not lab_ok().ok and not bool(_recipe(machine, String(e.rid)).get("noAlly", false)):
+		# leki tylko z sojusznikiem z laboratorium (autorka, 25 grudnia: tabletki z kofeiną też)
+		if machine == "lab" and not lab_ok().ok:
 			continue
 		e.t = float(e.t) + dt
 		if float(e.t) < float(e.dur):
