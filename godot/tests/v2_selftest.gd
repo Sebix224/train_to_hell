@@ -2481,11 +2481,12 @@ func _prompt8() -> void:
 	r.x.window.jamT = 0.05
 	_tick(0.2)
 	ok(not Cond.punch_sabotaged() and not Cond.window_jammed(), "P8: sabotaż mija")
+	# autorka (11 grudnia): zwierzę nie umiera, w danych attack.pet = 0; tu tylko gałąź w kodzie (pet > 0 w teście, potem przywrócone)
 	TR.attack = {"steal": 0.001, "sabotage": 0.0, "pet": 1.0, "knife": 0.0}
 	r.v2.trAttacks = 0
-	ok(Cond.traitor_attack(t1) != "pet" and r.pet != null, "P8: zwierzak ginie dopiero po wcześniejszych atakach")
+	ok(Cond.traitor_attack(t1) != "pet" and r.pet != null, "P8 (gałąź w kodzie): zwierzak ginie dopiero po wcześniejszych atakach")
 	r.v2.trAttacks = 2
-	ok(Cond.traitor_attack(t1) == "pet" and r.pet == null, "P8: atak 3: zdrajca zabija zwierzaka")
+	ok(Cond.traitor_attack(t1) == "pet" and r.pet == null, "P8 (gałąź w kodzie, pet > 0 tylko w teście): zdrajca zabija zwierzaka")
 	_tick(1.0)
 	ok(not bool(r.over), "P8: gra toczy się dalej bez zwierzaka")
 	for k in keep2.keys():

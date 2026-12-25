@@ -1741,7 +1741,10 @@
   "pwIdea": "To nie był on. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedział, po co się spotykamy…",
   "pwIdeaF": "To nie była ona. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedziała, po co się spotykamy…",
   "growl": "{pet} warczy.",
-  "bye": "Pożegnaj się"
+  "bye": "Pożegnaj się",
+  "_yes": "Autorka (24 grudnia): moment zaufania („człowiek, który postanawia mu pomóc, to jest moment zaufania, na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”). Miejsce na zdania autorki: co mówi pasażer, gdy zgadza się zostać sojusznikiem (yes: mężczyzna, yesF: kobieta; gra losuje jedno zdanie z listy i pokazuje je jako jego mowę na dolnym pasku). Pusta lista = zgadza się bez słowa.",
+  "yes": [],
+  "yesF": []
  },
  "docTalk": {
   "_": "Autorka, 18 grudnia: przy pierwszej utracie części ciała konduktor prosi pasażerów o pomoc; lekarz (zasady: ratuje życie bez względu na to, czyje) zatrzymuje krwotok. Szkic Claude'a z raportu 17 grudnia, zatwierdzony. `ask` mówi konduktor na głos, `lines` jak w sciTalk (`me` konduktor, `him` lekarz). Sojusznikiem zostaje tylko według zasad sojuszników; inaczej myśl t47.",

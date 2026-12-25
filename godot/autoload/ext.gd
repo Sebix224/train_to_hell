@@ -1065,7 +1065,8 @@ func _traitor_act() -> void:
 				t = q
 		r.x.erase("trNext")
 	# odpowiedź autorki: zwierzę wyczuwa, ale nie wskazuje (bez imienia i znaku nad głową); atak się nie udaje
-	if r.pet != null and int(r.pet.watch) > 0 and Rng.chance(float(Game.S.vigil) * 0.5):
+	# (część 10: smutny konduktor nie słyszy zwierzaka, więc wtedy nie)
+	if r.pet != null and int(r.pet.watch) > 0 and not Cond.bar_sad() and Rng.chance(float(Game.S.vigil) * 0.5):
 		_log("%s jeży się." % Cond.pet_name(), "bad")
 		return
 	# Czujny wagon (drzewko): zdrajcę szybciej widać (znak nad głową)

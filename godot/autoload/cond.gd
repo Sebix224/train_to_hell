@@ -3020,7 +3020,8 @@ func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
 		e.lady = lv
 		e.ladyK = lady_k()
 	var w := pet_power("watch")
-	if w <= 0:
+	# część 10: smutny konduktor nie słyszy zwierzaka
+	if w <= 0 or bar_sad():
 		return
 	if pax_stress(p) <= 0 or bool(p.get("impFirst", false)):
 		return
@@ -3049,6 +3050,8 @@ func _mix(a: int, b: int) -> int:
 ## ale czasem też na kogoś, kto jest spięty z innego powodu (pet.reactFalse). Kot i królik mają czujność
 ## najwyżej do 2. poziomu, więc mniejsze szanse. Raz na przejazd na osobę; tylko żywe zwierzę przy konduktorze.
 func pet_react(p: Dictionary) -> bool:
+	if bar_sad():
+		return false   # część 10: smutny konduktor nie słyszy zwierzaka
 	var w := pet_skill("watch") if pet_here() else 0
 	var s := pax_stress(p)
 	if w <= 0 or s <= 0 or bool(p.get("impFirst", false)) or p.has("impost"):
@@ -3064,6 +3067,8 @@ func pet_react(p: Dictionary) -> bool:
 
 ## Pies na 4. poziomie czujności ostrzega przed atakiem zdrajcy (kilka sekund wcześniej).
 func _tick_pet_warn() -> void:
+	if bar_sad():
+		return   # część 10: smutny konduktor nie słyszy zwierzaka
 	var r = Game.run
 	if pet_skill("watch") < 4 or not pet_here() or not r.has("x"):
 		return
@@ -6882,8 +6887,44 @@ func _ally_new(p: Dictionary, a: String, b: String) -> void:
 		"job": String(p.get("job", "")), "home": String(p.get("home", "")), "age": int(p.get("age", 30))})
 	if String(p.get("job", "")) != "":
 		learned_jobs()[String(p.job)] = true
-	_ev("ally", {"pid": int(p.id), "text": ""})
+	_ally_regular(p)
+	# autorka (24 grudnia): moment zaufania. Zdanie autorki (allies.yes / yesF) mówi ten pasażer; puste = bez słowa.
+	# Myśli konduktora czekają, aż zdanie zniknie z paska (jak przy rozmowie w tle).
+	var say := _ally_yes(p)
+	if say != "":
+		v.talk = {"who": {"A": int(p.id)}, "parts": [["A", say]], "i": 0}
+	_ev("ally", {"pid": int(p.id), "text": "", "say": say, "who": speaker(p)})
 	Bus.sfx.emit("card")
+
+
+## Odpowiedź autorki (9 grudnia): „sojusznicy to ci, którzy się powtarzają”. Sojusznik zostaje stałym pasażerem w puli
+## ludzi (reg), więc wsiada też w kolejnych życiach.
+func _ally_regular(p: Dictionary) -> void:
+	if not people_on() or not people_ok(p):
+		return
+	var P := _people()
+	var key := str(int(p.id))
+	if P.gone.has(key):
+		return
+	if not P.p.has(key):
+		people_keep(p)
+	if not P.p.has(key):
+		return
+	if not bool(P.p[key].get("reg", false)):
+		P.p[key].reg = true
+		P.regs = int(P.regs) + 1
+	p.reg = true
+
+
+## Zdanie pasażera, który zgadza się pomóc (lista dla jego płci); "" = bez słowa.
+func _ally_yes(p: Dictionary) -> String:
+	var A = Data.story.get("allies", {})
+	if typeof(A) != TYPE_DICTIONARY:
+		return ""
+	var l = A.get("yesF" if _fem(p) else "yes", [])
+	if typeof(l) != TYPE_ARRAY or (l as Array).is_empty():
+		return ""
+	return String(Rng.pick(l)).strip_edges()
 
 
 ## Kto wygląda jak sojusznik, ma też jego opis z dziennika (fach, skąd jest); reszta z własnego wpisu.
@@ -7104,7 +7145,8 @@ func _ally_pw_late() -> void:
 ## Szansa według poziomu czujności (najwyżej ok. 60%, nic na tacy); tylko żywe zwierzę przy konduktorze, nie maszyna.
 func pet_sniff() -> float:
 	var w := pet_skill("watch") if pet_here() else 0
-	if w <= 0:
+	# część 10: smutny konduktor nie słyszy zwierzaka
+	if w <= 0 or bar_sad():
 		return 0.0
 	var c: Array = ally_rule("petSniff", [0.2, 0.4, 0.6, 0.8])
 	return float(c[clampi(w - 1, 0, c.size() - 1)])
@@ -7352,7 +7394,8 @@ func on_kids_ignored() -> void:
 		_log(_tr_say("neglectKids", "{name} zabiera dzieci z przejścia.").replace("{name}", String(p.name)), "bad")
 
 
-## Atak ukrytego zdrajcy. Zwraca rodzaj: steal | punch | window | pet ("" gdy nic się nie stało).
+## Atak ukrytego zdrajcy. Zwraca rodzaj: steal | punch | window | knife | ally | pet ("" gdy nic się nie stało).
+## Autorka (11 grudnia): zwierzę nie umiera i zawsze jest z graczem, więc w danych attack.pet = 0 (gałąź „pet” tylko w kodzie).
 func traitor_attack(t: Dictionary, loud := false) -> String:
 	var v = _v()
 	var r = Game.run
@@ -7361,7 +7404,7 @@ func traitor_attack(t: Dictionary, loud := false) -> String:
 	var A: Dictionary = tr_rule("attack", {})
 	var kinds := ["steal", "sabotage"]
 	var weights := [float(A.get("steal", 0.5)), float(A.get("sabotage", 0.35))]
-	if r.pet != null and int(v.get("trAttacks", 0)) >= int(tr_rule("petAfter", 2)):
+	if r.pet != null and float(A.get("pet", 0.15)) > 0.0 and int(v.get("trAttacks", 0)) >= int(tr_rule("petAfter", 2)):
 		kinds.append("pet")
 		weights.append(float(A.get("pet", 0.15)))
 	# odpowiedź autorki: zdrajca może zaatakować nożem (krwawienie i strach)
@@ -7373,6 +7416,11 @@ func traitor_attack(t: Dictionary, loud := false) -> String:
 	var quiet := not loud and String(t.get("trWhy", "")) == "first" and t.has("trKind")
 	if quiet:
 		kind = "steal" if String(t.trKind) == "steal" else "sabotage"
+	# część 10 (autorka, 9 grudnia): smutny konduktor nie słyszy zwierzaka, a zdrajca zabija losowego sojusznika
+	# (raz na grę; pierwszeństwo także przed cichym pierwszym zdrajcą, który i tak nie zostawia śladu w pasku)
+	var victim := _bar_victim(t)
+	if not victim.is_empty():
+		kind = "ally"
 	var vig := maxf(0.25, 1.0 - 0.15 * mu("v_traitors"))
 	var steal: Array = tr_rule("steal", [2, 5])
 	var n := mini(energy(), maxi(1, int(round(Rng.irange(int(steal[0]), int(steal[1])) * vig))))
@@ -7420,6 +7468,22 @@ func traitor_attack(t: Dictionary, loud := false) -> String:
 			_log(_tr_say("pet", "{pet} nie przybiega, kiedy wołasz.").replace("{pet}", pn), "bad")
 			Bus.sfx.emit("bad")
 			out = "pet"
+		"ally":
+			# jak nagła śmierć w wagonie: wpis w dzienniku, osoba nie wraca, ciało można schować w chłodni
+			var nm := String(victim.get("name", "Pasażer"))
+			pax_note(victim, _pax_say(["facts", "diedF" if _fem(victim) else "died"], "Zmarł w wagonie."))
+			people_gone(victim)
+			r.passengers.erase(victim)
+			for a in allies().duplicate():
+				if int(a.pid) == int(victim.id):
+					allies().erase(a)
+			_log(_pax_say(["died"], "{name} umiera w wagonie.").replace("{name}", nm), "bad")
+			v.coldWait = {"pid": int(victim.id), "name": nm} if cold_space() else null
+			_ev("sudden_death", {"pid": int(victim.id), "name": nm, "cold": cold_space(), "ally": true})
+			_ensure_meta()
+			Game.meta.v2.barKill = true
+			v.barSad = false
+			out = "ally"
 	v.trAttacks = int(v.get("trAttacks", 0)) + 1
 	t.trActs = int(t.get("trActs", 0)) + 1
 	_ev("traitor_attack", {"pid": int(t.id), "kind": out})
@@ -9745,6 +9809,32 @@ func _bt(key: String, def = null):
 	return Data.story.get("barTalk", {}).get(key, def)
 
 
+## Część 10 (autorka, 9 grudnia: „kobieta z baru w pociągu go nie pamięta, smutny nie słyszy zwierzaka, zdrajca zabija
+## losowego sojusznika”). Smutek trwa do końca życia albo do chwili, gdy zdrajca zabije sojusznika.
+func bar_sad() -> bool:
+	var v = _v()
+	return v != null and bool(v.get("barSad", false))
+
+
+## Kogo zabije zdrajca w smutku konduktora: losowy sojusznik, który jedzie pociągiem; raz na grę (meta.v2.barKill).
+## {} = nie teraz (bez smutku, już było albo żaden sojusznik nie jedzie).
+func _bar_victim(t: Dictionary) -> Dictionary:
+	if not bar_sad():
+		return {}
+	_ensure_meta()
+	if bool(Game.meta.v2.get("barKill", false)):
+		return {}
+	var pool := []
+	for a in allies():
+		var p := _passenger(int(a.pid))
+		if not p.is_empty() and int(p.id) != int(t.get("id", -1)) and not _is_punching(p.id):
+			pool.append(p)
+	if pool.is_empty():
+		return {}
+	var out: Dictionary = Rng.pick(pool)
+	return out
+
+
 ## Część 10: kobieta z baru wsiada do pociągu (inna rzeczywistość, nie pamięta konduktora). Raz na grę.
 func bar_talk_board() -> void:
 	var r = Game.run
@@ -9811,6 +9901,8 @@ func _bar_talk_choose(p: Dictionary, opt: String) -> Dictionary:
 	p.spoke = true
 	_ensure_meta()
 	Game.meta.v2.barTalk = "done"
+	# autorka (9 grudnia): po tej rozmowie konduktor jest smutny i nie słyszy zwierzaka (bar_sad)
+	_v().barSad = true
 	p.toWork = true
 	p.stopW = int(Data.stop_no(Game.next_station_n()))
 	people_keep(p)

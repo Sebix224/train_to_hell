@@ -1227,8 +1227,7 @@ func draw_flags(ci: CanvasItem, icons: Dictionary, reduced: bool) -> void:
 			_draw_exclaim(ci, e, icons, bob, reduced)
 		if e.stress > 0:
 			_draw_stress(ci, e, bob, reduced)
-		if e.hint and (reduced or int(time * 3.0 + id) % 3 != 0):
-			ci.draw_texture(icons.hint, Vector2(e.pos.x + (7 if e.facing >= 0 else -10), e.pos.y - e.tH - 20).round())
+		# autorka (9 i 11 grudnia): bez znaku nad zdrajcą („gracz ma go stawiać sam, nic na tacy”); e.hint się nie rysuje
 		if e.fight:
 			var jump := 0 if reduced else (-2 if int(time * 5.0 + id) % 2 == 0 else 0)
 			ci.draw_texture(icons.angry, Vector2(e.pos.x - 5 + e.fight_dir * 5, e.pos.y - e.tH - 31 + jump).round())

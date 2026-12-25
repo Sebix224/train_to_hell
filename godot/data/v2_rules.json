@@ -245,7 +245,7 @@
  "traitors": {
   "afterFirst": 6, "_afterFirst": "Przegląd początku gry: kolejni zdrajcy (z zaniedbań, czarnego przystanku, gapowiczów) najwcześniej tyle przystanków po pierwszym.",
   "firstAt": 8, "firstSpread": [0, 3], "neglectChat": 0.25, "neglectKids": 0.4, "clue": 0.3,
-  "attack": {"steal": 0.5, "sabotage": 0.35, "pet": 0.15, "knife": 0.12}, "petAfter": 2, "knifeAfter": 1,
+  "attack": {"steal": 0.5, "sabotage": 0.35, "pet": 0, "knife": 0.12}, "petAfter": 2, "knifeAfter": 1, "_pet": "Autorka (11 grudnia): to zawsze jest to samo zwierzę, nie umiera i zawsze jest z graczem. Zdrajca nie zabija zwierzaka (pet = 0).",
   "steal": [2, 5], "sabotage": 45.0, "punchSlow": 1.8
  },
  "journal": {"station": 6, "sewPaper": 1, "sewThread": 2, "sewGrow": 1, "sewMax": 8},

@@ -81,6 +81,7 @@ var _fallback: Control
 var _scene_layer: CanvasLayer
 var scene_ov
 var _pending_note := {}
+var _ally_say := {}   # zdanie nowego sojusznika czeka, aż gracz zamknie dziennik (pasek mowy jest pod nakładką)
 var note_root: Control
 var _note_info := {}
 var _note_step := ""
@@ -323,6 +324,7 @@ func _process(delta: float) -> void:
 			var pn := _pending_note
 			_pending_note = {}
 			show_note(pn)
+	_ally_say_flush()
 	_update_punch()
 	_pulse_room(delta)
 	_tick_energy(delta)
@@ -336,6 +338,23 @@ func _process(delta: float) -> void:
 	_refresh_modal(false)
 	if not _modal.is_empty() and _modal.what in ["furnace", "lab"]:
 		S.machine_update(_modal.content, "piec" if _modal.what == "furnace" else "lab")
+
+
+## Zdanie nowego sojusznika na pasku mowy, gdy nic go nie zasłania (dziennik, pauza) i nie trwa rozmowa w okienku.
+func _ally_say_flush() -> void:
+	if _ally_say.is_empty():
+		return
+	if ui == null or not ui.has_method("show_speech") or not V.run_ok():
+		_ally_say = {}
+		return
+	if (ui.has_method("overlay_visible") and ui.overlay_visible()) or (ui.has_method("dialog_open") and ui.dialog_open()) \
+			or (is_inside_tree() and get_tree().paused) or _main_paused():
+		return
+	var s := _ally_say
+	_ally_say = {}
+	if Cond.journal_pax_open():
+		s.save = true
+	ui.show_speech(s)
 
 
 func _main_paused() -> bool:
@@ -1182,6 +1201,11 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			# odpowiedź autorki: po zdradzie kogoś, kto wyglądał jak sojusznik, konduktor wymyśla hasła (jego słowa, jego kolor)
 			if str(info.get("say", "")) != "" and ui != null and ui.has_method("show_speech"):
 				ui.show_speech({"text": str(info.say), "kind": "player"})
+		"ally":
+			# autorka (24 grudnia): moment zaufania; zdanie mówi ten pasażer (pasek na dole, jak rozmowa w tle)
+			if str(info.get("say", "")) != "":
+				_ally_say = {"who": str(info.get("who", "")), "text": str(info.say), "kind": "pax", "pid": int(info.get("pid", -1)), "talk": true}
+				_ally_say_flush()
 		"pstate":
 			if txt != "":
 				_toast(txt)
