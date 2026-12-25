@@ -1314,6 +1314,11 @@
   "dieLog": "{name} umiera w wagonie. Lekarza już nie ma.",
   "fact": "Zmarł w wagonie. Lekarz został oddany demonowi.",
   "factF": "Zmarła w wagonie. Lekarz został oddany demonowi.",
+  "_whoAsk": "Miejsca na tekst autorki (pkt 5: konduktor pyta innych o zmarłego; od 2. życia). Puste = przycisku nie ma. whoAsk: napis na przycisku konduktora w zwykłej rozmowie z „!”; whisper: co mówi ktoś, kto wsiadał ze zmarłym na tym samym peronie (kilka zdań, gra losuje); whisperNo: co mówią inni (kilka zdań); whisperThink: jedna myśl konduktora po pierwszym szepcie (może zostać pusta). Kod: Cond._ft_who.",
+  "whoAsk": "",
+  "whisper": [],
+  "whisperNo": [],
+  "whisperThink": "",
   "docFact": "Lekarz z czarną walizką. Oddany demonowi przy pierwszym spotkaniu.",
   "docFactF": "Lekarka z czarną walizką. Oddana demonowi przy pierwszym spotkaniu."
  },
@@ -2164,7 +2169,7 @@
   {
    "id": "t44",
    "ev": "",
-   "_": "kobieta z pierwszego testu: pierwsza nieufność po śmierci pasażera (autorka 17 grudnia wybrała propozycję 2; kod: Cond._ft_choose ft_kneel)",
+   "_": "kobieta z pierwszego testu: pierwsza nieufność po śmierci pasażera (autorka 17 grudnia wybrała propozycję 2; kod: Cond._ft_choose ft_kneel, w samouczku krok ft44 w Cond._tick_l0)",
    "text": "Patrzyła na mnie, nie na niego. Za barem znałem takie spojrzenia."
   },
   {

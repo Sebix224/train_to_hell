@@ -211,6 +211,7 @@
   ]
  },
  "storage": {"stashSlots": 3, "stashMax": 10, "chestAfter": 3, "chestTheft": 0.35, "chestTake": [0.2, 0.5], "lockStation": 50},
+ "firstTest": {"_": "Kobieta z pierwszego testu (SCHEMATY.md pkt 8). Pkt 5: od życia askLife konduktor może pytać innych o zmarłego (przycisk w zwykłej rozmowie z „!”, teksty autorki w story_v2.firstTest; puste = przycisku nie ma). askMax: ile pytań na życie (każdego najwyżej raz na grę); witChance: szansa na bezpiecznym przystanku, że świadek (wsiadał ze zmarłym na tym samym peronie) wsiądzie do wagonu konduktora z „!” (raz na życie, gdy nikt inny nie czeka z „!”); witChat: ile sekund czeka z „!”. Samouczek: po odjeździe z 5. przystanku myśli t1 i t21 (co life0.gap), kobieta pyta life0.rideWait s po nich, myśl t44 life0.gap s po śmierci pasażera.", "askLife": 2, "askMax": 2, "witChance": 0.12, "witChat": 50.0},
  "turbo": {"from": 25, "full": 40, "step": 0.3, "early": 0.5},
  "auto": {"base": 1.0, "step": 1.0, "power": 0.6},
  "petFind": {"base": 60, "step": 8},

@@ -2541,6 +2541,10 @@ func _life0_tour() -> void:
 	await _wait(0.5)
 	await shot("l0_22_demon_milczy")
 	Game.demon_act("continue")
+	# myśli po daninie (pierwszy test jest zawsze w samouczku), potem kobieta
+	await _l0_wait_for("self_say", "Oddałem człowieka", 4.0, "myśl t1 po daninie")
+	await shot("l0_22a_mysl_oddalem")
+	await _l0_wait_for("self_say", "Czego on ode mnie chce", 6.0, "myśl t21")
 	t = 0.0
 	var w := {}
 	while w.is_empty() and t < 12.0:
@@ -2563,6 +2567,8 @@ func _life0_tour() -> void:
 		for opt in ["ft_remember", "ft_lead", "ft_kneel"]:
 			Cond.speak(w.id)
 			Cond.dialog_choose(w.id, opt)
+	await _l0_wait_for("self_say", "Patrzyła na mnie", 8.0, "myśl t44 (pierwsza nieufność do kobiety)")
+	await shot("l0_24a_mysl_nieufnosc")
 	await _l0_wait_for("self_say", "Muszę stąd uciec", 10.0, "myśl o ucieczce")
 	await shot("l0_25_mysl_ucieczka")
 	t = 0.0

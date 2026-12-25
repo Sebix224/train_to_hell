@@ -5153,6 +5153,7 @@ func speak(pid) -> Dictionary:
 	else:
 		out.text = _say(["chat", "ask"], "Konduktorze, chwileczkę… Ma pan minutę?")
 		out.options.append({"id": "talk", "label": "Porozmawiaj", "ok": Ext.can_talk(p.id) or bool(p.get("chat", false))})
+		_ft_who_opt(p, out)
 		out.options.append({"id": "close", "label": "Innym razem", "ok": true})
 	if photo_ok(p):
 		out.options.insert(out.options.size() - 1, {"id": "photo", "label": _pax_say(["photo", "btn"], "Zrób zdjęcie"), "ok": true})
@@ -5221,6 +5222,8 @@ func dialog_choose(pid, opt: String) -> Dictionary:
 		return _bear_choose(p, opt)
 	if bool(p.get("ftWoman", false)) and opt.begins_with("ft_"):
 		return _ft_choose(p, opt)
+	if opt == "ft_who":
+		return _ft_who(p)
 	if bool(p.get("sciTalk", false)) and opt.begins_with("sci_"):
 		return _sci_talk_choose(p, opt)
 	if bool(p.get("docTalk", false)) and opt.begins_with("doc_"):
@@ -5611,6 +5614,8 @@ func _ft_arrive() -> void:
 	var ft := _ft()
 	if not ft.is_empty() and String(ft.stage) == "given":
 		ft.arr = int(ft.arr) + 1
+	# od 2. życia ktoś, kto wsiadał ze zmarłym na jednym peronie, może wsiąść do wagonu konduktora (pytanie o zmarłego)
+	_ft_wit_board()
 
 
 ## Po następnym przystanku, w jeździe: kobieta szuka lekarza.
@@ -5647,8 +5652,18 @@ func _ft_ask() -> void:
 	w.gapa = false
 	w.chat = true
 	w.chatT = 99999.0
+	# autorka (pkt 9): ta pasażerka już nie wraca, więc nie zostaje w puli ludzi (nigdy nie wsiądzie jako zwykła pasażerka)
+	people_gone(w)
 	any.erase(w)
-	var dy: Dictionary = Rng.pick(any)
+	# zmarły to zawsze mężczyzna (notatki autorki: „pasażer”, „go”, „jego historię”; myśl t44 „nie na niego”)
+	var men := []
+	for q in any:
+		if not _fem(q):
+			men.append(q)
+	var dy: Dictionary = Rng.pick(men) if not men.is_empty() else Rng.pick(any)
+	if _fem(dy):
+		dy.look.gender = "m"
+		dy.name = Game.make_name("m", int(dy.get("no", 0)))
 	dy.story = true
 	dy.need = null
 	dy.chat = false
@@ -5681,8 +5696,8 @@ func _ft_speak(p: Dictionary, out: Dictionary) -> void:
 			out.text = _ft_say("leadText", "Na podłodze leży {name}.").replace("{name}", String(dy.get("name", "ktoś")))
 			out.options.append({"id": "ft_kneel", "label": _ft_say("kneelF" if _fem(dy) else "kneel", "Uklęknij"), "ok": true})
 		_:
-			out.text = "Kobieta siedzi przy oknie i nie odzywa się."
-			out.options.append({"id": "close", "label": "Zamknij", "ok": true})
+			# po śmierci pasażera bez rozmowy (pusty wynik: okno się nie otwiera; autorka: bez opisów, kto co robi)
+			out.clear()
 
 
 func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
@@ -5700,6 +5715,7 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 			var nm := String(dy.get("name", "Pasażer"))
 			if not dy.is_empty():
 				pax_note(dy, _ft_say("factF" if _fem(dy) else "fact", "Zmarł w wagonie."))
+				_ft_witnesses(dy, p)
 				people_gone(dy)
 				r.passengers.erase(dy)
 			ft.stage = "done"
@@ -5714,11 +5730,200 @@ func _ft_choose(p: Dictionary, opt: String) -> Dictionary:
 			if not fw.is_empty():
 				_ensure_meta()
 				Game.meta.v2.ftLook = (fw.look as Dictionary).duplicate(true)
-			# autorka: pierwsza nieufność do kobiety (myśl z doświadczenia zza baru)
+			# autorka: pierwsza nieufność do kobiety (myśl z doświadczenia zza baru); w samouczku krok „ft44” w _tick_l0
 			think("t44")
 			Bus.sfx.emit("heartbeat")
 			return {"text": _ft_say("die", "{name} przestaje oddychać.").replace("{name}", nm), "close": false}
 	return {"text": "", "close": false}
+
+
+# ---------------------------------------------------------------- pierwszy test: pytanie innych o zmarłego
+
+## Autorka (17 grudnia, pkt 5): pasażer już na peronie szeptał wsiadającym, że coś jest nie tak z tą kobietą;
+## mało kto uwierzył. Konduktor najwyżej dowiaduje się tego od pasażerów, gdy pyta innych o zmarłego.
+## Przy śmierci gra zapamiętuje zmarłego (meta.v2.ftDead) i tych, którzy wsiadali z nim na tym samym przystanku
+## (meta.v2.ftWit, klucz: id). Kobieta też wsiadała na tym peronie (tam ją rozpoznał).
+func _ft_witnesses(dy: Dictionary, w: Dictionary) -> void:
+	_ensure_meta()
+	var bs := int(dy.get("boardS", -999))
+	var wit := {}
+	for q in Game.run.passengers:
+		if int(q.id) == int(dy.id) or int(q.id) == int(w.get("id", -1)) or bool(q.get("ftWoman", false)):
+			continue
+		if q.has("boardS") and int(q.boardS) == bs:
+			wit[str(int(q.id))] = true
+	Game.meta.v2.ftDead = {"name": String(dy.get("name", ""))}
+	Game.meta.v2.ftWit = wit
+	if dy.has("boardS"):
+		w.boardS = bs
+
+
+func ft_rule(key: String, def = null):
+	return _rule(["firstTest", key], def)
+
+
+## Tekst autorki ze story_v2.firstTest jako lista zdań bez pustych (napis albo lista napisów).
+func _ft_lines(key: String) -> Array:
+	var x = Data.story.get("firstTest", {}).get(key, [])
+	var out := []
+	for s in (x if typeof(x) == TYPE_ARRAY else [x]):
+		if typeof(s) == TYPE_STRING and String(s).strip_edges() != "":
+			out.append(String(s))
+	return out
+
+
+## Zdanie z listy w rodzaju mówiącego (jak chat_line); gdy żadne nie pasuje, dowolne.
+func _ft_line(key: String, p: Dictionary) -> String:
+	var lines := _ft_lines(key)
+	if lines.is_empty():
+		return ""
+	var re := RegEx.new()
+	re.compile("łem\\b|łbym\\b" if _fem(p) else "łam\\b|łabym\\b")
+	var ok := lines.filter(func(l): return re.search(String(l)) == null)
+	return String(Rng.pick(ok if not ok.is_empty() else lines))
+
+
+## Pytać o zmarłego można od życia firstTest.askLife (w 1. życiu tylko pierwsza nieufność, myśl t44),
+## po pierwszym teście i tylko wtedy, gdy autorka wpisała teksty (whoAsk, whisper, whisperNo).
+func ft_ask_open() -> bool:
+	if Game.meta == null or Game.run == null or life0() or life_no() < int(ft_rule("askLife", 2)):
+		return false
+	_ensure_meta()
+	var dead = Game.meta.v2.get("ftDead")
+	if typeof(dead) != TYPE_DICTIONARY or (dead as Dictionary).is_empty():
+		return false
+	for k in ["whoAsk", "whisper", "whisperNo"]:
+		if _ft_lines(k).is_empty():
+			return false
+	return true
+
+
+func _ft_asked() -> Dictionary:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("ftAsked")) != TYPE_DICTIONARY:
+		m.ftAsked = {}
+	return m.ftAsked
+
+
+## Wsiadał ze zmarłym na tym samym peronie (i nie wrócił potem z ciemności bez pamięci).
+func ft_witness(p: Dictionary) -> bool:
+	if Game.meta == null or p.is_empty():
+		return false
+	var w = Game.meta.v2.get("ftWit")
+	return typeof(w) == TYPE_DICTIONARY and (w as Dictionary).has(str(int(p.get("id", -1))))
+
+
+## Świadkowie, których konduktor jeszcze nie pytał i którzy są w puli (oddani, wyrzuceni i zmarli już nic nie powiedzą).
+func _ft_wits_left() -> Array:
+	var out := []
+	var w = Game.meta.v2.get("ftWit") if Game.meta != null else null
+	if not people_on() or typeof(w) != TYPE_DICTIONARY:
+		return out
+	var P := _people()
+	var asked := _ft_asked()
+	for key in (w as Dictionary).keys():
+		if P.p.has(key) and not asked.has(key):
+			out.append(String(key))
+	return out
+
+
+## Przycisk whoAsk w zwykłej rozmowie z „!”: każdego najwyżej raz na grę, najwyżej firstTest.askMax pytań na życie
+## (świadek, który wsiadł do wagonu konduktora po to, żeby dało się go zapytać, ma go zawsze) i tylko dopóty,
+## dopóki żyje ktoś, kto coś wie. Nie u podszywającego się (jego rozmowa kończy się zdradą).
+func ft_ask_ok(p: Dictionary) -> bool:
+	if p.is_empty() or not ft_ask_open() or pax_special(p) or p.has("impost") or bool(p.get("ftWoman", false)):
+		return false
+	if _ft_asked().has(str(int(p.id))) or _ft_wits_left().is_empty():
+		return false
+	return bool(p.get("ftWitOn", false)) or int(_v().get("ftAsk", 0)) < int(ft_rule("askMax", 2))
+
+
+func _ft_who_opt(p: Dictionary, out: Dictionary) -> void:
+	if ft_ask_ok(p):
+		out.options.append({"id": "ft_who", "label": String(_ft_lines("whoAsk")[0]), "ok": true})
+
+
+## Odpowiedź: świadek mówi zdanie z whisper, inni z whisperNo; po pierwszym szepcie raz myśl whisperThink.
+func _ft_who(p: Dictionary) -> Dictionary:
+	if not ft_ask_ok(p):
+		return {"text": "", "close": true}
+	var v = _v()
+	_ft_asked()[str(int(p.id))] = true
+	v.ftAsk = int(v.get("ftAsk", 0)) + 1
+	p.chat = false
+	p.erase("ftWitOn")
+	var wit := ft_witness(p)
+	var text := _ft_line("whisper" if wit else "whisperNo", p)
+	var m: Dictionary = Game.meta.v2
+	if wit and not bool(m.get("ftThink", false)):
+		m.ftThink = true
+		var th := _ft_lines("whisperThink")
+		if not th.is_empty():
+			if typeof(v.get("thinkQ")) != TYPE_ARRAY:
+				v.thinkQ = []
+			v.thinkQ.append(String(th[0]))
+	_ev("first_test", {"stage": "whisper", "pid": int(p.id), "wit": wit})
+	return {"text": text, "close": false}
+
+
+## Świadkowie prawie nigdy nie trafiają się z „!” w wagonie konduktora, więc od życia firstTest.askLife raz na życie
+## jeden z nich (z puli, teraz poza pociągiem) może wsiąść na bezpiecznym przystanku do wagonu konduktora z „!”
+## (szansa firstTest.witChance). Tylko gdy nikt inny nie czeka z „!” (pax.chatOpen) i jest wolne miejsce na widoku.
+func _ft_wit_board() -> void:
+	var r = Game.run
+	var v = _v()
+	if v == null or String(r.get("phase", "")) != "stop" or bool(v.get("ftWitDone", false)) or sleeping() or not ft_ask_open():
+		return
+	if r.passengers.size() >= int(Game.S.capacity):
+		return
+	var w := wagon()
+	var used := {}
+	var open_n := 0
+	for q in r.passengers:
+		if int(q.get("wagon", 0)) == w:
+			used[int(q.get("seat", -1))] = true
+		if bool(q.get("chat", false)) and not bool(q.get("bear", false)) and not bool(q.get("lady", false)):
+			open_n += 1
+	var seat := 0
+	while used.has(seat):
+		seat += 1
+	if open_n >= int(pax_rule("chatOpen", 1)) or seat >= seats_per_wagon():
+		return
+	var P := _people()
+	var here := _present_ids()
+	var cand := []
+	for key in _ft_wits_left():
+		var rec: Dictionary = P.p[key]
+		if not here.has(key) and not rec.has("darkBack") and not bool(rec.get("traitor", false)):
+			cand.append(rec)
+	if cand.is_empty() or not Rng.chance(float(ft_rule("witChance", 0.12))):
+		return
+	var p := _people_back(Rng.pick(cand))
+	p.boardS = int(r.stats.get("stations", 0))
+	p.gapa = false
+	# rozmowa z „!” ma być zwykłą rozmową (z pytaniem o zmarłego), nie ciekawostką
+	p.curioDone = true
+	if p.has("stopH") and pax_dest(p) == _here_stop():
+		p.toWork = not bool(p.get("toWork", true))
+	p.wagon = w
+	p.seat = seat
+	p.chat = true
+	p.chatT = float(ft_rule("witChat", 50.0))
+	p.ftWitOn = true
+	r.passengers.append(p)
+	board_tickets([p.id])
+	v.ftWitDone = true
+	_ev("first_test", {"stage": "witness", "pid": int(p.id)})
+
+
+## Kto wrócił z ciemności, nie pamięta (autorka), więc nie pamięta też peronu, na którym wsiadał ze zmarłym.
+func _ft_wit_forget(p: Dictionary) -> void:
+	if Game.meta == null or typeof(Game.meta.get("v2")) != TYPE_DICTIONARY:
+		return
+	var w = Game.meta.v2.get("ftWit")
+	if typeof(w) == TYPE_DICTIONARY:
+		(w as Dictionary).erase(str(int(p.get("id", -1))))
 
 
 # ---------------------------------------------------------------- podróżnik (Prompt 8)
@@ -8621,7 +8826,7 @@ func chest_theft() -> void:
 # Punkt za samouczek (meta.v2.tutPt) dochodzi dopiero przy pierwszej prawdziwej śmierci.
 
 const L0_ASK_N := 5
-const L0_ORDER := ["room", "ghost", "punch", "pick0", "pick", "win0", "win", "win2", "mercy", "serve", "think2", "look", "talk0", "ask", "demon0", "demon", "ride", "woman", "think3", "out", "over"]
+const L0_ORDER := ["room", "ghost", "punch", "pick0", "pick", "win0", "win", "win2", "mercy", "serve", "think2", "look", "talk0", "ask", "demon0", "demon", "ride", "ride2", "ride3", "woman", "ft44", "think3", "out", "over"]
 
 
 ## Życie 0: czy samouczek doszedł już do danego kroku (poza życiem 0 zawsze tak).
@@ -8706,6 +8911,22 @@ func _l0_think(key: String, fallback: String) -> void:
 		return
 	l.said[key] = true
 	_ev("self_say", {"text": _l0_say([key], fallback)})
+
+
+## Myśl ze `story_v2.thoughts` jako krok samouczka (zwykłe myśli w życiu 0 same nie przychodzą, _think_hit):
+## od razu słowami konduktora, raz na całą grę (meta.v2.thought[id] = -1, jak po zwykłej myśli).
+func _l0_thought(id: String) -> void:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("thought")) != TYPE_DICTIONARY:
+		m.thought = {}
+	if int(m.thought.get(id, 0)) < 0:
+		return
+	for t in Data.story.get("thoughts", []):
+		if String(t.get("id", "")) == id and String(t.get("text", "")) != "":
+			m.thought[id] = -1
+			_ev("self_say", {"text": String(t.text)})
+			return
 
 
 func _l0_hint(key: String) -> void:
@@ -8864,6 +9085,17 @@ func _tick_l0(dt: float) -> void:
 					d.lineWho = "player"
 				_ev("l0_demon", {})
 		"ride":
+			# pierwszy test jest zawsze w samouczku: myśli po daninie (t1, potem t21), dopiero potem kobieta pyta o lekarza
+			if t >= 1.0:
+				if not _ft().is_empty():
+					_l0_thought("t1")
+				_l0_step("ride2")
+		"ride2":
+			if t >= gap:
+				if not _ft().is_empty():
+					_l0_thought("t21")
+				_l0_step("ride3")
+		"ride3":
 			if t >= float(l0_rule("rideWait", 5.0)):
 				var ft := _ft()
 				if ft.is_empty() or String(ft.stage) == "done":
@@ -8874,6 +9106,11 @@ func _tick_l0(dt: float) -> void:
 						_l0_step("woman")
 		"woman":
 			if String(_ft().get("stage", "")) == "done":
+				_l0_step("ft44")
+		"ft44":
+			# pierwsza nieufność do kobiety (myśl t44, wybór autorki 17 grudnia), potem myśl o ucieczce; pociąg czeka (l0_ride_hold)
+			if t >= gap:
+				_l0_thought("t44")
 				_l0_step("think3")
 		"think3":
 			if t >= gap:
@@ -9182,6 +9419,7 @@ func _dark_forget(p: Dictionary) -> void:
 	p.erase("allyNo")
 	p.erase("allyCall")
 	p.erase("allyLeg")
+	_ft_wit_forget(p)
 	var v = _v()
 	if v == null:
 		return
@@ -9728,7 +9966,8 @@ func _radio_tell(p: Dictionary) -> Dictionary:
 
 ## Myśli pod nosem (`story_v2.thoughts`), każda raz na całą grę, w swojej chwili: `ev` rodzaj zdarzenia,
 ## `when` pola zdarzenia, `prefix` początek pola, `n` która to taka chwila. Myśl czeka, aż skończy się rozmowa
-## w tle, i nie wchodzi tuż po innej. W życiu 0 ich nie ma.
+## w tle, i nie wchodzi tuż po innej. W życiu 0 same nie przychodzą: pierwszy test jest zawsze w samouczku, więc
+## jego myśli (t1, t21 po daninie, t44 po śmierci pasażera) pokazuje _tick_l0 jako swoje kroki (_l0_thought), każdą raz.
 func think(id: String) -> void:
 	for t in Data.story.get("thoughts", []):
 		if String(t.get("id", "")) == id:

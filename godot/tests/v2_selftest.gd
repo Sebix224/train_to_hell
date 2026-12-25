@@ -3740,7 +3740,7 @@ func _life0() -> void:
 	ok(String(r.demon.get("stage", "")) == "laugh" and String(r.demon.get("line", "")) == "", "Życie 0: po daninie demon nic nie mówi")
 	Game.demon_act("continue")
 	ok(r.phase == "travel" and String(Cond._l0().step) == "ride", "Życie 0: odjazd 5 → 4")
-	_tick(6.0)
+	_tick(10.0)
 	var w: Dictionary = {}
 	for p in r.passengers:
 		if bool(p.get("ftWoman", false)):
