@@ -40,6 +40,7 @@ var _wc_btn: Button
 var _ctx: HBoxContainer
 var _ctx_key := ""
 var _turbo_tag: Label
+var _slow_tag: Label
 var _status_row2: HBoxContainer
 # stan
 var _cycle_lbl: Label
@@ -231,6 +232,13 @@ func _build_status() -> Control:
 	_turbo_tag.visible = false
 	_turbo_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sr2.add_child(_turbo_tag)
+	# Zwolnienie Z (autorka, 25 grudnia): sama litera klawisza, dopóki zwolnienie trwa
+	_slow_tag = K.lbl("Z", 13, Pal.KARTON_3, "maszyna_b")
+	_slow_tag.tooltip_text = "Zwolnienie [Z]"
+	_slow_tag.mouse_filter = Control.MOUSE_FILTER_STOP
+	_slow_tag.visible = false
+	_slow_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sr2.add_child(_slow_tag)
 	_status_row2 = sr2
 	return chip
 
@@ -413,6 +421,14 @@ func _update(_force: bool) -> void:
 	_ctx_update(loc, vv)
 	var turbo := V.cb("turbo", [], bool(vv.get("turbo", {}).get("on", false)) if typeof(vv.get("turbo")) == TYPE_DICTIONARY else false)
 	_turbo_tag.visible = turbo
+	# zwolnienie: przy stole demona czas i tak stoi
+	var sl = vv.get("slow")
+	var slow_on: bool = V.cb("slow_active", [], typeof(sl) == TYPE_DICTIONARY and bool(sl.get("on", false))) and str(Game.run.phase) != "demon"
+	_slow_tag.visible = slow_on
+	if slow_on:
+		var zk := _key("zwolnienie", "Z")
+		_set_lbl(_slow_tag, zk)
+		_slow_tag.tooltip_text = "Zwolnienie [%s]" % zk
 	# stan
 	var cyc := int(V.c("cycle", [], vv.get("cycle", 0)))
 	_set_lbl(_cycle_lbl, "Cykl %d" % cyc if cyc > 0 else "Koniec cyklu")
@@ -758,6 +774,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("turbo") and V.cb("turbo_unlocked"):
 		V.c("toggle_turbo")
+	elif e.is_action_pressed("zwolnienie") and V.cb("slow_unlocked"):
+		V.c("slow_start")
 	elif e.is_action_pressed("wagon_lewo"):
 		_step_wagon(-1)
 	elif e.is_action_pressed("wagon_prawo"):

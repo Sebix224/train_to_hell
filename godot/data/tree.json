@@ -274,6 +274,17 @@
    "gold": true
   },
   {
+   "id": "x_slow",
+   "branch": "pociag",
+   "name": "Zwolnienie Z",
+   "desc": "Klawisz Z: przez chwilę wszystko dzieje się wolniej. Raz między przystankami.",
+   "base": 15,
+   "growth": 1.6,
+   "max": 5,
+   "life": "slow",
+   "gold": true
+  },
+  {
    "id": "v_wagons",
    "branch": "pociag",
    "name": "Dodatkowy wagon",

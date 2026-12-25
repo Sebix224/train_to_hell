@@ -39,6 +39,10 @@ func stage_seen(key: String) -> bool:
 		return true
 	if key == "cards":
 		return Ext.cards_seen()
+	# Zwolnienie Z (autorka, 25 grudnia) to nie etap fabuły, tylko pomoc na swoje życie (lives.slow): węzeł widać już
+	# na ekranie śmierci przed tym życiem (tam Cond.life_ok mówi o następnym życiu), żeby gracz mógł go użyć w tym życiu.
+	if key == "slow":
+		return Cond.life_ok(key)
 	var need = Cond._rule(["lives", key])
 	return need == null or int(Game.meta.get("loops", 0)) >= int(need)
 

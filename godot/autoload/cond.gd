@@ -98,7 +98,7 @@ func ensure() -> void:
 		"location": "wagon", "wagon": 0, "punching": [], "stamina": float(_rule(["stamina", "max"], 100.0)),
 		"idle": 0.0, "resting": false,
 		"faint": {"state": "none", "t": 0.0, "need": 12, "done": 0, "time": 4.0, "cd": 30.0},
-		"illness": {}, "meds": {}, "auto": {"on": true, "acc": 0.0}, "turbo": false,
+		"illness": {}, "meds": {}, "auto": {"on": true, "acc": 0.0}, "turbo": false, "slowLeft": 0.0, "slowCharge": true,
 		"drone": {"cd": 0.0, "anim": 0.0, "scan": {}}, "plan": {}, "trade": {"station": -1, "offers": []},
 		"machines": {"piec": [], "lab": []}, "built": {}, "cycle": 0, "pech": {"t": 0.0, "s": 0.0},
 		"sky": {"sun": {"x": 0.3, "y": 0.2, "on": true}, "moon": {"x": 0.7, "y": 0.25, "on": false}, "next": 15.0},
@@ -1371,7 +1371,7 @@ func on_talk(res: Dictionary) -> void:
 
 
 # =====================================================================
-# Autokliker i turbo
+# Autokliker, turbo i zwolnienie
 # =====================================================================
 
 func auto_unlocked() -> bool:
@@ -1465,14 +1465,60 @@ func toggle_turbo() -> void:
 	_ev("turbo", {"on": v.turbo})
 
 
-## Mnożnik czasu symulacji (Game.tick). Turbo nie działa przy omdleniu ani u demona.
+## Zwolnienie Z (autorka, 25 grudnia: T dalej przyspiesza, zatrzymanie to za dużo, czasowe zwolnienie może być).
+## Węzeł x_slow w drzewku od 4. życia (lives.slow, Prog.stage_seen): na chwilę wszystko dzieje się wolniej
+## (v2_rules.slow.mul) przez dur + durStep × (poziom − 1) s czasu gry; jedno między przystankami (ładunek wraca w on_arrive).
+func slow_unlocked() -> bool:
+	return Game.run != null and not life0() and mu("x_slow") > 0
+
+
+func slow_active() -> bool:
+	var v = _v()
+	return v != null and float(v.get("slowLeft", 0.0)) > 0.0
+
+
+func slow_ready() -> bool:
+	var v = _v()
+	return slow_unlocked() and not slow_active() and v != null and bool(v.get("slowCharge", true))
+
+
+## Klawisz Z. Tylko w jeździe, na postoju i na czarnym przystanku; nie we śnie, przy omdleniu, przy stole demona ani w scenie.
+func slow_start() -> bool:
+	var r = Game.run
+	var v = _v()
+	if v == null or bool(r.get("over", false)) or not slow_ready() or not can_act():
+		return false
+	if not (r.phase == "travel" or r.phase == "stop" or r.phase == "black"):
+		return false
+	if sleeping() or String(v.faint.state) != "none" or scene_active():
+		return false
+	v.slowLeft = float(_rule(["slow", "dur"], 10.0)) + float(_rule(["slow", "durStep"], 2.5)) * maxi(0, mu("x_slow") - 1)
+	v.slowCharge = false
+	_ev("slow", {"on": true})
+	return true
+
+
+## Zwolnienie mija w czasie gry (dt z Game.tick, już zwolniony).
+func _tick_slow(dt: float) -> void:
+	var v = _v()
+	if v == null or float(v.get("slowLeft", 0.0)) <= 0.0:
+		return
+	v.slowLeft = maxf(0.0, float(v.slowLeft) - dt)
+	if float(v.slowLeft) <= 0.0:
+		_ev("slow", {"on": false})
+
+
+## Mnożnik czasu symulacji (Game.tick). Turbo i zwolnienie nie działają przy omdleniu ani u demona; zwolnienie ma pierwszeństwo przed T.
 func time_scale() -> float:
 	var r = Game.run
 	if r != null and sleeping() and (r.phase == "travel" or r.phase == "stop" or r.phase == "black"):
 		return float(_rule(["sleep", "mul"], 8.0))
-	if r == null or not turbo() or not can_act():
+	if r == null or not can_act():
 		return 1.0
-	if r.phase == "travel" or r.phase == "stop" or r.phase == "black":
+	var moving: bool = r.phase == "travel" or r.phase == "stop" or r.phase == "black"
+	if moving and slow_active():
+		return float(_rule(["slow", "mul"], 0.5))
+	if moving and turbo():
 		return turbo_mul()
 	return 1.0
 
@@ -3358,6 +3404,8 @@ func on_arrive(kind: String) -> void:
 		return
 	var n := int(r.station)
 	v.punching.clear()
+	# Zwolnienie Z: jedno między przystankami
+	v.slowCharge = true
 	# Prompt 9 i 15: demon komentuje w tle (śmiech, a w scenie 6 krótkie komentarze)
 	Demon.on_arrive(kind)
 	if kind == "demon":
@@ -3678,6 +3726,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_auto_window(real)
 	_tick_stamina(dt, real)
 	_tick_sleep(dt, real)
+	_tick_slow(dt)
 	_tick_pstate(dt, real)
 	if String(v.faint.state) == "none":
 		_tick_punch(dt)
@@ -3755,6 +3804,7 @@ func view_v2() -> Dictionary:
 		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
 		"turbo": {"on": turbo(), "unlocked": turbo_unlocked(), "mul": turbo_mul()},
+		"slow": {"on": slow_active(), "ready": slow_ready(), "unlocked": slow_unlocked()},
 		"cycle": int(v.cycle), "pech": float(v.pech.s), "pechRolls": int(v.pech.get("rolls", 0)), "journal": journal_unlocked(),
 		"energy": int(v.get("energy", 0)),
 		"scene": scene(),
