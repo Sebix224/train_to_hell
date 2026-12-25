@@ -1029,6 +1029,11 @@ func _radio_sci_tour(main) -> void:
 	check(not sci.is_empty(), "Naukowiec: wsiadł")
 	await _wait(0.5)
 	await shot("naukowiec_w_wagonie")
+	# gapowicz z autokliku przerwałby rozmowę (zależnie od losowania); ten krok sam ustawia gapowicza niżej
+	for q in r.passengers:
+		if int(q.id) != int(sci.id):
+			q.stow = null
+	main._stow_wait.clear()
 	main.open_dialog(int(sci.id))
 	await _wait(0.5)
 	check(main.dialog_open() and _has_text(main, "Zielona opaska"), "Naukowiec: konduktor zaczyna od opaski")
