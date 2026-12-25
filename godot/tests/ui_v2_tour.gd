@@ -758,9 +758,11 @@ func _main_tour() -> void:
 	# autorka (SCHEMATY.md pkt 9): znaleziony banknot widać w prawdziwej grze; pod okienkiem na środku
 	# i w czasie rozmowy czeka w kolejce, żeby nic go nie zasłoniło
 	check(not hud.bn_showing() and hud.bn_queue.size() == 1, "main: banknot czeka, gdy otwarte jest okienko na środku")
+	var auto_on := _calm(main)
 	main.set_tab("wagon")
 	await _wait(0.3)
 	check(hud.bn_showing(), "main: znaleziony banknot widać po zamknięciu okienka")
+	Game.run.v2.auto.on = auto_on
 	await shot("main_banknot")
 	# prawdziwe kliknięcie w środek banknotu (nic w main go nie zasłania) zamyka go
 	if hud.bn_showing():
@@ -1616,7 +1618,7 @@ func _p16_tour(main) -> void:
 	check(Cond.journal_pax_open(), "P17: kartka otwiera kategorię Pasażerowie")
 	# Prompt 16: „Dziennik: nowy wpis (…)” małym napisem tuż obok ikony dziennika (z lewej) przez kilka sekund;
 	# w trakcie rozmowy (pasek z czyimiś słowami) napis czeka i wraca po niej
-	main.close_dialog()
+	var auto_p16 := _calm(main)
 	Cond._v().thinkQ = []
 	Cond.journal_counts_sync()
 	for _i in 20:
@@ -1639,6 +1641,7 @@ func _p16_tour(main) -> void:
 	main._speech.visible = false
 	await _wait(0.3)
 	check(hud._jnew.is_visible_in_tree(), "P16: napis wraca po rozmowie")
+	Game.run.v2.auto.on = auto_p16
 	hud.open_journal("fabula")
 	await _wait(0.4)
 	check(_has_text(main._overlay, "Sprawdzałem kilka razy: nie ma kierowcy"), "P17: kartki dosłownie w fabule")
@@ -2145,7 +2148,8 @@ func _p10_tour(main) -> void:
 
 func _p11_tour(main) -> void:
 	var r = Game.run
-	main.close_dialog()
+	# bez autokliku: kasowanie czerwonej diody otwierałoby losową rozmowę z gapowiczem w trakcie wyboru zwierzęcia
+	var auto_p11 := _calm(main)
 	if main.hud.is_modal_open():
 		main.hud.close()
 	main._hold = 0.0   # bez 5-sekundowej pauzy po dzienniku z poprzedniej części wycieczki
@@ -2229,6 +2233,9 @@ func _p11_tour(main) -> void:
 		okb.emit_signal("pressed")
 	await _wait(0.4)
 	check(r.pet != null and String(r.pet.name) == "Kostek" and not main.hud.is_modal_open(), "P11: imię nadane")
+	if r.pet == null:
+		Game.run.v2.auto.on = auto_p11
+		return
 	# --- zakładka zwierzaka: umiejętności (już po ulepszeniu czegoś innego)
 	r.pet.bond = 400.0
 	Cond.pet_skill_buy("collect")
@@ -2308,6 +2315,7 @@ func _p11_tour(main) -> void:
 	await _wait(0.3)
 	await shot("p12_maszyna")
 	main.set_tab("wagon")
+	Game.run.v2.auto.on = auto_p11
 
 
 # ---------------------------------------------------------------- Prompt 13/14: przystanek demona, fazy, wybór karty
@@ -2591,3 +2599,15 @@ func _life0_tour() -> void:
 	main.scare(false, 0.5)
 	await _wait(0.18)
 	await shot("l1_28_mini_jumpscare")
+
+
+## Bez losowej rozmowy z gapowiczem w trakcie sprawdzania (autoklik kasuje też czerwoną diodę i otwiera rozmowę,
+## a banknot i napis dziennika słusznie czekają, aż się skończy). Zwraca, czy autoklik był włączony.
+func _calm(main) -> bool:
+	var was := bool(Game.run.v2.auto.get("on", false))
+	Game.run.v2.auto.on = false
+	main._stow_wait.clear()
+	main.close_dialog()
+	main._stow_wait.clear()
+	main.close_dialog()
+	return was
