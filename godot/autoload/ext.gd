@@ -1069,11 +1069,11 @@ func _traitor_act() -> void:
 	if r.pet != null and int(r.pet.watch) > 0 and not Cond.bar_sad() and Rng.chance(float(Game.S.vigil) * 0.5):
 		_log("%s jeży się." % Cond.pet_name(), "bad")
 		return
-	# Czujny wagon (drzewko): zdrajcę szybciej widać (znak nad głową)
-	if Rng.chance(0.1 * Game.mu("v_traitors")) and not t.traitorHint:
-		t.traitorHint = true
+	# Czujny wagon (drzewko): czasem zdrajca rezygnuje z ataku. Znaku nad głową już nie ma (autorka: nic na tacy),
+	# więc bez cichego oznaczania (traitorHint blokowałby potem ślad w traitor_attack); pytanie do autorki czeka.
+	if Rng.chance(0.1 * Game.mu("v_traitors")):
 		return
-	# Prompt 8: trzy ataki (sekundy z biletów, sabotaż kasownika albo okna, zwierzak)
+	# Prompt 8: ataki (sekundy z biletów, sabotaż kasownika albo okna, nóż); zwierzaka zdrajca nie rusza
 	Cond.traitor_attack(t)
 
 
