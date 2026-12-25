@@ -1066,7 +1066,7 @@ func _radio_sci_tour(main) -> void:
 		if int(p.id) != int(sci.id) and p.get("stow") == null and not bool(p.get("sciTalk", false)):
 			stw = p
 			break
-	var stories: Array = Ext._lines(["stowaways"])
+	var stories: Array = Ext.stow_pool()
 	if not stw.is_empty() and not stories.is_empty():
 		stw.stow = stories[0].id
 		Bus.v2_event.emit("stow", {"pid": int(stw.id)})

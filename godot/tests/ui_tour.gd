@@ -526,7 +526,8 @@ func _xtour() -> void:
 	if r.passengers.size() > 3:
 		r.passengers[0].ticket = true
 		r.passengers[1].ticket = true
-		var st: Array = Data.x.c.get("stowaways", [])
+		# historia z puli losowania; kłamca, bo po jego wyrzuceniu dawniej była narracja (pieniądze, „prawda”)
+		var st: Array = Ext.stow_pool().filter(func(s): return not bool(s.get("honest", true)))
 		if not st.is_empty():
 			r.passengers[2].stow = st[0].id
 	for i in 3:
@@ -552,6 +553,9 @@ func _xtour() -> void:
 		await shot("x_stow")
 		await press_in(main._dialog, "Wyrzuć")
 		await _wait(0.2)
+		# odpowiedź autorki: bez narracji po wyrzuceniu pasażera
+		if main.dialog_open() and int(main._dlg_pid) == stow_pid:
+			errors.append("po wyrzuceniu gapowicza została narracja")
 		await shot("x_judge")
 		main.close_dialog()
 	# Prompt 28: czerwona dioda zaczyna rozmowę sama

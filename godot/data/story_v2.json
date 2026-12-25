@@ -303,9 +303,9 @@
     "Brass Alley to świat pary, kominów i kół zębatych.",
     "Syreny fabryczne wyznaczają porę na wszystko, nawet na sen.",
     "Pensje wypłaca się w parze zamkniętej w butlach.",
-    "Ludzie z Zaułka jadą do pracy i naprawdę w to wierzą.",
+    "Ludzie z Brass Alley jadą do pracy i naprawdę w to wierzą.",
     "Dym i zmierzch są tam fioletowe.",
-    "W drodze do Zaułka latają mosiężne sępy. Groźne przy otwartym oknie.",
+    "W drodze do Brass Alley latają mosiężne sępy. Groźne przy otwartym oknie.",
     "Na peronie: sprężyny, gwoździe, płyty, kable. Rzadziej kartki i pieniądze. Czasem kwiat."
    ],
    "czern1": [
@@ -322,8 +322,8 @@
     "Nikt nie podnosi głosu, bo szkło pęka.",
     "Okna w szklanych wieżach jaśnieją, gdy ktoś wraca.",
     "Szklarze płacą banknotami tak cienkimi, że widać przez nie dłoń.",
-    "W Ogrodach rośnie kwiat, którego liście przywracają przytomność.",
-    "W drodze do Ogrodów leci szklany rój. Zamknięta szyba go zatrzyma.",
+    "W Glass Gardens rośnie kwiat, którego liście przywracają przytomność.",
+    "W drodze do Glass Gardens leci szklany rój. Zamknięta szyba go zatrzyma.",
     "Na peronie: pieniądze, ubrania, kartki. Rzadziej kable i sprężyny. Rośnie tu kwiat."
    ],
    "czern2": [
@@ -600,7 +600,7 @@
   "pocket": "Ostatni bilet skasowany. W kieszeni jest złożona karteczka, której przed chwilą tam nie było.",
   "note": {
    "title": "Karteczka od naukowca",
-   "front": "Tunel trzyma otwarty ujemna energia. Odwróć jej znak, a stanie się dodatnia, czyli zwykłą masą. Masa spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do jądra wszechświata. Tunel się zapadnie, a wszystko w środku ocaleje.\nMaszyna: rama z płyt, sprężyny na napięcie, części na rdzeń, złoto na styki, osobliwości na zapłon. My mówiliśmy na to: ładunek egzotyczny.\nZbuduje ją ktoś, kto umie budować. Przeliczy ktoś, kto umie liczyć. Resztę wie ten, kto rzuca kośćmi. Wysłuchaj jego historii.\nOdpalić tylko na Stacji Kości.",
+   "front": "Tunel trzyma otwarty ujemna energia. Odwróć jej znak, a stanie się dodatnia, czyli zwykłą masą. Masa spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do jądra wszechświata. Tunel się zapadnie, a wszystko w środku ocaleje.\nMaszyna: rama z płyt, sprężyny na napięcie, części na rdzeń, złoto na styki, osobliwości na zapłon. My mówiliśmy na to: ładunek egzotyczny.\nZbuduje ją ktoś, kto umie budować. Przeliczy ktoś, kto umie liczyć. Resztę wie ten, kto rzuca kośćmi. Wysłuchaj jego historii.\nOdpalić tylko na Bone Station.",
    "back": "Szukaj więcej notek."
   }
  },
@@ -841,7 +841,6 @@
    "Słońce tutaj wschodzi, kiedy chce. Wczoraj wzeszło dwa razy pod rząd. Kogut sąsiada oszalał.",
    "Za każdy przejazd oddaję sekundę. Policzyłem kiedyś, ile mi ich zostało. Przestałem liczyć.",
    "Mówią, że sekunda to nic. To niech mi oddadzą wszystkie, które już zebrał pański kasownik.",
-   "Pracuję w Brass Alley przy kotłach. Wracam do domu w Glass Gardens. Żona mówi, że wracam co dzień starszy o rok.",
    "Dzieci tutaj nie pytają, ile mają lat. Pytają, ile im zostało.",
    "Księżyc dzisiaj wisiał obok słońca jak niechciany gość. Nikt w wagonie nie powiedział ani słowa.",
    "Mój dziadek jechał tym pociągiem. Mój wnuk pewnie też będzie. Może nawet w tym samym wagonie co ja, w tej samej chwili.",

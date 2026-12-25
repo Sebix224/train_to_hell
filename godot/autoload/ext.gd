@@ -312,7 +312,7 @@ func _tick_travel(dt: float) -> void:
 		for fp in _free_passengers():
 			if bool(fp.get("gapa", false)) and not Cond.pax_special(fp):
 				free2.append(fp)
-		var stories := _lines(["stowaways"])
+		var stories := stow_pool()
 		if not free2.is_empty() and not stories.is_empty():
 			var p: Dictionary = Rng.pick(free2)
 			p.stow = Rng.pick(stories).id
@@ -542,6 +542,16 @@ func punch(pid, x, y) -> void:
 	Bus.sfx.emit("punch")
 
 
+## Historie do losowania dla nowego gapowicza: bez wyłączonych ("off": true), bo przeczą decyzjom autorki.
+## Wyłączone zostają w pliku, żeby stary zapis z takim p.stow dalej działał (stow_story, judge).
+func stow_pool() -> Array:
+	var out := []
+	for s in _lines(["stowaways"]):
+		if typeof(s) == TYPE_DICTIONARY and not bool(s.get("off", false)):
+			out.append(s)
+	return out
+
+
 func stow_story(pid) -> Dictionary:
 	var p := _passenger(pid)
 	if p.is_empty() or p.stow == null:
@@ -579,10 +589,9 @@ func judge(pid, let_pass: bool) -> Dictionary:
 		if s.id == p.stow:
 			story = s
 	var honest: bool = story.get("honest", true)
-	var truth: String = story.get("truth", "")
 	p.stow = null
 	p.gapa = false
-	var res := {"honest": honest, "truth": "", "text": ""}
+	var res := {"honest": honest, "text": ""}
 	if let_pass:
 		if honest:
 			_respect(3.0)
@@ -598,7 +607,7 @@ func judge(pid, let_pass: bool) -> Dictionary:
 	else:
 		Cond.people_gone(p)
 		r.passengers.erase(p)
-		res.truth = truth
+		# odpowiedź autorki: bez narracji po wyrzuceniu pasażera (bez „prawdy” i bez zdania o pieniądzach; pieniądze zostają)
 		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona; ludzie w wagonie mają swoje zdanie
 		if honest:
 			_respect(-6.0)
@@ -608,7 +617,6 @@ func judge(pid, let_pass: bool) -> Dictionary:
 			_pt(10)
 			var cash := float(Rng.irange(8, 20))
 			Game.add("pieniadze", cash)
-			res.text = "Z kieszeni wypadają cudze pieniądze: +%s." % Pal.fmt(cash)
 	_ev("judge", res)
 	return res
 

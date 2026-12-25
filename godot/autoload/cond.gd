@@ -8187,7 +8187,7 @@ func led_state() -> String:
 
 ## Czerwona dioda: pasażer nie dał sekundy życia i staje się gapowiczem (decyzja jak przy gapowiczu).
 func stow_from_ticket(p: Dictionary) -> bool:
-	var stories: Array = Ext._lines(["stowaways"])
+	var stories: Array = Ext.stow_pool()
 	if stories.is_empty() or p.get("stow") != null:
 		return false
 	p.stow = Rng.pick(stories).id

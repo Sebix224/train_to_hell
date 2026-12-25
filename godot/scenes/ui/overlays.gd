@@ -397,8 +397,6 @@ func _judge(pid: int, let_pass: bool) -> void:
 	var v: VBoxContainer = s[1]
 	v.add_child(_h2(title, false))
 	v.add_child(_p(str(res.get("text", "")), false))
-	if str(res.get("truth", "")) != "":
-		v.add_child(K.lbl("Prawda: " + str(res.truth), 13, Pal.INK_2, "maszyna", true))
 	_btns(v).add_child(K.btn("Dalej", "lamp", func(): ui.hide_overlay()))
 	ui.show_overlay(s[0])
 

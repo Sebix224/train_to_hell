@@ -1991,7 +1991,8 @@ func _dialog_pick(opt_id: String) -> void:
 	if opt_id == "stow_out" or opt_id == "stow_pass":
 		var jr: Dictionary = Ext.judge(pid, opt_id == "stow_pass")
 		refresh_panel(true)
-		res = {"text": str(jr.get("text", "")), "small": str(jr.get("truth", "")), "close": true}
+		# odpowiedź autorki: bez narracji po wyrzuceniu pasażera (bez „prawdy”); po „Przepuść” zostaje układ z demonem
+		res = {"text": str(jr.get("text", "")), "close": true}
 	elif Cond.has_method("dialog_choose"):
 		var rr = Cond.dialog_choose(pid, opt_id)
 		res = rr if typeof(rr) == TYPE_DICTIONARY else {}
