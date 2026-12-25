@@ -290,3 +290,17 @@ func _keys(t) -> void:
 	Settings.rebind("okno", z)
 	t.ok(Settings._key_used("zwolnienie", z), "Zwolnienie: rozpoznaje Z zajęte przez inną akcję")
 	Settings.reset_keys()
+	# Prompt 31: zamiana klawiszy w ustawieniach przed 4. życiem nie nazywa ukrytego zwolnienia
+	var ms = load("res://scenes/ui/menu_settings.gd").new()
+	_start(2, 0)
+	ms.rebuild()
+	ms.capture_key("okno", z)
+	t.ok(Settings.key_text("okno") == "Z" and Settings.key_text("zwolnienie") != "Z" and not String(ms._info.text).contains("Zwolnienie"),
+		"Zwolnienie: w 3. życiu zamiana klawisza Z bez nazwy zwolnienia (%s)" % String(ms._info.text))
+	Settings.reset_keys()
+	_start(3, 0)
+	ms.rebuild()
+	ms.capture_key("okno", z)
+	t.ok(String(ms._info.text).contains("Zwolnienie"), "Zwolnienie: od 4. życia zamiana klawisza Z je nazywa")
+	Settings.reset_keys()
+	ms.free()
