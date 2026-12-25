@@ -265,7 +265,8 @@ func _tour() -> void:
 	await _wait(0.3)
 	await shot("tab_wagon_handel")
 
-	# dron: wysyłka
+	# dron: wysyłka (autorka: dron tylko na postoju)
+	r.phase = "stop"
 	Game.run.v2.drone.cd = 0.0
 	Game.run.v2.drone.anim = 0.0
 	hud.open("drone")
@@ -1613,6 +1614,31 @@ func _p16_tour(main) -> void:
 	hud.close()
 	await _wait(0.3)
 	check(Cond.journal_pax_open(), "P17: kartka otwiera kategorię Pasażerowie")
+	# Prompt 16: „Dziennik: nowy wpis (…)” małym napisem tuż obok ikony dziennika (z lewej) przez kilka sekund;
+	# w trakcie rozmowy (pasek z czyimiś słowami) napis czeka i wraca po niej
+	main.close_dialog()
+	Cond._v().thinkQ = []
+	Cond.journal_counts_sync()
+	for _i in 20:
+		main._speech.visible = false
+		await _wait(0.2)
+		if hud._jnew.is_visible_in_tree():
+			break
+	check(hud._jnew.is_visible_in_tree() and String(hud._jnew.text).begins_with("Dziennik: nowy wpis ("), "P16: napis o nowym wpisie w dzienniku")
+	if hud._jnew.is_visible_in_tree():
+		var jr: Rect2 = hud._jnew.get_global_rect()
+		var bkr: Rect2 = hud._book.get_global_rect()
+		check(jr.end.x <= bkr.position.x and jr.end.x >= bkr.position.x - 16.0 and absf(jr.get_center().y - bkr.get_center().y) <= 3.0, "P16: napis tuż obok ikony dziennika (z lewej), nie na środku")
+		# na postoju nad ikoną stoi przycisk „Odjazd”: napis nie może na niego wchodzić
+		check(not jr.intersects(main._depart.get_global_rect()), "P16: napis nie zasłania przycisku „Odjazd”")
+	await shot("p16_nowy_wpis")
+	main._speech_t = 5.0
+	main._speech.visible = true
+	await _wait(0.3)
+	check(not hud._jnew.is_visible_in_tree(), "P16: napis nie w trakcie rozmowy")
+	main._speech.visible = false
+	await _wait(0.3)
+	check(hud._jnew.is_visible_in_tree(), "P16: napis wraca po rozmowie")
 	hud.open_journal("fabula")
 	await _wait(0.4)
 	check(_has_text(main._overlay, "Sprawdzałem kilka razy: nie ma kierowcy"), "P17: kartki dosłownie w fabule")
@@ -2081,8 +2107,12 @@ func _p10_tour(main) -> void:
 	p8.flower = true
 	Game.meta.upgrades["v_drone"] = maxi(1, int(Game.meta.upgrades.get("v_drone", 0)))
 	Game.calc()
+	# autorka: dron tylko na postoju (pociąg stoi; bez odjazdu w czasie zrzutu)
+	r.phase = "stop"
+	r.stopLeft = 30.0
 	r.v2.drone.cd = 0.0
 	r.v2.drone.anim = 0.0
+	check(Cond.drone_ready(), "dron gotowy na postoju")
 	Cond._drone_compute()
 	main.hud.open("drone")
 	await _wait(0.4)
@@ -2091,6 +2121,7 @@ func _p10_tour(main) -> void:
 	main.hud.close()
 	await _wait(0.2)
 	# --- ludzie na peronie: wysiadający idą do miasta, wsiadający przychodzą od miasta
+	r.phase = "travel"
 	Game.arrive()
 	r.flow = {"off": 6, "on": 6, "st": int(r.station)}
 	await _wait(2.6)

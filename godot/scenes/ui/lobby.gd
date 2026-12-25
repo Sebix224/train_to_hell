@@ -227,7 +227,7 @@ func refresh() -> void:
 		else:
 			var sm: Dictionary = s.get("summary", {})
 			if bool(sm.get("inRun", false)):
-				info = "Zapis %d · stacja %d · cykl %d" % [i, int(sm.get("station", 0)), int(sm.get("cycle", 0))]
+				info = "Zapis %d · stacja %d · cykl %d" % [i, int(sm.get("stop", sm.get("station", 0))), int(sm.get("cycle", 0))]
 			else:
 				info = "Zapis %d · między pętlami" % i
 	_play_sub.text = info

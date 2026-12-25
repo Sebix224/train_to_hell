@@ -65,10 +65,12 @@ func _row(s: Dictionary, last: int) -> Control:
 			# gra ukończona: słowa autorki z ostatniej animacji
 			line1 = "Ciąg dalszy nastąpi"
 		elif bool(sm.get("inRun", false)):
-			line1 = "Stacja %d · podróż %d · cykl %d" % [int(sm.get("station", 0)), int(sm.get("journey", 0)), int(sm.get("cycle", 0))]
+			# numer przystanku z rozkładu (Save.slots: stop), jak w pauzie; bez niego dawny licznik
+			line1 = "Stacja %d · podróż %d · cykl %d" % [int(sm.get("stop", sm.get("station", 0))), int(sm.get("journey", 0)), int(sm.get("cycle", 0))]
 		else:
 			line1 = "Między pętlami"
-		var line2 := "Pętle: %d · najdalej: stacja %d · punkty: %s" % [int(sm.get("loops", 0)), int(sm.get("bestStation", 0)), Pal.fmt(int(sm.get("echoes", 0)))]
+		# „najdalej: stacja” pokazywało licznik przejechanych przystanków (po kilku godzinach np. 37), nie przystanek: usunięte
+		var line2 := "Pętle: %d · punkty: %s" % [int(sm.get("loops", 0)), Pal.fmt(int(sm.get("echoes", 0)))]
 		if i == last:
 			line2 += " · ostatnio grany"
 		main_btn = K.btn(line1 + "\n" + line2, "choice_dark", func(): ui.lobby_load_slot(i))

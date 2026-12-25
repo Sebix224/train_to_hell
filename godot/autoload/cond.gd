@@ -38,6 +38,7 @@ func _ensure_meta() -> void:
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
+	_journal_fix_old(m.v2)
 	# życie 0 (samouczek z duchem): stare zapisy, już po pierwszych przystankach, do niego nie wracają
 	if not m.v2.has("life0Done"):
 		var st = m.get("stats", {})
@@ -1564,9 +1565,10 @@ func drone_unlocked() -> bool:
 	return mu("v_drone") > 0
 
 
+## Autorka (18 grudnia): dron ma sens tylko, gdy pociąg stoi na peronie (postój), więc startuje tylko wtedy.
 func drone_ready() -> bool:
 	var v = _v()
-	return drone_unlocked() and v != null and float(v.drone.cd) <= 0.0 and float(v.drone.anim) <= 0.0
+	return drone_unlocked() and v != null and str(Game.run.phase) == "stop" and float(v.drone.cd) <= 0.0 and float(v.drone.anim) <= 0.0
 
 
 func drone_launch() -> bool:
@@ -2298,11 +2300,9 @@ func journal_story() -> Array:
 	if not journal_unlocked():
 		return out
 	out.append({"title": _jt("firstTitle", "Pierwsza strona"), "text": _jt("firstPage", "")})
+	# notes() ma już kartki kn_* (druga pętla po nich dawała każdą kartkę dwa razy; stare liczniki: _journal_fix_old)
 	for nt in notes():
 		out.append({"title": String(nt.get("title", "Kartka")), "text": String(nt.get("text", ""))})
-	for c in _cnotes():
-		if bool(Game.meta.v2.found.get(String(c.id), false)):
-			out.append({"title": String(c.get("title", "Kartka")), "text": String(c.get("text", ""))})
 	for sid in ["s1", "s2", "s3", "s4", "s5", "s6a", "s7"]:
 		if not Demon.seen(sid):
 			continue
@@ -2475,7 +2475,29 @@ func journal_counts_sync(silent: bool = false) -> void:
 		for c in J_CATS:
 			if int(cn.get(c, 0)) > int(last.get(c, 0)) and int(cn.get(c, 0)) > 0:
 				_log(_jt("new", "Dziennik: nowy wpis ({cat}).").replace("{cat}", String(names.get(c, c))), "info")
+				# pasek zdarzeń jest ukryty (Prompt 27): napis przy ikonie dziennika pokazuje HUD (v2_hud)
+				_ev("journal_new", {"cat": String(names.get(c, c)), "id": c})
 	m.jCount = cn
+
+
+## Stare zapisy: kartki kn_* były w „Fabule” dwa razy (journal_story). Raz zmniejszamy zapisane liczniki
+## przeczytanych stron (jSeen) i powiadomień (jCount) o te podwójne strony, żeby nowe strony dalej dostawały
+## „•” i powiadomienie. Nowa gra: liczników jeszcze nie ma, zostaje tylko znacznik.
+func _journal_fix_old(mv: Dictionary) -> void:
+	if mv.has("jFabFix"):
+		return
+	mv.jFabFix = true
+	var fd = mv.get("found", {})
+	var dup := 0
+	for c in _cnotes():
+		if typeof(fd) == TYPE_DICTIONARY and bool(fd.get(String(c.id), false)):
+			dup += 1
+	if dup <= 0:
+		return
+	for key in ["jSeen", "jCount"]:
+		var d = mv.get(key)
+		if typeof(d) == TYPE_DICTIONARY and d.has("fabula"):
+			d.fabula = maxi(0, int(d.fabula) - dup)
 
 
 ## Wspomnienia gracza: pamięta całe swoje dawne życie, ale nic o tym świecie.
@@ -3456,9 +3478,7 @@ func on_depart() -> void:
 			v.pickups.remove_at(i)
 	if is_worker_station(int(Game.run.station)):
 		_ev("worker_stop", {"on": false, "text": _say(["workerStop", "end"], "Koniec postoju. Pokój zamknięty.")})
-	if drone_unlocked() and float(v.drone.anim) <= 0.0:
-		v.drone.cd = 0.0
-		drone_launch()
+	# dron nie startuje sam przy odjeździe: tylko na postoju, wysłany przez gracza (drone_ready)
 
 
 ## Autorka (17 grudnia): więcej nagłych śmierci w wagonie, takich jak przy pierwszym teście (bez rany: zdrajca

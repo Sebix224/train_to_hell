@@ -99,12 +99,13 @@ func stop_off() -> int:
 	return int(Game.run.get("stopOff", 0)) if Game != null and Game.run != null else 0
 
 
-func stop_no(n: int) -> int:
+## off: przesunięcie rozkładu z innego zapisu (ekran zapisów); -1 = bieżąca pętla (run.stopOff).
+func stop_no(n: int, off: int = -1) -> int:
 	var a := route_first()
 	var b := route_last()
 	if n < a:
 		return mini(b, a + (a - n))
-	var k := (n + stop_off() - a) % day_len()
+	var k := (n + (stop_off() if off < 0 else off) - a) % day_len()
 	return a + k if k <= b - a else a + day_len() - k
 
 

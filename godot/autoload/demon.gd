@@ -472,7 +472,9 @@ func save_note(text: String, kind: String) -> bool:
 	for s in dm.saved:
 		if String(s.get("text", "")) == text and String(s.get("kind", "")) == kind and int(s.get("station", -1)) == (int(Game.run.station) if Game.run != null else 0):
 			return false
-	dm.saved.append({"text": text, "kind": kind, "station": int(Game.run.station) if Game.run != null else 0})
+	# station: licznik (porównanie wyżej); stop: numer przystanku z rozkładu do wpisu w dzienniku
+	var sn := int(Game.run.station) if Game.run != null else 0
+	dm.saved.append({"text": text, "kind": kind, "station": sn, "stop": Data.stop_no(sn)})
 	if kind == "laugh":
 		dm.laughs = int(dm.laughs) + 1
 		if int(dm.laughs) >= int(_rule("laughTopic", 3)):

@@ -548,6 +548,9 @@ static func drone(refresh: Callable = Callable()) -> Control:
 		status = "Dron leci przodem. Raport za chwilę."
 	elif cdv > 0.0:
 		status = "Dron się ładuje: %s." % V.sec(cdv)
+	elif not ready:
+		# autorka (18 grudnia): dron tylko na postoju; w czasie jazdy przycisk nieaktywny, bez „Możesz go wysłać.”
+		status = "Dron czeka w luku."
 	col.add_child(K.ink(status, 12, true))
 	col.add_child(K.ink("Dalsze stacje to przewidywania. Najbliższą dron widzi dokładnie."))
 	var lb := K.btn("Wyślij drona", "lamp", _do(func(): V.c("drone_launch", [], false), refresh), "Zwiad następnych stacji.")
@@ -561,14 +564,15 @@ static func drone(refresh: Callable = Callable()) -> Control:
 	if sts.is_empty() and not busy:
 		out.append(_note("Nie ma jeszcze raportu. Wyślij drona."))
 	var at := int(scan.get("at", -1))
+	# numery przystanków z rozkładu (trasa 2–17), nie licznik przejechanych przystanków
 	if at >= 0 and Game.run != null and at != int(Game.run.station) and not sts.is_empty():
-		out.append(_note("Raport z okolic stacji %d. Mógł się zdezaktualizować." % at))
+		out.append(_note("Raport z okolic stacji %d. Mógł się zdezaktualizować." % Data.stop_no(at)))
 	for s in sts:
 		var t := K.ticket(false, Pal.CZERN)
 		var c2 := K.vbox(3)
 		t.add_child(c2)
 		var kind := str(s.get("kind", ""))
-		var head := "Stacja %d · %s" % [int(s.get("n", 0)), str(s.get("name", "?"))]
+		var head := "Stacja %d · %s" % [Data.stop_no(int(s.get("n", 0))), str(s.get("name", "?"))]
 		c2.add_child(K.spread(K.head(head, 13), K.tag(KIND.get(kind, kind), "warn" if kind != "safe" else "")))
 		var guess := str(s.get("guess", ""))
 		if guess != "":

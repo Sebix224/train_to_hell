@@ -327,6 +327,7 @@ func _process(delta: float) -> void:
 	_pulse_room(delta)
 	_tick_energy(delta)
 	_bn_tick(delta)
+	_jnew_tick(delta)
 	if _t > 0.0:
 		return
 	_t = 0.2
@@ -1212,6 +1213,9 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"drone":
 			if txt != "":
 				_toast(txt)
+		"journal_new":
+			# Prompt 16: nowy wpis w dzienniku, mały napis przy ikonie dziennika (kolejka: _jnew_tick)
+			_jnew_add(str(info.get("id", "")), str(info.get("cat", "")))
 		"worker_stop":
 			if bool(info.get("on", false)):
 				var sub := txt if txt != "" else "Dłuższy postój. Możesz zajrzeć do swojego pokoju [%s]." % _key("pokoj", "K")
@@ -1614,6 +1618,118 @@ func _build_book() -> void:
 	_book.offset_bottom = -10
 	_book.visible = false
 	add_child(_book)
+	# Prompt 16: „Dziennik: nowy wpis (kategoria).” małym napisem tuż obok ikony dziennika, z lewej, na jej wysokości
+	# (nie na środku ekranu; nad ikoną na postoju stoi „Odjazd”, main._depart); dziecko przycisku, więc zawsze stoi
+	# przy nim i znika razem z nim
+	_jnew = K.lbl("", 12, Pal.LILIA, "maszyna_b")
+	_jnew.name = "JournalNew"
+	_jnew.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_jnew.add_theme_color_override("font_outline_color", Pal.CZERN)
+	_jnew.add_theme_constant_override("outline_size", 4)
+	_jnew.anchor_left = 0.0
+	_jnew.anchor_right = 0.0
+	_jnew.anchor_top = 0.5
+	_jnew.anchor_bottom = 0.5
+	_jnew.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_jnew.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_jnew.offset_left = -8.0
+	_jnew.offset_right = -8.0
+	_jnew.offset_top = 0.0
+	_jnew.offset_bottom = 0.0
+	_jnew.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_jnew.visible = false
+	_book.add_child(_jnew)
+
+
+# ---------------------------------------------------------------- Prompt 16: powiadomienie o nowym wpisie
+
+## Ile sekund widać napis o nowym wpisie.
+const JNEW_SEC := 4.0
+var _jnew: Label
+## kategorie czekające na napis, po kolei: [{id, cat}]
+var _jnew_q: Array = []
+var _jnew_left := 0.0
+var _jnew_id := ""
+## napis przerwany rozmową, sceną albo okienkiem (po powrocie sprawdzamy, czy wpis nie jest już przeczytany)
+var _jnew_held := false
+
+
+func _jnew_add(id: String, cat: String) -> void:
+	if cat == "":
+		return
+	if id == _jnew_id and _jnew_left > 0.0:
+		_jnew_left = JNEW_SEC
+		return
+	for e in _jnew_q:
+		if str(e.get("id", "")) == id:
+			return
+	_jnew_q.append({"id": id, "cat": cat})
+
+
+## Nie w trakcie rozmowy (okno rozmowy albo pasek z czyimiś słowami), sceny, przy stole demona, w pauzie
+## ani pod okienkiem: wtedy napis czeka i pokazuje się po zamknięciu (nie przepada).
+func _jnew_wait() -> bool:
+	if not V.run_ok() or _book == null or not _book.visible or _main_paused() or is_modal_open():
+		return true
+	if str(Game.run.phase) == "demon" or V.cb("scene_active") or (scene_ov != null and scene_ov.visible) or (qte != null and qte.visible):
+		return true
+	if ui == null:
+		return false
+	if ui.has_method("dialog_open") and ui.dialog_open():
+		return true
+	if ui.has_method("overlay_visible") and ui.overlay_visible():
+		return true
+	if ui.has_method("sheet_open") and ui.sheet_open():
+		return true
+	for k in ["_speech", "demon"]:
+		var n = ui.get(k)
+		if n is CanvasItem and is_instance_valid(n) and n.visible:
+			return true
+	return false
+
+
+## Kategoria ma jeszcze nieprzeczytane wpisy (gracz mógł ją otworzyć, zanim napis się pokazał).
+func _jnew_fresh(id: String) -> bool:
+	for c in V.ca("journal_cats"):
+		if str(c.get("id", "")) == id:
+			return bool(c.get("fresh", false))
+	return false
+
+
+func _jnew_next() -> void:
+	_jnew_id = ""
+	# tekst autorki (story_v2.journal.new); pusty = bez napisu
+	var tpl := V.line(["journal", "new"], 0, "")
+	while not _jnew_q.is_empty():
+		var e: Dictionary = _jnew_q.pop_front()
+		if tpl == "" or not _jnew_fresh(str(e.id)):
+			continue
+		_jnew.text = tpl.replace("{cat}", str(e.cat))
+		_jnew_id = str(e.id)
+		_jnew_left = JNEW_SEC
+		return
+
+
+func _jnew_tick(delta: float) -> void:
+	if _jnew == null:
+		return
+	if _jnew_left <= 0.0 and _jnew_q.is_empty():
+		if _jnew.visible:
+			_jnew.visible = false
+		return
+	if _jnew_wait():
+		_jnew.visible = false
+		_jnew_held = _jnew_left > 0.0
+		return
+	if _jnew_held:
+		_jnew_held = false
+		if not _jnew_fresh(_jnew_id):
+			_jnew_left = 0.0
+	if _jnew_left <= 0.0:
+		_jnew_next()
+	_jnew.visible = _jnew_left > 0.0
+	if _jnew.visible:
+		_jnew_left -= delta
 
 
 static func book_icon() -> Texture2D:

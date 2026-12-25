@@ -128,16 +128,25 @@ func slots() -> Array:
 		var m: Dictionary = data.meta
 		var r = data.get("run")
 		var st := int(r.station) if r != null else 0
+		var stop := stop_of(r)
 		var cyc := 0
 		if r != null and typeof(r.get("v2")) == TYPE_DICTIONARY:
 			cyc = int(r.v2.get("cycle", 0))
 		out.append({"slot": i, "empty": false, "summary": {
-			"station": st, "journey": int(r.journey) if r != null else 0, "cycle": cyc,
+			"station": st, "stop": stop, "journey": int(r.journey) if r != null else 0, "cycle": cyc,
 			"loops": int(m.get("loops", 0)), "savedAt": float(m.get("savedAt", 0)), "inRun": r != null,
 			"bestStation": int(m.get("bestStation", 0)), "echoes": int(m.get("echoes", 0)),
 			"done": bool(m.get("part1Done", false)),
 		}})
 	return out
+
+
+## Numer przystanku z rozkładu (trasa 2–17, jak w pauzie) dla pętli z pliku zapisu, a nie licznik przejechanych
+## przystanków. Zapisy sprzed run.stopOff liczą bez przesunięcia, tak jak gra (Data.stop_off). Bez pętli: 0.
+func stop_of(r) -> int:
+	if typeof(r) != TYPE_DICTIONARY:
+		return 0
+	return Data.stop_no(int(r.get("station", 0)), maxi(0, int(r.get("stopOff", 0))))
 
 
 func last_slot() -> int:

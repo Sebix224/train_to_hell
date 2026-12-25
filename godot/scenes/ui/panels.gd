@@ -592,7 +592,8 @@ func _demon_notes(obs: Array, saved: Array, saved_title: String) -> Control:
 		var kinds: Dictionary = Data.story.get("demon", {}).get("savedKinds", {})
 		for e in saved:
 			var k := str(kinds.get(str(e.get("kind", "")), ""))
-			col.add_child(K.lbl("„%s” · %s, stacja %d" % [str(e.get("text", "")), k, int(e.get("station", 0))], 12, Pal.INK_2, "maszyna", true))
+			# numer przystanku z rozkładu (stop); stare wpisy bez niego: dawny licznik
+			col.add_child(K.lbl("„%s” · %s, stacja %d" % [str(e.get("text", "")), k, int(e.get("stop", e.get("station", 0)))], 12, Pal.INK_2, "maszyna", true))
 	return t
 
 

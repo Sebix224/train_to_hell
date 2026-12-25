@@ -1049,7 +1049,10 @@ func _run_all() -> void:
 	Cond.toggle_turbo()
 	r.station = st_keep
 	r.v2.drone.cd = 0.0
+	# autorka: dron startuje tylko na postoju (pakiet D)
+	r.phase = "stop"
 	ok(Cond.drone_launch(), "dron startuje")
+	r.phase = "travel"
 	_tick(6.0)
 	var scan := Cond.drone_scan()
 	ok(scan.has("stations") and scan.stations.size() == 2, "dron widzi 2 stacje")
