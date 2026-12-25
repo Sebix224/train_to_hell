@@ -89,9 +89,10 @@ func _make() -> bool:
 func _recipe(t) -> void:
 	var rec := _rec()
 	var inn: Dictionary = rec.get("in", {})
-	var real: bool = inn.size() == 3 and int(inn.get("kawa", 0)) == 4 and int(inn.get("woda", 0)) == 1 and int(inn.get("ryz", 0)) == 1
+	# autorka (18 grudnia): „prawdziwe, nie z ryżu: kofeina z kawy”
+	var real: bool = inn.size() == 2 and int(inn.get("kawa", 0)) == 4 and int(inn.get("woda", 0)) == 1
 	t.ok(real and int((rec.get("out", {}) as Dictionary).get("tabl_kof", 0)) == 2 and bool(rec.get("przepis", false)),
-		"Przepis: tabletki z kofeiną z 4 ziaren kawy, wody i ryżu (spoiwo), 2 sztuki %s" % str(inn))
+		"Przepis: tabletki z kofeiną z 4 ziaren kawy i wody, bez ryżu, 2 sztuki %s" % str(inn))
 	var no_ally: Array = []
 	for mid in Data.v2.machines.keys():
 		for def in Data.v2.machines[mid]:
@@ -102,10 +103,10 @@ func _recipe(t) -> void:
 	var in_case := {}
 	for e in first:
 		in_case[String(e.get("id", ""))] = true
-	t.ok(in_case.has("ryz") and in_case.has("kawa") and in_case.has("woda"), "Przepis: ryż, kawa i woda są w walizkach od początku gry")
+	t.ok(in_case.has("kawa") and in_case.has("woda"), "Przepis: kawa i woda są w walizkach od początku gry")
 	_life(1)
-	var had: float = Cond._have_n("ryz")
-	t.ok(Cond._suit_give({"id": "ryz", "n": [1, 1]}) != "" and Cond._have_n("ryz") == had + 1.0, "Przepis: ryż z walizki trafia do ekwipunku")
+	var had: float = Cond._have_n("kawa")
+	t.ok(Cond._suit_give({"id": "kawa", "n": [1, 1]}) != "" and Cond._have_n("kawa") == had + 1.0, "Przepis: kawa z walizki trafia do ekwipunku")
 
 
 ## Sama kartka kn_sen nie wystarcza: przepis daje sojusznik z laboratorium; potem konduktor robi tabletki sam,
@@ -124,13 +125,13 @@ func _note_needs_ally(t) -> void:
 	t._ally_with("lekarz")
 	t.ok(Cond.lab_ok().ok and Cond.recipe_known("tabl_kof") and _lab_ids().has("tabl_kof") and bool(Cond.learned_jobs().get("lekarz", false)),
 		"Przepis: kartka i sojusznik lekarz: przepis na tabletki jest w laboratorium (%s)" % str(_lab_ids()))
-	# sam napar z kawy i wody to jeszcze nie tabletki: bez ryżu laboratorium ich nie zrobi
-	_put_n("kawa", 4.0)
+	# za mało kawy: laboratorium tabletek nie zrobi
+	_put_n("kawa", 3.0)
 	_put_n("woda", 1.0)
-	_put_n("ryz", 0.0)
 	var e := _kof()
-	t.ok(not e.is_empty() and not bool(e.ok) and String(e.why) == "Brakuje materiałów", "Przepis: bez ryżu tabletek nie ma (%s)" % str(e.get("why", "")))
-	t.ok(_make(), "Przepis: z kawy, wody i ryżu laboratorium robi 2 tabletki z kofeiną")
+	t.ok(not e.is_empty() and not bool(e.ok) and String(e.why) == "Brakuje materiałów", "Przepis: bez 4 ziaren kawy tabletek nie ma (%s)" % str(e.get("why", "")))
+	_put_n("kawa", 4.0)
+	t.ok(_make(), "Przepis: z kawy i wody laboratorium robi 2 tabletki z kofeiną")
 	# śmierć i nowe życie bez sojusznika: czego konduktor nauczył się od sojusznika, zostaje
 	Game.die("tribute")
 	Game.start_run({"pet": "dog"})
