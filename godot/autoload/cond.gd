@@ -3413,7 +3413,7 @@ func on_arrive(kind: String) -> void:
 	if not v.illness.is_empty() and not known_cure(String(v.illness.id)) and (Game.has_job("lekarz") or Game.has_job("biochemik")) and Rng.chance(0.5):
 		var th: Array = Data.story.get("illness", {}).get(String(v.illness.id), {}).get("theory", [])
 		learn_cure(String(v.illness.id), String(Rng.pick(th)) if not th.is_empty() else "")
-	if kind == "safe" and is_worker_station(n):
+	if kind == "safe" and long_stop_at(n):
 		var ws := _say(["workerStop", "start"], "Dłuższy postój. Pokój jest otwarty.")
 		_ev("worker_stop", {"on": true, "text": ws})
 		_log(ws, "good")
@@ -3501,7 +3501,9 @@ func on_depart() -> void:
 	for i in range(v.pickups.size() - 1, -1, -1):
 		if String(v.pickups[i].where) == "stop":
 			v.pickups.remove_at(i)
-	if is_worker_station(int(Game.run.station)):
+	# koniec postoju tylko po prawdziwym dłuższym postoju (nie po czarnym przystanku ani po stole demona)
+	var dn := int(Game.run.station)
+	if long_stop_at(dn) and Game.kind_of(Data.station_at(dn)) == "safe":
 		_ev("worker_stop", {"on": false, "text": _say(["workerStop", "end"], "Koniec postoju. Pokój zamknięty.")})
 	# dron nie startuje sam przy odjeździe: tylko na postoju, wysłany przez gracza (drone_ready)
 
@@ -4281,7 +4283,8 @@ func end_attack(kind: String) -> void:
 # Pokój konduktora i dłuższy postój (Prompt 4; pasażerowie wysiadają do pracy, pracowników pociągu poza konduktorem nie ma)
 # =====================================================================
 
-## Co 10 przystanków (11, 21, 31… — przystanki 10, 20, 30 to zawsze Stacja Kości z demonem).
+## Co 10 przejechanych przystanków (licznik 11, 21, 31…). Gdy ten licznik wypada na czarnym przystanku albo
+## przy stole demona, dłuższy postój jest na najbliższym zwykłym przystanku (`run.v2.longAt`), żeby był w każdym życiu.
 const WORKER_FIRST := 11
 const WORKER_EVERY := 10
 const WORKER_MULT := 3.0
@@ -4291,15 +4294,35 @@ func is_worker_station(n: int) -> bool:
 	return n >= WORKER_FIRST and (n - WORKER_FIRST) % WORKER_EVERY == 0
 
 
+## Przyjazd (Game.arrive, przed enter_stop): na którym przystanku jest dłuższy postój.
+func long_stop_arrive(kind: String) -> void:
+	var v = _v()
+	if v == null:
+		return
+	var n := int(Game.run.station)
+	if kind == "safe":
+		if is_worker_station(n) or bool(v.get("longOwed", false)):
+			v.longAt = n
+			v.longOwed = false
+	elif is_worker_station(n):
+		v.longOwed = true
+
+
+## Dłuższy postój na przystanku n (licznik): co 10 przystanków albo przeniesiony z czarnego przystanku i od demona.
+func long_stop_at(n: int) -> bool:
+	var v = _v()
+	return is_worker_station(n) or (v != null and int(v.get("longAt", -1)) == n)
+
+
 func worker_stop() -> bool:
 	var r = Game.run
-	return r != null and r.phase == "stop" and is_worker_station(int(r.station))
+	return r != null and r.phase == "stop" and long_stop_at(int(r.station))
 
 
 ## Autorka (24 grudnia): chwila ciszy na dłuższym postoju. W pokoju „Popatrz przez okno”: gra stoi kilka
 ## sekund (`v2_rules.quiet.sec`), nic nie trzeba robić. Raz na postój. Animacja przyjdzie z grafiką (`GRAFIKA.md`, 32a).
 func quiet_ok() -> bool:
-	return worker_stop() and int(Game.run.v2.get("quietAt", -1)) != int(Game.run.station)
+	return worker_stop() and can_act() and int(Game.run.v2.get("quietAt", -1)) != int(Game.run.station)
 
 
 func quiet_use() -> float:

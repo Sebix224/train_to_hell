@@ -172,8 +172,8 @@ func _extra() -> void:
 	names.sort()
 	for f in names:
 		var sc = load("res://tests/extra/" + f)
-		if sc == null:
-			ok(false, "nie wczytano tests/extra/" + f)
+		if sc == null or not (sc is GDScript) or not sc.can_instantiate():
+			ok(false, "nie wczytano tests/extra/" + f + " (błąd w skrypcie)")
 			continue
 		var o = sc.new()
 		if o.has_method("run"):

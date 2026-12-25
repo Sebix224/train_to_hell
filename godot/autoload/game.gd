@@ -1183,6 +1183,7 @@ func arrive() -> void:
 	Cond.pax_lost_check()
 	var st := Data.station_at(int(r.station))
 	var kind := kind_of(st)
+	Cond.long_stop_arrive(kind)
 	Cond.sleep_arrive(kind)
 	# Odpowiedź autorki: zaczęta zwierzyna nie przepada, gdy pojawia się przystanek (dobita, mięso trafia do gracza);
 	# rzeczy do kliknięcia zostają, aż same znikną (poza stołem demona)
@@ -1208,7 +1209,7 @@ func enter_stop() -> void:
 	var r = run
 	r.phase = "stop"
 	# Co 10 przystanków dłuższy postój (wtedy otwiera się pokój konduktora)
-	var stop_dur := float(S.stopDur) * (Cond.WORKER_MULT if Cond.is_worker_station(int(r.station)) else 1.0)
+	var stop_dur := float(S.stopDur) * (Cond.WORKER_MULT if Cond.long_stop_at(int(r.station)) else 1.0)
 	r.stopDur = stop_dur
 	r.stopLeft = stop_dur
 	# Wysiadają ci, którzy wrócili na swój przystanek; na ich miejsce wsiadają tutejsi, jadący do pracy.
