@@ -2563,7 +2563,7 @@ func _here_world() -> String:
 ## Banknot kolekcjonerski. Nie jest pieniądzem: trafia tylko do kolekcji (trwałej, widocznej w lobby).
 ## Czasem przychodzi z dalekiego świata, o którym nikt w pociągu nie słyszał.
 func maybe_banknote(world: String, mult: float = 1.0) -> void:
-	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.08)) * mult):
+	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.003)) * mult):
 		return
 	_ensure_meta()
 	if world == "" or Rng.chance(float(_rule(["banknotes", "farChance"], 0.15))):
@@ -2577,7 +2577,8 @@ func maybe_banknote(world: String, mult: float = 1.0) -> void:
 	Game.meta.v2.banknotes[id] = int(Game.meta.v2.banknotes.get(id, 0)) + 1
 	var info := banknote_world(world)
 	_ev("banknote", {"id": id, "world": world, "nominal": nom, "first": first, "name": info.name})
-	_log("Znajdujesz banknot: %s, %d. Tu nikt go nie przyjmie, ale trafia do kolekcji.%s" % [info.name, nom, " Nowy." if first else ""], "good")
+	# autorka (SCHEMATY.md pkt 9): bez opisów, tylko nazwa i nominał
+	_log("Znajdujesz banknot: %s, %d.%s" % [info.name, nom, " Nowy." if first else ""], "good")
 
 
 ## Wszystkie kartki poprzedniego konduktora (dane), bez względu na to, czy gracz je znalazł.

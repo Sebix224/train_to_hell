@@ -326,6 +326,7 @@ func _process(delta: float) -> void:
 	_update_punch()
 	_pulse_room(delta)
 	_tick_energy(delta)
+	_bn_tick(delta)
 	if _t > 0.0:
 		return
 	_t = 0.2
@@ -1186,10 +1187,11 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"theory":
 			_toast(txt if txt != "" else "Ktoś zdradził ci sposób na chorobę.")
 		"journal":
-			var wn := _world_name(str(info.get("world", "")))
-			_toast("Nowy fragment w dzienniku" + (": " + wn if wn != "" else "."))
+			# autorka: światy nie mają nazw ani opisów
+			_toast("Nowy fragment w dzienniku.")
 		"banknote":
-			_toast("Banknot do kolekcji: " + _banknote_name(str(info.get("id", ""))))
+			_toast("Banknot do kolekcji: " + _banknote_name(info))
+			bn_push(info)
 		"pech":
 			pass   # autorka, 19 grudnia: o pechu gracz się nie dowiaduje
 		"cycle":
@@ -1253,31 +1255,162 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		_refresh_modal(false)
 
 
-func _world_name(id: String) -> String:
-	if id == "":
-		return ""
-	for e in V.ca("journal"):
-		if str(e.get("world", "")) == id and str(e.get("name", "")) != "":
-			return str(e.name)
-	if typeof(Data.people) == TYPE_DICTIONARY:
-		for w in Data.people.get("worlds", []):
-			if str(w.get("id", "")) == id:
-				return str(w.get("name", id))
-	return ""
+## Nazwa i nominał banknotu ze zdarzenia: nazwę dokleja Cond (info.name, też dla dalekich światów „far…”);
+## bez niej pyta Cond.banknote_world o świat z id („świat_nominał”).
+func banknote_label(info: Dictionary) -> Dictionary:
+	var id := str(info.get("id", ""))
+	var cut := id.rfind("_")
+	var world := str(info.get("world", id.substr(0, cut) if cut > 0 else id))
+	var nominal := id.substr(cut + 1) if cut > 0 else ""
+	if info.get("nominal") != null:
+		nominal = str(int(info.nominal))
+	var nm := str(info.get("name", ""))
+	if nm == "":
+		nm = str(V.cd("banknote_world", [world]).get("name", ""))
+	if nm == "":
+		nm = world
+	return {"id": id, "name": nm, "nominal": nominal}
 
 
-func _banknote_name(id: String) -> String:
-	var world := id.get_slice("_", 0)
-	var nominal := id.get_slice("_", 1) if id.contains("_") else ""
-	var bn = V.story().get("banknotes")
-	var nm := ""
-	if typeof(bn) == TYPE_DICTIONARY and typeof(bn.get(world)) == TYPE_DICTIONARY:
-		nm = str(bn[world].get("name", ""))
-	if nm == "":
-		nm = _world_name(world)
-	if nm == "":
-		nm = id
-	return nm + (" " + nominal if nominal != "" else "")
+func _banknote_name(info: Dictionary) -> String:
+	var b := banknote_label(info)
+	return str(b.name) + (" " + str(b.nominal) if str(b.nominal) != "" else "")
+
+# ================================================================ znaleziony banknot (SCHEMATY.md pkt 9)
+
+## Autorka (17 grudnia): znaleziony banknot widać wyraźnie, nie da się go przeoczyć; bez opisów, liczy się
+## tylko wygląd. Obraz z nazwą i nominałem przez BN_SHOW s, gra się nie zatrzymuje, kliknięcie zamyka.
+## W czasie rozmowy, sceny i stołu demona (a także pauzy, nakładki, okienka na środku i omdlenia, które by go
+## zasłoniły) banknot czeka w kolejce i pokazuje się po ich zamknięciu.
+const BN_SHOW := 2.5
+const BN_IN := 0.25
+var bn_queue: Array = []
+var bn_view: Control
+var _bn_cur := {}
+var _bn_left := 0.0
+
+
+func bn_push(info: Dictionary) -> void:
+	var b := banknote_label(info)
+	if str(b.id) == "":
+		return
+	b["run"] = Game.run
+	bn_queue.append(b)
+	_bn_tick(0.0)
+
+
+## Banknot z poprzedniego życia albo z innego zapisu (śmierć, wyjście do menu, wczytanie) już się nie pokazuje.
+func _bn_stale(b: Dictionary) -> bool:
+	return not is_same(b.get("run"), Game.run)
+
+
+## Czy banknot musi poczekać (rozmowa, scena, stół demona, pauza, nakładka, okienko, omdlenie, brak gry).
+func bn_wait() -> bool:
+	# HUD schowany (np. chwila ciszy) albo poza drzewem
+	if not V.run_ok() or not is_inside_tree() or not is_visible_in_tree():
+		return true
+	if get_tree().paused or _main_paused():
+		return true
+	if V.cb("scene_active") or (scene_ov != null and scene_ov.visible):
+		return true
+	if qte != null and qte.visible:
+		return true
+	if str(Game.run.get("phase", "")) == "demon":
+		return true
+	if ui != null:
+		var d = ui.get("demon")
+		if is_instance_valid(d) and d is CanvasItem and d.visible:
+			return true
+		if ui.has_method("dialog_open") and bool(ui.dialog_open()):
+			return true
+		if ui.has_method("overlay_visible") and bool(ui.overlay_visible()):
+			return true
+		# okienko na środku (Pamięć, Warsztat, Ekwipunek) też by go zasłoniło
+		if ui.has_method("sheet_open") and bool(ui.sheet_open()):
+			return true
+	return false
+
+
+func bn_showing() -> bool:
+	return bn_view != null and is_instance_valid(bn_view) and bn_view.is_inside_tree()
+
+
+func _bn_tick(delta: float) -> void:
+	while not bn_queue.is_empty() and _bn_stale(bn_queue[0]):
+		bn_queue.pop_front()
+	if bn_showing():
+		if _bn_stale(_bn_cur):
+			_bn_close(false)
+			return
+		if bn_wait():
+			# coś zasłania banknot (np. stół demona albo rozmowa): wraca na początek kolejki
+			bn_queue.push_front(_bn_cur)
+			_bn_close(true)
+			return
+		_bn_left -= delta
+		if _bn_left <= 0.0:
+			_bn_close(false)
+		return
+	if bn_queue.is_empty() or bn_wait():
+		return
+	_bn_open(bn_queue.pop_front())
+
+
+func _bn_open(b: Dictionary) -> void:
+	_bn_cur = b
+	_bn_left = BN_SHOW
+	var p := K.panel(Color(Pal.CZERN, 0.9), 16, 12, 1, Pal.KARTON_2)
+	p.name = "BanknoteFind"
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var v := K.vbox(8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	var tex: Texture2D = Sprites.banknote(str(b.id), 192) if Sprites.has_method("banknote") else null
+	if tex != null:
+		var tr := K.tex(tex, 96)
+		tr.custom_minimum_size = Vector2(192, 96)
+		v.add_child(tr)
+	var l := K.lbl(str(b.name) + (" · " + str(b.nominal) if str(b.nominal) != "" else ""), 14, Pal.KARTON_3, "maszyna_b")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	p.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			_bn_close(false))
+	# na środku sceny, nad banerem z nazwą przystanku (rośnie w obie strony od punktu zaczepienia)
+	p.anchor_left = 0.5
+	p.anchor_right = 0.5
+	p.anchor_top = 0.3
+	p.anchor_bottom = 0.3
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(p)
+	bn_view = p
+	if Game.reduced_motion:
+		return
+	p.modulate.a = 0.0
+	p.scale = Vector2(0.9, 0.9)
+	p.pivot_offset = p.get_combined_minimum_size() * 0.5
+	var tw := p.create_tween().set_parallel(true)
+	tw.tween_property(p, "modulate:a", 1.0, BN_IN)
+	tw.tween_property(p, "scale", Vector2.ONE, BN_IN).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## again: banknot wraca do kolejki (zniknie od razu i pokaże się jeszcze raz w całości).
+func _bn_close(again: bool) -> void:
+	var p = bn_view
+	bn_view = null
+	if not again:
+		_bn_cur = {}
+	if p == null or not is_instance_valid(p):
+		return
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if again or Game.reduced_motion or not p.is_inside_tree():
+		p.queue_free()
+		return
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(p.queue_free)
 
 # ================================================================ Prompt 11: zwierzę z 2. przystanku i jego imię
 

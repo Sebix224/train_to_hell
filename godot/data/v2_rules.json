@@ -155,7 +155,7 @@
   "hunterMeat": {"item": "mieso", "n": [60, 120], "price": 0.1},
   "sell": {"kartki": 0.15, "gwozdzie": 0.15, "sprezyny": 0.6, "plyty": 1.0, "kable": 0.8, "ubrania": 0.6, "zloto": 8, "osobliwosci": 5, "mieso": 0.05, "lisc": 0.8, "szklo": 1.2, "butelka": 0.4}
  },
- "banknotes": {"chance": 0.025, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
+ "banknotes": {"_": "Autorka (SCHEMATY.md pkt 9): bardzo rzadkie, ale przez całą grę; mniej więcej jeden na 40 minut gry (symulacja: ok. 1,5 na godzinę).", "chance": 0.003, "farChance": 0.15, "nominals": [1, 5, 20], "weights": [60, 30, 10], "worlds": ["mosiadz", "czern1", "szklo", "czern2", "kosci"]},
  "drone": {"cooldown": 40, "scan": 5, "acc": 0.55, "accStep": 0.15},
  "pech": {"dur": [20, 70], "power": 0.3, "_": "pech po cichu: losowy czas, bez słowa dla gracza (autorka, 19 grudnia)"},
  "points": {"record": 0.5, "tale": 5, "_cheaper": "Odpowiedź autorki: punkt tańszy o 3% po każdej śmierci, od odpowiedniego i bezpiecznego momentu (cheaperFrom: od śmierci kończącej to życie; wcześniejsze życia bez zmian).", "cheaper": 0.03, "cheaperFrom": 3},

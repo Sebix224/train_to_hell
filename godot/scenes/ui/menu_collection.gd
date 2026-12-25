@@ -163,7 +163,8 @@ func _note_cell(id: String, count: int) -> Control:
 	var w := str(info.get("world", world_of(id)))
 	var nm := str(info.get("name", WORLD_NAMES.get(w, w.capitalize())))
 	var nom := _num(info.get("nominal", nominal_of(id)))
-	var l := K.lbl(("%s · %s" % [nm, nom]).strip_edges(), 12, Pal.KARTON_3, "maszyna_b")
+	var nm_nom := ("%s · %s" % [nm, nom]).strip_edges()
+	var l := K.lbl(nm_nom, 12, Pal.KARTON_3, "maszyna_b")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(120, 0)
@@ -178,8 +179,8 @@ func _note_cell(id: String, count: int) -> Control:
 		var c := K.lbl(" · ".join(PackedStringArray(sub)), 11, Pal.KARTON_2, "dane")
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(c)
-	var lore := str(info.get("lore", ""))
-	p.tooltip_text = lore if lore != "" else nm
+	# autorka (SCHEMATY.md pkt 9): bez historii i bez opisów, liczy się tylko wygląd
+	p.tooltip_text = nm_nom
 	return p
 
 
