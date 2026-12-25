@@ -132,14 +132,13 @@ func _ready() -> void:
 	fresh()
 	r = Game.run
 	r.x.inv.notes = 3.0
-	r.x.respect = 55.0
 	Ext.on_body_taken("watroba")
 	Save.enabled = true
 	Save.save()
 	Game.run = null
 	ok(Save.load_game(), "wczytanie")
 	Game.resume()
-	ok(Ext.inv_count("notes") == 3.0 and Ext.respect() == 55.0 and Ext.deficits().size() == 1, "stan rozbudowy przetrwał zapis")
+	ok(Ext.inv_count("notes") == 3.0 and Ext.deficits().size() == 1, "stan rozbudowy przetrwał zapis")
 	Save.wipe()
 	Save.enabled = false
 

@@ -307,7 +307,8 @@
    "desc": "Szacunek rośnie o 25% szybciej i spada o 25% wolniej.",
    "base": 10,
    "growth": 1.7,
-   "max": 5
+   "max": 5,
+   "hidden": true
   },
   {
    "id": "v_kids",

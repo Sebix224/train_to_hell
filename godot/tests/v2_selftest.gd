@@ -1508,11 +1508,10 @@ func _prompt7() -> void:
 	var p: Dictionary = r.passengers[0]
 	ok(Cond.throw_off(p.id).is_empty(), "P7: bez oznaczenia nie da się wyrzucić")
 	ok(Cond.pax_mark(p.id, "liar"), "P7: zaznaczenie kłamcy w notesie")
-	var resp0 := Ext.respect()
 	p.liar = false
 	p.traitor = false
 	var res := Cond.throw_off(p.id)
-	ok(not res.is_empty() and not bool(res.guilty) and Ext.respect() < resp0 - 2.0, "P7: wyrzucenie niewinnego mocno obniża szacunek")
+	ok(not res.is_empty() and not bool(res.guilty) and not r.passengers.has(p), "P7: zaznaczonego w notesie da się wyrzucić, także niewinnego")
 	ok(Cond.useful({"job": "inzynier"}) and not Cond.useful({"job": "pomocnik"}), "P7: inżynier jest przydatny (gwiazdka)")
 	# kłamca w prośbie
 	var q: Dictionary = r.passengers[1]
@@ -1527,10 +1526,6 @@ func _prompt7() -> void:
 	r.passengers.append(Game.make_passenger())
 	Ext.on_black(1)
 	ok(Cond.traitor_count() == 6, "P7: po czarnej stacji dalej 6 zdrajców")
-	r.x.respect = 10.0
-	ok(Cond.traitor_mul() > 1.0, "P7: niski szacunek to więcej zdrajców")
-	r.x.respect = 80.0
-	ok(Cond.traitor_mul() < 1.0, "P7: wysoki szacunek to mniej zdrajców")
 	# gapowicz: wyrzucenie bez skutków u demona, przygarnięcie kosztuje mięso albo czas
 	_fresh()
 	r = Game.run

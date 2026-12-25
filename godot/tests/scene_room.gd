@@ -118,7 +118,7 @@ func _p4(shot: String) -> void:
 	room.view["x"] = {"window": {"open": true, "threat": 0.0, "threatWorld": "", "attack": 0.0},
 		"flyers": [{"id": 5, "kind": "note", "u": 0.45, "w": 0.4, "vx": 0.1, "vy": 0.05, "ttl": 6.0},
 			{"id": 6, "kind": "leaf", "u": 0.6, "w": 0.5, "vx": -0.1, "vy": 0.05, "ttl": 6.0}],
-		"kids": [], "respect": 30.0, "pt": 0}
+		"kids": [], "pt": 0}
 	await get_tree().create_timer(0.6).timeout
 	await _save(shot, "p4_wagon_notes")
 	var tv = room.train

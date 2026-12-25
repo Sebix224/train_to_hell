@@ -118,11 +118,6 @@ func _wagon() -> Array:
 	var S: Dictionary = Game.S
 	var out := []
 	var cap := int(S.get("capacity", 24))
-	var rx := _rx()
-	if not rx.is_empty():
-		var resp := float(rx.get("respect", 30))
-		var ptv := int(rx.get("pt", 0))
-		out.append({"key": "w_resp", "sig": "%d|%d" % [int(resp), ptv], "make": func(): return _respect_ticket(resp, ptv)})
 	if V.cb("trade_open"):
 		out.append(_section("w_trade_t", "Handlarz na peronie"))
 		out.append({"key": "w_trade", "sig": S2.trade_sig(), "make": func(): return S2.trade(func(): ui.refresh_panel(true))})
@@ -895,32 +890,6 @@ func _rx() -> Dictionary:
 
 func _station() -> int:
 	return int(Game.run.station) if Game.run != null else 0
-
-
-# ---------------------------------------------------------------- Wagon
-
-func _respect_ticket(resp: float, ptv: int) -> Control:
-	var t := K.ticket(true)
-	var col := K.vbox(3)
-	t.add_child(col)
-	col.add_child(K.spread(K.head("Szacunek pasażerów"), K.data_lbl("%d/100" % int(resp), 19)))
-	var fill := Pal.SNIEDZ if resp >= 40.0 else (Pal.ZLE if resp < 20.0 else Pal.INK)
-	var m := K.meter(resp / 100.0, fill)
-	m.tooltip_text = "Szacunek"
-	m.mouse_filter = Control.MOUSE_FILTER_STOP
-	col.add_child(m)
-	var perks := ["bilety ×%s" % str(snappedf(1.0 + resp / 200.0, 0.01)).replace(".", ",")]
-	if resp >= 40.0:
-		perks.append("szepty o zdrajcach")
-	if resp >= 60.0:
-		perks.append("+1 wsiadający")
-		perks.append("podpowiedzi, kto kłamie")
-	if bool(V.c("trade_unlocked", [], false)):
-		perks.append("ceny u pasażerów ×%s" % str(snappedf(0.8 + 0.5 * resp / 100.0, 0.01)).replace(".", ","))
-	if resp < 25.0:
-		perks.append("więcej zdrajców (najwyżej 6)")
-	col.add_child(K.ink("Daje: %s. Rośnie za pomoc, spada za wyrzucanie i ignorowanie. Punkty trasy: %d." % [", ".join(perks), ptv]))
-	return t
 
 
 # ---------------------------------------------------------------- Złapani zdrajcy i więzienie (karta „Pasażerowie” w dzienniku)

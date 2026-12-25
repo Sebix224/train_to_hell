@@ -90,9 +90,8 @@ func _accuse(t) -> void:
 		return found
 	t.ok(not has_accuse.call(), "Pakiet A: w 2. życiu przy pasażerze nie ma „Oskarż” (zdrajcy są od 3. życia)")
 	p.traitor = true
-	var resp0 := float(r.x.respect)
-	t.ok(not Ext.accuse(p.id) and r.passengers.has(p) and is_equal_approx(float(r.x.respect), resp0) and Ext.caught().is_empty(),
-		"Pakiet A: przed życiem zdrajców oskarżenie nic nie robi (bez kary szacunku)")
+	t.ok(not Ext.accuse(p.id) and r.passengers.has(p) and Ext.caught().is_empty(),
+		"Pakiet A: przed życiem zdrajców oskarżenie nic nie robi")
 	Game.meta.loops = 2
 	t.ok(has_accuse.call(), "Pakiet A: w 3. życiu „Oskarż” jest")
 	t.ok(Ext.accuse(p.id) and not r.passengers.has(p) and Ext.caught().size() == 1, "Pakiet A: w życiu zdrajców złapany zdrajca")
