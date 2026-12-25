@@ -313,7 +313,7 @@
     "Na rozkładzie przystanek jest odbity na czarno.",
     "Po postoju jest was mniej. Albo więcej.",
     "Za peronem martwe drzewa. Między nimi czasem świecą oczy.",
-    "W ciemności Nameless czuć ciąg. To tunel oddycha.",
+    "W ciemności Nameless czuć ciąg.",
     "W drodze do Nameless z ciemności sięgają ręce. Tylko przez otwarte okno.",
     "Tu: kartki, płyty, ubrania, kable, mięso. Klisza i złoto częściej niż gdzie indziej."
    ],
@@ -375,7 +375,6 @@
    "name": "Oparzenia skóry",
    "symptom": [
     "Skóra na przedramionach piecze, jakby ktoś trzymał ją nad lampą.",
-    "Każdy przejazd przez tunel zostawia na dłoniach nowe zaczerwienienie.",
     "Rękaw ociera się o skórę i boli bardziej, niż powinien."
    ],
    "mirror": "W lustrze czerwone plamy na przedramionach.",
@@ -383,8 +382,7 @@
     "Kto skacze między światami, łapie na skórę cudze światło.",
     "Na to trzeba czegoś tłustego.",
     "Maść gotuje się długo. Jest gęsta, cuchnie i działa."
-   ],
-   "cure": "Maść na oparzenia. Smarować po każdym przejeździe przez tunel."
+   ]
   },
   "bezsennosc": {
    "name": "Bezsenność i dezorientacja",
@@ -420,16 +418,14 @@
    "name": "Mdłości i zawroty głowy",
    "symptom": [
     "Podłoga wagonu faluje, chociaż pociąg jedzie równo.",
-    "Zapach mięsa podchodzi do gardła.",
-    "Każdy zakręt w tunelu kończy się szukaniem poręczy."
+    "Zapach mięsa podchodzi do gardła."
    ],
    "mirror": "Twarz w lustrze jest szara jak popiół, a odbicie przechyla się w drugą stronę niż ty.",
    "theory": [
     "Błędnik pamięta, gdzie był dół w poprzednim świecie, i go szuka.",
     "Trzeba go oszukać. Coś na mdłości, a głowa przestanie się kłócić z nogami.",
     "Tabletki z imbiru i czegoś, czego nazwy nie wymówię. Ssać powoli."
-   ],
-   "cure": "Tabletki na mdłości. Ssać powoli, najlepiej przed tunelem."
+   ]
   }
  },
  "banknotes": {

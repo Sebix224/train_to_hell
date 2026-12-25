@@ -615,7 +615,9 @@ func _xtour() -> void:
 	r.x.window.open = false
 	r.x.window.threat = 0.0
 	r.x.window.threatOn = false
-	# złapany zdrajca -> związać, drugi -> więzienie
+	# złapany zdrajca -> związać, drugi -> więzienie (Prompt 31: oskarżać można dopiero w życiu zdrajców)
+	var loops_tr := int(Game.meta.loops)
+	Game.meta.loops = maxi(loops_tr, int(Data.v2.lives.get("traitors", 1)) - 1)
 	var t1: Dictionary = r.passengers[r.passengers.size() - 1]
 	r.passengers[r.passengers.size() - 1].traitor = true
 	Ext.accuse(t1.id)
@@ -627,6 +629,7 @@ func _xtour() -> void:
 	Ext.accuse(t2.id)
 	await _wait(0.6)
 	await press_in(main._overlay, "Zamknij w więzieniu")
+	Game.meta.loops = loops_tr
 	# złapani i więzienie: na karcie „Pasażerowie” w dzienniku (Albumu nie ma)
 	Game.meta.v2.journalOpen = true
 	Game.meta.v2.found["kn_pax"] = true

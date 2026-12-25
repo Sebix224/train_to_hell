@@ -172,7 +172,7 @@
   {"id": "x_prison", "name": "Więzienie", "desc": "Pozwala zbudować w Warsztacie celę dla związanych zdrajców.", "base": 30, "growth": 1, "max": 1}
  ],
  "trainParts": [
-  {"id": "wiezienie", "name": "Więzienie", "desc": "Cela dla związanych zdrajców, 2 miejsca na poziom. Przesłuchania odsłaniają prawdę o zdrajcach.", "base": {"plyty": 20, "gwozdzie": 50, "kable": 10}, "growth": 1.8, "max": 3, "needsMeta": "x_prison"}
+  {"id": "wiezienie", "name": "Więzienie", "desc": "Cela dla związanych zdrajców, 2 miejsca na poziom.", "base": {"plyty": 20, "gwozdzie": 50, "kable": 10}, "growth": 1.8, "max": 3, "needsMeta": "x_prison"}
  ],
  "jobs": {
   "biolog": {"name": "Biolog", "weight": 4, "desc": "Robi płyn stazy do fiolek i pomaga hodować organy. Relację buduj rozmową i prezentami."}

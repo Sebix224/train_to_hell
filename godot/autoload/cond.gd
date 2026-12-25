@@ -3925,6 +3925,10 @@ func flag(name: String) -> bool:
 func part_visible(id: String) -> bool:
 	if id == "klucz":
 		return false
+	# Prompt 31: część, którą odblokowuje węzeł drzewka jeszcze niewidoczny (jego etap jeszcze nie był, np. więzienie), też jest niewidoczna
+	var def := Data.find_by_id(Data.train_parts, id)
+	if def.has("needsMeta") and not Prog.stage_ok(Prog.node(String(def.needsMeta))):
+		return false
 	return true
 
 

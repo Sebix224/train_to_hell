@@ -694,7 +694,8 @@ func _pax_entry(e: Dictionary) -> Control:
 			var pb := K.btn(str(Data.story.get("pax", {}).get("photo", {}).get("btn", "Zrób zdjęcie")), "ghost", _do(func(): Game.photo(pid)), "1 klisza")
 			pb.name = "PaxPhotoBtn"
 			fl.add_child(pb)
-		if not p.is_empty() and not bool(p.get("bear", false)):
+		# Prompt 31: oskarżać można dopiero w życiu zdrajców (jak znacznik „Zdrajca” wyżej)
+		if not p.is_empty() and not bool(p.get("bear", false)) and V.cb("life_ok", ["traitors"], true):
 			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarż"))
 		# odpowiedź autorki: sojusznik z własnym hasłem (karta „Sojusznicy” w dzienniku)
 		# przed pomysłem z hasłami sojusznik jest bez hasła (od razu na karcie), potem z hasłem
@@ -1007,7 +1008,8 @@ func _prisoner_row(e: Dictionary, asked: bool) -> Control:
 	var mid := K.vbox(2)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_child(K.head(str(e.get("name", "Więzień"))))
-	mid.add_child(K.ink("Przesłuchanie raz na stację. Z czasem wyjdzie na jaw, kim są zdrajcy."))
+	# Prompt 31: bez obietnicy, że przesłuchania odsłonią, kim są zdrajcy (to wiedza z życia przesłuchań)
+	mid.add_child(K.ink("Przesłuchanie raz na stację."))
 	row.add_child(mid)
 	var b := K.btn("Przesłuchaj", "", func(): ui.do_interrogate(eid), "Już dziś przesłuchany." if asked else "")
 	b.disabled = asked
@@ -1187,6 +1189,9 @@ func _inv() -> Array:
 		var def: Dictionary = rc.get("def", {})
 		var sig := "%s|%s|%s|%s" % [str(def.get("id", "")), str(rc.get("ok", false)), str(rc.get("why", "")), X.cost_sig(def.get("in", {}))]
 		out.append({"key": "rc_" + str(def.get("id", "")), "sig": sig, "make": func(): return _recipe_row(rc)})
+	# Prompt 31: talia i Atlas dopiero od fazy kart (talia niepusta, faza kart teraz albo już kiedyś)
+	if not Ext.cards_seen(true):
+		return out
 	var deck: Array = Ext.deck()
 	out.append(_section("inv_deck_t", "Talia · %d/40" % deck.size()))
 	out.append({"key": "deck", "sig": "%d|%d" % [deck.size(), deck.hash()], "make": func(): return _deck_ticket(deck)})
@@ -1301,7 +1306,6 @@ func _deck_ticket(deck: Array) -> Control:
 	var t := K.ticket()
 	var col := K.vbox(8)
 	t.add_child(col)
-	col.add_child(K.ink("Oddany pasażer staje się kartą. Talia przetrwa śmierć (najwyżej 40)."))
 	if deck.is_empty():
 		col.add_child(K.ink("Talia jest pusta.", 12, true))
 		return t

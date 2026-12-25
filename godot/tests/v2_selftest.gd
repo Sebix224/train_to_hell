@@ -1152,7 +1152,8 @@ func _run_all() -> void:
 	var tb: Array = Data.tree.get("branches", [])
 	ok(tb.size() == 8 and String(tb[0].name) == "Kasowanie biletów" and String(tb[7].name) == "Autokliker", "P20: osiem kategorii drzewka")
 	var bad_lv := []
-	for u in Prog.nodes():
+	# Prompt 31: Prog.nodes() chowa węzły z etapów, które jeszcze nie były; tu sprawdzamy całe drzewko
+	for u in Data.meta_upgrades.filter(func(d): return not bool(d.get("hidden", false)) and not Prog.late(d) and Prog.sci_ok(d)):
 		var mx := int(u.get("max", 1))
 		if mx > 10 or (mx < 5 and mx > 1 and not ["v_kids", "v_clicks"].has(String(u.id))):
 			bad_lv.append(String(u.id))

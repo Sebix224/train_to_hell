@@ -422,7 +422,6 @@ func show_caught() -> void:
 	col.add_child(K.lbl("Z wagonu.", 12, Pal.KARTON_2))
 	row.add_child(col)
 	v.add_child(row)
-	v.add_child(_p("Zdrajca nie jest pasażerem. Pasażer nie zna swojego losu, a ten już kiedyś spotkał demona.", true))
 	var r = Game.run
 	var cap := int(Ext.prison_cap())
 	var used: int = r.x.get("prison", []).size() if r != null else 0
@@ -430,8 +429,9 @@ func show_caught() -> void:
 	var ch := K.vbox(8)
 	ch.add_child(_choice("Zwiąż i zatrzymaj dla demona", "Przy daninie liczy się za pół pasażera. Koszt: 1 sznur albo 3 kable." + ("" if cost_ok else " Nie masz ani sznura, ani kabli."), true, func(): _decide(cid, "bind"), cost_ok))
 	if cap > 0:
-		ch.add_child(_choice("Zamknij w więzieniu", "Wolne miejsca: %d z %d. Przesłuchania odsłonią, kim są zdrajcy. Koszt: 1 sznur albo 3 kable." % [maxi(0, cap - used), cap], true, func(): _decide(cid, "prison"), used < cap and cost_ok))
-	else:
+		ch.add_child(_choice("Zamknij w więzieniu", "Wolne miejsca: %d z %d. Koszt: 1 sznur albo 3 kable." % [maxi(0, cap - used), cap], true, func(): _decide(cid, "prison"), used < cap and cost_ok))
+	elif V.cb("part_visible", ["wiezienie"], true):
+		# Prompt 31: bez odsyłania do Więzienia, którego jeszcze nie widać w drzewku (jego etap jeszcze nie był)
 		ch.add_child(_choice("Zamknij w więzieniu", "Najpierw odblokuj Więzienie w Pamięci i zbuduj je w Warsztacie.", true, func(): pass, false))
 	ch.add_child(_choice("Puść wolno", "Zniknie na najbliższym przystanku. Nic nie zyskasz.", true, func(): _decide(cid, "free")))
 	v.add_child(ch)

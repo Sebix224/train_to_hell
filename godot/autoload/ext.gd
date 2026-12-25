@@ -887,6 +887,9 @@ func talk(pid) -> Dictionary:
 # =====================================================================
 
 func accuse(pid) -> bool:
+	# Prompt 31: zdrajcy są dopiero w swoim życiu (v2_rules.lives.traitors); wcześniej nie ma kogo oskarżać (bez kary szacunku)
+	if not Cond.life_ok("traitors"):
+		return false
 	var r = Game.run
 	var p := _passenger(pid)
 	if p.is_empty() or bool(p.get("scientist", false)):
@@ -1004,9 +1007,17 @@ func interrogate(id) -> Dictionary:
 			return {}
 		t.asked = int(r.station)
 		var m: Dictionary = Game.meta.x
-		m.asked = int(m.asked) + 1
 		var lines := _lines(["traitor", "interrogate"])
-		var text: String = lines[mini(int(m.asked) - 1, lines.size() - 1)] if not lines.is_empty() else "Milczy."
+		var text := "Milczy."
+		# Prompt 31: kwestie od 1. (wiedza o zdrajcach) dopiero w życiu przesłuchań (v2_rules.lives.interrog); wcześniej
+		# zawsze kwestia 0, a licznik stoi, żeby w tym życiu kwestie szły po kolei od początku
+		if not Cond.life_ok("interrog"):
+			if not lines.is_empty():
+				text = String(lines[0])
+		else:
+			m.asked = int(m.asked) + 1
+			if not lines.is_empty():
+				text = String(lines[mini(int(m.asked) - 1, lines.size() - 1)])
 		var res := {"id": id, "text": text}
 		if Rng.chance(0.3):
 			if _inv_add("notes", 1):
@@ -1464,6 +1475,13 @@ func set_tempo(v: float) -> void:
 func deck() -> Array:
 	_ensure_meta()
 	return Game.meta.x.deck
+
+
+## Prompt 31: gra w karty (talia, Atlas, węzły kart w drzewku) dopiero, gdy gracz do niej doszedł. Trwale: talia niepusta
+## albo meta.v2.dm.hpSeen (Demon.on_meet zapisuje to przy pierwszym spotkaniu z demonem w fazie kart, Demon.game_phase() >= 3).
+## now: także w fazie kart teraz, zanim demon pokaże karty.
+func cards_seen(now: bool = false) -> bool:
+	return not deck().is_empty() or Demon.hp_visible() or (now and Demon.game_phase() >= 3)
 
 
 func to_cards(given: Array) -> void:

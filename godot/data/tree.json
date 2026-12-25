@@ -129,7 +129,8 @@
    "branch": "pasazerowie",
    "requires": [
     "v_traitors"
-   ]
+   ],
+   "life": "traitors"
   }
  },
  "nodes": [
@@ -330,10 +331,11 @@
    "id": "v_traitors",
    "branch": "pasazerowie",
    "name": "Czujny wagon",
-   "desc": "Zdrajcy pojawiają się rzadziej, szybciej ich widać, kradną mniej sekund, a ich sabotaż trwa krócej.",
+   "desc": "Zdrajcy pojawiają się rzadziej, kradną mniej sekund, a ich sabotaż trwa krócej.",
    "base": 12,
    "growth": 1.7,
-   "max": 5
+   "max": 5,
+   "life": "traitors"
   },
   {
    "id": "v_traveler",
@@ -342,7 +344,8 @@
    "desc": "Najwyższa kość daniny może się przerzucić (+10% za poziom), a oszukany podróżnik rzadziej mówi wysokie liczby.",
    "base": 12,
    "growth": 1.7,
-   "max": 5
+   "max": 5,
+   "life": "traveler"
   },
   {
    "id": "v_trade",
@@ -469,7 +472,8 @@
    "desc": "+20% obrażeń kart.",
    "base": 10,
    "growth": 1.7,
-   "max": 6
+   "max": 6,
+   "life": "cards"
   },
   {
    "id": "v_cards_hand",
@@ -478,7 +482,8 @@
    "desc": "+1 karta w ręce.",
    "base": 15,
    "growth": 2,
-   "max": 5
+   "max": 5,
+   "life": "cards"
   },
   {
    "id": "v_d9",
@@ -487,7 +492,8 @@
    "desc": "Szansa na przerzut złej ściany k9 (pech, trucizna, śmierć).",
    "base": 12,
    "growth": 1.8,
-   "max": 5
+   "max": 5,
+   "life": "cards"
   },
   {
    "id": "v_meat",
@@ -508,7 +514,8 @@
    "max": 5,
    "unlock": {
     "demonVisits": 2
-   }
+   },
+   "life": "cards"
   },
   {
    "id": "v_pet_base",
@@ -536,7 +543,8 @@
    "base": 20,
    "growth": 1,
    "max": 1,
-   "station": 50
+   "station": 50,
+   "life": "traitors"
   }
  ]
 }

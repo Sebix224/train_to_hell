@@ -8,9 +8,39 @@ func nodes() -> Array:
 	refund_hidden()
 	var out := []
 	for u in Data.meta_upgrades:
-		if not bool(u.get("hidden", false)) and (not late(u) or Cond.explosion_known()) and sci_ok(u):
+		if not bool(u.get("hidden", false)) and (not late(u) or Cond.explosion_known()) and sci_ok(u) and stage_ok(u):
 			out.append(u)
 	return out
+
+
+## Prompt 31: węzeł z etapu gry widać (i można kupić) dopiero, gdy ten etap już był, albo gdy jest już kupiony.
+## Etap węzła: pole "life" (stage_seen), rozmowa z demonem z unlock.scene i etapy węzłów, których wymaga
+## (np. „Szybszy autokliker” czeka razem z „Autoklikerem”).
+func stage_ok(u: Dictionary, depth: int = 0) -> bool:
+	if u.is_empty() or Game.mu(String(u.get("id", ""))) >= 1:
+		return true
+	if not stage_seen(String(u.get("life", ""))):
+		return false
+	var sc := String(u.get("unlock", {}).get("scene", ""))
+	if sc != "" and not Demon.seen(sc):
+		return false
+	if depth < 8:
+		for r in u.get("requires", []):
+			if not stage_ok(node(String(r)), depth + 1):
+				return false
+	return true
+
+
+## Czy etap już był. Klucz z v2_rules.lives: życie z tym etapem już się skończyło (meta.loops = skończone życia;
+## Game.die zwiększa je przed ekranem śmierci, więc Cond.life_ok mówi tam już o następnym życiu, nie o tym, co było).
+## Klucza nie ma w tabeli: bez ograniczenia (jak Cond.life_ok). "cards": gracz doszedł już do gry w karty (Ext.cards_seen).
+func stage_seen(key: String) -> bool:
+	if key == "":
+		return true
+	if key == "cards":
+		return Ext.cards_seen()
+	var need = Cond._rule(["lives", key])
+	return need == null or int(Game.meta.get("loops", 0)) >= int(need)
 
 
 ## Węzeł końca gry (unlock.explosion): niewidoczny przed skrawkiem o wybuchu i poza liczeniem 75% drzewka.
@@ -42,8 +72,16 @@ func refund_hidden() -> void:
 		Bus.v2_event.emit("echoes", {"n": back, "why": "refund"})
 
 
+## Gałęzie z choć jednym widocznym węzłem (Prompt 31: sama nazwa pustej gałęzi „Autokliker” zdradzałaby autokliker przed jego etapem).
 func branches() -> Array:
-	return Data.tree.get("branches", [])
+	var used := {}
+	for u in nodes():
+		used[String(u.get("branch", ""))] = true
+	var out := []
+	for b in Data.tree.get("branches", []):
+		if used.has(String(b.get("id", ""))):
+			out.append(b)
+	return out
 
 
 func node(id: String) -> Dictionary:
@@ -86,6 +124,9 @@ func _why_locked(d: Dictionary) -> String:
 		return "Jeszcze nie"
 	if u.has("station") and int(Game.meta.get("bestStation", 0)) < int(u.station):
 		return "Odblokuje się na stacji %d" % int(u.station)
+	# Prompt 31: węzła z etapu, który jeszcze nie był, nie widać, więc nie da się go też kupić
+	if not stage_ok(d):
+		return "Jeszcze nie"
 	return ""
 
 

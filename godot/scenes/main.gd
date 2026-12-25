@@ -1833,7 +1833,8 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 			var line := "%s: „%s”" % [nm, str(info.get("text", ""))]
 			toast(line)
 			add_log(line, "info")
-			if str(info.get("kind", "")) == "home":
+			# Prompt 31: Atlas (jak w Ekwipunku) dopiero od fazy kart
+			if str(info.get("kind", "")) == "home" and Ext.cards_seen(true):
 				var pl := X.place(info.get("place", ""))
 				if not pl.is_empty():
 					add_log("Atlas: %s (%s)." % [str(pl.get("name", "")), X.faction(str(pl.get("faction", ""))).get("name", "")], "good")

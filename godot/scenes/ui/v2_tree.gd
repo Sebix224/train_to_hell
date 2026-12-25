@@ -13,7 +13,7 @@ static var branch := ""
 static func sig() -> String:
 	var m: Dictionary = Game.meta
 	var st: Dictionary = m.get("stats", {})
-	return "%d|%s|%s|%d|%d|%d" % [int(m.get("echoes", 0)), str(m.get("upgrades", {})), str(m.get("auto", {})), int(st.get("demonVisits", 0)), int(m.get("loops", 0)), int(m.get("bestStation", 0))]
+	return "%d|%s|%s|%d|%d|%d|%d" % [int(m.get("echoes", 0)), str(m.get("upgrades", {})), str(m.get("auto", {})), int(st.get("demonVisits", 0)), int(m.get("loops", 0)), int(m.get("bestStation", 0)), Prog.nodes().size()]
 
 
 static func build(notch: Color, after: Callable) -> Control:
