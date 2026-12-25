@@ -5362,24 +5362,6 @@
    }
   },
   {
-   "id": "tlok",
-   "name": "Podróż Tłoku",
-   "desc": "Znak: z drzwi na peronie wychodzi więcej ludzi. Wsiada więcej osób i więcej znika.",
-   "mods": {
-    "board": 2,
-    "vanish": 1
-   }
-  },
-  {
-   "id": "puste_lawki",
-   "name": "Podróż Pustych Ławek",
-   "desc": "Znak: na peronie prawie nikogo. Mało kto wsiada, więcej zostawionych rzeczy.",
-   "mods": {
-    "board": -1,
-    "loot": 1.25
-   }
-  },
-  {
    "id": "zima",
    "name": "Podróż Szronu",
    "desc": "Znak: szron w rogach okien. Pociąg wolniej nabiera prędkości.",

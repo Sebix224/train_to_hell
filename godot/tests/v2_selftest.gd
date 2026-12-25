@@ -882,7 +882,7 @@ func _run_all() -> void:
 	Bus.log_msg.connect(q18_mcb)
 	ok(Cond.machine_discover() and Cond.machine_known("piec"), "kowal: piec pierwszy")
 	Bus.log_msg.disconnect(q18_mcb)
-	ok(q18_logs.has("Brawo, odkryłeś maszynę, która spala i topi."), "osiągnięcie z komunikatem")
+	ok(q18_logs.is_empty(), "odkrycie maszyny bez napisu (autorka, 25 grudnia)")
 	ok(not Cond.machine_discover() and not Cond.machine_known("foremki"), "jedna maszyna na przystanek")
 	ok(Cond.machine_ready("piec") and not Cond.machine_built("piec"), "sojusznik kowal przetapia bez własnego pieca")
 	r.station = 8
@@ -4236,11 +4236,11 @@ func _curios() -> void:
 	# autorka (18 grudnia): „Gdzie” bez przypisania = każde miejsce poza rozmową; zdjęcie: podpis z tyłu i data
 	Data.story.curios.list = [{"id": "z1", "form": "zdjecie", "where": "", "title": "", "shows": "S.", "back": "Tył.", "date": "13.07.1589"}]
 	ok(Cond._curio_pool("talk").is_empty() and Cond._curio_pool("toilet").size() == 1, "Ciekawostki: puste miejsce = wszędzie poza rozmową")
-	# autorka (18 grudnia): omeny mgła, szron, pęknięcie, cisza, pośpiech (+ tłok, puste ławki); bez omenów z wersji 0.1
+	# autorka (18 grudnia): omeny mgła, szron, pęknięcie, cisza, pośpiech; bez omenów z wersji 0.1 (25 grudnia: bez tłoku i pustych ławek)
 	var oids := []
 	for o in Data.omens:
 		oids.append(String(o.id))
-	ok(oids.size() == 7 and oids.has("peknienie") and oids.has("zima") and not oids.has("uczta") and not oids.has("szostki") and not oids.has("hazard"), "Omeny: 7, z pęknięciem, bez mięsa i gier z wersji 0.1")
+	ok(oids.size() == 5 and oids.has("peknienie") and oids.has("zima") and not oids.has("uczta") and not oids.has("szostki") and not oids.has("hazard"), "Omeny: 5, z pęknięciem, bez mięsa i gier z wersji 0.1")
 	var om0 := String(Game.run.omenId)
 	Game.run.omenId = "pospiech"
 	ok(String(Game.omen().get("id", "")) == ("" if Cond.life0() else "pospiech") and String(Game.view().get("omen", "?")) == String(Game.omen().get("id", "")), "Omen w widoku (bez nazwy), w samouczku żadnego")

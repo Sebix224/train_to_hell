@@ -2044,10 +2044,8 @@ func machine_discover() -> bool:
 		Game.meta.v2.mKnown[String(d.id)] = true
 		v.mFoundAt = int(Game.run.station)
 		v.mFoundS = now
-		var text := "Brawo, odkryłeś %s." % String(d.get("achv", d.name))
-		_log(text, "good")
-		_ev("machine_found", {"id": d.id, "text": text})
-		Bus.sfx.emit("good")
+		# autorka (25 grudnia): bez napisu i banera po odkryciu; nowy wpis widać tylko przy dzienniku („Maszyny”)
+		_ev("machine_found", {"id": d.id})
 		return true
 	return false
 

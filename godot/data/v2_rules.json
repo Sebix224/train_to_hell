@@ -124,12 +124,12 @@
   ]
  },
  "machineList": [
-  {"id": "piec", "name": "Piec", "achv": "maszynę, która spala i topi", "from": ["spawacz", "kowal"], "cost": {"plyty": 20, "stal": 6, "sruby": 12, "kable": 4}},
-  {"id": "foremki", "name": "Foremki", "achv": "foremki do igieł i śrub", "from": ["kowal", "spawacz"], "cost": {"stal": 2, "plyty": 2}},
-  {"id": "destylator", "name": "Destylator", "achv": "destylator", "from": ["lekarz", "chemik"], "cost": {"szklo": 4, "kable": 2, "plyty": 2, "fiolka": 1}},
-  {"id": "sol", "name": "Maszyna do soli", "achv": "maszynę do soli", "from": ["kucharz"], "cost": {"plyty": 3, "kable": 2, "szklo": 2}},
-  {"id": "prasa_m", "name": "Prasa do papieru", "achv": "prasę do papieru", "from": ["historyk", "uczony"], "cost": {"plyty": 4, "sprezyny": 4, "sruby": 4}},
-  {"id": "drukarka", "name": "Maszyna do przekładania książek", "achv": "maszynę do przekładania książek", "from": ["ebook"], "cost": {"czytnik": 1, "modul": 1, "glowica": 1, "tusz": 1, "podajnik": 1, "noz": 1, "nic": 1, "klej": 1, "zasilacz": 1, "obudowa": 1}},
+  {"id": "piec", "name": "Piec", "from": ["spawacz", "kowal"], "cost": {"plyty": 20, "stal": 6, "sruby": 12, "kable": 4}},
+  {"id": "foremki", "name": "Foremki", "from": ["kowal", "spawacz"], "cost": {"stal": 2, "plyty": 2}},
+  {"id": "destylator", "name": "Destylator", "from": ["lekarz", "chemik"], "cost": {"szklo": 4, "kable": 2, "plyty": 2, "fiolka": 1}},
+  {"id": "sol", "name": "Maszyna do soli", "from": ["kucharz"], "cost": {"plyty": 3, "kable": 2, "szklo": 2}},
+  {"id": "prasa_m", "name": "Prasa do papieru", "from": ["historyk", "uczony"], "cost": {"plyty": 4, "sprezyny": 4, "sruby": 4}},
+  {"id": "drukarka", "name": "Maszyna do przekładania książek", "from": ["ebook"], "cost": {"czytnik": 1, "modul": 1, "glowica": 1, "tusz": 1, "podajnik": 1, "noz": 1, "nic": 1, "klej": 1, "zasilacz": 1, "obudowa": 1}},
   {"id": "nawijarka", "name": "Nawijarka", "from": ["scientist"], "cost": {"kola": 2, "lozyska": 1, "sruby": 4, "plyty": 2}},
   {"id": "szlifierka", "name": "Szlifierka do szkła", "from": ["scientist"], "cost": {"kola": 1, "lozyska": 2, "stal": 2, "plyty": 1}},
   {"id": "tokarka", "name": "Tokarka", "from": ["scientist"], "cost": {"rama": 1, "kola": 2, "lozyska": 2, "noz": 1, "stal": 2}},
