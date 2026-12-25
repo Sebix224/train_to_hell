@@ -46,7 +46,7 @@ Kolejność odkrywania (żeby notatki do siebie pasowały):
 Wnioski z tego, co już jest w grze:
 - Skoro świat wokół przystanku jest inny przy każdej wizycie, a człowiek zawsze wysiada na swoim przystanku i wraca do swojej pracy, to do jego świata prowadzą drzwi, a nie peron.
 - Rozkład z urwanym 1. i 18. przystankiem pasuje do tego, że pociąg na nich nie staje.
-- Teraz w dzienniku fragmenty są przypisane do światów (Mosiądz, Czerń, Szkło, Druga czerń, Kości), ale mówią o przystankach („Zaułek Mosiężny to świat pary…”, „Peron Bezimiennej jest czarny…”). To zgrzyta z zasadą „przystanki stałe, światy losowe”; po twoich notatkach rozdzielę je na notatki o przystankach i o światach.
+- Teraz w dzienniku fragmenty są przypisane do światów (Mosiądz, Czerń, Szkło, Druga czerń, Kości), ale mówią o przystankach („Brass Alley to świat pary…”, „Peron Nameless jest czarny…”; od 25 grudnia nazwy przystanków w tekstach są po angielsku). To zgrzyta z zasadą „przystanki stałe, światy losowe”; po twoich notatkach rozdzielę je na notatki o przystankach i o światach.
 
 Pytania (tak albo nie):
 - Czy drzwi mają być widać na peronie w grafice?
@@ -94,6 +94,8 @@ Gra bierze jeden nagłówek, 1–3 zdania i czasem zdjęcie. Działają warianty
 
 Twoja odpowiedź (18 grudnia): wydruk to książka, gazeta albo inna rzecz, którą wybiera pasażer; widać tylko okładkę (1 strona). Teraz w grze: wydruk to przedmiot „Wydruk” (4 kartki i tusz, 20 s w maszynie do przekładania książek); pasażerowie kupują go za 16.
 
+Od 25 grudnia: pasażer, który chce wydruku, losuje okładkę z tej listy. Okładkę widać w rozmowie z nim (obok jego twarzy) i w ekwipunku przy „Wydruku” (okładka ostatniego wydruku). Wydruk z monitora, który ma nagłówek, dostaje ten nagłówek. Dopóki lista jest pusta, okładek nie widać. Tytuł nie łączy się z danymi pasażera (frakcja, zawód).
+
 Schemat jednej okładki (klucz `prints`):
 
 | Pole | Co wpisać |
@@ -112,7 +114,7 @@ Miejsca, w których naraz dzieje się mało:
 2. Kartka poprzedniego konduktora na dłuższym postoju (11., 21., 31. przejazd), gdy pociąg dłużej stoi i pokój jest otwarty.
 3. Wydruk z monitora w pokoju, późno w grze (po zbudowaniu maszyny do przekładania książek).
 
-Czekam, które miejsce i na jakich zasadach.
+Rozstrzygnięte (autorka, 19 grudnia): NIE WSTAWIAĆ. Gracz domyśli się sam z rozmów i zdjęć, więc żadna kartka, przesłuchanie ani wydruk nie mówi tego wprost.
 
 ## 8. Kobieta z pierwszego testu: kłamczyni
 
@@ -134,6 +136,17 @@ Decyzje autorki (17 grudnia, druga odpowiedź):
 - Zdjęcie dziadków (pkt 2): tak. Pasażer na peronie skojarzył ją ze starym zdjęciem dziadków, na którym stoi obok nich w mundurze konduktora, z tą samą twarzą; zdjęcia są rzadkie, więc rodzina trzyma je jak skarb. Do konduktora nie poszedł (boi się konduktorów, a ona też była konduktorką), szeptał wsiadającym; mało kto uwierzył.
 - Dlaczego podeszła (pkt 4): tak. Innym wydaje się, że chęć pomocy była silniejsza niż strach; naprawdę chce być blisko nowego konduktora i zdobyć jego zaufanie. Co znaczy zielona opaska, wiedzą wszyscy, więc to nie jest jej błąd. Konduktor rozpoznaje coś dzięki temu, co widział za barem (powód realistyczny; podstawa z prawdziwych badań tylko dla Claude'a, nie do fabuły: sprawcy często sami zgłaszają się do pomocy i trzymają się blisko władzy, są spokojni, patrzą na władzę, nie na ofiarę; motyw: zazdrość, skoro ona nie dostanie kolejnej szansy, nikt jej nie dostanie albo zajmie czyjeś miejsce).
 - Kiedy się domyśla (pkt 7): w 1. życiu tylko pierwsza nieufność (myśl, propozycje w raporcie). Nie przez kolory opasek. Nie przez zdjęcie w walizce zmarłego, bo zmarły nie wraca (fabuła jest jedna i się nie cofa).
+
+Pytanie innych o zmarłego (pkt 5; od 25 grudnia gotowe w grze, czeka na twoje zdania; dopóki są puste, przycisku nie ma):
+
+| Pole (klucz w `story_v2.json`, `firstTest`) | Co wpisać |
+| --- | --- |
+| Napis na przycisku (`whoAsk`) | jeden krótki napis |
+| Szept (`whisper`) | zdania tych, którzy wsiadali ze zmarłym na tym samym peronie (że coś jest nie tak z tą kobietą); ile chcesz |
+| Nic nie wiem (`whisperNo`) | zdania pozostałych pasażerów; ile chcesz |
+| Myśl konduktora po pierwszym szepcie (`whisperThink`) | jedno zdanie albo nic |
+
+Jak to działa w grze, gdy wpiszesz zdania: od 2. życia w zwykłej rozmowie z „!” jest przycisk z twoim napisem. Każdego można zapytać raz na całą grę, najwyżej 2 osoby na życie. Raz na życie, na zwykłym przystanku (szansa 12%), jeden ze świadków może wsiąść do wagonu konduktora z „!”. Zdania w złym rodzaju (np. „widziałem” u kobiety) gra pomija, więc możesz pisać w obu formach.
 
 ## 9. Banknoty kolekcjonerskie (autorka, 17 grudnia; listy do potwierdzenia)
 
@@ -179,6 +192,8 @@ Własny banknot: gracz składa go z części znalezionych banknotów (kształt, 
 
 Osiągnięcia: pierwszy banknot, 10, 50, 100 banknotów; własny banknot.
 
+Jak jest w grze od 25 grudnia: banknot trafia się średnio raz na 40 minut (ok. 25 na całą grę). Znaleziony banknot widać przez 2,5 s nad wagonem (obrazek, nazwa i nominał); czeka, gdy trwa rozmowa, scena, stół demona, pauza albo otwarte okienko. W Kolekcji przy banknocie jest tylko nazwa i nominał, bez opisu. Waluty z twoich list, wygląd, zasada bez powtórek, własny banknot i osiągnięcia za banknoty jeszcze nie weszły (wygląd przyjdzie z grafiką). Sprzeczność: „100–120 na całą grę” i osiągnięcia za 50 i 100 banknotów nie pasują do „jeden na 40 minut” (to ok. 25 na grę).
+
 ## 10. Ciekawostki (autorka, 18 grudnia)
 
 Mini ciekawostki, niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka. Mały wstęp do świata i jego historii (więcej tajemnic w 2. grze). Tematy można łączyć: dawne czasy (dawno, masa czasu temu: walki z demonami, bunty w pociągach, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor; nie musi być tylko jedno. Każda znaleziona ciekawostka zostaje na całą grę i widać ją w menu, w Kolekcji („Zdjęcie” albo „Notatka”, a po najechaniu treść). Teraz w grze: 6 zdjęć i 4 notatki autorki (18 grudnia), bez tytułów, w każdym miejscu poza rozmową.
@@ -214,9 +229,84 @@ W grze: przy kliknięciu miejsca jest 15% szansy na ciekawostkę z tego miejsca,
 
 W grze: ten sam mężczyzna, od 2. życia, po kartce „nie ma kierowcy”. Czasem wsiada na bezpiecznym przystanku, jedzie 2–4 przystanki i wysiada. Tylko on mówi o maszyniście. Na jeden przejazd mówi jedno zdanie: najpierw po kolei, a po ostatnim losowo. Bez zdań nie wsiada.
 
+Jak pisać (sprawdzone w grze): w rodzaju męskim; bez cudzysłowu (gra sama go dodaje); zdań ile chcesz. Najpierw idą wszystkie po kolei przez całą grę (także po śmierci konduktora), potem losowo (to samo zdanie może paść dwa razy z rzędu). Gracz słyszy zdanie tylko wtedy, gdy podejdzie do „!” nad jego głową; niewysłuchane zdanie czeka na następny przejazd. Znika tylko wtedy, gdy gracz odda go w daninie (od 25 grudnia nie zabiera go losowe znikanie ludzi). Wyrzucić go nie można, bo nie ma go w dzienniku.
+
 ```
 Zdanie 1:
 Zdanie 2:
 Zdanie 3:
 (ile chcesz)
 ```
+
+## 12. Wspomnienia konduktora (animacje bez słów)
+
+Krótkie, ciche animacje z dawnego życia konduktora. Na ekranie nie ma słów: gracz nic nie czyta, a poznaje bohatera i może go polubić (autorka, 24 grudnia). Animacje mają być przy oknie (chwila ciszy), przy śnie i przy omdleniu (Twoja odpowiedź z 24 grudnia).
+
+Jak jest teraz w grze:
+- Jedyne wspomnienie to bar na samym początku pierwszej gry: gracz czyta tam rozmowę (11 krótkich kwestii, kliknięcie pokazuje następną, Esc pomija). Rozmowę zatwierdziłaś w odpowiedzi po Prompcie 32; ruch (wycieranie szklanki, shaker) narysował Claude i podmienisz go przy grafice.
+- Dawnych 7 stron „Wspomnienia” nie ma już w dzienniku. Spisał je Claude; starszej rozmowy nie ma w historii, więc nie wiadomo, ile było w nich Twoich słów.
+- Chwila ciszy: na dłuższym postoju, w pokoju, jest przycisk „Popatrz przez okno”. Gra stoi 15 sekund, przyciski znikają, widać pokój i okno. Jest dobrowolna: gracz musi wejść do pokoju i kliknąć, więc wspomnienie tylko przy oknie łatwo przegapić.
+- Sen (od 2. życia): ekran prawie ciemny przez 3–5 przystanków; po zastrzyku do następnego przystanku; po zaśnięciu na stojąco przez 5–6 przystanków. W symulacji sen w łóżku ok. 2–3 razy na życie i ok. 2 razy na stojąco.
+- Omdlenie: prawie czarny ekran przez 5 sekund. Jest rzadkie (w symulacji 7 razy na 11 żyć), więc wspomnienie tylko przy omdleniu mało kto zobaczy.
+- W tych trzech chwilach gra już wie, że się zaczynają, więc będzie można tam wstawić animację. Same animacje narysujemy przy grafice (`GRAFIKA.md`, punkt 32a); Twoje zdania „co widać” też trafią tam, a nie na ekran.
+
+Co napisać: przy każdym wspomnieniu jedno zdanie: co widać w animacji. To zdanie jest tylko do rysowania; gracz go nie zobaczy.
+
+Ile: ile chcesz (w planie było 5–10).
+
+Wspomnienie nie może zdradzać tego, co gracz poznaje później (np. kobieta z baru wsiada do pociągu dopiero w 10. życiu, a zakończenie jej wątku jest w drugiej grze).
+
+Twoje ustalenia o jego przeszłości (z notatek z 7, 11 i 17 grudnia; skreśl, jeśli coś nie jest Twoje albo było tylko dla Claude'a):
+- ma 32 lata; pamięta całe swoje dawne życie, ale nic o tym świecie (11 grudnia: to kolejny sekret);
+- rozbita rodzina; mama zmarła, gdy miał 19 lat;
+- był kasjerem i stracił pracę przez nieporozumienie; potem był barmanem (stąd przeczucie przy gapowiczach);
+- dzień przed pociągiem to on pierwszy zagadał do kobiety z baru;
+- demon znał go wcześniej (to raczej wiedza tylko dla Claude'a: gracz ma się tylko domyślać);
+- bar to jego ostatnie wspomnienie z dawnego życia;
+- 11 grudnia: wspomnienie z baru może wrócić później: konduktor zawstydzony, nieśmiały, kobieta pyta, czemu zagadał;
+- omdlenie przy przeniesieniu do pociągu jest tajemnicą; gra o nim nie mówi;
+- charakter: lekkie skłonności psychopatyczne, bez śmiechu i bez oddawania ludzi bez litości.
+
+Szczegóły z dawnych 7 stron (ojciec i trzaskanie drzwiami, zmiana numeru telefonu, pieniądze w szufladzie i inne) wymyślił Claude; nie musisz ich używać.
+
+Do decyzji (możesz odpowiedzieć przy pisaniu):
+1. We śnie i przy omdleniu ma przychodzić wspomnienie, czy tylko krótka animacja, jak konduktor zasypia albo mdleje?
+2. Jak często? Jeśli przy każdej chwili ciszy, 5 wspomnień skończy się w 1. życiu, a 10 w 2.–3.; gra ma 11 i więcej żyć. Ma tak być, czy rzadziej, np. jedno na życie?
+3. Po kolei przez całą grę (po śmierci przychodzi następne), czy w każdym życiu od początku?
+4. Czy powrót wspomnienia z baru (Twój pomysł z 11 grudnia) ma być jednym z nich?
+
+```
+Wspomnienie 1
+Co widać:
+Kiedy (okno, sen, omdlenie):
+
+Wspomnienie 2
+Co widać:
+Kiedy:
+
+(tak dalej)
+```
+
+## 13. Kartka na 4.–5. życie
+
+Kartka konduktora, którą gracz znajduje w 4. albo 5. życiu (po kartce z przepisem na tabletki z kofeiną). W grze nie trzeba nic zmieniać: gdy ją napiszesz, wstawię ją do listy kartek. Bez podpowiedzi, że zdrajcy to poprzedni konduktorzy (twoja decyzja z 19 grudnia: gracz domyśli się sam).
+
+```
+Od którego życia (4. albo 5.):
+Tekst kartki:
+```
+
+## 14. Moment zaufania (sojusznik się zgadza)
+
+Twój pomysł (24 grudnia): „człowiek, który postanawia mu pomóc, to jest moment zaufania, na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”. W grze jest już miejsce na to zdanie: gdy pasażer zgadza się zostać sojusznikiem, mówi jedno z twoich zdań (gra losuje), jak inni pasażerowie na dolnym pasku. Dopóki lista jest pusta, zgadza się bez słowa.
+
+```
+Mężczyzna (klucz allies.yes):
+- 
+Kobieta (klucz allies.yesF):
+- 
+```
+
+## 15. Napisy końcowe i zwiastun
+
+Miejsca na twoje teksty są gotowe w `story_v2.json`: `ending.credits` (twój podpis, grafika, dźwięki, testerzy, pomoc AI, podziękowanie, gdzie śledzić twoje gry) i `ending.trailer` (zdania mini zwiastuna drugiej gry, po kolei na czarnym tle, dopóki nie będzie animacji). Puste gra pomija. Kolejność i część obowiązkowa: `NAPISY.md`.
