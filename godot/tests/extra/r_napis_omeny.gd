@@ -4,6 +4,8 @@ extends RefCounted
 ## z jednym z tych omenów wczytuje się bez błędu i bez działania omenu.
 
 const HudScript = preload("res://scenes/ui/v2_hud.gd")
+## omeny, które zostają (autorka, 25 grudnia); losowania sprawdzamy względem tej listy, nie względem Data.omens
+const OMENS5 := ["mgla", "zima", "pospiech", "cisza", "peknienie"]
 
 
 ## Udaje główną scenę: zapisuje banery, tosty i wypowiedzi, które HUD chciałby pokazać.
@@ -122,15 +124,14 @@ func _omens(t) -> void:
 	for o in Data.omens:
 		ids.append(String(o.id))
 	t.ok(ids.size() == 5 and not ids.has("tlok") and not ids.has("puste_lawki"), "Omeny: 5, bez tłoku i pustych ławek (autorka, 25 grudnia) %s" % str(ids))
-	var want := ["mgla", "zima", "pospiech", "cisza", "peknienie"]
-	t.ok(want.all(func(x): return ids.has(x)), "Omeny: zostają mgła, szron, pośpiech, cisza i pęknięcie")
+	t.ok(OMENS5.all(func(x): return ids.has(x)), "Omeny: zostają mgła, szron, pośpiech, cisza i pęknięcie")
 	var bad: Array = []
 	for i in 12:
 		_start()
-		if not ids.has(String(Game.run.omenId)):
+		if not OMENS5.has(String(Game.run.omenId)):
 			bad.append(String(Game.run.omenId))
 		Game.enter_tunnel()
-		if not ids.has(String(Game.run.omenId)):
+		if not OMENS5.has(String(Game.run.omenId)):
 			bad.append(String(Game.run.omenId))
 	t.ok(bad.is_empty(), "Omeny: nowe życie i nowa podróż losują tylko z pięciu %s" % str(bad))
 
@@ -138,9 +139,6 @@ func _omens(t) -> void:
 ## Stary zapis z omenem tłoku albo pustych ławek: wczytuje się (jak Save.load_slot, bez dysku), omen nie działa
 ## i nie ma znaku na szybach; gra toczy się dalej, a następna podróż losuje jeden z pięciu omenów.
 func _old_save(t) -> void:
-	var ids: Array = []
-	for o in Data.omens:
-		ids.append(String(o.id))
 	for oid in ["tlok", "puste_lawki"]:
 		_start()
 		Game.run.omenId = "mgla"
@@ -168,4 +166,4 @@ func _old_save(t) -> void:
 		Game.arrive()
 		t.ok(safe >= 0 and String(Game.run.phase) == "stop", "Stary zapis z omenem %s: przystanek z wsiadaniem działa" % oid)
 		Game.enter_tunnel()
-		t.ok(ids.has(String(Game.run.omenId)), "Stary zapis z omenem %s: następna podróż losuje jeden z pięciu (%s)" % [oid, String(Game.run.omenId)])
+		t.ok(OMENS5.has(String(Game.run.omenId)), "Stary zapis z omenem %s: następna podróż losuje jeden z pięciu (%s)" % [oid, String(Game.run.omenId)])
