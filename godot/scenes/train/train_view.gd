@@ -1742,8 +1742,8 @@ func _draw_banknote_at(ci: CanvasItem, pos: Vector2, seed_v: float, bn = {}) -> 
 	ci.draw_rect(Rect2(sx, sy - arm, 1.0, arm * 2.0 + 1.0), Color(Pal.BIEL, a))
 
 
-## Sam banknot (dół na y, środek na x), krycie a. Zwraca true, gdy to zastępczy prostokąt w odcieniach Pal
-## (obrazek banknotu z jego cech dorobi Sprites.banknote_tex).
+## Sam banknot (dół na y, środek na x), krycie a: mały obrazek z Sprites.banknote_tex. Zwraca true, gdy to zastępczy
+## prostokąt w odcieniach Pal (banknot bez cech); tylko po nim przechodzi jasny pasek błysku.
 func _draw_bn_body(ci: CanvasItem, x: float, y: float, bn, a: float) -> bool:
 	var tex: Texture2D = null
 	if typeof(bn) == TYPE_DICTIONARY and not bn.is_empty() and S.has_method("banknote_tex"):

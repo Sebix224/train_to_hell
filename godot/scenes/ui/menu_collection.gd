@@ -180,7 +180,7 @@ func own_step(k: String, dir: int) -> void:
 		return
 	var i := vals.find(str(own_sel.get(k, "")))
 	own_sel[k] = str(vals[posmod(i + dir, vals.size())])
-	if _own_preview != null:
+	if is_instance_valid(_own_preview):
 		_own_preview.texture = Sprites.banknote_tex(own_sel, BN_PX)
 
 
