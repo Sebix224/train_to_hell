@@ -1,6 +1,7 @@
 {
  "journalPause": 5.0,
  "quiet": {"_": "Autorka, 24 grudnia: chwila ciszy na dłuższym postoju (pokój, „Popatrz przez okno”), gra stoi tyle sekund, raz na postój.", "sec": 15.0},
+ "drift": {"_": "Autorka, 25 grudnia: odklejenie przy stole demona („Skup się” albo „Przypomnij sobie”). Raz na życie, szansa przy każdym powitaniu, gdy czeka wspomnienie z story_v2.memoryScenes; wspomnienie trwa tyle sekund.", "chance": 0.25, "perLife": 1, "sec": 6.0},
  "suddenDeath": {"_": "Autorka (17 grudnia): więcej nagłych śmierci w wagonie, jak przy pierwszym teście (zdrajcy zabierają czas bez maszynki). Po pierwszym teście; szansa po odjeździe, najmniej minGap przystanków odstępu.", "on": true, "chance": 0.08, "minGap": 10},
  "curios": {"_": "Autorka (18 grudnia): ciekawostki o tym, co było kiedyś (teksty autorki w story_v2.curios.list). chance: szansa przy kliknięciu miejsca; talkChance: szansa, że zwykły pasażer ma krótką rozmowę o ciekawostce.", "chance": 0.15, "talkChance": 0.1},
  "cold": {"_": "Autorka (18 grudnia): chłodnia (szafa przerobiona z lodówką sklepową) w toalecie, od 2. życia; myśl t48 przy pierwszym wejściu. Po nagłej śmierci „Schowaj ciało” (najwyżej cap ciał); u demona ciało spłaca 1 brakującą osobę, raz na wizytę; ciało psuje się po dniu (keep przystanków: 2→17→2).", "cap": 2, "keep": 30},

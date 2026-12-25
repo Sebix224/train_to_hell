@@ -225,6 +225,8 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
   - Wspomnienia konduktora jako krótkie animacje, nie tekst (dawny tekst „Twoje wspomnienia” usunięty z dziennika).
   - Chwila ciszy na dłuższym postoju: konduktor patrzy przez okno.
   - Konduktor śpi; konduktor mdleje.
+  - Odklejenie przy stole demona (autorka, 25 grudnia): przystanek przygasa falami, słowa demona bledną, przyciski „Skup się” i „Przypomnij sobie”. Po „Przypomnij sobie” wspomnienie na cały ekran (teraz zaślepka: jasna mgła z plamami, `scenes/ui/memory_fx.gd`, 6 s). Każde wspomnienie dostanie własną animację według zdania „co widać” (`story_v2.memoryScenes`, `SCHEMATY.md` pkt 12).
+  - Obłąkaniec (autorka, 25 grudnia: „ma robić coś szalonego”): teraz zaślepka w wagonie (`scenes/train/crowd.gd`, `mad`): kołysze się z szeroko otwartymi oczami, mamrocze raz w lewo, raz w prawo, choć obok nikogo nie ma, wpatruje się w gracza, gapi się w okno. Do zatwierdzenia albo zamiany na jej ruchy.
   - Momenty zwierzaka (autorka wybrała 2, 3 i 4): po śmierci, gdy konduktor się budzi, zwierzak już na niego czeka; gdy sojusznik zniknie w ciemności, zwierzak szuka go w wagonie; przy stole demona zwierzak się chowa. (Siadanie na kolanach w chwili ciszy: nie wybrane.)
 - [ ] **33. Mina i ruch postaci**
   - Autorka robi to sama po zbudowaniu całej gry. Tu tylko przygotowujemy miejsce: klatki i nazwy plików.

@@ -76,6 +76,7 @@ class Pax:
 	var lady_k := 0.0             # postęp smarowania 0..1 (sucha skóra, kwiat nad głową)
 	var hand_at := Vector2.ZERO   # gdzie ostatnio narysowano puszkę maści (dłonie)
 	var stress := 0               # Prompt 12: pies wyczuwa stres (1 zwykły, 2 silny strach), 0 = nic
+	var mad := false              # obłąkaniec (autorka, 25 grudnia: ma robić coś szalonego); zaślepka do jej animacji
 
 
 var S: Node
@@ -150,6 +151,7 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 			map[id] = e
 		e.lady = lady
 		e.lady_k = float(p.get("ladyK", 0.0))
+		e.mad = bool(p.get("madman", false))
 		if lady == "search" and not info.is_empty() and e.state == "sit":
 			bags[id] = {"pos": info.pos, "open": true}
 			if e.act == "doze":
@@ -504,7 +506,10 @@ func _end_action(e: Pax) -> void:
 
 func _pick_action(e: Pax, phase: String) -> void:
 	var opts := []
-	if phase == "stop":
+	if e.mad:
+		# obłąkaniec: kołysze się, mamrocze do nikogo, wpatruje się w gracza (zaślepka do animacji autorki)
+		opts = [["rock", 30], ["mutter", 26], ["stare", 18], ["window", 14], ["look", 12]]
+	elif phase == "stop":
 		opts = [["door", 30], ["window", 22], ["idle", 20], ["viewer", 10], ["talk", 10], ["watch", 8]]
 	else:
 		opts = [["idle", 22], ["look", 16], ["window", 12], ["viewer", 8], ["doze", 9], ["read", 10], ["talk", 12],
@@ -594,6 +599,13 @@ func _pick_action(e: Pax, phase: String) -> void:
 			e.act_dur = e.rng.randf_range(3.0, 6.0)
 		"hat", "glasses":
 			e.act_dur = 1.0
+		"rock":
+			e.act_dur = e.rng.randf_range(3.0, 7.0)
+		"mutter":
+			e.act_dur = e.rng.randf_range(2.5, 5.0)
+		"stare":
+			e.head = "viewer"
+			e.act_dur = e.rng.randf_range(2.0, 4.0)
 		_:
 			e.act_dur = 2.0
 
@@ -709,12 +721,25 @@ func pose(e: Pax, ctx: Dictionary) -> Dictionary:
 		"grip":
 			o.arms = "grip"
 			eyes = "w"
+		"rock":
+			eyes = "w"
+			mouth = "o" if fmod(time * 5.0 + e.id * 0.3, 1.0) < 0.35 else "n"
+			if not reduced:
+				o.upper_dx = roundi(sin(time * 4.2 + e.id) * 2.0)
+		"mutter":
+			o.arms = "wave" if fmod(e.act_t * 1.3, 1.0) < 0.5 else "rest"
+			mouth = "o" if fmod(time * 8.0 + e.id * 0.3, 1.0) < 0.5 else "n"
+		"stare":
+			eyes = "w"
 	if e.lady == "use" and not e.frozen and e.state == "sit":
 		# smaruje ręce maścią z kwiatem na wieczku
 		o.arms = "read"
 		o.prop = "masc"
 		eyes = "d"
 	var hd := e.head
+	if e.mad and act == "mutter" and not e.frozen:
+		# mówi raz w lewo, raz w prawo, choć obok nikogo nie ma
+		hd = "left" if fmod(e.act_t, 1.2) < 0.6 else "right"
 	if e.avert and not e.frozen:
 		# odwraca wzrok: w okno albo w podłogę, ręce zaciśnięte
 		act = ""

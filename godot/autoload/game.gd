@@ -1352,6 +1352,8 @@ func enter_demon() -> void:
 	var can_final: bool = Cond.charge_ready() and Cond.fire_stop_here() and _all_known() and not bool(r.get("ended", false))
 	r.demon = {"stage": "greet", "line": say("greetHurt" if hurt else "greet"), "dice": null, "need": 0, "mode": null, "meat": null, "stake": null, "gameId": null, "short": 0, "rescue": null, "traitors": [], "final": null, "canFinal": can_final, "scene": "", "sceneAfter": "", "sceneDone": "", "eaten": {}, "carded": "", "cardPick": [], "paxHeal": 0}
 	Demon.on_meet(r.demon)
+	# autorka (25 grudnia): czasem konduktor odpływa w środku rozmowy („Skup się” albo „Przypomnij sobie”)
+	Cond.drift_roll(r.demon)
 
 
 func game_perks() -> Dictionary:
@@ -1746,7 +1748,12 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 	var d: Dictionary = r.demon
 	match String(d.stage) + ":" + action:
 		"greet:continue":
+			Cond.drift_focus(d)
 			to_roll()
+		"greet:focus":
+			Cond.drift_focus(d)
+		"greet:remember":
+			Cond.drift_remember(d)
 		"greet:final":
 			# odpowiedź autorki: zbudowany sprzęt → wybuch, portal, gracz przechodzi przez portal = koniec gry
 			# (bez ostatnich gier z demonem; demon nie ginie). Tylko gdy Ładunek jest do pokazania i tylko na Bone Station.

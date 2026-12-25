@@ -231,8 +231,22 @@ W grze: ten sam mężczyzna, od 2. życia, po kartce „nie ma kierowcy”. Czas
 
 Jak pisać (sprawdzone w grze): w rodzaju męskim; bez cudzysłowu (gra sama go dodaje); zdań ile chcesz. Najpierw idą wszystkie po kolei przez całą grę (także po śmierci konduktora), potem losowo (to samo zdanie może paść dwa razy z rzędu). Gracz słyszy zdanie tylko wtedy, gdy podejdzie do „!” nad jego głową; niewysłuchane zdanie czeka na następny przejazd. Znika tylko wtedy, gdy gracz odda go w daninie (od 25 grudnia nie zabiera go losowe znikanie ludzi). Wyrzucić go nie można, bo nie ma go w dzienniku.
 
+Autorka, 25 grudnia: obłąkaniec mówi jak szaleniec, ale jego słowa zapowiadają to, co będzie (np. wybuch pod koniec); ma też robić coś szalonego (ruch: `GRAFIKA.md`, 32a).
+
+W grze (Twoje zdanie z 25 grudnia):
+1. Wszyscy już umarliśmy, piekielny ogień nas dosięgnął.
+
+Propozycje Claude'a do przeczytania (NIE ma ich w grze; skreśl, popraw albo wpisz swoje):
+2. Nikt tu nie prowadzi. Pytałem koła, same nie wiedzą, dokąd jadą.
+3. Słyszysz? Jeszcze nie słychać. Ale huknie tak, że niebo się rozedrze.
+4. Liczę przystanki. Zawsze wychodzi mi ich za mało.
+5. Nie wysiadaj tam, gdzie siedzi ten z rogami. Tam nikt nie wysiada.
+6. Spłoniemy wszyscy naraz. Ładnie, prawda? Razem.
+7. Pociąg jedzie w kółko, a my udajemy, że dokądś.
+8. Ty też już kiedyś umarłeś. Widać po oczach.
+9. Po ogniu jest trawa. Zielona, mówię ci, zielona! (zapowiada łąkę z zakończenia; może za dużo)
+
 ```
-Zdanie 1:
 Zdanie 2:
 Zdanie 3:
 (ile chcesz)
@@ -249,6 +263,8 @@ Jak jest teraz w grze:
 - Sen (od 2. życia): ekran prawie ciemny przez 3–5 przystanków; po zastrzyku do następnego przystanku; po zaśnięciu na stojąco przez 5–6 przystanków. W symulacji sen w łóżku ok. 2–3 razy na życie i ok. 2 razy na stojąco.
 - Omdlenie: prawie czarny ekran przez 5 sekund. Jest rzadkie (w symulacji 7 razy na 11 żyć), więc wspomnienie tylko przy omdleniu mało kto zobaczy.
 - W tych trzech chwilach gra już wie, że się zaczynają, więc będzie można tam wstawić animację. Same animacje narysujemy przy grafice (`GRAFIKA.md`, punkt 32a); Twoje zdania „co widać” też trafią tam, a nie na ekran.
+
+Odklejenie (autorka, 25 grudnia; w grze od 25 grudnia): przy stole demona, gdy demon wita konduktora, czasem przystanek przygasa falami, słowa demona bledną, a zamiast „Usiądź” są dwa przyciski: „Skup się” (rozmowa idzie dalej, wspomnienie czeka na następny raz) i „Przypomnij sobie” (wspomnienie na cały ekran, bez słów; potem wraca stół i „Usiądź”). Raz na życie, od 1. życia (nie w samouczku), nie przy Ładunku. Pojawi się dopiero wtedy, gdy opiszesz pierwsze wspomnienie z „Kiedy: rozmowa z demonem” albo bez „Kiedy”. Wspomnienia idą po kolei przez całą grę, każde raz.
 
 Co napisać: przy każdym wspomnieniu jedno zdanie: co widać w animacji. To zdanie jest tylko do rysowania; gracz go nie zobaczy.
 
@@ -278,7 +294,7 @@ Do decyzji (możesz odpowiedzieć przy pisaniu):
 ```
 Wspomnienie 1
 Co widać:
-Kiedy (okno, sen, omdlenie):
+Kiedy (rozmowa z demonem, okno, sen, omdlenie; puste: obojętnie):
 
 Wspomnienie 2
 Co widać:
