@@ -1226,14 +1226,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 				var mn := str(V.c("machine_name", [str(info.get("machine", ""))], ""))
 				_toast("%s: gotowe." % mn + (" " + txt if txt != "" else ""))
 		"machine_found":
-			# Prompt 19: osiągnięcie przy odkryciu maszyny
-			if ui != null and ui.has_method("banner") and is_inside_tree():
-				# po banerze z nazwą stacji, żeby się nie nałożyły
-				get_tree().create_timer(2.6).timeout.connect(func():
-					if ui != null and is_instance_valid(ui):
-						ui.banner("Osiągnięcie", txt))
-			else:
-				_toast(txt)
+			pass   # autorka (25 grudnia): po odkryciu maszyny bez napisu i banera; nowy wpis widać przy dzienniku
 		"drone":
 			if txt != "":
 				_toast(txt)

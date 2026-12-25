@@ -302,7 +302,8 @@ func known(t: String) -> bool:
 
 
 ## Omen podróży (autorka, 18 grudnia): bez nazwy na ekranie, gracz poznaje go po delikatnym znaku
-## (train_view._draw_omen: mgła, szron, pęknięcie; pośpiech, cisza, tłok, puste ławki). W samouczku z duchem nie ma omenu.
+## (train_view._draw_omen: mgła, szron, pęknięcie; pośpiech, cisza; autorka, 25 grudnia: bez tłoku i pustych ławek).
+## W samouczku z duchem nie ma omenu. Stary zapis z usuniętym omenem: bez znaku i bez działania do następnej podróży.
 func omen() -> Dictionary:
 	if run != null and not Cond.life0():
 		for o in Data.omens:
