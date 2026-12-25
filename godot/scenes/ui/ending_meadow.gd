@@ -4,7 +4,8 @@ extends Control
 ## konduktor go łapie i wskakuje z nim do pociągu (autorka: przez portal ucieka tylko demon, wybuch wyrzuca gracza).
 ## Czuje, że ta rzeczywistość jest inna i lepsza niż pociąg, siada i się śmieje. Słyszy pociąg, szybko wstaje
 ## i przerażony patrzy, jak wjeżdża na przystanek. Zwierzęta nagle patrzą na niego. Ucieka (ok. 4 s),
-## wściekłe zwierzęta (to demony) gonią go, wskakuje do pociągu. Koniec: „Ciąg dalszy nastąpi”.
+## wściekłe zwierzęta (to demony) gonią go, wskakuje do pociągu. Koniec: czarny ekran (autorka, 24 grudnia:
+## potem napisy końcowe, scenes/ui/end_credits.gd, a „Ciąg dalszy nastąpi” dopiero po nich).
 ## Rysunek proceduralny w siatce 480×270 (jak wagon), skalowany na cały ekran.
 
 signal finished
@@ -21,9 +22,8 @@ const T_ARRIVE := 12.6   # pociąg stoi na przystanku
 const T_LOOK := 13.2     # zwierzęta patrzą na gracza
 const T_RUN := 14.0      # ucieka (ok. 4 s)
 const T_JUMP := 18.0     # wskakuje do pociągu
-const T_FADE := 19.6
-const T_TEXT := 21.0
-const T_BTN := 22.6
+const T_FADE := 19.6     # zaciemnienie (1,2 s)
+const T_END := 21.2      # czarny ekran: koniec animacji, dalej napisy końcowe
 
 const SKY_TOP := Color("#2c5788")
 const SKY_LOW := Color("#a9cbe6")
@@ -39,10 +39,7 @@ const TRAIN := Color("#1e1a26")
 const TRAIN_L := Color("#4b3f66")
 
 var t := 0.0
-var text_next := "Ciąg dalszy nastąpi"
-var text_end := "Koniec"
 var _whistled := false
-var _btn: Button = null
 var _beasts := []
 var _done := false
 var pet := ""   # gatunek zwierzaka konduktora (cat, dog, rabbit) albo "" bez zwierzaka
@@ -61,9 +58,6 @@ func _init() -> void:
 func _ready() -> void:
 	if Game.run != null and Game.run.get("pet") != null:
 		pet = str(Game.run.pet.get("kind", ""))
-	var E: Dictionary = Data.story.get("ending", {})
-	text_next = str(E.get("next", text_next))
-	text_end = str(E.get("end", text_end))
 
 
 func _process(dt: float) -> void:
@@ -71,19 +65,13 @@ func _process(dt: float) -> void:
 	if t >= T_TRAIN and not _whistled:
 		_whistled = true
 		Audio.sfx("whistle")
-	if t >= T_BTN and _btn == null:
-		_btn = Button.new()
-		_btn.text = text_end
-		_btn.focus_mode = Control.FOCUS_NONE
-		_btn.pressed.connect(_finish)
-		add_child(_btn)
-		_btn.position = Vector2(size.x * 0.5 - 60, size.y * 0.66)
-		_btn.custom_minimum_size = Vector2(120, 40)
 	queue_redraw()
+	if t >= T_END:
+		_finish()
 
 
 func _gui_input(e: InputEvent) -> void:
-	# kliknięcie przewija do napisu końcowego
+	# kliknięcie przewija do zaciemnienia (potem czarny ekran i napisy końcowe)
 	if e is InputEventMouseButton and e.pressed and t > 0.5 and t < T_FADE:
 		accept_event()
 		t = T_FADE
@@ -316,10 +304,3 @@ func _draw_fade() -> void:
 		return
 	var a := clampf((t - T_FADE) / 1.2, 0.0, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, a))
-	if t < T_TEXT:
-		return
-	var ta := clampf((t - T_TEXT) / 1.2, 0.0, 1.0)
-	var font := get_theme_default_font()
-	var fs := int(clampf(size.y * 0.05, 22, 54))
-	var tw := font.get_string_size(text_next, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(font, Vector2((size.x - tw) * 0.5, size.y * 0.5), text_next, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.92, 0.89, 0.97, ta))

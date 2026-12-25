@@ -201,6 +201,145 @@ func item_name(id: String) -> String:
 	return id
 
 
+# ---------------------------------------------------------------- napisy końcowe i licencje (autorka, 24 grudnia)
+## Teksty wymagane przez licencje (data/licenses.json; po angielsku, dosłownie). Wczytywane przy pierwszym użyciu.
+var _licenses: Dictionary = {}
+
+
+func licenses() -> Dictionary:
+	if _licenses.is_empty():
+		var d = _read_json("res://data/licenses.json")
+		_licenses = d if typeof(d) == TYPE_DICTIONARY else {}
+	return _licenses
+
+
+## Wersja silnika tak jak w nazwach wydań Godota na GitHubie (np. „4.4-stable”, „4.4.1-stable”).
+func godot_tag() -> String:
+	var v: Dictionary = Engine.get_version_info()
+	var s := "%d.%d" % [int(v.get("major", 4)), int(v.get("minor", 4))]
+	if int(v.get("patch", 0)) > 0:
+		s += ".%d" % int(v.patch)
+	return s + "-" + str(v.get("status", "stable"))
+
+
+## Gdzie są źródła Godota (MPL 2.0 przy wbudowanych certyfikatach każe to podać).
+func godot_source_line() -> String:
+	return str(licenses().get("source", "")).replace("%s", godot_tag())
+
+
+## Noty fontów z licenses.json: [{"name", "lines": [linie noty]}].
+func font_notices() -> Array:
+	var out := []
+	for f in licenses().get("fonts", {}).get("list", []):
+		var lines := []
+		for l in f.get("notice", []):
+			lines.append(str(l))
+		out.append({"name": str(f.get("name", "")), "lines": lines})
+	return out
+
+
+## Części silnika (Engine.get_copyright_info()): [{"name", "lines": ["© …", "License: …"]}], zapis jak w edytorze Godota.
+func engine_parts() -> Array:
+	var P: Dictionary = licenses().get("part", {})
+	var cf := str(P.get("copyright", "© %s"))
+	var lf := str(P.get("license", "License: %s"))
+	var out := []
+	for c in Engine.get_copyright_info():
+		var lines := []
+		for part in c.get("parts", []):
+			for cr in part.get("copyright", []):
+				lines.append(cf.replace("%s", str(cr)))
+			lines.append(lf.replace("%s", str(part.get("license", ""))))
+		out.append({"name": str(c.get("name", "")), "lines": lines})
+	return out
+
+
+## Wiersze napisów końcowych (scena end_credits tylko je rysuje): najpierw sekcje autorki (story_v2 ending.credits;
+## puste sekcje i linie pomija), potem część wymagana przez licencje: Godot z licencją MIT, FreeType, noty fontów
+## (OFL 1.1), części silnika, źródła Godota. Wiersz: {"k": "head" | "line" | "sub" | "small" | "block" | "gap" | "grid",
+## "t": tekst}; "grid" ma "items": [{"name", "lines"}] (dwie kolumny), "gap" z "big" to większy odstęp.
+func credits_rows() -> Array:
+	var rows := []
+	for s in story.get("ending", {}).get("credits", []):
+		if typeof(s) != TYPE_DICTIONARY:
+			continue
+		var head := str(s.get("head", "")).strip_edges()
+		var lines := []
+		for l in s.get("lines", []):
+			if str(l).strip_edges() != "":
+				lines.append(str(l))
+		if head == "" and lines.is_empty():
+			continue
+		if not rows.is_empty():
+			rows.append({"k": "gap"})
+		if head != "":
+			rows.append({"k": "head", "t": head})
+		for l in lines:
+			rows.append({"k": "line", "t": l})
+	var L := licenses()
+	if not rows.is_empty():
+		rows.append({"k": "gap", "big": true})
+	rows.append({"k": "sub", "t": str(L.get("godot", ""))})
+	rows.append({"k": "block", "t": Engine.get_license_text().strip_edges()})
+	rows.append({"k": "gap"})
+	rows.append({"k": "small", "t": str(L.get("freetype", ""))})
+	rows.append({"k": "gap"})
+	rows.append({"k": "grid", "items": font_notices()})
+	rows.append({"k": "small", "t": str(L.get("fonts", {}).get("licensed", ""))})
+	rows.append({"k": "gap"})
+	rows.append({"k": "grid", "items": engine_parts()})
+	rows.append({"k": "gap"})
+	rows.append({"k": "small", "t": godot_source_line()})
+	return rows.filter(func(r): return String(r.k) == "gap" or String(r.k) == "grid" or str(r.get("t", "")) != "")
+
+
+## Pełny tekst licencji do dołączenia do gry: to, co w napisach, i pełne teksty licencji części silnika
+## (Engine.get_license_info()) oraz pełny tekst SIL Open Font License 1.1 fontów.
+func license_text() -> String:
+	var L := licenses()
+	var F: Dictionary = L.get("fonts", {})
+	var out := PackedStringArray()
+	out.append(str(L.get("godot", "")))
+	out.append("")
+	out.append(Engine.get_license_text().strip_edges())
+	out.append("")
+	out.append(str(L.get("freetype", "")))
+	for f in font_notices():
+		out.append("")
+		out.append(String(f.name))
+		for l in f.lines:
+			out.append(String(l))
+	out.append("")
+	out.append(str(F.get("licensed", "")))
+	for p in engine_parts():
+		out.append("")
+		out.append("- " + String(p.name))
+		for l in p.lines:
+			out.append("    " + String(l))
+	out.append("")
+	out.append(godot_source_line())
+	var info: Dictionary = Engine.get_license_info()
+	for k in info.keys():
+		out.append("")
+		out.append("-----------------------------------------------------------")
+		out.append(str(k))
+		out.append("")
+		out.append(str(info[k]).strip_edges())
+	out.append("")
+	for l in F.get("ofl", []):
+		out.append(str(l))
+	return "\n".join(out) + "\n"
+
+
+## Mini zwiastun drugiej gry po napisach (story_v2 ending.trailer, zrobi go autorka). Pusty: krok pominięty.
+func trailer_lines() -> Array:
+	var out := []
+	for l in story.get("ending", {}).get("trailer", []):
+		if typeof(l) == TYPE_STRING and String(l).strip_edges() != "":
+			out.append(String(l))
+	return out
+
+
 ## Wersja 0.2: drzewko (dokleja gałęzie do istniejących ulepszeń i dodaje nowe), reguły i nowa fabuła.
 func _load_v2() -> void:
 	var t = _read_json("res://data/tree.json")

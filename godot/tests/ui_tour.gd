@@ -350,14 +350,48 @@ func _tour() -> void:
 	await shot("ending_mysl")
 	await press("Dalej")
 	var mw = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
-	check(mw != null and mw.has_signal("finished"), "animacja łąki po stronach zakończenia")
-	if mw != null:
-		for at in [1.0, 6.5, 11.0, 13.6, 16.0, 22.0]:
+	check(mw != null and mw.has_signal("finished") and mw.get("T_END") != null, "animacja łąki po stronach zakończenia")
+	if mw != null and mw.get("T_END") != null:
+		for at in [1.0, 6.5, 11.0, 13.6, 16.0, 19.9]:
 			mw.t = at
 			await _wait(0.15)
 			await shot("ending_meadow_%02d" % int(at))
-		mw.t = 23.0
+		# autorka (24 grudnia): łąka kończy się czarnym ekranem, „Ciąg dalszy nastąpi” dopiero po napisach
+		check(_find_button(mw, "Koniec") == null and _all_texts(main._overlay).find("Ciąg dalszy") < 0, "łąka: na końcu sam czarny ekran, bez napisu i przycisku")
+		mw.t = float(mw.T_END)
 		await _wait(0.3)
+	var cr = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
+	check(cr != null and cr.has_method("skip"), "po łące czarny ekran i napisy końcowe")
+	if cr != null and cr.has_method("skip"):
+		check(cr._list.position.y >= cr.size.y - 1.0, "napisy: najpierw czarny ekran")
+		cr.seek(0.04)
+		await _wait(0.2)
+		await shot("ending_credits_godot")
+		cr.seek(0.5)
+		await _wait(0.2)
+		await shot("ending_credits_mid")
+		var ct := _all_texts(cr)
+		check(ct.find("This game uses Godot Engine, available under the following license:") >= 0 and ct.find("The FreeType Project") >= 0 and ct.find("SIL Open Font License, Version 1.1") >= 0 and ct.find("Marck Script") >= 0 and ct.find("https://github.com/godotengine/godot (") >= 0, "napisy: Godot, FreeType, fonty (OFL), źródła Godota")
+		# prawdziwe kliknięcie przyspiesza przewijanie
+		var c: Vector2 = cr.get_global_rect().get_center()
+		var y0: float = cr._y
+		for pressed in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.position = c
+			ev.global_position = c
+			get_viewport().push_input(ev, true)
+			await get_tree().process_frame
+		await _wait(0.3)
+		check(cr._y - y0 > 0.3 * cr.size.y * cr.SPEED * 2.0, "napisy: kliknięcie przyspiesza przewijanie")
+		# Esc: od razu „Ciąg dalszy nastąpi” (pauza się nie otwiera)
+		await key(KEY_ESCAPE)
+		await _wait(0.2)
+		check(cr.phase == "next" and not main.pause.visible and _all_texts(cr).find(String(Data.story.ending.next)) >= 0, "Esc w napisach: od razu „Ciąg dalszy nastąpi”")
+		await _wait(1.8)
+		await shot("ending_next")
+		check(_find_button(cr, "Koniec") != null, "„Ciąg dalszy nastąpi” z przyciskiem „Koniec”")
 		await press("Koniec")
 	await _wait(0.8)
 	check(main.lobby_visible(), "po „Ciąg dalszy nastąpi” powrót do menu")

@@ -290,8 +290,6 @@ func show_ending() -> void:
 	var all: Array = []
 	for p in E.pages:
 		all.append(p)
-	for i in E.teaser.size():
-		all.append({"title": "", "text": E.teaser[i]})
 	ending_page = clampi(ending_page, 0, all.size() - 1)
 	var page: Dictionary = all[ending_page]
 	var s := _sheet(true)
@@ -311,20 +309,33 @@ func show_ending() -> void:
 	ui.show_overlay(s[0])
 
 
-## Odpowiedź autorki: ostatnia animacja (łąka, fioletowe zwierzęta, pociąg) i „Ciąg dalszy nastąpi”; potem menu.
+## Odpowiedź autorki: ostatnia animacja (łąka, niebieskie zwierzęta, pociąg) kończy się czarnym ekranem; potem napisy końcowe.
 func show_meadow() -> void:
 	var m = load("res://scenes/ui/ending_meadow.gd").new()
 	m.custom_minimum_size = ui.get_viewport_rect().size
-	m.finished.connect(func():
-		ui.hide_overlay()
-		ui.hide_demon()
-		if bool(Game.meta.get("part1Done", false)):
-			# koniec gry: po wybuchu nie ma już jazdy (ciąg dalszy w następnej grze); zapis zostaje ukończony
-			Game.run = null
-		elif Game.run != null:
-			Game.demon_act("continue")
-		ui.exit_to_lobby())
+	m.finished.connect(show_credits, CONNECT_DEFERRED)
 	ui.show_overlay(m)
+
+
+## Autorka (24 grudnia): po ostatniej animacji czarny ekran z napisami końcowymi, potem mini zwiastun drugiej gry
+## (gdy go zrobi), „Ciąg dalszy nastąpi” z przyciskiem „Koniec”; dopiero potem menu.
+func show_credits() -> void:
+	var c = load("res://scenes/ui/end_credits.gd").new()
+	c.custom_minimum_size = ui.get_viewport_rect().size
+	c.blocked = func(): return ui.get("pause") != null and ui.pause.visible
+	c.finished.connect(_ending_done)
+	ui.show_overlay(c)
+
+
+func _ending_done() -> void:
+	ui.hide_overlay()
+	ui.hide_demon()
+	if bool(Game.meta.get("part1Done", false)):
+		# koniec gry: po wybuchu nie ma już jazdy (ciąg dalszy w następnej grze); zapis zostaje ukończony
+		Game.run = null
+	elif Game.run != null:
+		Game.demon_act("continue")
+	ui.exit_to_lobby()
 
 
 # ---------------------------------------------------------------- bocznica i potwierdzenia

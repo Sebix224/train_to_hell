@@ -1930,7 +1930,48 @@ func _p9_tour(main) -> void:
 	await _wait(0.4)
 	await shot("p9_final_portal")
 	check(_has_text(main._overlay, "portal"), "finał: demon otwiera portal")
-	main._overlay.visible = false
+	# autorka (24 grudnia): dalej łąka → czarny ekran → napisy końcowe → zwiastun (pusty pominięty) → „Ciąg dalszy nastąpi”.
+	# Tu bez animacji (napisy stronami); „Koniec” i powrót do menu sprawdza ui_tour.
+	# W grze zakończenie leci przy stole demona (gra wtedy stoi); tu pociąg jedzie, więc gra stoi na czas napisów,
+	# żeby dalsza część wycieczki zastała ten sam stan (siły, omdlenia).
+	var keep_rm := bool(Game.reduced_motion)
+	var keep_hold: float = main._hold
+	main._hold = 999.0
+	Game.reduced_motion = true
+	for i in 2:
+		var nb := _btn(main._overlay, "Dalej")
+		check(nb != null, "finał: „Dalej” na stronie zakończenia")
+		if nb != null:
+			nb.emit_signal("pressed")
+		await _wait(0.2)
+	var mw = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
+	check(mw != null and mw.get("T_END") != null, "finał: po stronach animacja łąki")
+	if mw != null and mw.get("T_END") != null:
+		mw.t = float(mw.T_END)
+		await _wait(0.3)
+	var cr = main._overlay_slot.get_child(0) if main._overlay_slot.get_child_count() > 0 else null
+	check(cr != null and cr.has_method("skip") and bool(cr.reduced), "finał: po łące napisy końcowe (bez animacji: stronami)")
+	if cr != null and cr.has_method("skip"):
+		await _wait(0.4)
+		await shot("p9_napisy_strona")
+		check(_has_text(cr, "This game uses Godot Engine") and cr._y == 0.0, "napisy bez animacji: pierwsza strona od Godota, bez przewijania")
+		var p0: int = cr._page
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = true
+		cr._gui_input(ev)
+		await _wait(0.2)
+		check(cr._page == p0 + 1, "napisy bez animacji: kliknięcie to następna strona")
+		await _key_press(KEY_ESCAPE)
+		check(cr.phase == "next" and not main.pause.visible, "napisy: Esc przeskakuje do „Ciąg dalszy nastąpi”")
+		await _wait(1.8)
+		check(_btn(cr, "Koniec") != null and cr._mid.modulate.a == 1.0, "„Ciąg dalszy nastąpi” bez rozjaśniania, z przyciskiem „Koniec”")
+	Game.reduced_motion = keep_rm
+	main._hold = keep_hold
+	main.hide_overlay()
+	# Prompt 10 zaczyna się w następnej klatce (w tej samej klatce co hide_overlay stary kod zgłaszał błąd silnika
+	# „Lambda capture … was freed”; w grze po „Koniec” od razu jest menu)
+	await get_tree().process_frame
 
 
 # ---------------------------------------------------------------- Prompt 10: przystanki

@@ -251,7 +251,7 @@
   ]
  },
  "ending": {
-  "_": "Odpowiedź autorki: zbudowany sprzęt, wybuch. Autorka (17 grudnia, 3.): przez portal ucieka tylko demon; wybuch wyrzuca gracza (ze zwierzakiem) w inny świat. Po wybuchu opis wybuchu (Prompt 1), strona o demonie i myśl „Czyżby on tego chciał?” (inna chwila niż rozmowa przy stole demona w części 11). Demon nie ginie. Potem animacja łąki i „Ciąg dalszy nastąpi”.",
+  "_": "Odpowiedź autorki: zbudowany sprzęt, wybuch. Autorka (17 grudnia, 3.): przez portal ucieka tylko demon; wybuch wyrzuca gracza (ze zwierzakiem) w inny świat. Po wybuchu opis wybuchu (Prompt 1), strona o demonie i myśl „Czyżby on tego chciał?” (inna chwila niż rozmowa przy stole demona w części 11). Demon nie ginie. Potem animacja łąki, czarny ekran, napisy końcowe (credits), mini zwiastun drugiej gry (trailer: linie po kolei na czarnym tle, dopóki autorka nie zrobi animacji; pusty gra pomija), „Ciąg dalszy nastąpi” (next) i przycisk „Koniec” (end), potem menu.",
   "pages": [
    {
     "title": "Wybuch",
@@ -268,7 +268,16 @@
     "_": "autorka (17 grudnia): myśl konduktora dokładnie wtedy, gdy demon przechodzi przez portal; potem rzeczywistość wraca do normy (łąka, potwory, pociąg)."
    }
   ],
-  "teaser": [],
+  "credits": [
+   {"_": "Napisy końcowe (schemat dla autorki, NAPISY.md, „Zalecane”; autorka, 24 grudnia): sekcje autorki idą przed częścią wymaganą przez licencje (ta jest w data/licenses.json, gra dokleja ją sama). head: nagłówek, lines: linie pod nim; puste sekcje i puste linie gra pomija. Ta sekcja: podpis autorki.", "head": "", "lines": []},
+   {"_": "grafika", "head": "", "lines": []},
+   {"_": "dźwięki", "head": "", "lines": []},
+   {"_": "testerzy", "head": "", "lines": []},
+   {"_": "pomoc AI przy kodzie (decyzja autorki: wpisać albo zostawić puste)", "head": "", "lines": []},
+   {"_": "podziękowanie (autorka jeszcze je przemyśli)", "head": "", "lines": []},
+   {"_": "gdzie śledzić kolejne gry autorki", "head": "", "lines": []}
+  ],
+  "trailer": [],
   "next": "Ciąg dalszy nastąpi",
   "end": "Koniec"
  },
