@@ -654,6 +654,9 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 			# mini jumpscare tylko w zwykłej grze: nie przy rozmowie, nie u demona, nie w menu
 			if not bool(info.get("mini", false)) or scare_ok():
 				scare(bool(info.get("big", false)), float(info.get("dur", 0.5)))
+		"memory_scene":
+			# autorka (25 grudnia): „Przypomnij sobie” przy stole demona; wspomnienie bez słów
+			memory_fx(float(info.get("sec", 6.0)), int(info.get("idx", -1)))
 		"l0_demon":
 			get_tree().create_timer(0.8).timeout.connect(func():
 				if Game.run != null and Game.run.get("demon") != null and not Game.run.over:
@@ -1034,6 +1037,16 @@ func _on_departed(_i) -> void:
 	# śpiący konduktor gwizdu nie widzi
 	if not Cond.sleeping():
 		whistle()
+
+
+## Wspomnienie konduktora: animacja bez słów na cały ekran; gra stoi, dopóki trwa.
+func memory_fx(sec: float, idx: int) -> Control:
+	var fx: Control = preload("res://scenes/ui/memory_fx.gd").new()
+	fx.dur = sec
+	fx.idx = idx
+	hold_game(sec)
+	add_child(fx)
+	return fx
 
 
 ## Autorka (19 grudnia): gwizd przy odjeździe, jako animacja (dźwięki zrobimy później).

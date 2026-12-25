@@ -531,12 +531,13 @@
    ""
   ]
  },
- "madman": [],
+ "madman": ["Wszyscy już umarliśmy, piekielny ogień nas dosięgnął."],
  "cycle": {
   "start": [
    "„Nowy dzień.”"
   ]
  },
+ "memoryScenes": [],
  "memories": {
   "title": "Wspomnienia",
   "pages": [

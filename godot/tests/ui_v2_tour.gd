@@ -1535,6 +1535,7 @@ func _p7_tour(main) -> void:
 	main.hide_demon()
 	r.demon = null
 	r.phase = "travel"
+	await _odklejenie(main)
 
 
 # ---------------------------------------------------------------- Prompt 8: pierwszy demon, podróżnik, zdrajcy
@@ -2611,3 +2612,31 @@ func _calm(main) -> bool:
 	main._stow_wait.clear()
 	main.close_dialog()
 	return was
+
+
+## Odklejenie (autorka, 25 grudnia): przy stole demona „Skup się” albo „Przypomnij sobie”, potem wspomnienie bez słów.
+func _odklejenie(main) -> void:
+	var r = Game.run
+	var keep = Data.story.get("memoryScenes", [])
+	Data.story.memoryScenes = [{"what": "Zrzut.", "when": "demon"}]
+	var ch = Data.v2.drift.chance
+	Data.v2.drift.chance = 1.0
+	r.v2.driftN = 0
+	r.phase = "travel"
+	Game.enter_demon()
+	main.show_demon()
+	main.demon.on_changed(r.demon)
+	await _wait(0.8)
+	check(_has_text(main.demon, "Skup się") and _has_text(main.demon, "Przypomnij sobie"), "odklejenie: dwa przyciski przy stole demona")
+	await shot("odklejenie_stol")
+	Game.demon_act("remember")
+	await _wait(2.0)
+	await shot("odklejenie_wspomnienie")
+	await _wait(5.0)
+	check(_has_text(main.demon, "Usiądź"), "odklejenie: po wspomnieniu wraca „Usiądź”")
+	main.hide_demon()
+	r.demon = null
+	r.phase = "travel"
+	Data.story.memoryScenes = keep
+	Data.v2.drift.chance = ch
+	Game.meta.v2.memSeen = []

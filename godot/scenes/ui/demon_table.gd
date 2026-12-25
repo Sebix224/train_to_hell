@@ -15,6 +15,8 @@ var tribute_sel := {}
 var tribute_meat := 0
 var _tribute_key := ""
 var _last_stage := ""
+var _drift_tw: Tween = null
+var _drift_on := false
 var tribute_bound := 0
 ## Prompt 7: filtry listy daniny (wiek, frakcja, fach, oznaczenia z notesu, przydatni)
 var tribute_filter := {"age": -1, "faction": "", "job": "", "liar": false, "traitor": false, "useful": 0}
@@ -413,9 +415,14 @@ func render() -> void:
 				say = str(d.memory)
 				who = Demon.speaker()
 				save = "memory"
-			_act("Usiądź", "lamp_big", _da("continue"))
-			if d.get("canFinal", false):
-				_act("Pokaż Ładunek", "ghost_big", _da("final"))
+			if bool(d.get("drift", false)):
+				# autorka (25 grudnia): odklejenie; wspomnienie jest animacją bez słów (memory_fx.gd)
+				_act("Skup się", "lamp_big", _da("focus"))
+				_act("Przypomnij sobie", "ghost_big", _da("remember"))
+			else:
+				_act("Usiądź", "lamp_big", _da("continue"))
+				if d.get("canFinal", false):
+					_act("Pokaż Ładunek", "ghost_big", _da("final"))
 		"roll":
 			if say == "":
 				say = Game.say("roll")
@@ -583,7 +590,32 @@ func render() -> void:
 	if who == "" and say != "" and str(d.get("lineWho", "")) == "player" and say == str(d.get("line", "")):
 		who = Demon.player_name()
 	_show_bar(who, say, save)
+	_drift_fx(stage == "greet" and bool(d.get("drift", false)))
 	_last_stage = stage
+
+
+## Odklejenie: przystanek przygasa i słowa demona bledną falami, dopóki gracz nie wybierze (zaślepka do grafiki).
+func _drift_fx(on: bool) -> void:
+	if on == _drift_on:
+		return
+	_drift_on = on
+	if _drift_tw != null:
+		_drift_tw.kill()
+		_drift_tw = null
+	_drift_set(0.0)
+	if not on:
+		return
+	if Game.reduced_motion:
+		_drift_set(0.6)
+		return
+	_drift_tw = create_tween().set_loops()
+	_drift_tw.tween_method(_drift_set, 0.0, 1.0, 1.4).set_trans(Tween.TRANS_SINE)
+	_drift_tw.tween_method(_drift_set, 1.0, 0.0, 1.4).set_trans(Tween.TRANS_SINE)
+
+
+func _drift_set(k: float) -> void:
+	_stop.modulate = Color.WHITE.lerp(Color(0.62, 0.6, 0.7), k)
+	_bar_text.modulate.a = 1.0 - 0.6 * k
 
 
 ## Prompt 14: gracz wybiera, który z oddanych pasażerów stanie się kartą, widząc, skąd jest i kim był.

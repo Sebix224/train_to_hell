@@ -10373,3 +10373,73 @@ func _demon_ask() -> void:
 	think("t42")
 	think("t43")
 
+
+
+# ---------------------------------------------------------------- odklejenie: wspomnienie w środku rozmowy (autorka, 25 grudnia)
+
+## Wspomnienia konduktora (SCHEMATY 12): animacje bez słów. „what” jest tylko do rysowania, gracz go nie widzi;
+## „when”: chwila, w której może przyjść („demon”: przy stole demona; pusta: każda). Puste: odklejenia nie ma.
+func memory_scenes() -> Array:
+	var a = Data.story.get("memoryScenes", [])
+	return a if typeof(a) == TYPE_ARRAY else []
+
+
+func memory_seen() -> Array:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("memSeen")) != TYPE_ARRAY:
+		m.memSeen = []
+	return m.memSeen
+
+
+## Następne nieobejrzane wspomnienie na tę chwilę: po kolei przez całą grę, każde raz (−1, gdy nie ma).
+func memory_next(when: String) -> int:
+	var seen := memory_seen()
+	var all := memory_scenes()
+	for i in all.size():
+		if seen.has(i) or seen.has(float(i)):
+			continue
+		var s = all[i]
+		var w := String(s.get("when", "")) if typeof(s) == TYPE_DICTIONARY else ""
+		if w == "" or w == when:
+			return i
+	return -1
+
+
+## Przy stole demona konduktor czasem odpływa. Gracz wybiera „Skup się” albo „Przypomnij sobie”.
+## Raz na życie (`v2_rules.drift`), od 1. życia, tylko gdy czeka wspomnienie na tę chwilę; nie przy Ładunku
+## i nie wtedy, gdy demona nie ma przy stole.
+func drift_roll(d: Dictionary) -> bool:
+	d.drift = false
+	var r = Game.run
+	if r == null or life0() or bool(r.get("ended", false)) or bool(d.get("canFinal", false)) or demon_absent():
+		return false
+	if int(r.v2.get("driftN", 0)) >= int(_rule(["drift", "perLife"], 1)):
+		return false
+	if memory_next("demon") < 0 or not Rng.chance(float(_rule(["drift", "chance"], 0.25))):
+		return false
+	r.v2.driftN = int(r.v2.get("driftN", 0)) + 1
+	d.drift = true
+	_ev("drift", {"stage": "start"})
+	return true
+
+
+## „Skup się”: rozmowa toczy się dalej, wspomnienie czeka na następny raz.
+func drift_focus(d: Dictionary) -> void:
+	if not bool(d.get("drift", false)):
+		return
+	d.drift = false
+	_ev("drift", {"stage": "focus"})
+
+
+## „Przypomnij sobie”: numer wspomnienia (−1, gdy nie ma). Gra pokazuje je bez słów (`scenes/ui/memory_fx.gd`).
+func drift_remember(d: Dictionary) -> int:
+	if not bool(d.get("drift", false)):
+		return -1
+	d.drift = false
+	var i := memory_next("demon")
+	if i < 0:
+		return -1
+	memory_seen().append(i)
+	_ev("memory_scene", {"idx": i, "when": "demon", "sec": float(_rule(["drift", "sec"], 6.0))})
+	return i
