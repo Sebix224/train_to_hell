@@ -19,6 +19,9 @@ func _ready() -> void:
 	Data.v2.life0.on = false
 	Data.v2.dark.every = 0.0
 	Data.v2.sleep.rise = 0.0  # senność rośnie w długim teście i powieki blokują klawisze (sen ma własne testy)
+	# banknoty kładą się same (autorka, 25 grudnia: dużo); tu bez nich, bo każdy położony zmienia losowanie reszty wycieczki
+	# (np. ciekawostka otwiera się w środku sprawdzania klawiszy); banknoty sprawdza ui_v2_tour i tests/extra/r_banknoty.gd
+	Data.v2.banknotes.chance = 0.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			folder = a.substr(7)
@@ -836,12 +839,18 @@ func _lobby_tour() -> void:
 	await key(KEY_ESCAPE)
 	if main.lobby.sub != "":
 		errors.append("Esc nie zamknął Zapisów")
-	# Kolekcja: tylko znane banknoty (w tym daleki świat) i poznane przystanki z miniaturą
+	# Kolekcja: tylko znane banknoty i poznane przystanki z miniaturą
 	Cond._ensure_meta()
 	var mv2: Dictionary = Game.meta.v2
-	var bk_bn = mv2.banknotes.duplicate()
+	var bk_bn = mv2.bnotes.duplicate(true)
 	var bk_j = mv2.journal.duplicate()
-	mv2.banknotes = {"mosiadz_5": 2, "szklo_20": 1, "kosci_1": 1, "far4821_5": 1}
+	# 4 podniesione banknoty (autorka, 25 grudnia: kolekcja w meta.v2.bnotes); własne losowanie, żeby nie ruszać reszty wycieczki
+	var bn_rng := RandomNumberGenerator.new()
+	bn_rng.seed = 4
+	var bns := []
+	for i in 4:
+		bns.append(Cond._bn_norm(Cond._bn_roll(bn_rng), "bn%d" % (i + 1)))
+	mv2.bnotes = bns
 	mv2.journal = {"mosiadz": 3, "szklo": 1}
 	# odpowiedź autorki: osiągnięcia za głaskanie, widać tylko zdobyte
 	var bk_achv = mv2.get("achv", {}).duplicate()
@@ -867,7 +876,7 @@ func _lobby_tour() -> void:
 	main.lobby._scroll.scroll_vertical = 100000
 	await _wait(0.1)
 	await shot("lobby_collection_stations")
-	mv2.banknotes = bk_bn
+	mv2.bnotes = bk_bn
 	mv2.journal = bk_j
 	mv2.achv = bk_achv
 	# Ustawienia i zmiana klawisza

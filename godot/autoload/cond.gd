@@ -34,10 +34,13 @@ func _ensure_meta() -> void:
 	var m: Dictionary = Game.meta
 	if not m.has("v2") or typeof(m.v2) != TYPE_DICTIONARY:
 		m.v2 = {}
-	var defs := {"banknotes": {}, "journal": {}, "journalIdx": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0, "stash": {}}
+	var defs := {"journal": {}, "journalIdx": {}, "cures": {}, "journalOpen": false, "found": {}, "flower": false, "faints": 0, "stash": {}}
 	for k in defs.keys():
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
+	# banknoty (autorka, 25 grudnia): kolekcja w meta.v2.bnotes; stare zapisy zamieniają się raz
+	if typeof(m.v2.get("bnotes")) != TYPE_ARRAY:
+		_bn_migrate(m.v2)
 	_journal_fix_old(m.v2)
 	# życie 0 (samouczek z duchem): stare zapisy, już po pierwszych przystankach, do niego nie wracają
 	if not m.v2.has("life0Done"):
@@ -419,7 +422,7 @@ func _tick_punch(dt: float) -> void:
 			v.punching.remove_at(i)
 			var led := ticket_kind(p)   # dioda sprzed skasowania (osiągnięcia niżej)
 			Ext.punch(e.pid, e.get("x"), e.get("y"))
-			maybe_banknote(String(p.get("world", _here_world())), 0.5)
+			maybe_banknote("wagon", 0.5)
 			_ev("punch", {"pid": e.pid, "done": true})
 			l0_on("punch")
 			# osiągnięcia (autorka, 18 grudnia): skasowane bilety na całą grę; czerwona dioda (gapowicz) to nie bilet
@@ -2554,73 +2557,470 @@ func _journal_add(world: String) -> void:
 	_ev("journal", {"world": world, "frags": have.size(), "total": total})
 
 
-func banknotes() -> Dictionary:
-	_ensure_meta()
-	return Game.meta.v2.banknotes
+# ---------------------------------------------------------------- banknoty kolekcjonerskie
+
+## Autorka (SCHEMATY.md pkt 9; 25 grudnia): banknoty kolekcjonerskie, dużo (ok. 100–120 na całą grę). Nie są pieniędzmi,
+## nie mają historii ani opisów: liczy się tylko wygląd. Banknot leży na podłodze wagonu albo na peronie, aż gracz go
+## podniesie (kliknie); sam się nie pokazuje. Kolekcja: meta.v2.bnotes, tablica słowników w kolejności znalezienia.
+## Wartości to napisy z list autorki (story_v2.banknotes), nie numery, żeby jej zmiany list nie psuły zapisów:
+## {id "bnN", cur, minor, words, real, shape, center ("thing:<słowo>", "face" albo "sign"), color (nazwa albo
+## "gradient:<kolor1>|<kolor2>"), frame, pattern, nom, state}. Własny banknot: meta.v2.bnOwn.
+## 8 cech do zasady bez powtórek (autorka: waluta, kształt, środek, kolor, ramka, wzór, nominał, stan).
+const BN_FEATS := ["cur", "shape", "center", "color", "frame", "pattern", "nom", "state"]
+## Części własnego banknotu (autorka: kształt, ramka, kropki albo kreski, twarz albo rzecz ze środka, kolor).
+const BN_OWN_PARTS := ["shape", "frame", "pattern", "center", "color"]
 
 
-## Wszystkie banknoty do kolekcji: [{id, world, nominal, name, lore, have}].
-## Znane banknoty (tylko posiadane; światów i banknotów jest nieskończenie wiele):
-## [{id, world, nominal, name, lore, have, far}], posortowane po świecie i nominale.
-func banknote_defs() -> Array:
+func _bn_items(key: String) -> Array:
+	var d = Data.story.get("banknotes", {})
+	var a = d.get(key, []) if typeof(d) == TYPE_DICTIONARY else []
+	return a if typeof(a) == TYPE_ARRAY else []
+
+
+## Kolekcja (po _ensure_meta zawsze tablica).
+func _bn_saved() -> Array:
 	_ensure_meta()
+	return Game.meta.v2.bnotes
+
+
+func _bn_copy(b: Dictionary) -> Dictionary:
+	var c: Dictionary = b.duplicate(true)
+	c.nom = int(c.get("nom", 0))
+	c.real = bool(c.get("real", false))
+	return c
+
+
+## Kolekcja banknotów: kopie słowników w kolejności znalezienia.
+func banknote_list() -> Array:
 	var out := []
-	for id in Game.meta.v2.banknotes.keys():
-		var have := int(Game.meta.v2.banknotes[id])
-		if have <= 0:
-			continue
-		var parts := String(id).rsplit("_", true, 1)
-		var world := String(parts[0])
-		var nom := int(parts[1]) if parts.size() > 1 else 1
-		var info := banknote_world(world)
-		out.append({"id": String(id), "world": world, "nominal": nom, "name": info.name, "lore": info.lore, "have": have, "far": world.begins_with("far")})
-	out.sort_custom(func(x, y): return [x.far, x.world, x.nominal] < [y.far, y.world, y.nominal])
+	for b in _bn_saved():
+		if typeof(b) == TYPE_DICTIONARY:
+			out.append(_bn_copy(b))
 	return out
 
 
-## Nazwa i historia świata, z którego pochodzi banknot (przystanek, świat pasażera albo daleki świat).
-func banknote_world(world: String) -> Dictionary:
-	var lore: Dictionary = Data.story.get("banknotes", {})
-	if lore.has(world):
-		return {"name": String(lore[world].get("name", world)), "lore": String(lore[world].get("lore", ""))}
-	for w in Data.people.get("worlds", []):
-		if String(w.id) == world:
-			return {"name": String(w.name), "lore": String(w.get("desc", ""))}
-	if world.begins_with("far"):
-		var seed := absi(int(world.substr(3)))
-		var fw: Dictionary = Data.story.get("farWorlds", {})
-		var pre: Array = fw.get("prefix", ["Kraj"])
-		var gen: Array = fw.get("genitive", ["Zapomnianych Peronów"])
-		var lo: Array = fw.get("lore", ["Nikt w pociągu nie słyszał o {name}."])
-		var name := "%s %s" % [String(pre[seed % pre.size()]), String(gen[(seed / pre.size()) % gen.size()])]
-		return {"name": name, "lore": String(lo[(seed / 7) % lo.size()]).replace("{name}", name)}
-	return {"name": world, "lore": ""}
+## Banknot z kolekcji po id („bn7”); {} gdy go nie ma.
+func banknote_get(id: String) -> Dictionary:
+	for b in _bn_saved():
+		if typeof(b) == TYPE_DICTIONARY and str(b.get("id", "")) == id:
+			return _bn_copy(b)
+	return {}
 
 
-func _here_world() -> String:
-	var r = Game.run
-	return String(Data.station_at(maxi(1, int(r.station))).world)
+func banknote_count() -> int:
+	return _bn_saved().size()
 
 
-## Banknot kolekcjonerski. Nie jest pieniądzem: trafia tylko do kolekcji (trwałej, widocznej w lobby).
-## Czasem przychodzi z dalekiego świata, o którym nikt w pociągu nie słyszał.
-func maybe_banknote(world: String, mult: float = 1.0) -> void:
-	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.003)) * mult):
+## Zgodność ze starszym kodem: {id: 1} dla każdego banknotu (każdy banknot w kolekcji jest inny).
+func banknotes() -> Dictionary:
+	var out := {}
+	for b in _bn_saved():
+		if typeof(b) == TYPE_DICTIONARY:
+			out[str(b.get("id", ""))] = 1
+	return out
+
+
+## Wymyślona waluta autorki o tym słowie (pole word, np. „Snow”): {pl, name, minor, word, thing, color}; {} gdy brak.
+## Środek "thing:<słowo>" to rzecz tego słowa (pole thing, np. „płatek śniegu”).
+func banknote_word(word: String) -> Dictionary:
+	for e in _bn_items("invented"):
+		if typeof(e) == TYPE_DICTIONARY and str(e.get("word", "")) == word:
+			return e.duplicate()
+	return {}
+
+
+## Autorka: nowa waluta sklejona z 2 albo 3 słów (Snow + Rune = Snowrune, Oak + Fry = Oakfry): pierwsza litera
+## wielka, reszta małe.
+func banknote_glue(words: Array) -> String:
+	var s := ""
+	for w in words:
+		s += str(w)
+	return s.substr(0, 1).to_upper() + s.substr(1).to_lower()
+
+
+## Nowy banknot w kolekcji (gracz podniósł go z podłogi albo z peronu): zasada bez powtórek, licznik do osiągnięć.
+## pre: banknot wylosowany z zasadą bez powtórek, gdy się kładł; do kolekcji trafia dokładnie ten, który leżał
+## (naraz leży najwyżej jeden, więc kolekcja od tamtej chwili się nie zmieniła). Bez pre losuje nowy.
+func banknote_new(pre: Dictionary = {}) -> Dictionary:
+	var list := _bn_saved()
+	var b := {}
+	if not pre.is_empty() and str(pre.get("cur", "")) != "":
+		b = pre.duplicate(true)
+	else:
+		b = _bn_make(Rng.r, list)
+	if b.is_empty():
+		return {}
+	b = _bn_norm(b, _bn_next_id(list))
+	list.append(b)
+	stat_add("banknotes")
+	return _bn_copy(b)
+
+
+## Banknot do zapisu: stała kolejność pól i właściwe typy.
+func _bn_norm(b: Dictionary, id: String) -> Dictionary:
+	var words := []
+	var bw = b.get("words", [])
+	if typeof(bw) == TYPE_ARRAY:
+		for w in bw:
+			words.append(str(w))
+	return {"id": id, "cur": str(b.get("cur", "")), "minor": str(b.get("minor", "")), "words": words, "real": bool(b.get("real", false)),
+		"shape": str(b.get("shape", "")), "center": str(b.get("center", "")), "color": str(b.get("color", "")),
+		"frame": str(b.get("frame", "")), "pattern": str(b.get("pattern", "")), "nom": int(b.get("nom", 1)), "state": str(b.get("state", ""))}
+
+
+func _bn_next_id(list: Array) -> String:
+	var hi := 0
+	for b in list:
+		if typeof(b) == TYPE_DICTIONARY:
+			hi = maxi(hi, str(b.get("id", "")).trim_prefix("bn").to_int())
+	return "bn%d" % (hi + 1)
+
+
+## Wartość cechy do porównania (nominał jako liczba całkowita: liczby z JSON to float).
+func _bn_val(b: Dictionary, k: String) -> String:
+	if k == "nom":
+		return str(int(b.get("nom", 0)))
+	return str(b.get(k, ""))
+
+
+## Kolekcja jako indeks: dla każdej z 8 cech słownik wartość → numery banknotów, które ją mają.
+func _bn_index(list: Array) -> Array:
+	var idx := []
+	for k in BN_FEATS:
+		var d := {}
+		for i in list.size():
+			var val: String = _bn_val(list[i], k) if typeof(list[i]) == TYPE_DICTIONARY else ""
+			if not d.has(val):
+				d[val] = []
+			d[val].append(i)
+		idx.append(d)
+	return idx
+
+
+## Ile najwięcej cech kandydat ma takich samych jak jeden banknot z kolekcji (x) i z iloma banknotami ma ich za dużo (y).
+func _bn_worst(c: Dictionary, idx: Array, n: int, limit: int) -> Vector2i:
+	var cnt := PackedInt32Array()
+	cnt.resize(n)
+	cnt.fill(0)
+	var worst := 0
+	var over := 0
+	for j in BN_FEATS.size():
+		var same = idx[j].get(_bn_val(c, BN_FEATS[j])) if j < idx.size() else null
+		if same == null:
+			continue
+		for i in same:
+			cnt[i] += 1
+			worst = maxi(worst, cnt[i])
+			if cnt[i] == limit + 1:
+				over += 1
+	return Vector2i(worst, over)
+
+
+## Zasada bez powtórek (autorka): nowy banknot może mieć najwyżej maxShared z 8 cech takich samych jak każdy banknot
+## w kolekcji. Losuje do `tries` kandydatów i bierze pierwszego, który ją spełnia. Gdy żaden (kolekcja bardzo duża),
+## bierze tego, który ma najmniej cech wspólnych (minimalna łata, żeby banknoty nie przestały się pojawiać).
+func _bn_make(rng: RandomNumberGenerator, list: Array) -> Dictionary:
+	var limit := int(_rule(["banknotes", "maxShared"], 2))
+	var idx := _bn_index(list)
+	var ctx := _bn_ctx()
+	var best := {}
+	var best_w := Vector2i(1 << 20, 1 << 20)
+	for t in maxi(1, int(_rule(["banknotes", "tries"], 300))):
+		var c := _bn_roll(rng, ctx)
+		if c.is_empty():
+			return {}
+		var w := _bn_worst(c, idx, list.size(), limit)
+		if w.x <= limit:
+			return c
+		if w.x < best_w.x or (w.x == best_w.x and w.y < best_w.y):
+			best = c
+			best_w = w
+	return best
+
+
+func _bn_one(rng: RandomNumberGenerator, arr: Array):
+	return arr[rng.randi_range(0, arr.size() - 1)] if not arr.is_empty() else null
+
+
+## Numer z listy wag (losowanie z wagami).
+func _bn_weighted(rng: RandomNumberGenerator, weights: Array) -> int:
+	var total := 0.0
+	var last := 0
+	for i in weights.size():
+		if float(weights[i]) > 0.0:
+			total += float(weights[i])
+			last = i
+	if total <= 0.0:
+		return rng.randi_range(0, maxi(0, weights.size() - 1))
+	var x := rng.randf() * total
+	for i in weights.size():
+		if float(weights[i]) <= 0.0:
+			continue
+		x -= float(weights[i])
+		if x < 0.0:
+			return i
+	return last
+
+
+## Listy autorki i liczby z v2_rules, raz na całe losowanie (kandydatów bywa dużo).
+const BN_KINDS := ["invented", "glued2", "glued3", "real"]
+
+
+func _bn_ctx() -> Dictionary:
+	var words := []
+	for e in _bn_items("invented"):
+		if typeof(e) == TYPE_DICTIONARY and str(e.get("word", "")) != "":
+			words.append(e)
+	var kinds = _rule(["banknotes", "kinds"], {})
+	if typeof(kinds) != TYPE_DICTIONARY:
+		kinds = {}
+	var kw := []
+	for k in BN_KINDS:
+		kw.append(float(kinds.get(k, 0.0)))
+	var noms := []
+	for n in _rule(["banknotes", "nominals"], [1, 2, 5, 10, 20, 50, 100, 500, 1000]):
+		noms.append(int(n))
+	var odd := []
+	for n in _rule(["banknotes", "odd"], []):
+		odd.append(int(n))
+	# stan (autorka: pogniecione rzadkie): waga z v2_rules.banknotes.states, reszta stanów po równo
+	var states := _bn_items("states")
+	var rare = _rule(["banknotes", "states"], {})
+	if typeof(rare) != TYPE_DICTIONARY:
+		rare = {}
+	var fixed := 0.0
+	var free := 0
+	for st in states:
+		if rare.has(str(st)):
+			fixed += float(rare[str(st)])
+		else:
+			free += 1
+	var each := maxf(0.0, 1.0 - fixed) / float(maxi(1, free))
+	var sw := []
+	for st in states:
+		sw.append(float(rare[str(st)]) if rare.has(str(st)) else each)
+	return {"real": _bn_items("real"), "words": words, "kinds": kw, "noms": noms, "nomsOdd": noms + odd,
+		"shapes": _bn_items("shapes"), "frames": _bn_items("frames"), "patterns": _bn_items("patterns"), "states": states, "stateW": sw,
+		"face": float(_rule(["banknotes", "face"], 0.5)), "grad": float(_rule(["banknotes", "gradient"], 0.5))}
+
+
+## Kolor (autorka: pasujący do słowa albo gradient): kolor jednego ze słów waluty albo gradient z kolorów słów;
+## przy jednym kolorze gradient od niego do ciemniejszego.
+func _bn_color(rng: RandomNumberGenerator, colors: Array, grad: float) -> String:
+	var cs := []
+	for c in colors:
+		if str(c) != "" and not cs.has(str(c)):
+			cs.append(str(c))
+	if cs.is_empty():
+		return ""
+	if rng.randf() >= grad:
+		return str(_bn_one(rng, cs))
+	if cs.size() == 1:
+		return "gradient:%s|ciemny" % cs[0]
+	var a := str(_bn_one(rng, cs))
+	cs.erase(a)
+	return "gradient:%s|%s" % [a, str(_bn_one(rng, cs))]
+
+
+## Jeden losowy banknot (kandydat) z list autorki, bez numeru i bez zapisu. Rodzaj waluty: wymyślona, sklejona
+## z 2 albo 3 słów, prawdziwa (szanse w v2_rules.banknotes.kinds).
+func _bn_roll(rng: RandomNumberGenerator, ctx: Dictionary = {}) -> Dictionary:
+	if ctx.is_empty():
+		ctx = _bn_ctx()
+	var real: Array = ctx.real
+	var words: Array = ctx.words
+	var kind: String = BN_KINDS[_bn_weighted(rng, ctx.kinds)]
+	# gdy autorka skreśli waluty albo słowa: z tego, co zostało
+	if kind == "glued3" and words.size() < 3:
+		kind = "glued2"
+	if kind == "glued2" and words.size() < 2:
+		kind = "invented"
+	if kind == "invented" and words.is_empty():
+		kind = "real"
+	if kind == "real" and real.is_empty():
+		if words.is_empty():
+			return {}
+		kind = "invented"
+	var b := {"cur": "", "minor": "", "words": [], "real": kind == "real"}
+	var noms: Array = ctx.noms
+	if kind == "real":
+		var c = _bn_one(rng, real)
+		if typeof(c) != TYPE_DICTIONARY:
+			c = {}
+		b.cur = str(c.get("name", ""))
+		b.minor = str(c.get("minor", ""))
+		# autorka: prawdziwe waluty mają na środku znak waluty i liczbę
+		b.center = "sign"
+		b.color = _bn_color(rng, [c.get("color", "")], ctx.grad)
+	else:
+		var n := 1 if kind == "invented" else (2 if kind == "glued2" else 3)
+		var pool := words.duplicate()
+		var use := []
+		for i in n:
+			var k := rng.randi_range(0, pool.size() - 1)
+			use.append(pool[k])
+			pool.remove_at(k)
+		var wl := []
+		var cols := []
+		var things := []
+		for e in use:
+			wl.append(str(e.word))
+			cols.append(str(e.get("color", "")))
+			if str(e.get("thing", "")) != "":
+				things.append(str(e.word))
+		b.words = wl
+		b.cur = str(use[0].get("name", use[0].word)) if n == 1 else banknote_glue(wl)
+		# drobne od ostatniego słowa
+		b.minor = str(use[n - 1].get("minor", ""))
+		# autorka: na środku rzecz z nazwy waluty albo twarz; waluta bez rzeczy ma tylko twarz
+		if things.is_empty() or rng.randf() < float(ctx.face):
+			b.center = "face"
+		else:
+			b.center = "thing:" + str(_bn_one(rng, things))
+		b.color = _bn_color(rng, cols, ctx.grad)
+		# dziwne nominały tylko dla wymyślonych
+		noms = ctx.nomsOdd
+	b.shape = str(_bn_one(rng, ctx.shapes)) if not (ctx.shapes as Array).is_empty() else ""
+	b.frame = str(_bn_one(rng, ctx.frames)) if not (ctx.frames as Array).is_empty() else ""
+	b.pattern = str(_bn_one(rng, ctx.patterns)) if not (ctx.patterns as Array).is_empty() else ""
+	b.nom = int(_bn_one(rng, noms)) if not noms.is_empty() else 1
+	b.state = str(ctx.states[_bn_weighted(rng, ctx.stateW)]) if not (ctx.states as Array).is_empty() else ""
+	return b
+
+
+## Stare zapisy (banknoty ze światów {"świat_nominał": liczba}): raz zamieniają się na tyle nowych banknotów, ile było
+## sztuk, z zasadą bez powtórek, zawsze tak samo dla tych samych wpisów (własne ziarno, bez ruszania Rng gry).
+## Stary słownik znika (nic go już nie czyta), licznik do osiągnięć dostaje liczbę banknotów.
+func _bn_migrate(m: Dictionary) -> void:
+	var list := []
+	m.bnotes = list
+	var old = m.get("banknotes")
+	m.erase("banknotes")
+	var n := 0
+	if typeof(old) == TYPE_DICTIONARY:
+		for k in old.keys():
+			n += maxi(0, int(old[k]))
+	if n <= 0:
 		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = n
+	for i in n:
+		var b := _bn_make(rng, list)
+		if b.is_empty():
+			break
+		list.append(_bn_norm(b, _bn_next_id(list)))
+	if typeof(m.get("stats")) != TYPE_DICTIONARY:
+		m.stats = {}
+	m.stats.banknotes = maxi(int(m.stats.get("banknotes", 0)), list.size())
+	achv_check()
+
+
+## Własny banknot (autorka): gracz składa go z części znalezionych banknotów (kształt, ramka, kropki albo kreski, twarz
+## albo rzecz ze środka, kolor). Wartości bez powtórzeń, w kolejności znalezienia; znak waluty prawdziwej to nie twarz
+## ani rzecz, więc go tu nie ma.
+func own_banknote_parts() -> Dictionary:
+	var out := {}
+	for k in BN_OWN_PARTS:
+		out[k] = []
+	for b in _bn_saved():
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		for k in BN_OWN_PARTS:
+			var val := str(b.get(k, ""))
+			if val == "" or (k == "center" and val == "sign") or (out[k] as Array).has(val):
+				continue
+			out[k].append(val)
+	return out
+
+
+## Zapisany własny banknot ({shape, frame, pattern, center, color}) albo {}.
+func own_banknote() -> Dictionary:
 	_ensure_meta()
-	if world == "" or Rng.chance(float(_rule(["banknotes", "farChance"], 0.15))):
-		world = "far%d" % Rng.irange(1, 999999)
-	var noms: Array = _rule(["banknotes", "nominals"], [1, 5, 20])
-	var ws: Array = _rule(["banknotes", "weights"], [60, 30, 10])
-	var idx: int = Rng.weighted(range(noms.size()), func(i): return float(ws[i]))
-	var nom := int(noms[idx])
-	var id := "%s_%d" % [world, nom]
-	var first: bool = not Game.meta.v2.banknotes.has(id)
-	Game.meta.v2.banknotes[id] = int(Game.meta.v2.banknotes.get(id, 0)) + 1
-	var info := banknote_world(world)
-	_ev("banknote", {"id": id, "world": world, "nominal": nom, "first": first, "name": info.name})
-	# autorka (SCHEMATY.md pkt 9): bez opisów, tylko nazwa i nominał
-	_log("Znajdujesz banknot: %s, %d.%s" % [info.name, nom, " Nowy." if first else ""], "good")
+	var o = Game.meta.v2.get("bnOwn")
+	return o.duplicate() if typeof(o) == TYPE_DICTIONARY else {}
+
+
+## Własny banknot da się złożyć, gdy w kolekcji są co najmniej 2 banknoty (inaczej nie ma z czego wybierać) i jest
+## z czego wziąć każdą część (np. same prawdziwe waluty nie mają twarzy ani rzeczy na środku).
+func own_banknote_ok() -> bool:
+	if banknote_count() < 2:
+		return false
+	var parts := own_banknote_parts()
+	for k in BN_OWN_PARTS:
+		if (parts[k] as Array).is_empty():
+			return false
+	return true
+
+
+## Zapisuje własny banknot; każda część musi być z posiadanych banknotów. Pierwszy zapis daje osiągnięcie.
+func set_own_banknote(d: Dictionary) -> bool:
+	if not own_banknote_ok():
+		return false
+	var parts := own_banknote_parts()
+	var own := {}
+	for k in BN_OWN_PARTS:
+		var val := str(d.get(k, ""))
+		if val == "" or not (parts[k] as Array).has(val):
+			return false
+		own[k] = val
+	var first := own_banknote().is_empty()
+	Game.meta.v2.bnOwn = own
+	if first:
+		stat_add("bnOwn")
+	return true
+
+
+## Czy gdzieś leży banknot do podniesienia (najwyżej jeden naraz).
+func banknote_lying() -> bool:
+	var v = _v()
+	if v == null:
+		return false
+	for p in v.get("pickups", []):
+		if typeof(p) == TYPE_DICTIONARY and str(p.get("kind", "")) == "banknote":
+			return true
+	return false
+
+
+## Autorka (25 grudnia): banknot nie pokazuje się sam, gracz musi go podnieść. Szansa v2_rules.banknotes.chance razy
+## mult: po skasowanym bilecie (×0.5) i po stole demona (×4) na podłodze bieżącego wagonu, po przyjeździe na bezpieczny
+## przystanek (×1.5) na peronie przy drzwiach. Zwraca id położonego banknotu albo 0.
+func maybe_banknote(where: String = "wagon", mult: float = 1.0) -> int:
+	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.028)) * mult):
+		return 0
+	return spawn_banknote(where)
+
+
+## Kładzie banknot do podniesienia: "wagon" (podłoga bieżącego wagonu, znika po ttl sekundach, jak kartka) albo "stop"
+## (peron przy drzwiach, znika po odjeździe). Najwyżej jeden naraz; w życiu 0 (samouczek z duchem) żadnego.
+## Wygląd losuje się już teraz (pickup.bn), żeby na podłodze leżał ten banknot, który trafi do kolekcji.
+func spawn_banknote(where: String = "wagon") -> int:
+	var v = _v()
+	if v == null or life0() or banknote_lying() or not (where == "wagon" or where == "stop"):
+		return 0
+	var bn := _bn_make(Rng.r, _bn_saved())
+	if bn.is_empty():
+		return 0
+	var id := Game.next_uid()
+	var p := {"id": id, "where": where, "kind": "banknote", "u": 0.15 + Rng.next() * 0.7, "v": 0.2 + Rng.next() * 0.6, "wagon": wagon(), "bn": bn}
+	if where == "wagon":
+		p.ttl = float(_rule(["banknotes", "ttl"], 60.0))
+	else:
+		p.u = 0.06 if Rng.chance(0.5) else 0.94
+	v.pickups.append(p)
+	_ev("pickup", {"id": id, "where": where, "kind": "banknote"})
+	return id
+
+
+## Autorka (25 grudnia): podniesiony banknot trafia do kolekcji bez okienka, bez tostu i bez napisu (widać go
+## w Kolekcji w menu). Zdarzenie "banknote" ma miejsce kliknięcia (u, v) do krótkiej animacji na podłodze.
+func _collect_banknote(p: Dictionary) -> bool:
+	var pre = p.get("bn")
+	var b := banknote_new(pre if typeof(pre) == TYPE_DICTIONARY else {})
+	if b.is_empty():
+		return false
+	_ev("banknote", {"id": str(b.id), "first": banknote_count() == 1, "where": str(p.get("where", "wagon")),
+		"u": float(p.get("u", 0.5)), "v": float(p.get("v", 0.5))})
+	return true
 
 
 ## Wszystkie kartki poprzedniego konduktora (dane), bez względu na to, czy gracz je znalazł.
@@ -3473,16 +3873,12 @@ func _cycle_illness() -> void:
 
 
 func on_stop(fare: float) -> void:
-	var r = Game.run
 	compact_seats()
 	_stow_thanks()
 	_hunter_find()
 	_tv_stop()
 	if fare > 0.0:
-		var w := _here_world()
-		if not r.passengers.is_empty() and Rng.chance(0.6):
-			w = String(Rng.pick(r.passengers).get("world", w))
-		maybe_banknote(w, 1.5)
+		maybe_banknote("stop", 1.5)
 
 
 func on_depart() -> void:
@@ -3550,7 +3946,7 @@ func demon_echoes() -> int:
 
 func on_leave_demon() -> void:
 	# Prompt 20 i 24: punkty tylko z listy autorki (przystanki, rekord, części fabularne, gapowicz)
-	maybe_banknote("kosci", 4.0)
+	maybe_banknote("wagon", 4.0)
 
 
 ## Część fabularna: 1 punkt, mniejsza część pół punktu (Prompt 20). Liczone w tle.
@@ -4414,7 +4810,7 @@ func note_gap_ok() -> bool:
 	return float(Game.run.time) - float(v.noteAt) >= float(_rule(["notesGap"], 150.0))
 
 
-## Kartki do znalezienia w bieżącym miejscu (do rysowania): [{id, where, u, v}].
+## Kartki do znalezienia w bieżącym miejscu (do rysowania): [{id, where, u, v, kind, tut}]; banknot ma też bn (wygląd).
 func pickups_here() -> Array:
 	var v = _v()
 	if v == null or not v.has("pickups"):
@@ -4424,7 +4820,10 @@ func pickups_here() -> Array:
 	for p in v.pickups:
 		var w := String(p.where)
 		if (loc == "pokoj" and w == "room") or (loc == "wagon" and (w == "wagon" or w == "stop") and int(p.get("wagon", 0)) == wagon()):
-			out.append({"id": p.id, "where": w, "u": float(p.get("u", 0.5)), "v": float(p.get("v", 0.5)), "kind": String(p.get("kind", "note")), "tut": bool(p.get("tut", false))})
+			var e := {"id": p.id, "where": w, "u": float(p.get("u", 0.5)), "v": float(p.get("v", 0.5)), "kind": String(p.get("kind", "note")), "tut": bool(p.get("tut", false))}
+			if e.kind == "banknote":
+				e.bn = (p.bn as Dictionary).duplicate(true) if typeof(p.get("bn")) == TYPE_DICTIONARY else {}
+			out.append(e)
 	return out
 
 
@@ -4497,6 +4896,8 @@ func collect_pickup(id) -> bool:
 			return _collect_journal()
 		if String(p.get("kind", "note")) == "flower":
 			return _collect_flower(float(p.u), float(p.v))
+		if String(p.get("kind", "note")) == "banknote":
+			return _collect_banknote(p)
 		return _collect_note(String(p.where))
 	return false
 

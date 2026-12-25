@@ -255,6 +255,7 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 			# inny wagon albo miejsce: pasażerowie od razu na miejscach, bez wychodzenia drzwiami
 			crowd.map.clear()
 			crowd.first = true
+		bn_fx.clear()
 		_last_place = place
 	dt = clampf(dt, 0.0, 0.1)
 	cur_dt = dt
@@ -281,6 +282,7 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 		_update_tomato()
 	_step_outside_fx(dt)
 	_step_look(dt)
+	_step_bn_fx(dt)
 	for id in ["in", "add1", "in2", "add2", "mul", "top"]:
 		layers[id].position = sway
 	for id in layers:
@@ -892,8 +894,11 @@ func _draw_in2(ci: CanvasItem) -> void:
 					_draw_flower_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
 				elif String(it[2].get("kind", "note")) == "journal":
 					_draw_journal_at(ci, _pickup_pos(it[2], false))
+				elif String(it[2].get("kind", "note")) == "banknote":
+					_draw_banknote_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)), it[2].get("bn", {}))
 				else:
 					_draw_note_at(ci, _pickup_pos(it[2], false), float(it[2].get("id", 0)))
+	_draw_bn_fx(ci)
 	crowd.draw_bubbles(ci, art.need_bubble, reduced)
 	crowd.draw_flags(ci, life.icons, reduced)
 	_draw_punch(ci)
@@ -1127,6 +1132,8 @@ func hit_rect(hit: Dictionary) -> Rect2:
 			for pu in _pickups(loc == "pokoj"):
 				if int(pu.get("id", -1)) == id:
 					var q := _pickup_pos(pu, loc == "pokoj")
+					if String(pu.get("kind", "")) == "banknote":
+						return Rect2(q - Vector2(BN_W / 2.0 + 2.0, BN_H + 2.0), Vector2(BN_W + 4.0, BN_H + 4.0))
 					return Rect2(q - Vector2(8, 8), Vector2(16, 14))
 		"pet":
 			if v.get("pet") != null:
@@ -1696,13 +1703,95 @@ func _draw_flower_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
 	ci.draw_texture(S.flower(fr), Vector2(roundf(pos.x) - 5, roundf(pos.y) - 13))
 
 
+## Banknot na podłodze wagonu albo na peronie (autorka, 25 grudnia: sam się nie pokazuje, gracz musi go podnieść).
+## Wyraźny na tle podłogi (ciemna obwódka, liliowa poświata), co ok. 2 s krótko błyska (bez błysku przy ograniczonym
+## ruchu), żeby nie dało się go przeoczyć. Obrazek właściwego banknotu: Sprites.banknote_tex(bn, BN_W), gdy już jest.
+const BN_W := 14.0
+const BN_H := 8.0
+const BN_FX_DUR := 0.5
+## Podniesione banknoty: unoszą się o kilka pikseli i znikają w miejscu kliknięcia. [{pos, t, bn}]
+var bn_fx: Array = []
+
+
+func _draw_banknote_at(ci: CanvasItem, pos: Vector2, seed_v: float, bn = {}) -> void:
+	var x := roundf(pos.x)
+	var y := roundf(pos.y)
+	var pulse := 0.5 if reduced else 0.4 + 0.25 * (0.5 + 0.5 * sin(time * 2.6 + seed_v))
+	# liliowa poświata i cień pod banknotem
+	ci.draw_rect(Rect2(x - BN_W / 2.0 - 2.0, y - BN_H - 2.0, BN_W + 4.0, BN_H + 4.0), Color(Pal.LILIA, pulse * 0.2))
+	ci.draw_rect(Rect2(x - BN_W / 2.0 + 1.0, y, BN_W, 1.0), Color(0, 0, 0, 0.45))
+	var plain := _draw_bn_body(ci, x, y, bn, 1.0)
+	if reduced:
+		return
+	# błysk: jasny pasek przechodzi po banknocie, nad rogiem miga gwiazdka
+	var ph := fmod(time + seed_v * 0.53, 2.0)
+	if ph >= 0.35:
+		return
+	var k := ph / 0.35
+	var a := 1.0 - k
+	if plain:
+		var inner := Rect2(x - BN_W / 2.0 + 1.0, y - BN_H + 1.0, BN_W - 2.0, BN_H - 2.0)
+		var band := Rect2(inner.position.x - 2.0 + roundf(k * (inner.size.x + 2.0)), inner.position.y, 2.0, inner.size.y).intersection(inner)
+		if band.has_area():
+			ci.draw_rect(band, Color(Pal.BIEL, 0.9 * a))
+	var sx := x + BN_W / 2.0 - 1.0
+	var sy := y - BN_H - 1.0
+	var arm := 1.0 + roundf(2.0 * (1.0 - absf(k * 2.0 - 1.0)))
+	ci.draw_rect(Rect2(sx - arm, sy, arm * 2.0 + 1.0, 1.0), Color(Pal.BIEL, a))
+	ci.draw_rect(Rect2(sx, sy - arm, 1.0, arm * 2.0 + 1.0), Color(Pal.BIEL, a))
+
+
+## Sam banknot (dół na y, środek na x), krycie a. Zwraca true, gdy to zastępczy prostokąt w odcieniach Pal
+## (obrazek banknotu z jego cech dorobi Sprites.banknote_tex).
+func _draw_bn_body(ci: CanvasItem, x: float, y: float, bn, a: float) -> bool:
+	var tex: Texture2D = null
+	if typeof(bn) == TYPE_DICTIONARY and not bn.is_empty() and S.has_method("banknote_tex"):
+		tex = S.call("banknote_tex", bn, int(BN_W))
+	if tex != null:
+		ci.draw_texture(tex, Vector2(x - floorf(tex.get_width() / 2.0), y - tex.get_height()), Color(1, 1, 1, a))
+		return false
+	var l := x - BN_W / 2.0
+	var t := y - BN_H
+	ci.draw_rect(Rect2(l, t, BN_W, BN_H), Color(Pal.TUSZ_2, a))
+	ci.draw_rect(Rect2(l + 1.0, t + 1.0, BN_W - 2.0, BN_H - 2.0), Color(Pal.SNIEDZ, a))
+	ci.draw_rect(Rect2(l + 2.0, t + 2.0, 2.0, 1.0), Color(Pal.FIOLET_2, a))
+	ci.draw_rect(Rect2(l + BN_W - 4.0, t + BN_H - 3.0, 2.0, 1.0), Color(Pal.FIOLET_2, a))
+	ci.draw_rect(Rect2(x - 2.0, t + 2.0, 4.0, 4.0), Color(Pal.FIOLET, a))
+	ci.draw_rect(Rect2(x - 1.0, t + 3.0, 2.0, 2.0), Color(Pal.LILIA, a))
+	return true
+
+
+## Autorka (25 grudnia): po podniesieniu bez okienka i bez napisu; banknot unosi się o kilka pikseli i znika w ok. 0,5 s
+## (przy ograniczonym ruchu bez animacji). stage_view woła to przy zdarzeniu "banknote" (u, v: miejsce na podłodze).
+func banknote_taken(info: Dictionary) -> void:
+	if reduced or Game.reduced_motion or still or loc != "wagon":
+		return
+	var bn = Cond.banknote_get(String(info.get("id", ""))) if Cond.has_method("banknote_get") else {}
+	bn_fx.append({"pos": Vector2(map_u(float(info.get("u", 0.5))), map_v(float(info.get("v", 0.5)))), "t": 0.0, "bn": bn})
+
+
+func _step_bn_fx(dt: float) -> void:
+	for i in range(bn_fx.size() - 1, -1, -1):
+		bn_fx[i].t = float(bn_fx[i].t) + dt
+		if float(bn_fx[i].t) >= BN_FX_DUR:
+			bn_fx.remove_at(i)
+
+
+func _draw_bn_fx(ci: CanvasItem) -> void:
+	for f in bn_fx:
+		var k := clampf(float(f.t) / BN_FX_DUR, 0.0, 1.0)
+		var p: Vector2 = f.pos
+		_draw_bn_body(ci, roundf(p.x), roundf(p.y) - roundf(6.0 * k), f.bn, 1.0 - k)
+
+
 func _pick_pickup(p: Vector2, in_room: bool) -> Dictionary:
 	var list := _pickups(in_room)
 	for i in range(list.size() - 1, -1, -1):
 		var q := _pickup_pos(list[i], in_room)
-		var wide := 14.0 if String(list[i].get("kind", "")) == "journal" else 11.0
+		var kind := String(list[i].get("kind", ""))
+		var wide := 14.0 if kind == "journal" else (BN_W / 2.0 + 6.0 if kind == "banknote" else 11.0)
 		if absf(p.x - q.x) <= wide and p.y >= q.y - 14 and p.y <= q.y + 5:
-			return {"type": "pickup", "id": list[i].get("id")}
+			return {"type": "pickup", "id": list[i].get("id"), "kind": kind}
 	return {}
 
 

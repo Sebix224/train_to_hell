@@ -429,58 +429,190 @@
   }
  },
  "banknotes": {
-  "mosiadz": {
-   "name": "Mosiężna marka",
-   "lore": "Banknot z blachy, ciepły jak kocioł."
-  },
-  "czern1": {
-   "name": "Bezimienny bon",
-   "lore": "Czarny papier bez nominału."
-  },
-  "szklo": {
-   "name": "Szklany talar",
-   "lore": "Tak cienki, że widać przez niego dłoń."
-  },
-  "czern2": {
-   "name": "Odwrotny grosz",
-   "lore": "Nadrukowany na odwrót."
-  },
-  "kosci": {
-   "name": "Kościany kwit",
-   "lore": "Pokwitowanie z kości. Demon wydaje je jako resztę."
-  },
-  "zwykly": {
-   "name": "Wtorkowy złoty",
-   "lore": "Prawie jak pieniądze z twojego świata. Portret mruga."
-  },
-  "sol": {
-   "name": "Solny kwit",
-   "lore": "Odciśnięty w soli."
-  },
-  "przyplyw": {
-   "name": "Pływowy bon",
-   "lore": "Atrament spływa i wraca dwa razy na dobę."
-  },
-  "noc": {
-   "name": "Nocny talon",
-   "lore": "Czarny, z wytartym słońcem."
-  },
-  "archiwum": {
-   "name": "Archiwalna karta",
-   "lore": "Fiszka z katalogu z dopiskiem „kopia”."
-  },
-  "popiol": {
-   "name": "Popielna marka",
-   "lore": "Szary, kruchy, pachnie dymem."
-  },
-  "ul": {
-   "name": "Ulowy grosz",
-   "lore": "Sześciokątny, drukowany na wosku."
-  },
-  "cisza": {
-   "name": "Cichy weksel",
-   "lore": "Nominał do czytania palcami."
-  }
+  "_": "Autorka (SCHEMATY.md pkt 9, 17 i 25 grudnia): banknoty kolekcjonerskie bez historii i bez opisów, liczy się tylko wygląd. Gra losuje po jednej pozycji z każdej listy. real: prawdziwe waluty (na środku znak waluty i liczba); invented: waluty autorki (pl: nazwa po polsku, name: waluta, minor: drobne, word: słowo do sklejania nowych walut, thing: rzecz na środek, color: kolor pasujący do słowa). Autorka może dopisywać i skreślać pozycje na listach; nowa pozycja wyglądu (kształt, ramka, wzór, stan, rzecz, kolor) potrzebuje rysunku.",
+  "real": [
+   {
+    "name": "Złoty",
+    "minor": "grosz",
+    "sign": "zł",
+    "color": "złoty"
+   },
+   {
+    "name": "Dollar",
+    "minor": "cent",
+    "sign": "$",
+    "color": "zielony"
+   },
+   {
+    "name": "Euro",
+    "minor": "cent",
+    "sign": "€",
+    "color": "niebieski"
+   },
+   {
+    "name": "Yen",
+    "minor": "sen",
+    "sign": "¥",
+    "color": "czerwono-biały"
+   }
+  ],
+  "invented": [
+   {
+    "pl": "Lu",
+    "name": "Lu",
+    "minor": "Lits",
+    "word": "Lu",
+    "thing": "",
+    "color": "fioletowy"
+   },
+   {
+    "pl": "Śnieżki",
+    "name": "Snowflakes",
+    "minor": "Drops",
+    "word": "Snow",
+    "thing": "płatek śniegu",
+    "color": "biało-niebieski"
+   },
+   {
+    "pl": "Koniczyny",
+    "name": "Clovers",
+    "minor": "Leaflets",
+    "word": "Clover",
+    "thing": "koniczyna",
+    "color": "zielony"
+   },
+   {
+    "pl": "Morskie rybki",
+    "name": "Seafry",
+    "minor": "Scales",
+    "word": "Fry",
+    "thing": "ryba",
+    "color": "morski"
+   },
+   {
+    "pl": "Czerwona Runa",
+    "name": "Red Runes",
+    "minor": "Marks",
+    "word": "Rune",
+    "thing": "runa",
+    "color": "czerwony"
+   },
+   {
+    "pl": "Żyła",
+    "name": "Veins",
+    "minor": "Beats",
+    "word": "Vein",
+    "thing": "serce",
+    "color": "bordowy"
+   },
+   {
+    "pl": "Liście Dębu",
+    "name": "Oakleaves",
+    "minor": "Acorns",
+    "word": "Oak",
+    "thing": "liść dębu",
+    "color": "brązowo-zielony"
+   },
+   {
+    "pl": "Yin i yang",
+    "name": "Yinyang",
+    "minor": "Dots",
+    "word": "Yinyang",
+    "thing": "yin i yang",
+    "color": "czarno-biały"
+   },
+   {
+    "pl": "Korony",
+    "name": "Crowns",
+    "minor": "Gems",
+    "word": "Crown",
+    "thing": "korona",
+    "color": "złoty"
+   },
+   {
+    "pl": "Kostki",
+    "name": "Dice",
+    "minor": "Pips",
+    "word": "Dice",
+    "thing": "kość do gry",
+    "color": "kość słoniowa"
+   },
+   {
+    "pl": "Izuna",
+    "name": "Izuna",
+    "minor": "Tails",
+    "word": "Izuna",
+    "thing": "lis",
+    "color": "rudy"
+   },
+   {
+    "pl": "Miedziaki",
+    "name": "Coppers",
+    "minor": "Bits",
+    "word": "Copper",
+    "thing": "",
+    "color": "miedziany"
+   },
+   {
+    "pl": "Mity",
+    "name": "Myths",
+    "minor": "Tales",
+    "word": "Myth",
+    "thing": "",
+    "color": "fioletowy"
+   },
+   {
+    "pl": "Plastik",
+    "name": "Plastic",
+    "minor": "Chips",
+    "word": "Plastic",
+    "thing": "",
+    "color": "różowy"
+   },
+   {
+    "pl": "Ziemniaki",
+    "name": "Spuds",
+    "minor": "Peels",
+    "word": "Spud",
+    "thing": "ziemniak",
+    "color": "brązowy"
+   }
+  ],
+  "shapes": [
+   "prostokąt",
+   "kwadrat",
+   "trójkąt",
+   "koło",
+   "owal",
+   "liść",
+   "sześciokąt",
+   "kropla",
+   "gwiazda",
+   "tarcza",
+   "bilet ze ściętym rogiem"
+  ],
+  "frames": [
+   "falbanki",
+   "kropki",
+   "kreski",
+   "fale",
+   "brak",
+   "mieszana"
+  ],
+  "patterns": [
+   "kropki",
+   "paski",
+   "kratka",
+   "pętle",
+   "brak"
+  ],
+  "states": [
+   "nowy",
+   "zgięty",
+   "naderwany róg",
+   "sklejony taśmą",
+   "pogniecione"
+  ]
  },
  "trader": {
   "greet": [
@@ -603,66 +735,6 @@
    "front": "Tunel trzyma otwarty ujemna energia. Odwróć jej znak, a stanie się dodatnia, czyli zwykłą masą. Masa spada tam, gdzie świat jest najcięższy: do jąder planet, do Słońca, do jądra wszechświata. Tunel się zapadnie, a wszystko w środku ocaleje.\nMaszyna: rama z płyt, sprężyny na napięcie, części na rdzeń, złoto na styki, osobliwości na zapłon. My mówiliśmy na to: ładunek egzotyczny.\nZbuduje ją ktoś, kto umie budować. Przeliczy ktoś, kto umie liczyć. Resztę wie ten, kto rzuca kośćmi. Wysłuchaj jego historii.\nOdpalić tylko na Bone Station.",
    "back": "Szukaj więcej notek."
   }
- },
- "farWorlds": {
-  "prefix": [
-   "Kraj",
-   "Miasto",
-   "Dolina",
-   "Wyspy",
-   "Wybrzeże",
-   "Królestwo",
-   "Ogrody",
-   "Równina",
-   "Archipelag",
-   "Port",
-   "Wieże",
-   "Pola",
-   "Góry",
-   "Labirynt",
-   "Księstwo",
-   "Zatoka"
-  ],
-  "genitive": [
-   "Pustych Zegarów",
-   "Szklanych Dzwonów",
-   "Zgubionych Kluczy",
-   "Cichych Latarni",
-   "Martwych Map",
-   "Odwróconych Rzek",
-   "Niedokończonych Listów",
-   "Zamarzniętych Fontann",
-   "Papierowych Ptaków",
-   "Śpiących Maszyn",
-   "Rdzawych Kół",
-   "Bezimiennych Mostów",
-   "Ostatnich Tramwajów",
-   "Wyblakłych Fotografii",
-   "Krzywych Luster",
-   "Zgaszonych Lamp",
-   "Pękniętych Kompasów",
-   "Długich Cieni",
-   "Zapomnianych Imion",
-   "Wędrownych Domów",
-   "Tańczących Kamieni",
-   "Słonych Wiatrów",
-   "Spóźnionych Pociągów",
-   "Pustych Peronów",
-   "Mokrych Dachów",
-   "Białych Wron"
-  ],
-  "lore": [
-   "Na awersie napis „{name}”. Nikt w wagonie nie słyszał o takim miejscu, a pieczęć wygląda na prawdziwą.",
-   "„{name}”: tak podpisano ten banknot. Pasażer, który go zgubił, wysiadł, zanim zdążyłeś zapytać, skąd jest.",
-   "Papier pachnie obcym deszczem. W rogu ktoś drobnym pismem dopisał: {name}.",
-   "Nominał zapisano cyframi, których nie znasz. Napis „{name}” to jedyne, co da się przeczytać.",
-   "Znak wodny pokazuje peron podobny do waszego. Pod nim napis: {name}.",
-   "Na rewersie mapa z jedną zaznaczoną kropką i podpis „{name}”. Nie ma na niej żadnych torów.",
-   "Ktoś składał go na pół tyle razy, że napis „{name}” prawie się wytarł.",
-   "Portret na awersie ma zamknięte oczy. Pod portretem: {name}. Pasażerowie wzruszają ramionami.",
-   "Banknot jest ciepły, jakby przed chwilą ktoś go trzymał. Napis: {name}.",
-   "Seria, numer i napis „{name}”. Pasażerowie przysięgają, że widzą taki pierwszy raz."
-  ]
  },
  "notesAgain": [
   "Znowu „{title}”. Ta sama plama w rogu.",
@@ -1248,7 +1320,12 @@
   "title": "Osiągnięcia",
   "pet20": "20 pogłaskań",
   "pet50": "50 pogłaskań",
-  "tickets100": "100 skasowanych biletów"
+  "tickets100": "100 skasowanych biletów",
+  "bn1": "Pierwszy banknot",
+  "bn10": "10 banknotów",
+  "bn50": "50 banknotów",
+  "bn100": "100 banknotów",
+  "bnOwn": "Własny banknot"
  },
  "life0": {
   "_": "Odpowiedź autorki: życie 0 (samouczek z duchem). Zdania autorki z poprawioną interpunkcją; napisy, jak się co klika, zaproponował Claude, autorka nie miała uwag.",

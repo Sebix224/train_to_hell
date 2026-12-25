@@ -125,7 +125,10 @@ func _setup_state() -> void:
 	m.v2.journal[worlds[0]] = 3
 	m.v2.journal[worlds[1]] = 1
 	m.v2.journal[worlds[2]] = 5
-	m.v2.banknotes = {"mosiadz_5": 1, "szklo_1": 3}
+	# dwa podniesione banknoty (autorka, 25 grudnia: kolekcja w meta.v2.bnotes); własne losowanie, żeby nie ruszać reszty wycieczki
+	var bn_rng := RandomNumberGenerator.new()
+	bn_rng.seed = 5
+	m.v2.bnotes = [Cond._bn_norm(Cond._bn_roll(bn_rng), "bn1"), Cond._bn_norm(Cond._bn_roll(bn_rng), "bn2")]
 	v.pech = {"t": 22.0, "s": 0.3}
 	v.auto.on = true
 	v.turbo = true
@@ -338,11 +341,11 @@ func _tour() -> void:
 
 	# tosty v2
 	var t0: int = host._toasts.get_child_count()
-	Bus.v2_event.emit("banknote", {"id": "szklo_20"})
+	Bus.v2_event.emit("journal", {"world": "", "frags": 1, "total": 5})
 	await _wait(0.1)
 	check(host._toasts.get_child_count() > t0, "tosty z v2_event")
 	await shot("hud_tosty")
-	# autorka (SCHEMATY.md pkt 9): znaleziony banknot widać wyraźnie
+	# autorka (25 grudnia): banknot sam się nie pokazuje, leży na podłodze i gracz musi go podnieść
 	await _banknote_tour(hud)
 
 	# ekran śmierci: drzewko w ciemnym arkuszu
@@ -381,56 +384,69 @@ func _tour() -> void:
 	r.demon = null
 
 
-# ---------------------------------------------------------------- znaleziony banknot (SCHEMATY.md pkt 9)
+# ---------------------------------------------------------------- banknot na podłodze (autorka, 25 grudnia)
 
-## Obraz banknotu z nazwą i nominałem na 2–3 s, bez pauzy gry, klik zamyka; przy stole demona czeka
-## w kolejce; przy ograniczonym ruchu bez animacji wejścia. Daleki świat ma nazwę, nie surowe id „far…”.
+## Banknot sam się nie pokazuje: leży na podłodze wagonu (co ok. 2 s krótko błyska), gracz musi go kliknąć.
+## Po podniesieniu bez okienka i bez napisu (krótko się unosi i znika), trafia do kolekcji. Bez tego samego co dawniej
+## okienka z nazwą i nominałem.
 func _banknote_tour(hud) -> void:
 	var r = Game.run
-	var keep_bn: Dictionary = Game.meta.v2.banknotes.duplicate()
-	check(hud.bn_showing(), "banknot: po znalezieniu widać obraz z nazwą")
-	_bn_reset(hud)
-	Cond.maybe_banknote("", 1000.0)
-	await _wait(0.5)
-	check(hud.bn_showing() and not get_tree().paused, "banknot z dalekiego świata widać, gra się nie zatrzymuje")
-	if hud.bn_showing():
-		var cur: Dictionary = hud._bn_cur
-		var id := String(cur.get("id", ""))
-		var want := String(Cond.banknote_world(id.substr(0, id.rfind("_"))).name)
-		check(want != "" and _has_text(hud.bn_view, want) and not _has_text(hud.bn_view, "far"), "banknot: nazwa dalekiego świata, nie surowe id (%s)" % id)
-		await shot("banknot_znaleziony")
-		var ev := InputEventMouseButton.new()
-		ev.button_index = MOUSE_BUTTON_LEFT
-		ev.pressed = true
-		hud.bn_view.gui_input.emit(ev)
-		check(not hud.bn_showing(), "banknot: kliknięcie zamyka")
-	# stół demona: banknot czeka i pokazuje się po zamknięciu
-	r.demon = {"stage": "rolled", "dice": [6, 2], "sum": 8, "need": 8, "hunger": 1.0, "mode": "people", "line": "", "luck": []}
-	host.show_demon()
-	await _wait(0.2)
-	Bus.v2_event.emit("banknote", {"id": "mosiadz_5", "world": "mosiadz", "nominal": 5, "name": String(Cond.banknote_world("mosiadz").name)})
-	await _wait(0.3)
-	check(not hud.bn_showing() and hud.bn_queue.size() == 1, "banknot czeka, gdy otwarty jest stół demona")
-	host.hide_demon()
+	var keep_phase = r.phase
+	var keep_bn: Array = (Game.meta.v2.bnotes as Array).duplicate(true)
+	var keep_stats: Dictionary = (Game.meta.v2.get("stats", {}) as Dictionary).duplicate(true)
+	var keep_achv: Dictionary = (Game.meta.v2.get("achv", {}) as Dictionary).duplicate(true)
+	r.phase = "travel"
 	r.demon = null
+	Cond.go("wagon")
+	Cond.set_wagon(0)
+	for p in (r.v2.pickups as Array).duplicate():
+		if String(p.get("kind", "")) == "banknote":
+			r.v2.pickups.erase(p)
+	var before := Cond.banknote_count()
+	var t0: int = host._toasts.get_child_count()
+	var pid := Cond.spawn_banknote("wagon")
 	await _wait(0.3)
-	check(hud.bn_showing(), "banknot po zamknięciu stołu demona")
-	await shot("banknot_po_stole_demona")
-	await _wait(2.8)
-	check(not hud.bn_showing(), "banknot znika sam po kilku sekundach")
-	# ograniczony ruch: bez animacji wejścia
-	var keep_rm: bool = Game.reduced_motion
-	Game.reduced_motion = true
-	Bus.v2_event.emit("banknote", {"id": "szklo_1"})
-	check(hud.bn_showing() and is_equal_approx(hud.bn_view.modulate.a, 1.0) and hud.bn_view.scale.is_equal_approx(Vector2.ONE), "banknot bez animacji wejścia przy ograniczonym ruchu")
-	Game.reduced_motion = keep_rm
-	_bn_reset(hud)
-	Game.meta.v2.banknotes = keep_bn
-
-
-func _bn_reset(hud) -> void:
-	hud.bn_queue.clear()
-	hud._bn_close(false)
+	var seen := {}
+	for pk in Game.view().v2.get("pickups", []):
+		if int(pk.id) == pid:
+			seen = pk
+	check(pid > 0 and String(seen.get("kind", "")) == "banknote" and not (seen.get("bn", {}) as Dictionary).is_empty(), "banknot leży na podłodze wagonu (view.v2.pickups)")
+	check(Cond.banknote_count() == before and host._toasts.get_child_count() == t0 and not _has_text(hud, "banknot"), "banknot: bez kliknięcia nie ma go w kolekcji i nic się o nim nie pokazuje")
+	var tv = host.stage.get("train")
+	if tv != null and not seen.is_empty():
+		# zrzut w chwili błysku (co ok. 2 s), żeby było widać, jak wygląda
+		var wait_t := 0.0
+		while fmod(float(tv.time) + float(pid) * 0.53, 2.0) > 0.12 and wait_t < 2.5:
+			await get_tree().process_frame
+			wait_t += get_process_delta_time()
+		await shot("banknot_na_podlodze")
+		var q: Vector2 = tv._pickup_pos(seen, false)
+		var hit: Dictionary = tv.pick(q - Vector2(0, 4))
+		check(String(hit.get("type", "")) == "pickup" and int(hit.get("id", -1)) == pid and String(hit.get("kind", "")) == "banknote", "banknot da się kliknąć na podłodze (%s)" % str(hit))
+		check(Cond.collect_pickup(pid), "klik podnosi banknot")
+		await _wait(0.12)
+		await shot("banknot_podniesiony")
+		var gone := true
+		for pk in Game.view().v2.get("pickups", []):
+			if int(pk.id) == pid:
+				gone = false
+		check(gone and Cond.banknote_count() == before + 1, "banknot po kliknięciu w kolekcji i znika z podłogi")
+		check(host._toasts.get_child_count() == t0 and not _has_text(hud, "banknot") and hud.find_child("BanknoteFind", true, false) == null, "banknot po podniesieniu bez okienka i bez napisu")
+		await _wait(0.6)
+		check(tv.bn_fx.is_empty(), "banknot: animacja podniesienia kończy się po ok. 0,5 s")
+		# ograniczony ruch: bez animacji podniesienia
+		var keep_rm: bool = Game.reduced_motion
+		Game.reduced_motion = true
+		var pid2 := Cond.spawn_banknote("wagon")
+		await _wait(0.2)
+		check(Cond.collect_pickup(pid2), "klik podnosi drugi banknot")
+		await _wait(0.05)
+		check(tv.bn_fx.is_empty(), "banknot bez animacji podniesienia przy ograniczonym ruchu")
+		Game.reduced_motion = keep_rm
+	r.phase = keep_phase
+	Game.meta.v2.bnotes = keep_bn
+	Game.meta.v2.stats = keep_stats
+	Game.meta.v2.achv = keep_achv
 
 
 # ---------------------------------------------------------------- pokój i kartki (Prompt 4)
@@ -751,40 +767,45 @@ func _main_tour() -> void:
 	main.set_tab("mem")
 	await _wait(0.4)
 	await shot("main_hud_pamiec")
-	Bus.v2_event.emit("banknote", {"id": "szklo_20"})
+	Bus.v2_event.emit("journal", {"world": "", "frags": 1, "total": 5})
 	main.set_tab("work")
 	await _wait(0.4)
 	await shot("main_warsztat_tost")
-	# autorka (SCHEMATY.md pkt 9): znaleziony banknot widać w prawdziwej grze; pod okienkiem na środku
-	# i w czasie rozmowy czeka w kolejce, żeby nic go nie zasłoniło
-	check(not hud.bn_showing() and hud.bn_queue.size() == 1, "main: banknot czeka, gdy otwarte jest okienko na środku")
+	# autorka (25 grudnia): banknot sam się nie pokazuje; leży na podłodze wagonu, gracz musi go kliknąć (prawdziwy klik
+	# w main), po podniesieniu bez okienka i bez napisu, trafia do kolekcji
 	var auto_on := _calm(main)
 	main.set_tab("wagon")
 	await _wait(0.3)
-	check(hud.bn_showing(), "main: znaleziony banknot widać po zamknięciu okienka")
+	var tv = main.stage.get("train")
+	# najwyżej jeden banknot leży naraz: ten, który mógł się położyć sam w trakcie wycieczki, sprzątamy
+	for p in (Game.run.v2.pickups as Array).duplicate():
+		if String(p.get("kind", "")) == "banknote":
+			Game.run.v2.pickups.erase(p)
+	var bn_before := Cond.banknote_count()
+	var bn_pid := Cond.spawn_banknote("wagon")
+	await _wait(0.3)
+	var bn_seen := {}
+	for pk in Game.view().v2.get("pickups", []):
+		if int(pk.id) == bn_pid:
+			bn_seen = pk
+	check(bn_pid > 0 and not bn_seen.is_empty(), "main: banknot leży na podłodze wagonu")
+	await shot("main_banknot_na_podlodze")
+	if tv != null and not bn_seen.is_empty():
+		var bq: Vector2 = tv._pickup_pos(bn_seen, false)
+		var bhit: Dictionary = tv.pick(bq - Vector2(0, 4))
+		check(String(bhit.get("type", "")) == "pickup" and int(bhit.get("id", -1)) == bn_pid, "main: banknot da się kliknąć (%s)" % str(bhit))
+		var tk = main.get("_ticker")
+		var tk_n: int = tk.get_child_count() if tk != null else 0
+		var tk_last := String(tk.get_child(tk_n - 1).text) if tk_n > 0 else ""
+		main._on_stage_clicked(bhit, Vector2(300, 400))
+		await _wait(0.1)
+		check(Cond.banknote_count() == bn_before + 1, "main: kliknięty banknot w kolekcji")
+		var tk_n2: int = tk.get_child_count() if tk != null else 0
+		var tk_last2 := String(tk.get_child(tk_n2 - 1).text) if tk_n2 > 0 else ""
+		check(tk_n2 == tk_n and tk_last2 == tk_last and not main._dialog.visible and hud.find_child("BanknoteFind", true, false) == null,
+			"main: po podniesieniu banknotu bez okienka i bez napisu (%s)" % tk_last2)
+		await shot("main_banknot_podniesiony")
 	Game.run.v2.auto.on = auto_on
-	await shot("main_banknot")
-	# prawdziwe kliknięcie w środek banknotu (nic w main go nie zasłania) zamyka go
-	if hud.bn_showing():
-		var bc: Vector2 = hud.bn_view.get_global_rect().get_center()
-		for pressed in [true, false]:
-			var bev := InputEventMouseButton.new()
-			bev.button_index = MOUSE_BUTTON_LEFT
-			bev.pressed = pressed
-			bev.position = bc
-			bev.global_position = bc
-			get_viewport().push_input(bev, true)
-			await get_tree().process_frame
-		check(not hud.bn_showing(), "main: kliknięcie w banknot go zamyka")
-	_bn_reset(hud)
-	main._dialog.visible = true
-	Bus.v2_event.emit("banknote", {"id": "mosiadz_1"})
-	await _wait(0.2)
-	check(not hud.bn_showing(), "main: banknot czeka, gdy otwarta jest rozmowa")
-	main._dialog.visible = false
-	await _wait(0.2)
-	check(hud.bn_showing(), "main: banknot po zamknięciu rozmowy")
-	_bn_reset(hud)
 	main.set_tab("work")
 	await _wait(0.3)
 	# odpowiedź autorki: sojusznicy później i bez spoilerów; zanim są, w Warsztacie nie ma sekcji

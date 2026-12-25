@@ -75,12 +75,7 @@ static func journal() -> Control:
 			l.add_theme_constant_override("line_spacing", 3)
 			col.add_child(l)
 		out.append(b[0])
-	var bn: Dictionary = V.cd("banknotes")
-	if not bn.is_empty():
-		var n := 0
-		for k in bn.keys():
-			n += int(bn[k])
-		out.append(_note("Banknoty: %d rodzajów, razem %d." % [bn.size(), n]))
+	# autorka (25 grudnia): nigdzie nie widać, ile jest banknotów (dawniej tu: „Banknoty: … rodzajów, razem …”)
 	return _wrap(out)
 
 

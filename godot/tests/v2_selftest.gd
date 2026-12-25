@@ -1116,19 +1116,10 @@ func _run_all() -> void:
 	var j := Cond.journal()
 	ok(j.size() == 5, "dziennik: 5 przystanków")
 	var cash_bn := float(r.items.pieniadze)
-	Cond.maybe_banknote("mosiadz", 1000.0)
-	ok(Cond.banknotes().size() >= 1, "banknot w kolekcji")
+	# autorka (25 grudnia): banknot trafia do kolekcji dopiero po podniesieniu (własny test: tests/extra/r_banknoty.gd)
+	var bn_new := Cond.banknote_new()
+	ok(not bn_new.is_empty() and Cond.banknotes().has(String(bn_new.id)) and Cond.banknote_count() >= 1, "banknot w kolekcji")
 	ok(is_equal_approx(float(r.items.pieniadze), cash_bn), "banknot nie jest pieniądzem")
-	ok(Cond.banknote_defs().size() == Cond.banknotes().size(), "kolekcja pokazuje tylko znane banknoty")
-	var fw := Cond.banknote_world("far4821")
-	ok(String(fw.name) != "" and fw.name == Cond.banknote_world("far4821").name and fw.name != Cond.banknote_world("far77").name, "daleki świat ma stałą, własną nazwę")
-	ok(String(Cond.banknote_world("sol").name) != "sol", "banknot ze świata pasażera ma nazwę")
-	Game.meta.v2.banknotes["far123_5"] = 1
-	var has_far := false
-	for d in Cond.banknote_defs():
-		if bool(d.far):
-			has_far = true
-	ok(has_far, "banknot z dalekiego świata w kolekcji")
 
 	# --- Demon: Echa i kości
 	_fresh()

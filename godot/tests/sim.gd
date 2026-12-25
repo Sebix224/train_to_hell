@@ -28,7 +28,7 @@ var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, 
 var react := 0.7   # jak często bot reaguje na nowe rzeczy w wagonie
 var endlog := []   # [krok, minuta całej gry]
 var game_t := 0.0   # czas całej gry (wszystkie pętle)
-var v2s := {"sleeps": 0, "sleepSerum": 0, "forced": 0, "faints": 0, "saved": 0, "ill": 0, "meds": 0, "theory": 0, "banknotes": 0, "punched": 0, "rest": 0.0, "trade": 0, "smelt": 0}
+var v2s := {"sleeps": 0, "sleepSerum": 0, "forced": 0, "faints": 0, "saved": 0, "ill": 0, "meds": 0, "theory": 0, "banknotes": 0, "bnLaid": 0, "punched": 0, "rest": 0.0, "trade": 0, "smelt": 0}
 
 
 func _ready() -> void:
@@ -98,7 +98,11 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 		"theory":
 			v2s.theory += 1
 		"banknote":
+			# podniesiony banknot (autorka, 25 grudnia: leży, aż gracz go kliknie)
 			v2s.banknotes += 1
+		"pickup":
+			if String(info.get("kind", "")) == "banknote":
+				v2s.bnLaid += 1
 		"punch":
 			if info.get("done", false):
 				v2s.punched += 1
@@ -686,7 +690,7 @@ func simulate() -> void:
 		print(" ".join(row.map(func(x): return str(x))))
 	var deck_n: int = Ext.deck().size()
 	print("Rozbudowa: ", xstats, " talia=", deck_n, " szacunek końcowy=", snappedf(Ext.respect(), 0.1))
-	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknotes().size(), " cykl=", Cond.cycle())
+	print("Wersja 0.2: ", v2s, " banknoty w kolekcji=", Cond.banknote_count(), " cykl=", Cond.cycle())
 	print("Koniec gry (krok, minuta całej gry): ", endlog, " Ładunek=", Cond.charge_ready(), " wszystkie tematy=", Game._all_known())
 	if saveload > 0.0:
 		print("Zapis i wczytanie: %d razy, różnice typów: %s" % [_sl_n, str(_sl_diffs)])

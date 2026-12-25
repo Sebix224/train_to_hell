@@ -61,6 +61,13 @@ func _ready() -> void:
 	Bus.gain.connect(_on_gain)
 	Bus.arrived.connect(_on_arrived)
 	Bus.v2_event.connect(_on_v2_screen)
+	Bus.v2_event.connect(_on_v2_banknote)
+
+
+## Autorka (25 grudnia): podniesiony banknot tylko unosi się i znika w miejscu kliknięcia (bez okienka i napisu).
+func _on_v2_banknote(kind: String, info: Dictionary) -> void:
+	if kind == "banknote" and train != null and info.has("u"):
+		train.banknote_taken(info)
 
 
 ## Odpowiedź autorki: ekranik przy stoliku kosztuje pasażera sekundę życia.
