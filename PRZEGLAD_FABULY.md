@@ -28,7 +28,7 @@ Autorka poprosiła: „Możesz sprawdzić fabułę gry w całości, czy jest log
 1. „Demon nic nie mówi”: na początku nie mówi, potem się uczłowiecza. Spójne.
 2. Instytut był tylko w kartce `kn_na1`, którą napisał Claude (kartki o nauce i tunelu autorka przepisze na końcu). Zdanie o instytucie usunięte; kartka mówi tylko: „Tunelu nie zbudował on.”
 3. Złota zbroja jest w scenie 4 autorki. Wierzenia japońskie nie mają znaczenia. Bez zmian.
-4. Tabletki z kofeiną zrobi każdy, kto zna przepis z kartki `kn_sen` (bez sojusznika); zielona strzykawka tylko z sojusznikiem.
+4. Tabletki z kofeiną zrobi każdy, kto zna przepis z kartki `kn_sen` (bez sojusznika); zielona strzykawka tylko z sojusznikiem. (25 grudnia zmienione: przepis z kartki działa dopiero, gdy konduktor nauczy się laboratorium od sojusznika; autorka: „sojusznik mu daje przepis”.)
 5. Pani od maści to KTOŚ INNY niż starsza pani-zdrajczyni z kartki `kn_zdr`. Spójne.
 6. 17 przystanków, bo tyle ich jest. Wyjaśnienie może przyjść w drugiej grze.
 7. Mei i Unmei: interpretacja autorki z japońskiego; Unmei to postać z historii demona (gracz może się domyślić, że przez niego demon nie jest już człowiekiem). Bez zmian.
