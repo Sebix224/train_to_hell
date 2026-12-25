@@ -99,7 +99,7 @@
    {"id": "wyciag", "name": "Maść z wyciągu z kwiatu", "in": {"lisc": 4, "alkohol": 1, "sloik": 1}, "out": {"wyciag": 2}, "time": 25, "machine": "destylator"},
    {"id": "masc_czarna", "name": "Maść z czarnego kwiatu", "in": {"czarny_kwiat": 2, "olej": 1, "sloik": 1}, "out": {"masc_czarna": 1}, "time": 25, "machine": "destylator"},
    {"id": "tabl_glowa", "name": "Tabletki na ból głowy", "in": {"lisc": 2, "sloik": 1}, "out": {"tabl_glowa": 1}, "time": 20, "illness": "slabosc"},
-   {"id": "tabl_kof", "name": "Tabletki z kofeiną", "in": {"kawa": 4, "woda": 1}, "out": {"tabl_kof": 2}, "time": 25, "przepis": true, "noAlly": true},
+   {"id": "tabl_kof", "name": "Tabletki z kofeiną", "in": {"kawa": 4, "woda": 1, "ryz": 1}, "out": {"tabl_kof": 2}, "time": 25, "przepis": true},
    {"id": "serum_sen", "name": "Serum na sen", "in": {"lisc": 3, "alkohol": 1, "fiolka": 1}, "out": {"serum_sen": 1}, "time": 40, "afterSleep": true},
    {"id": "tabl_cykl", "name": "Tabletki na skutki zmian cykli", "in": {"lisc": 3, "alkohol": 1, "sloik": 1}, "out": {"tabl_cykl": 1}, "time": 30, "przepis": true},
    {"id": "tabl_usp", "name": "Tabletki uspokajające", "in": {"lisc": 3, "sloik": 1}, "out": {"tabl_usp": 1}, "time": 25, "illness": "bezsennosc"},

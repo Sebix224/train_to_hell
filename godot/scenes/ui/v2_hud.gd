@@ -823,7 +823,7 @@ func open(what: String) -> void:
 			if V.cb("lab_open", [], true):
 				btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
 		"lab":
-			# P31: przed sojusznikami (laboratorium tylko z tabletkami z kartki) bez przejścia do pieca
+			# P31: przed sojusznikami bez przejścia do pieca (laboratorium też jest dopiero od sojuszników)
 			if V.cb("ally_open", [], true):
 				btns.add_child(K.btn("Piec", "ghost_light", func(): open("furnace")))
 		"ally":

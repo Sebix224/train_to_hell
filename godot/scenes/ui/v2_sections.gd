@@ -453,7 +453,7 @@ static func machine(machine_id: String, refresh: Callable) -> Control:
 	col.add_child(K.head(info[0]))
 	if str(info[1]) != "":
 		col.add_child(K.ink(info[1]))
-	# przed sojusznikami laboratorium jest otwarte tylko dla przepisów bez sojusznika: bez zdania, czego brakuje
+	# zdanie, czego brakuje, tylko od etapu sojuszników (P31: przed nim bez słowa „sojusznik”)
 	if machine_id == "lab" and not lab_ok.is_empty() and not bool(lab_ok.get("ok", true)) and V.cb("ally_open", [], true):
 		col.add_child(K.lbl(str(lab_ok.get("why", "Laboratorium nie działa.")), 12, Pal.KREW, "maszyna_b", true))
 	var queue := V.ca("machine_queue", [machine_id])
