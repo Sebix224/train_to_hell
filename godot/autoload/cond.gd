@@ -4997,8 +4997,9 @@ func _tick_talk(dt: float) -> void:
 	var who := {"A": int(q.id)}
 	if not talk.is_empty():
 		parts = talk.parts
-		if talk.has("B"):
-			who.B = int(talk.B)
+		for k in ["B", "C"]:
+			if talk.has(k):
+				who[k] = int(talk[k])
 	else:
 		for t in sentences(chat_line(q)):
 			parts.append(["A", t])
@@ -5041,7 +5042,8 @@ func foreign_text(t: String) -> String:
 
 ## Rozmowa autorki dla tej osoby (pasuje płeć mówiących), z drugą osobą z `pool`, jeśli rozmowa jej potrzebuje.
 ## Odpowiedź autorki: jej zdania łączone losowo w więcej wersji: warianty w zdaniu, klocki „mix” według tematu
-## (początek A, odpowiedź B, koniec A2) i słowa w klamrach; ostatnie rozmowy się nie powtarzają.
+## (początek A, odpowiedź B, koniec A2) i słowa w klamrach; ostatnie rozmowy się nie powtarzają: gdy wszystkie
+## pasujące już były, wynik jest pusty i pasażer mówi zwykłe zdanie z „chat”.
 func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
 	var T: Dictionary = Data.story.get("talks", {})
 	var fit := []
@@ -5049,16 +5051,22 @@ func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
 		var parts: Array = t.get("parts", [])
 		if parts.is_empty() or (t.has("A") and String(t.A) != String(q.get("look", {}).get("gender", "m"))):
 			continue
-		var needs_b := false
-		for pt in parts:
-			if String(pt[0]) == "B":
-				needs_b = true
-		if not needs_b:
-			fit.append({"parts": parts})
-			continue
-		var bs := pool.filter(func(o): return not t.has("B") or String(t.B) == String(o.get("look", {}).get("gender", "m")))
-		if not bs.is_empty():
-			fit.append({"parts": parts, "B": int(Rng.pick(bs).id)})
+		var e := {"parts": parts}
+		var left := pool.duplicate()
+		var ok := true
+		for k in ["B", "C"]:
+			if not parts.any(func(pt): return String(pt[0]) == k):
+				continue
+			var can := left.filter(func(o): return (not t.has(k) or String(t[k]) == String(o.get("look", {}).get("gender", "m"))) \
+				and (String(t.get("hat", "")) != k or int(o.get("look", {}).get("hat", -1)) == 1))
+			if can.is_empty():
+				ok = false
+				break
+			var o: Dictionary = Rng.pick(can)
+			left.erase(o)
+			e[k] = int(o.id)
+		if ok:
+			fit.append(e)
 	var mix = T.get("mix", {})
 	if typeof(mix) == TYPE_DICTIONARY:
 		for topic in mix.keys():
@@ -5081,16 +5089,15 @@ func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
 	var keep := int(pax_rule("talkMemory", 20))
 	for attempt in 6:
 		var pick: Dictionary = Rng.pick(fit)
-		var qb := _passenger(int(pick.get("B", -1)))
 		var out := []
 		var key := PackedStringArray()
 		for pt in pick.parts:
-			var sp: Dictionary = qb if String(pt[0]) == "B" else q
+			var sp: Dictionary = q if String(pt[0]) == "A" else _passenger(int(pick.get(String(pt[0]), -1)))
 			var line := mix_text(pt[1], _mix_ctx(sp, T.get("words", {})))
 			out.append([String(pt[0]), line])
 			key.append(line)
 		var k := "|".join(key)
-		if seen.has(k) and attempt < 5:
+		if seen.has(k):
 			continue
 		seen.append(k)
 		while seen.size() > keep:
@@ -5098,8 +5105,9 @@ func _authored_talk(q: Dictionary, pool: Array) -> Dictionary:
 		if v != null:
 			v.talkSeen = seen
 		var res := {"parts": out}
-		if pick.has("B"):
-			res.B = int(pick.B)
+		for w in ["B", "C"]:
+			if pick.has(w):
+				res[w] = int(pick[w])
 		return res
 	return {}
 
@@ -10086,7 +10094,7 @@ func _curio_get(c: Dictionary) -> void:
 	# autorka (18 grudnia): zdjęcie z podpisem z tyłu albo notatka (SCHEMATY.md, pkt 10)
 	var photo := String(c.get("form", "")) == "zdjecie"
 	_ev("curio", {"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
-		"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", "")), "face": curio_face(c)})
+		"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", "")), "face": curio_face(c), "art": String(c.get("art", ""))})
 
 
 ## Znalezione ciekawostki do Kolekcji: [{id, title, text}], w kolejności z listy autorki.
@@ -10097,7 +10105,7 @@ func curios() -> Array:
 		if got.has(String(c.get("id", ""))):
 			var photo := String(c.get("form", "")) == "zdjecie"
 			out.append({"id": String(c.id), "title": String(c.get("title", "")), "form": String(c.get("form", "notatka")),
-				"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", "")), "face": curio_face(c)})
+				"text": String(c.get("back", "")) if photo else String(c.get("text", "")), "date": String(c.get("date", "")), "face": curio_face(c), "art": String(c.get("art", ""))})
 	return out
 
 
@@ -10501,6 +10509,13 @@ func _think_on(kind: String, info: Dictionary) -> void:
 			return
 
 
+## Myśli czekają, aż ktoś skończy mówić na pasku (zdanie nowego sojusznika), żeby go nie zasłonić.
+func think_hold(sec: float) -> void:
+	var v = _v()
+	if v != null:
+		v.thinkT = maxf(float(v.get("thinkT", 0.0)), sec)
+
+
 func _tick_think(dt: float) -> void:
 	var v = _v()
 	var r = Game.run
@@ -10513,7 +10528,7 @@ func _tick_think(dt: float) -> void:
 			v.atSeen[String(t.id)] = true
 			_think_hit(t)
 	v.thinkT = maxf(0.0, float(v.get("thinkT", 0.0)) - dt)
-	if typeof(v.get("thinkQ")) != TYPE_ARRAY or v.thinkQ.is_empty() or float(v.thinkT) > 0.0 or not talk_now().is_empty():
+	if typeof(v.get("thinkQ")) != TYPE_ARRAY or v.thinkQ.is_empty() or float(v.thinkT) > 0.0 or not talk_now().is_empty() or ghost2_on():
 		return
 	_ev("self_say", {"text": String(v.thinkQ.pop_front())})
 	v.thinkT = 6.0

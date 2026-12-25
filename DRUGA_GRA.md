@@ -24,3 +24,6 @@ Plik tylko na zapis. Do pierwszej gry trafia z tego jedynie mini zwiastun po nap
 - Los ludzi po wybuchu (świat wraca do normy, ludzie trafiają losowo do różnych światów).
 - Paczka od pasażerów: czemu się pojawia.
 - 17 przystanków: możliwe wyjaśnienie.
+
+## Obłąkaniec (autorka, 25 grudnia: jego zdania „będą bardzo ważne w drugiej części gry”)
+Zdania, które padają w pierwszej grze (`SCHEMATY.md`, pkt 11): przepaść wszędzie; nikt nie prowadzi, a koła mówią; „jeszcze nie wyskoczyli”, sufit i niebo pękną; przystanki są i ich nie ma; spłoniemy wszyscy naraz; pociąg nie ma końca, a koniec jest bliski; „ty też już kiedyś umarłeś”; po ogniu jest trawa.

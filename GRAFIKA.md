@@ -169,7 +169,7 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
     - liczby: Jersey 10.
   - Ustalić, co zostaje.
 - [ ] **24. Zdjęcia i ciekawostki**
-  - 6 zdjęć autorki (co na nich widać: `godot/data/story_v2.json`, `curios.list`, pole `shows`). Tył z podpisem i datą w rogu.
+  - 7 zdjęć autorki; jedno już narysowane, „pociąg bez dachu” (`scenes/ui/curio_art.gd`, 25 grudnia) (co na nich widać: `godot/data/story_v2.json`, `curios.list`, pole `shows`). Tył z podpisem i datą w rogu.
   - Stare zdjęcie konduktora ze strzelbą (sepia).
   - Notatki.
 - [ ] **25. Dziennik konduktora**

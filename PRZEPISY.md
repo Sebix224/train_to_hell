@@ -115,3 +115,27 @@ Do decyzji: **Klisza** z kartek, kabli i pieniędzy (stary przepis z wersji 0.1)
 | Sól z odparowanej wody morskiej | woda morska 2 | 1 |  |
 | Przełożona książka | kartki 48, tusz 1, nić 1, klej 1 | 1 |  |
 | Wydruk z monitora | kartki 4, tusz 1 | 1 |  |
+
+## Skąd się biorą rzeczy (sprawdzone 25 grudnia)
+
+Butelka: tylko się ją znajduje. Jest w walizkach (od 10. przystanku albo od następnego życia), zabiera się ją pijącemu pasażerowi, a przy budowie na koniec gry można ją kupić. Służy tylko do robienia szkła. Butelek się nie odkaża i nie da się ich zrobić.
+
+**Tylko się znajduje albo kupuje, a dałoby się zrobić z tego, co już jest w grze:**
+
+| Rzecz | Teraz | Jak robi się ją naprawdę |
+| --- | --- | --- |
+| Butelka | walizki, pijący | szkło w piecu |
+| Słoik (potrzebny do 8 leków) | tylko walizki | szkło w piecu |
+| Okładka (do książki) | tylko walizki | gruby papier albo tektura, klej, tkanina |
+| Gwoździe | rzeczy w pociągu, handel | stal w piecu |
+| Sprężyny | rzeczy w pociągu, handel | stal (drut) |
+| Ubrania | rzeczy w pociągu, walizki, handel | tkanina, nić, igła |
+| Sadza (do tuszu) | tylko walizki | osad z palącego się oleju |
+
+**Tylko się znajduje i tak jest dobrze (surowce albo brak składników w grze):** woda, woda morska, ryż, makaron, mąka ziemniaczana, warzywa, owoce, kawa, pieprz, olej, liście, czarny kwiat, mięso, kable, złoto, ołów, osobliwości.
+
+**Nie działa do końca:**
+- Odkażacz robi się z alkoholu i znajduje w walizkach, ale do niczego nie służy.
+- Bandaż przydaje się tylko wtedy, gdy poprosi o niego pasażer. Konduktorowi przy krwawieniu nie pomaga.
+- Po wypiciu wody nie zostaje pusta butelka.
+

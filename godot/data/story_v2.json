@@ -542,7 +542,17 @@
    ""
   ]
  },
- "madman": ["Wszyscy już umarliśmy, piekielny ogień nas dosięgnął."],
+ "madman": [
+  "Wszyscy już umarliśmy, piekielny ogień nas dosięgnął.",
+  "Przepaść, przepaść, wszędzie przepaść.",
+  "Nikt tu nie prowadzi. Słyszałeś koła? One mówią… One… mówią!",
+  "Słyszysz? Jeszcze nie wyskoczyli, sufit pęknie, pęknie sufit, niebo, niebo pęknie.",
+  "Liczyłem przystanki… Przystanki są… i ich nie ma…",
+  "Spłoniemy wszyscy naraz. Ładnie, prawda? Razem.",
+  "Pociąg nie ma końca!!… A koniec jest bliski!!",
+  "Ty też już kiedyś umarłeś. Widać po oczach.",
+  "Po ogniu jest trawa. Zielona, mówię ci, zielona!"
+ ],
  "cycle": {
   "start": [
    "„Nowy dzień.”"
@@ -774,9 +784,13 @@
   "list": []
  },
  "talks": {
-  "_": "Rozmowy w tle (schemat dla autorki, opis w SCHEMATY.md). Każda rozmowa w „list” to lista krótkich zdań „parts”: [\"A\", \"zdanie\"] mówi pierwsza osoba, [\"B\", \"zdanie\"] druga; zamiast zdania można dać listę wariantów [\"wersja 1\", \"wersja 2\"], gra bierze jeden. Nieobowiązkowo \"A\": \"f\" albo \"m\" (i \"B\") ustawia płeć mówiącego. „mix”: tematy z klockami {\"A\": [początki], \"B\": [odpowiedzi], \"A2\": [końce]}, gra łączy dowolne klocki z tego samego tematu. Słowa w klamrach: {zawod}, {frakcja} (mówiącego), {przystanek} i własne listy z „words”, np. \"words\": {\"jedzenie\": [\"chleb\", \"zupa\"]} i w zdaniu {jedzenie}. Ostatnie 20 rozmów się nie powtarza. Gracz słyszy pierwsze zdanie; „Słuchaj dalej” pokazuje następne; bez kliknięcia po 3 s (plus chwila na przeczytanie) odchodzi. Dopóki wszystko jest puste, gra bierze zdania z „chat.lines”.",
+  "_": "Rozmowy w tle (schemat dla autorki, opis w SCHEMATY.md). Każda rozmowa w „list” to lista krótkich zdań „parts”: [\"A\", \"zdanie\"] mówi pierwsza osoba, [\"B\", \"zdanie\"] druga, [\"C\", \"zdanie\"] trzecia; zamiast zdania można dać listę wariantów [\"wersja 1\", \"wersja 2\"], gra bierze jeden. Nieobowiązkowo \"A\": \"f\" albo \"m\" (i \"B\", \"C\") ustawia płeć mówiącego, a \"hat\": \"B\" wybiera osobę w kapeluszu. „mix”: tematy z klockami {\"A\": [początki], \"B\": [odpowiedzi], \"A2\": [końce]}, gra łączy dowolne klocki z tego samego tematu. Słowa w klamrach: {zawod}, {frakcja} (mówiącego), {przystanek} i własne listy z „words”, np. \"words\": {\"jedzenie\": [\"chleb\", \"zupa\"]} i w zdaniu {jedzenie}. Ostatnie 20 rozmów się nie powtarza. Gracz słyszy pierwsze zdanie; „Słuchaj dalej” pokazuje następne; bez kliknięcia po 3 s (plus chwila na przeczytanie) odchodzi. Gdy żadna rozmowa nie pasuje albo wszystkie już były w tym życiu, gra bierze zdania z „chat.lines”.",
   "more": "Słuchaj dalej",
-  "list": [],
+  "list": [
+   {"B": "m", "hat": "B", "parts": [["A", "Co za piękny kapelusz pan ma."], ["B", "Dziękuję serdecznie. Nasza kultura jest, jak to niektórzy tutaj określają, odważna, ale potrafi być piękna."], ["A", "Proszę opisać mi więcej. Nawet jak zapomnę, może coś jednak zostanie."]]},
+   {"A": "m", "B": "f", "C": "f", "parts": [["A", "Troszkę tu duszno, czy nie uważają państwo?"], ["B", "Niestety tak, odchylmy okno."], ["C", "A jak coś wpadnie?"]]},
+   {"A": "f", "parts": [["A", "Czy ma ktoś chusteczkę?"], ["B", "Oczywiście."], ["A", "Serdecznie dziękuję, niestety nie miałam na leki podróżne."]]}
+  ],
   "words": {},
   "mix": {}
  },
@@ -1704,8 +1718,8 @@
   "growl": "{pet} warczy.",
   "bye": "Pożegnaj się",
   "_yes": "Autorka (24 grudnia): moment zaufania („człowiek, który postanawia mu pomóc, to jest moment zaufania, na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”). Miejsce na zdania autorki: co mówi pasażer, gdy zgadza się zostać sojusznikiem (yes: mężczyzna, yesF: kobieta; gra losuje jedno zdanie z listy i pokazuje je jako jego mowę na dolnym pasku). Pusta lista = zgadza się bez słowa.",
-  "yes": [],
-  "yesF": []
+  "yes": ["W porządku… Tylko proszę mnie nie oddawać…", "Wydaje się pan taki… ludzki… prosząc o pomoc. Dobrze… Pomogę.", "Tylko tyle? Dobrze… dobrze… Okej, szybko to zrobię i tyle, i tyle."],
+  "yesF": ["W porządku… Tylko proszę mnie nie oddawać…", "Wydaje się pan taki… ludzki… prosząc o pomoc. Dobrze… Pomogę.", "Tylko tyle? Dobrze… dobrze… Okej, szybko to zrobię i tyle, i tyle."]
  },
  "docTalk": {
   "_": "Autorka, 18 grudnia: przy pierwszej utracie części ciała konduktor prosi pasażerów o pomoc; lekarz (zasady: ratuje życie bez względu na to, czyje) zatrzymuje krwotok. Szkic Claude'a z raportu 17 grudnia, zatwierdzony. `ask` mówi konduktor na głos, `lines` jak w sciTalk (`me` konduktor, `him` lekarz). Sojusznikiem zostaje tylko według zasad sojuszników; inaczej myśl t47.",
@@ -2201,7 +2215,7 @@
   ]
  },
  "curios": {
-  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa; puste = każde miejsce poza rozmową), title (puste = bez tytułu); notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu), date (data w rogu z tyłu); dla talk także lines: [{him, ok, bad: [...]}]. face: \"ft\" = na przodzie twarz kobiety z pierwszego testu (zdjęcie jest w puli dopiero po śmierci pasażera; autorka, 18 grudnia).",
+  "_": "Autorka (18 grudnia): mini ciekawostki niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka; tematy: dawne czasy (walki z demonami, bunty w pociągach i ataki na konduktora, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor, można łączyć. Treść tylko od autorki; schemat w SCHEMATY.md, pkt 10. Pola: id, form (zdjecie | notatka), topic (dawne | pierwszy | oba), where (stash = skrytka, lost = rzeczy zgubione, drone = dron, toilet = toaleta, cold = chłodnia, cabinet = szafka, mirror = lustro, room = pokój, talk = rozmowa; puste = każde miejsce poza rozmową), title (puste = bez tytułu); notatka: text; zdjęcie: shows (co widać, dla rysunku), back (podpis z tyłu), date (data w rogu z tyłu); dla talk także lines: [{him, ok, bad: [...]}]. face: \"ft\" = na przodzie twarz kobiety z pierwszego testu (zdjęcie jest w puli dopiero po śmierci pasażera; autorka, 18 grudnia). art: gotowy rysunek przodu (scenes/ui/curio_art.gd); bez niego przód jest pusty.",
   "title": "Ciekawostki",
   "list": [
    {
@@ -2258,6 +2272,16 @@
     "title": "",
     "shows": "Pola upraw.",
     "back": "Znaleźliśmy coś pięknego… dzięki temu ani ja, ani żaden pasażer nie będzie już głodował. Smacznego!"
+   },
+   {
+    "id": "c_z7",
+    "form": "zdjecie",
+    "topic": "dawne",
+    "where": "",
+    "title": "",
+    "art": "dach",
+    "shows": "Kiedyś pociąg nie miał dachu, tylko ciemność: przy drzwiach kawałek sufitu, a dalej ciemność przez cały wagon, wygląda jak czarna mgła (autorka, 25 grudnia).",
+    "back": ""
    },
    {
     "id": "c_ft",

@@ -6,6 +6,7 @@ const K = preload("res://scenes/ui/theme_kit.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
 const WakeScript = preload("res://scenes/ui/lobby_wake.gd")
 const TornNote = preload("res://scenes/ui/torn_note.gd")
+const CurioArt := preload("res://scenes/ui/curio_art.gd")
 
 var ui
 var intro_i := 0
@@ -460,7 +461,7 @@ func show_curio(info: Dictionary) -> void:
 	else:
 		if str(info.get("title", "")) != "":
 			s[1].add_child(_h2(str(info.title), true))
-		var front := _photo_side(false, "", "", info.get("face", {}) if typeof(info.get("face")) == TYPE_DICTIONARY else {})
+		var front := _photo_side(false, "", "", info.get("face", {}) if typeof(info.get("face")) == TYPE_DICTIONARY else {}, str(info.get("art", "")))
 		var back := _photo_side(true, str(info.get("text", "")), str(info.get("date", "")))
 		back.visible = false
 		s[1].add_child(front)
@@ -477,7 +478,7 @@ func _flip(a: Control, b: Control) -> void:
 
 
 ## Strona starego zdjęcia: przód (pusty, sepia; rysunek później) albo tył z podpisem i datą w rogu.
-func _photo_side(back: bool, text: String, date: String, face: Dictionary = {}) -> Control:
+func _photo_side(back: bool, text: String, date: String, face: Dictionary = {}, art: String = "") -> Control:
 	var frame := K.panel(Color("#ece6d8"), 12, 12)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var front := not back
@@ -495,6 +496,16 @@ func _photo_side(back: bool, text: String, date: String, face: Dictionary = {}) 
 		tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		tr.material = _sepia_mat()
 		inner.add_child(tr)
+	elif front and art != "":
+		var pic := TextureRect.new()
+		pic.name = "CurioArt"
+		pic.texture = CurioArt.tex(art)
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.custom_minimum_size = Vector2(CurioArt.W * 3, CurioArt.H * 3)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		inner.add_child(pic)
 	if not front:
 		var v := K.vbox(8)
 		inner.add_child(v)

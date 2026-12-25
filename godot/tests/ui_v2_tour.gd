@@ -18,6 +18,7 @@ var toasts := []
 
 
 func _ready() -> void:
+	Data.v2.curios.chance = 0.0  # wylosowana ciekawostka zasłania ekran (ma własne testy)
 	var nostage := false
 	var in_main := false
 	var life0 := false
@@ -918,6 +919,12 @@ func _main_tour() -> void:
 	await _wait(0.3)
 	await shot("ciekawostka_zdjecie_tyl")
 	check(_has_text(main, "13.07.1589"), "tył zdjęcia z datą")
+	main.hide_overlay()
+	# autorka (25 grudnia): zdjęcie pociągu bez dachu
+	main.ov.show_curio({"id": "c_z7", "form": "zdjecie", "title": "", "text": "", "date": "", "art": "dach"})
+	await _wait(0.4)
+	check(not main.find_children("CurioArt", "TextureRect", true, false).is_empty(), "zdjęcie bez dachu ma rysunek")
+	await shot("ciekawostka_dach")
 	main.hide_overlay()
 	var nn: Array = (Data.story.curios.list as Array).filter(func(x): return String(x.id) == "c_n2")
 	main.ov.show_curio({"id": "c_n2", "form": "notatka", "title": "", "text": String(nn[0].text)})
@@ -2198,6 +2205,7 @@ func _p11_tour(main) -> void:
 	r.phase = "travel"
 	# trasa 17 przystanków: licznik przystanków rośnie o 1 przy każdym przyjeździe
 	r.station = 1
+	r.v2.faint = {"state": "none", "t": 0.0, "need": 0, "done": 0, "time": 0.0, "cd": 999.0}  # losowe omdlenie zasłania wybór
 	Game.arrive()
 	await _wait(2.4)
 	check(int(r.station) == 2 and Cond.pet_holds(), "P11: na 2. przystanku pojawiają się zwierzęta")

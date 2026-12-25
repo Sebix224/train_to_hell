@@ -4,11 +4,13 @@ Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a
 
 ## Teraz napisz te 3
 
-1. **Kłamstwa gapowiczów (3–5 zdań).** Ktoś jedzie bez biletu i kłamie, dlaczego. Mają pasować i do kobiety, i do mężczyzny. Wzór: „Bilet wypadł mi przez okno, naprawdę.”
-2. **Rozmowy w tle (3 rozmowy po 2–4 zdania).** Dwoje pasażerów gada między sobą, a gracz podsłuchuje. Wzór: „Znowu nie spałam.” / „Kto tu śpi.”
-3. **Zdanie zaufania (1–3 zdania).** Pasażer zgadza się pomagać konduktorowi. Osobno dla kobiety i dla mężczyzny. Wzór: „Nie ufam tobie. Ale temu pociągowi jeszcze mniej.”
+1. **Kłamstwa gapowiczów (3–5 zdań).** Gapowicz to ktoś, kto wsiadł i nie oddał sekundy. Propozycja Claude'a (czeka na twoje „tak”): kłamie, że już oddał albo że ktoś oddał za niego, a kasownik świeci na czerwono, więc gracz może się domyślić. Mają pasować i do kobiety, i do mężczyzny. Wzór: „Sekunda już oddana, przy drzwiach.”
+2. **Monitor w pokoju konduktora (3 rzeczy).** Ekran, na który gracz patrzy na dłuższym postoju. Jedna rzecz to nagłówek i 1–3 krótkie zdania.
+3. **Pytanie o zmarłego z 1. testu.** Gracz pyta pasażerów o osobę, która umarła przy pierwszym teście demona. Potrzebne: napis na przycisku, 2–3 szepty, że coś jest nie tak z tamtą kobietą, i 2–3 razy „nic nie wiem” twoimi słowami.
 
-Wzory są tylko po to, żeby było widać, o co chodzi; nie ma ich w grze. Reszta listy niżej poczeka, następne 3 podam, gdy te będą gotowe.
+Wzór jest tylko po to, żeby było widać, o co chodzi; nie ma go w grze. Reszta listy niżej poczeka.
+
+Gotowe 25 grudnia (w grze): 3 rozmowy w tle, 3 zdania zaufania, 9 zdań obłąkańca, zdjęcie pociągu bez dachu.
 
 ## Cała lista (na później)
 
@@ -33,21 +35,21 @@ Wzory są tylko po to, żeby było widać, o co chodzi; nie ma ich w grze. Reszt
 - Co napisać: nic; możesz skreślić podobne nazwy walut od Claude'a.
 - Ile: —
 - Wzór: pkt 9.
-- Teraz w grze: gotowe, wygląd czeka na twoją zgodę.
+- Teraz w grze: gotowe. O wyglądzie porozmawiamy, gdy zmienimy całą grafikę gry (autorka, 25 grudnia).
 
 **4. Rozmowy w tle**
 - Kiedy: od 1. życia, w czasie jazdy, gdy gracz jest w wagonie, mniej więcej co pół minuty do minuty (przy omenie „cisza” trzy razy rzadziej). Na dolnym pasku widać pierwsze zdanie, a „Słuchaj dalej” pokazuje następne.
 - Co napisać: krótkie rozmowy dwóch pasażerów, zdanie po zdaniu (mogą być warianty, klocki według tematu i słowa w klamrach).
 - Ile: ile chcesz (gra nie powtarza ostatnich 20 rozmów).
 - Wzór: pkt 3.
-- Teraz w grze: pusto. Zamiast rozmów pasażerowie mówią pojedyncze zdania z rozmów z „!” (jest ich 18), czasem odzywa się też druga osoba.
+- Teraz w grze: twoje 3 rozmowy (kapelusz, duszno, chusteczka), każda najwyżej raz na życie. Poza tym pasażerowie mówią pojedyncze zdania z rozmów z „!” (jest ich 18), czasem odzywa się też druga osoba.
 
 **5. Ciekawostki**
 - Kiedy: od 1. życia. Przy każdym kliknięciu miejsca (skrytka, rzeczy zgubione, dron, toaleta, chłodnia, szafka, lustro, pokój) jest 15% szansy na ciekawostkę, której gracz jeszcze nie ma. Co dziesiąty zwykły pasażer z „!” może zacząć krótką rozmowę o ciekawostce. Znaleziona ciekawostka zostaje w Kolekcji w menu.
 - Co napisać: zdjęcie (co na nim widać, tylko do rysunku, do tego podpis z tyłu i data) albo notatkę (1–3 zdania) o dawnych czasach albo o pierwszym konduktorze, a do rozmowy także to, co mówi pasażer, jedno dobre zdanie konduktora i 1–2 złe.
 - Ile: ile chcesz.
 - Wzór: pkt 10.
-- Teraz w grze: twoje 6 zdjęć i 4 notatki oraz zdjęcie dziewczyny podobnej do kobiety z 1. testu (twój pomysł). Do rozmowy nie ma ani jednej ciekawostki, więc takie rozmowy się nie zdarzają.
+- Teraz w grze: twoje 7 zdjęć (jedno już narysowane: pociąg bez dachu) i 4 notatki oraz zdjęcie dziewczyny podobnej do kobiety z 1. testu (twój pomysł). Do rozmowy nie ma ani jednej ciekawostki, więc takie rozmowy się nie zdarzają.
 
 **6. Notatki o przystankach (dziennik „Przystanki”)**
 - Kiedy: od 6. przystanku 1. życia (Three Ravens, zaraz za Bone Station), gdy gracz podniesie dziennik z podłogi wagonu. Potem na każdym przystanku przychodzi jedno losowe zdanie, dopóki w dzienniku jest miejsce (szczegóły w ostatniej części).
@@ -82,7 +84,7 @@ Wzory są tylko po to, żeby było widać, o co chodzi; nie ma ich w grze. Reszt
 - Co napisać: co mówi pasażer, który postanawia pomóc (moment zaufania, twoimi słowami: „na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”), osobno dla mężczyzny i dla kobiety.
 - Ile: ile chcesz (gra losuje jedno zdanie).
 - Wzór: pkt 14.
-- Teraz w grze: pusto, pasażer zgadza się bez słowa.
+- Teraz w grze: twoje 3 zdania, takie same dla kobiety i mężczyzny.
 
 **11. Dopiski w rozmowie z naukowcem**
 - Kiedy: raz na grę, zwykle w 1. życiu, kilka przystanków po tym, jak otworzą się sojusznicy.
@@ -96,7 +98,7 @@ Wzory są tylko po to, żeby było widać, o co chodzi; nie ma ich w grze. Reszt
 - Co napisać: przy każdym wspomnieniu jedno zdanie o tym, co widać, i kiedy ma przyjść (rozmowa z demonem, okno, sen, omdlenie albo obojętnie); gracz tego zdania nie zobaczy, a wspomnienie nie może zdradzać niczego, co gracz poznaje później.
 - Ile: ok. 20 (ok. 2 na życie; najmniej 11, czyli jedno na życie).
 - Wzór: pkt 12 (tam są też 4 pytania do decyzji).
-- Teraz w grze: bar na początku gry i szachy przy stole demona (animacja to na razie zaślepka). Twoje wspomnienia 1–8 są zapisane w pkt 12.
+- Teraz w grze: bar na początku gry i szachy przy stole demona (animacja to na razie zaślepka). Twoje wspomnienia 1–8 i 10–11 są zapisane w pkt 12.
 
 ### Od 2. życia
 
@@ -118,8 +120,8 @@ Wzory są tylko po to, żeby było widać, o co chodzi; nie ma ich w grze. Reszt
 - Kiedy: od 2. życia, po kartce „nie ma kierowcy”. Gdy go nie ma w pociągu, na każdym zwykłym przystanku wsiada z szansą 1 na 5 i jedzie 2–4 przystanki. Mówi jedno zdanie na przejazd, gdy gracz podejdzie do „!”: najpierw wszystkie po kolei przez całą grę, potem losowo.
 - Co napisać: jego zdania: mówi jak szaleniec, ale słowa zapowiadają to, co będzie (np. wybuch); w rodzaju męskim i bez cudzysłowu.
 - Ile: ile chcesz (przy jednym zdaniu powtarza je przy każdym przejeździe).
-- Wzór: pkt 11 (tam jest też 8 propozycji Claude'a do skreślenia albo poprawy; nie ma ich w grze).
-- Teraz w grze: twoje zdanie „Wszyscy już umarliśmy, piekielny ogień nas dosięgnął.” (od 25 grudnia, więc obłąkaniec już wsiada).
+- Wzór: pkt 11.
+- Teraz w grze: 9 zdań zatwierdzonych przez ciebie. Będą bardzo ważne w drugiej grze.
 
 ### Od 3. życia
 

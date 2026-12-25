@@ -355,12 +355,13 @@ func _ally_say_flush() -> void:
 		_ally_say = {}
 		return
 	if (ui.has_method("overlay_visible") and ui.overlay_visible()) or (ui.has_method("dialog_open") and ui.dialog_open()) \
-			or (is_inside_tree() and get_tree().paused) or _main_paused():
+			or (is_inside_tree() and get_tree().paused) or _main_paused() or Cond.ghost2_on():
 		return
 	var s := _ally_say
 	_ally_say = {}
 	if Cond.journal_pax_open():
 		s.save = true
+	Cond.think_hold(7.0)
 	ui.show_speech(s)
 
 
@@ -1222,6 +1223,7 @@ func _on_v2(kind: String, info: Dictionary) -> void:
 			# autorka (24 grudnia): moment zaufania; zdanie mówi ten pasażer (pasek na dole, jak rozmowa w tle)
 			if str(info.get("say", "")) != "":
 				_ally_say = {"who": str(info.get("who", "")), "text": str(info.say), "kind": "pax", "pid": int(info.get("pid", -1)), "talk": true}
+				Cond.think_hold(1.0)
 				_ally_say_flush()
 		"pstate":
 			if txt != "":

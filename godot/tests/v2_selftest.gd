@@ -373,11 +373,17 @@ func _mixer() -> void:
 	v.talkSeen = []
 	var combos := {}
 	var shape := true
-	for i in 40:
+	var empty_ok := true
+	for i in 60:
 		var t := Cond._authored_talk(p, [r.passengers[1]])
+		if t.is_empty():
+			empty_ok = empty_ok and not (v.talkSeen as Array).is_empty()
+			v.talkSeen = []
+			continue
 		shape = shape and t.parts.size() == 3 and String(t.parts[2][1]) == "K1." and String(t.parts[1][0]) == "B" and t.has("B")
 		combos["%s|%s" % [t.parts[0][1], t.parts[1][1]]] = true
 	ok(shape and combos.size() == 4, "klocki: początek, odpowiedź i koniec z jednego tematu, 2 × 2 = 4 różne rozmowy")
+	ok(empty_ok, "rozmowy: pusto dopiero, gdy coś już było usłyszane (wtedy zwykłe zdanie)")
 	ok((v.talkSeen as Array).size() <= 20, "pamięć ostatnich rozmów najwyżej 20")
 	v.talkSeen = []
 	var t1 := Cond._authored_talk(p, [r.passengers[1]])
@@ -4166,7 +4172,7 @@ func _curios() -> void:
 	r.turn = false
 	r.phase = "travel"
 	var keep: Dictionary = (Data.story.curios as Dictionary).duplicate(true)
-	ok((keep.list as Array).size() == 11, "Ciekawostki: 7 zdjęć i 4 notatki autorki")
+	ok((keep.list as Array).size() == 12, "Ciekawostki: 8 zdjęć i 4 notatki autorki")
 	# autorka, 18 grudnia: zdjęcie dziewczyny jak kobieta z pierwszego testu, dopiero po śmierci pasażera
 	Data.story.curios.list = (keep.list as Array).filter(func(x): return String(x.id) == "c_ft")
 	var keep_ch0 = Data.v2.curios.duplicate()

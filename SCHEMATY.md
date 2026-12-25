@@ -67,7 +67,7 @@ Zapis w `godot/data/story_v2.json`, klucz `talks`. Są trzy sposoby; można je m
   ["B", ["Zawsze tak jest o tej porze.", "Przyzwyczaisz się."]]
  ]}
 ```
-„A” i „B” to dwie osoby; „f” albo „m” to płeć (można pominąć).
+„A” i „B” to dwie osoby, „C” to trzecia (można ją dodać); „f” albo „m” to płeć (można pominąć). `"hat": "B"`: B to ktoś w kapeluszu.
 
 **b) Klocki według tematu.** Gra łączy dowolny początek z dowolną odpowiedzią i dowolnym końcem z tego samego tematu (4 początki × 4 odpowiedzi × 3 końce = 48 rozmów):
 ```
@@ -80,7 +80,7 @@ Zapis w `godot/data/story_v2.json`, klucz `talks`. Są trzy sposoby; można je m
 - `{frakcja}`: frakcja mówiącego;
 - własne listy, np. `"words": {"jedzenie": ["chleb", "zupa", "jabłko"]}` i w zdaniu `{jedzenie}`.
 
-Gra pamięta ostatnie 20 rozmów i ich nie powtarza.
+Gra pamięta ostatnie 20 rozmów i ich nie powtarza; gdy wszystkie już były w tym życiu, pasażerowie mówią zwykłe pojedyncze zdania.
 
 ## 4. Monitor w pokoju konduktora
 
@@ -179,7 +179,7 @@ Drobne: nie ma. Wymyślimy je później, gdy banknoty będą gotowe (autorka, 25
 
 ## 10. Ciekawostki (autorka, 18 grudnia)
 
-Mini ciekawostki, niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka. Mały wstęp do świata i jego historii (więcej tajemnic w 2. grze). Tematy można łączyć: dawne czasy (dawno, masa czasu temu: walki z demonami, bunty w pociągach, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor; nie musi być tylko jedno. Każda znaleziona ciekawostka zostaje na całą grę i widać ją w menu, w Kolekcji („Zdjęcie” albo „Notatka”, a po najechaniu treść). Teraz w grze: 6 zdjęć i 4 notatki autorki (18 grudnia), bez tytułów, w każdym miejscu poza rozmową.
+Mini ciekawostki, niedosłowne, które nie przeszkadzają w fabule: zdjęcie z podpisem z tyłu albo notatka. Mały wstęp do świata i jego historii (więcej tajemnic w 2. grze). Tematy można łączyć: dawne czasy (dawno, masa czasu temu: walki z demonami, bunty w pociągach, panika i nowa rzeczywistość 1000 lat temu) i pierwszy konduktor; nie musi być tylko jedno. Każda znaleziona ciekawostka zostaje na całą grę i widać ją w menu, w Kolekcji („Zdjęcie” albo „Notatka”, a po najechaniu treść). Teraz w grze: 7 zdjęć i 4 notatki autorki (18 i 25 grudnia; zdjęcie pociągu bez dachu ma już rysunek), bez tytułów, w każdym miejscu poza rozmową.
 
 Schemat jednej ciekawostki (klucz `curios.list`):
 
@@ -216,24 +216,16 @@ Jak pisać (sprawdzone w grze): w rodzaju męskim; bez cudzysłowu (gra sama go 
 
 Autorka, 25 grudnia: obłąkaniec mówi jak szaleniec, ale jego słowa zapowiadają to, co będzie (np. wybuch pod koniec); ma też robić coś szalonego (ruch: `GRAFIKA.md`, 32a).
 
-W grze (Twoje zdanie z 25 grudnia):
+W grze (autorka, 25 grudnia; w tej kolejności). Te zdania będą bardzo ważne w drugiej grze:
 1. Wszyscy już umarliśmy, piekielny ogień nas dosięgnął.
-
-Propozycje Claude'a do przeczytania (NIE ma ich w grze; skreśl, popraw albo wpisz swoje):
-2. Nikt tu nie prowadzi. Pytałem koła, same nie wiedzą, dokąd jadą.
-3. Słyszysz? Jeszcze nie słychać. Ale huknie tak, że niebo się rozedrze.
-4. Liczę przystanki. Zawsze wychodzi mi ich za mało.
-5. Nie wysiadaj tam, gdzie siedzi ten z rogami. Tam nikt nie wysiada.
+2. Przepaść, przepaść, wszędzie przepaść.
+3. Nikt tu nie prowadzi. Słyszałeś koła? One mówią… One… mówią!
+4. Słyszysz? Jeszcze nie wyskoczyli, sufit pęknie, pęknie sufit, niebo, niebo pęknie.
+5. Liczyłem przystanki… Przystanki są… i ich nie ma…
 6. Spłoniemy wszyscy naraz. Ładnie, prawda? Razem.
-7. Pociąg jedzie w kółko, a my udajemy, że dokądś.
+7. Pociąg nie ma końca!!… A koniec jest bliski!!
 8. Ty też już kiedyś umarłeś. Widać po oczach.
-9. Po ogniu jest trawa. Zielona, mówię ci, zielona! (zapowiada łąkę z zakończenia; może za dużo)
-
-```
-Zdanie 2:
-Zdanie 3:
-(ile chcesz)
-```
+9. Po ogniu jest trawa. Zielona, mówię ci, zielona!
 
 ## 12. Wspomnienia konduktora (animacje bez słów)
 
@@ -268,15 +260,19 @@ Twoje ustalenia o jego przeszłości (z notatek z 7, 11 i 17 grudnia; skreśl, j
 Szczegóły z dawnych 7 stron (ojciec i trzaskanie drzwiami, zmiana numeru telefonu, pieniądze w szufladzie i inne) wymyślił Claude; nie musisz ich używać.
 
 Twoje wspomnienia (autorka, 25 grudnia; w grze jest tylko 9., reszta czeka na Twoje „tak” i na animacje):
-1. 7 lat. Pogrzeb ojca. Trzyma mamę za rękę i nie płacze. Ludzie odchodzą na stypę, mama upada na kolana i płacze, ktoś ją przytula, a on patrzy i nie rozumie, co się dzieje. Pyta, kim jest leżący pan.
+1. 7 lat. Pogrzeb ojca. Trzyma mamę za rękę i nie płacze. Ludzie odchodzą na stypę, mama upada na kolana i płacze, ktoś ją przytula, a on patrzy i nie rozumie, co się dzieje. Pyta, kim jest leżący pan (w tym wspomnieniu może mówić; autorka, 25 grudnia).
 2. 13 lat. Droga do szkoły. Czarny kot patrzy na niego i przechodzi przez ulicę, ludzie jakby go nie widzieli, kot znika. Sekundę później wypadek po drugiej stronie ulicy: samochód pijanego kierowcy, który miał trafić w niego, trafia w inny samochód. Części aut przelatują o centymetr obok niego.
-3. 18 lat. Urodziny, mama zabiera go do studia tatuażu. Wybiera kruka z koniczyną i nie wie, że taki sam miał ojciec.
-4. 21 lat. Adoptuje psa. Pies nie patrzy na niego, tylko na psy wokół. Pies umiera ze starości, gdy on ma 29 lat.
+3. 18 lat. Urodziny, mama zabiera go do studia tatuażu. Wybiera kruka z koniczyną i nie wie, że taki sam miał ojciec. Zdradza to kadr na oczy mamy: zmieniają się, a potem delikatnie uśmiecha się do syna. Że to tatuaż ojca, wyjaśnia wspomnienie 10.
+4. 21 lat. Adoptuje psa, który ma 4 lata. Pies nie patrzy na niego, tylko na psy wokół. Pies umiera ze starości, gdy on ma 29 lat.
 5. 26 lat. Praca za barem. (do opisania)
 6. 31 lat. Dziewczyna pierwszy raz pojawia się w barze. (do opisania)
 7. Ok. 10 lat. Wspomnienie psychopatyczne. (do opisania)
 8. Rozmowa z terapeutą; terapia pomaga. (do opisania)
 9. Szachy w parku ze starszym mężczyzną, który zawsze go ogrywał i opowiadał, jak poznał żonę: ona miała 20 lat, on 23, przyszedł z kolegą, ona grała w szachy, a ludzie stali i komentowali. (przy stole demona)
+10. Pół roku po tatuażu. Przegląda z mamą zdjęcia. (autorka, 25 grudnia)
+11. Kilka dni później: choroba mamy (rak). Mama umiera, gdy on ma 19 lat. (autorka, 25 grudnia: „zapisz sobie tylko”)
+
+Przy wspomnieniach nie dawać własnych propozycji (autorka, 25 grudnia).
 
 Do decyzji (możesz odpowiedzieć przy pisaniu):
 1. We śnie i przy omdleniu ma przychodzić wspomnienie, czy tylko krótka animacja, jak konduktor zasypia albo mdleje?
@@ -307,14 +303,12 @@ Tekst kartki:
 
 ## 14. Moment zaufania (sojusznik się zgadza)
 
-Twój pomysł (24 grudnia): „człowiek, który postanawia mu pomóc, to jest moment zaufania, na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”. W grze jest już miejsce na to zdanie: gdy pasażer zgadza się zostać sojusznikiem, mówi jedno z twoich zdań (gra losuje), jak inni pasażerowie na dolnym pasku. Dopóki lista jest pusta, zgadza się bez słowa.
+Twój pomysł (24 grudnia): „człowiek, który postanawia mu pomóc, to jest moment zaufania, na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”. W grze jest już miejsce na to zdanie: gdy pasażer zgadza się zostać sojusznikiem, mówi jedno z twoich zdań (gra losuje), jak inni pasażerowie na dolnym pasku.
 
-```
-Mężczyzna (klucz allies.yes):
-- 
-Kobieta (klucz allies.yesF):
-- 
-```
+W grze (autorka, 25 grudnia; te same dla kobiety i mężczyzny):
+1. W porządku… Tylko proszę mnie nie oddawać…
+2. Wydaje się pan taki… ludzki… prosząc o pomoc. Dobrze… Pomogę.
+3. Tylko tyle? Dobrze… dobrze… Okej, szybko to zrobię i tyle, i tyle.
 
 ## 15. Napisy końcowe i zwiastun
 
