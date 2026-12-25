@@ -795,16 +795,18 @@ func open(what: String) -> void:
 					ui.set_tab("body")))
 		"cabinet":
 			btns.add_child(K.btn("Lustro", "ghost_light", func(): open("mirror")))
-			if V.cb("ally_open", [], true):
+			if V.cb("lab_open", [], true):
 				btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
 		"notes":
 			if V.cb("journal_unlocked"):
 				btns.add_child(K.btn("Dziennik", "ghost_light", func(): open("journal")))
 		"furnace":
-			if V.cb("ally_open", [], true):
+			if V.cb("lab_open", [], true):
 				btns.add_child(K.btn("Laboratorium", "ghost_light", func(): open("lab")))
 		"lab":
-			btns.add_child(K.btn("Piec", "ghost_light", func(): open("furnace")))
+			# P31: przed sojusznikami (laboratorium tylko z tabletkami z kartki) bez przejścia do pieca
+			if V.cb("ally_open", [], true):
+				btns.add_child(K.btn("Piec", "ghost_light", func(): open("furnace")))
 		"ally":
 			btns.add_child(K.btn("Dziennik", "ghost_light", func(): open_journal("pasazerowie")))
 	btns.add_child(K.btn("Zamknij  [Esc]", "lamp", func(): close()))

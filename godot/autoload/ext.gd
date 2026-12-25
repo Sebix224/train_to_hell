@@ -519,8 +519,8 @@ func punch(pid, x, y) -> void:
 	if p.is_empty() or not p.ticket:
 		return
 	p.ticket = false
-	# bez maszynki konduktor rozumie, jak zabiła kobieta z pierwszego testu (myśl raz na grę)
-	if Cond.bare_hands():
+	# pierwsze kasowanie gołą ręką, po rozebraniu maszynki: konduktor rozumie, jak zabiła kobieta z pierwszego testu (myśl raz na grę)
+	if Cond.device_apart():
 		Cond.think("t46")
 	# Dioda kasownika (autorka, 17 grudnia): tylko skasowany (zielona) albo nie (czerwona: gapowicz, nie oddał sekundy życia)
 	var kind := Cond.ticket_kind(p)

@@ -137,7 +137,7 @@ func _settle() -> void:
 		return
 	var score := str(model.me_sum()) + " kontra " + str(model.demon_sum()) + "."
 	if o == "win":
-		say("Twoja suma jest wyższa. Demon przestaje się śmiać.")
+		say("Twoja suma jest wyższa.")
 	else:
 		say("Suma demona jest wyższa.")
 	end(o == "win", "Wynik: " + score)

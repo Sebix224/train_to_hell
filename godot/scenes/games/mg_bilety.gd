@@ -14,7 +14,7 @@ func _start() -> void:
 		tickets.append(t)
 	if model.peeked >= 0:
 		_paint(model.peeked)
-		say("Jeden bilet jest pusty i już o tym wiesz. Demon czeka, co zrobisz.")
+		say("Jeden bilet jest pusty i już o tym wiesz.")
 		# Odsłonięty bilet nadal można wybrać: to jedna z dróg do rachunku.
 		set_odds("Wybierz odsłonięty pusty i zamień: wygrana 100%. Inny wybór: 50% bez względu na zamianę.")
 	else:
@@ -81,12 +81,12 @@ func _settle(swap: bool) -> void:
 	if not alive():
 		return
 	if r.flipped:
-		say("Bilet był pusty. Teraz nie jest. Demon przestaje się śmiać.")
+		say("Bilet był pusty. Teraz nie jest.")
 		tickets[model.final_pick].open_as(true)
 		end(true, "Pusty bilet przepisał się w ostatniej chwili.")
 		return
 	if r.win:
-		say("Bilet jest ważny. Demon prycha.")
+		say("Bilet jest ważny.")
 	else:
 		say("Pusty. Zamiana tym razem nie pomogła." if swap else "Pusty.")
 	end(r.win, "Bilet po zamianie." if swap else "Twój pierwszy wybór.")

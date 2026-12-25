@@ -1971,18 +1971,17 @@
  "incidents": {
   "drunk": [
    "Ktoś w trzecim rzędzie otwiera kolejną butelkę i śpiewa o domu.",
-   "Z butelki pije się tu szybciej niż gdziekolwiek. Ktoś już ledwo siedzi.",
+   "Z butelki pije się tu szybciej niż gdziekolwiek.",
    "Pasażer z butelką zaczepia sąsiadów i każe im zgadywać swoje imię.",
    "Ktoś pije za zdrowie demona. Głośno.",
    "Zapach taniego trunku rozchodzi się po całym wagonie.",
    "Ktoś pije, bo za oknem znowu zrobiło się ciemno."
   ],
   "drunkTaken": [
-   "Butelka trafia do twojej torby. Pasażer siada i patrzy w okno.",
-   "Zabierasz butelkę. Ktoś bije brawo, ktoś inny wzdycha z żalem.",
-   "Bez butelki pasażer od razu robi się mniejszy i cichszy.",
+   "Butelka trafia do twojej torby.",
+   "Zabierasz butelkę.",
    "Butelka jest jeszcze ciepła od cudzej dłoni.",
-   "Pasażer oddaje butelkę bez słowa, jakby tylko czekał, aż ktoś ją zabierze.",
+   "Pasażer oddaje butelkę.",
    "Butelka zabrana. W wagonie od razu jest ciszej."
   ],
   "fight": [
@@ -1995,9 +1994,9 @@
   ],
   "fightStopped": [
    "Rozdzielasz kłócących się. Siadają po przeciwnych stronach wagonu.",
-   "Wystarczy stanąć między nimi. Obie strony nagle przypominają sobie o dobrych manierach.",
-   "Kłótnia gaśnie. Ktoś nawet podaje rękę.",
-   "Uspokajasz ich. Wagon oddycha z ulgą.",
+   "Wystarczy stanąć między nimi.",
+   "Kłótnia gaśnie.",
+   "Uspokajasz ich.",
    "Jedno słowo i obie strony siadają. Szacunek ma swoją wagę.",
    "Kłótnia się kończy. Kanapka zostaje podzielona na pół."
   ],
@@ -2007,23 +2006,20 @@
    "Dzieci wspinają się na półki z bagażem.",
    "Jedno z dzieci krzyczy, że widziało demona. Reszta biegnie sprawdzić.",
    "Dzieci bawią się w pociąg w pociągu.",
-   "Biegające dzieci potrącają walizki i śmieją się za głośno."
+   "Biegające dzieci potrącają walizki."
   ],
   "kidsSat": [
-   "Dziecko siada na swoim miejscu i macha nogami.",
+   "Dziecko siada na swoim miejscu.",
    "Dziecko siada i obiecuje, że już nie będzie biegać. Do następnej stacji.",
-   "Jedno spojrzenie wystarczy. Dziecko siada obok matki.",
-   "Dziecko siada i pokazuje ci rysunek pociągu, który nie ma przodu.",
-   "Dziecko wraca na miejsce i natychmiast zasypia.",
-   "Dziecko siada, chichocząc. Rodzice kiwają ci głową z wdzięcznością."
+   "Dziecko siada obok matki.",
+   "Dziecko siada.",
+   "Dziecko wraca na miejsce."
   ],
   "ignored": [
-   "Nikt nie zareagował. Pasażerowie patrzą na ciebie z wyrzutem.",
+   "Nikt nie zareagował.",
    "Zamieszanie przycicha samo, ale ludzie zapamiętują, kto nic nie zrobił.",
-   "Ktoś mruczy pod nosem, że w tym wagonie nikt nad niczym nie panuje.",
    "Rozbita walizka, rozsypane kartki. Szacunek spada.",
-   "Pasażerowie przestają się do ciebie uśmiechać.",
-   "Ktoś płacze w kącie. Nikt nie pomógł."
+   "Nikt nie pomógł."
   ]
  },
  "window": {

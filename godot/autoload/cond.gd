@@ -1773,6 +1773,17 @@ func lab_ok() -> Dictionary:
 	return {"ok": true, "why": ""}
 
 
+## Laboratorium widać od etapu sojuszników albo wcześniej, gdy gracz zna przepis, który robi się bez sojusznika
+## (autorka, 19 grudnia: tabletki z kofeiną z przepisu z kartki kn_sen; `noAlly` w v2_rules.machines.lab).
+func lab_open() -> bool:
+	if ally_open():
+		return true
+	for def in _rule(["machines", "lab"], []):
+		if bool(def.get("noAlly", false)) and recipe_known(String(def.id)):
+			return true
+	return false
+
+
 func machine_speed(machine: String) -> float:
 	return (1.0 + 0.15 * mu("v_smelt")) * (1.0 + 0.15 * mu("v_machines"))
 
@@ -1785,6 +1796,9 @@ func machine_recipes(machine: String) -> Array:
 	var q: Array = v.machines.get(machine, [])
 	for def in _rule(["machines", machine], []):
 		var why := ""
+		# P31: przed sojusznikami w laboratorium tylko przepisy bez sojusznika (tabletki z kofeiną z kartki)
+		if machine == "lab" and not bool(def.get("noAlly", false)) and not ally_open():
+			continue
 		if bool(def.get("przepis", false)) and not recipe_known(String(def.id)):
 			continue
 		if bool(def.get("endLearn", false)) and not end_learned(String(def.id)):
@@ -3703,8 +3717,10 @@ func view_v2() -> Dictionary:
 	if v == null:
 		return {"location": "wagon", "wagon": 0, "wagons": 1, "punching": [], "sky": {"sun": {"x": 0.3, "y": 0.2, "on": false}, "moon": {"x": 0.7, "y": 0.3, "on": false}}, "faint": 0.0, "illness": "", "ill": 0.0, "dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind(), "mech": false, "drone": 0.0}
 	var pun := []
+	# po rozebraniu maszynki kasuje się gołą ręką: bez kasownika i diody nad głową ("led": "")
+	var bare := device_apart()
 	for e in v.punching:
-		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0), "led": ticket_led(ticket_kind(Ext._passenger(e.pid)))})
+		pun.append({"pid": e.pid, "frac": clampf(float(e.t) / maxf(0.01, float(e.dur)), 0.0, 1.0), "led": "" if bare else ticket_led(ticket_kind(Ext._passenger(e.pid)))})
 	var f: Dictionary = v.faint
 	var fv := 0.0
 	match String(f.state):

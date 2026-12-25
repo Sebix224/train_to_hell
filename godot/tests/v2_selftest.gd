@@ -454,6 +454,7 @@ func _syringes() -> void:
 	ok(float(Data.v2.playerState.fearTime) <= 12.0, "odp.: strach trwa krótko (%d s)" % int(Data.v2.playerState.fearTime))
 	ok(Cond.med_name("strz_presja") == "Strzykawka z żółtym lekiem", "odp.: trzecia strzykawka jest żółta")
 	ok(String(Data.story.info.press.text).contains("żółty") and not String(Data.story.info.bleed.text).contains("zielon"), "wpisy: żółty zastrzyk; o zielonym dopiero gdy gracz go ma")
+	Game.meta.v2.allyOpen = true   # laboratorium (poza tabletkami z kartki) jest od etapu sojuszników
 	var ids := func() -> Array:
 		return Cond.machine_recipes("lab").map(func(e): return String(e.def.id))
 	Game.meta.v2.erase("syrSeen")
@@ -771,7 +772,7 @@ func _run_all() -> void:
 	var cure: String = ill.cure
 	ok(not Cond.use_med(cure), "bez leku nie da się leczyć")
 	var recs := Cond.machine_recipes("lab")
-	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why) == "Nie umiesz tego zrobić.", "laboratorium: przed sojusznikami konduktor nie umie")
+	ok(recs.is_empty(), "laboratorium: przed sojusznikami nie widać przepisów, których konduktor nie umie (P31)")
 	Game.meta.v2.allyOpen = true
 	recs = Cond.machine_recipes("lab")
 	ok(not recs.is_empty() and not recs[0].ok and String(recs[0].why).find("lekarz") >= 0, "laboratorium wymaga lekarza albo chemika")
@@ -2524,6 +2525,10 @@ func _prompt9() -> void:
 	# odpowiedź autorki: bez opisów gestów w całej grze i bez zdania o „innych” na miejscu konduktora
 	var gone_ok := true
 	var all_txt := JSON.stringify(Data.story) + JSON.stringify(Data.x.get("c", {}))
+	# minigry przy stole demona (zdania w dymku demona)
+	for mg in DirAccess.get_files_at("res://scenes/games"):
+		if String(mg).begins_with("mg_") and String(mg).ends_with(".gd"):
+			all_txt += FileAccess.get_file_as_string("res://scenes/games/" + String(mg))
 	for bad in ["siedzieli na nim inni", "siedzieli inni", "kiwa na ciebie", "Odwraca się do okna", "Demon patrzy na nich", "Bierze swoje, przelicza", "zdejmuje plecak", "Kręci głową", "Demon prycha", "Demon zjada", "uśmiecha się pod kapturem"]:
 		if all_txt.find(bad) >= 0:
 			gone_ok = false
@@ -4580,6 +4585,7 @@ func _parts_10_11() -> void:
 	Game.meta.upgrades["k_bare"] = 1
 	Game.meta.v2.thought = {}
 	Cond._v().thinkQ = []
+	Cond._v().deviceApart = true   # myśl dopiero po rozebraniu maszynki (kasowanie gołą ręką)
 	var bp: Dictionary = Game.run.passengers[0]
 	bp.ticket = true
 	Ext.punch(int(bp.id), null, null)

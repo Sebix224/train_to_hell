@@ -1807,12 +1807,16 @@ func _draw_punch(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(x, y, fw, 1), Color("#e4dcff"))
 			if fw < 20 and not reduced:
 				ci.draw_rect(Rect2(x + fw - 1, y - 1, 2, 5), Color("#f4efff"))
+		# po rozebraniu maszynki ("led": "") kasuje się gołą ręką: sam pasek, bez kasownika i diody
+		var led_id := String(pr.get("led", "green"))
+		if led_id == "":
+			continue
 		# kasownik przy pasku
 		ci.draw_rect(Rect2(x - 6, y - 1, 4, 5), Color("#0a090d"))
 		ci.draw_rect(Rect2(x - 5, y, 2, 3), Color("#c9c6d6"))
 		# Prompt 7: dioda kasownika (drobny detal, wyjątek od palety). Zapala się, gdy kasownik odczyta bilet.
 		if frac > 0.35:
-			var led: Color = LED.get(String(pr.get("led", "green")), LED["green"])
+			var led: Color = LED.get(led_id, LED["green"])
 			ci.draw_rect(Rect2(x - 5, y - 3, 2, 2), led)
 
 

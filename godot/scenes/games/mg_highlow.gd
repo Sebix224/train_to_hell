@@ -110,7 +110,7 @@ func _guess(dir: String) -> void:
 	if r.done:
 		var line := "Wypadła karta: " + M.card_name(r.next) + "."
 		if r.win:
-			say("Trzy razy z rzędu. Demon prycha.")
+			say("Trzy razy z rzędu.")
 			end(true, line)
 		else:
 			say("Równa wartość. Remis liczy się na korzyść demona." if r.tie else "Błąd. Wystarczy jeden.")
@@ -118,7 +118,7 @@ func _guess(dir: String) -> void:
 		return
 	sfx("thunk")
 	if r.res == "saved":
-		say("Zła odpowiedź, a jednak się liczy. Demon nieruchomieje.")
+		say("Zła odpowiedź, a jednak się liczy.")
 	else:
 		say("Trafione. Jeszcze jedna." if model.streak == model.need - 1 else "Trafione.")
 	await wait(320)

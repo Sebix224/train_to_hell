@@ -68,7 +68,7 @@ func _my_open(i: int) -> void:
 		return
 	_paint_open(i, "empty", "ty")
 	if res == "dodged":
-		say("Koperta była twoja. Już nie jest. Demon przestaje się śmiać.")
+		say("Koperta była twoja. Już nie jest.")
 		set_status("Imię zniknęło z koperty. Przewędrowało do innej.")
 		sfx("good")
 	else:
@@ -101,7 +101,7 @@ func _demon_turn(count: int) -> void:
 		var res: String = model.open(i, "demon")
 		if res == "fatal":
 			_paint_open(i, "fatal", "demon")
-			say("Twoje imię w ręce demona. Według zasad przegrał. Demon prycha.")
+			say("Twoje imię w ręce demona. Według zasad przegrał.")
 			end(true, "Demon otworzył kopertę z twoim imieniem.")
 			return
 		_paint_open(i, "empty", "demon")

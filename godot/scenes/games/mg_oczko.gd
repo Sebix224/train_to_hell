@@ -137,7 +137,7 @@ func _hit() -> void:
 	if not alive():
 		return
 	if r.get("undone", false):
-		say("Karta cofnęła się sama. Demon nieruchomieje.")
+		say("Karta cofnęła się sama.")
 		set_status("Przebicie cofnięte: " + M.card_name(r.card) + " wraca do talii losu.")
 		_remove_last()
 		_paint_totals(perks.peek)
@@ -163,7 +163,7 @@ func _hit() -> void:
 			return
 		_demon_turn()
 		return
-	say(pick_line(["Jeszcze jedna?", "Dobierasz albo pasujesz.", "Demon czeka."]))
+	say(pick_line(["Jeszcze jedna?", "Dobierasz albo pasujesz."]))
 	_turn()
 
 
