@@ -1705,8 +1705,9 @@ func _draw_flower_at(ci: CanvasItem, pos: Vector2, seed_v: float) -> void:
 
 ## Banknot na podłodze wagonu albo na peronie (autorka, 25 grudnia: sam się nie pokazuje, gracz musi go podnieść).
 ## Wyraźny na tle podłogi (ciemna obwódka, liliowa poświata), co ok. 2 s krótko błyska (bez błysku przy ograniczonym
-## ruchu), żeby nie dało się go przeoczyć. Obrazek właściwego banknotu: Sprites.banknote_tex(bn, BN_W), gdy już jest.
-const BN_W := 14.0
+## ruchu), żeby nie dało się go przeoczyć. Obrazek właściwego banknotu: Sprites.banknote_tex(bn, BN_W) (mały, 16×8: kształt,
+## kolor, jasny środek, obwódka).
+const BN_W := 16.0
 const BN_H := 8.0
 const BN_FX_DUR := 0.5
 ## Podniesione banknoty: unoszą się o kilka pikseli i znikają w miejscu kliknięcia. [{pos, t, bn}]

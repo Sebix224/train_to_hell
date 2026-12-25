@@ -2582,22 +2582,6 @@ func kid_tex(seed: int, frame: int, flip: bool) -> Texture2D:
 
 ## Kasownik-kursor: czubek z otworem dziurkacza (piksele po skalowaniu ×2).
 const CURSOR_HOTSPOT := Vector2(7, 7)
-const BN_PAL := {
-	"mosiadz": ["#c9c0d8", "#2f2546", "#7a62a8", "#ebe6f3"],
-	"czern1": ["#8c8a96", "#100e16", "#47455a", "#b8b6c2"],
-	"szklo": ["#cbd2e6", "#212c58", "#6474a8", "#eff2f9"],
-	"czern2": ["#aaa6b0", "#26242a", "#6c4a90", "#d6d2dc"],
-	"kosci": ["#b7a5d0", "#261534", "#6a3a90", "#e0d6ee"],
-	# światy pasażerów
-	"zwykly": ["#d3d0d6", "#2b2a30", "#7f7b88", "#efedf1"],
-	"sol": ["#e9e6f0", "#3a3550", "#a69fc2", "#fbfaff"],
-	"przyplyw": ["#b9c1d6", "#1c2546", "#4f6390", "#e4e8f2"],
-	"noc": ["#34304a", "#d8d2ee", "#8e7fc4", "#4c4766"],
-	"archiwum": ["#c6c3cc", "#33303a", "#6b6577", "#e2e0e6"],
-	"popiol": ["#9c98a0", "#1e1c22", "#4c4852", "#c4c0c8"],
-	"ul": ["#b8acd0", "#2a1f40", "#6a4f9a", "#ddd4ec"],
-	"cisza": ["#dcdbe4", "#5c5a6a", "#b0adc0", "#f4f3f8"],
-}
 
 
 ## Rodzaj objawów z id choroby (v2_rules): burn | pale | fever | sick, "" = zdrowy.
@@ -2842,310 +2826,1063 @@ func cursor_texture() -> Texture2D:
 		return out)
 
 
-## Banknot ze świata: id `<world>_<nominał>` (np. `szklo_5`, `sol_20`, `far4821_5`). Obraz size × size/2.
-## Światów jest nieskończenie wiele: świat spoza BN_PAL dostaje paletę, układ i motyw z hash(world),
-## zawsze w gamie szarości, bieli, czerni i fioletu. Ten sam id daje zawsze ten sam obraz.
-func banknote(id: String, size: int = 96) -> Texture2D:
-	return _cached("bn%s|%d" % [id, size], func():
-		var cut := id.rfind("_")
-		var world := id.substr(0, cut) if cut > 0 else id
-		if world == "":
-			world = "mosiadz"
-		var nominal := int(id.substr(cut + 1)) if cut > 0 else 1
-		if nominal <= 0:
-			nominal = 1
-		var img := new_img(64, 32)
-		_paint_banknote(img, world, nominal, absi(hash(id)))
-		var out := img.duplicate() as Image
-		out.resize(size, maxi(1, size / 2), Image.INTERPOLATE_NEAREST)
-		return out)
+# ---------------------------------------------------------------- banknoty kolekcjonerskie
+## Autorka (SCHEMATY.md pkt 9; 25 grudnia): banknot ma tylko wygląd z jej list (kształt; na środku rzecz z nazwy waluty
+## albo twarz, a prawdziwe waluty znak waluty i liczbę; kolor pasujący do słowa albo gradient; ramka; wzór w tle;
+## nominał; stan), bez historii i bez opisów. Banknot to słownik z Cond (banknote_list, banknote_get, pickup.bn,
+## own_banknote): {cur, words, real, shape, center ("thing:<słowo>" | "face" | "sign"), color ("<kolor>" |
+## "gradient:<kolor>|<kolor>" | "gradient:<kolor>|ciemny"), frame, pattern, nom, state}. Własny banknot nie ma waluty
+## ani nominału. Nieznana wartość (autorka dopisze pozycję do listy) rysuje się zastępczo: prostokąt, szary, bez wzoru,
+## bez ramki, bez stanu, romb na środku. Kolory banknotów to wyjątek od palety gry (lista autorki).
 
-
-## Układ banknotu: rozeta, medalion, blok tekstu, strona dużego nominału, gilosz, ramka, kształt medalionu.
-const BN_LAYOUT := {
-	"mosiadz": [0, 0, 0, 0], "czern1": [0, 0, 0, 0], "szklo": [0, 0, 0, 0], "czern2": [0, 0, 0, 0], "kosci": [0, 0, 0, 0],
-	"zwykly": [0, 0, 1, 0], "sol": [1, 3, 2, 3], "przyplyw": [2, 1, 1, 0], "noc": [1, 2, 2, 2],
-	"archiwum": [0, 3, 1, 1], "popiol": [2, 1, 0, 3], "ul": [1, 3, 2, 1], "cisza": [2, 2, 1, 2],
+## Rozmiar bazowy dużego banknotu (piksele gry, proporcje 2:1). Większe obrazki to powiększenie bez wygładzania
+## (najładniej przy wielokrotności: 160, 240, 320); mniejsze od BN_SMALL rysują się prościej (podłoga wagonu).
+const BN_BW := 80
+const BN_BH := 40
+const BN_SMALL := 60
+## Kolory z nazw: [tło, wzór w tle, linie (ramka, obwódka medalionu)]. Nieznana nazwa: szary.
+const BN_COLORS := {
+	"złoty": ["#d9b553", "#c09a3c", "#6b4c12"],
+	"zielony": ["#7cb366", "#62994f", "#24481e"],
+	"niebieski": ["#6f95d8", "#587cc2", "#1b3366"],
+	"czerwono-biały": ["#efe8e6", "#d8574f", "#b02d27"],
+	"fioletowy": ["#9c7dcc", "#8264b5", "#35205a"],
+	"biało-niebieski": ["#e8eef8", "#a7c0e8", "#3c66b0"],
+	"morski": ["#4ea7a1", "#3a8c87", "#0f3f3c"],
+	"czerwony": ["#d24c42", "#b5392f", "#4d110c"],
+	"bordowy": ["#8f2f3e", "#a3404f", "#f0c9cf"],
+	"brązowo-zielony": ["#a58055", "#74954f", "#3a2914"],
+	"czarno-biały": ["#ececec", "#3a3a3a", "#141414"],
+	"kość słoniowa": ["#f0e6cc", "#ddd0ad", "#5c4f36"],
+	"rudy": ["#d67d33", "#ba6326", "#4a2208"],
+	"miedziany": ["#be6f40", "#a3592e", "#3f1b08"],
+	"różowy": ["#eb9dbc", "#d881a5", "#6a1f40"],
+	"brązowy": ["#a67a52", "#8d6340", "#2e1c0c"],
+	"ciemny": ["#3d3944", "#4d4856", "#d6d0de"],
+	"szary": ["#a5a4ac", "#908f98", "#2e2d33"],
 }
+## Rzeczy na środek (pole thing waluty autorki), 13×13 (kość 12×12): k linia, m tło banknotu, d wzór, l jasny.
+const BN_THINGS := {
+	"płatek śniegu": [
+		"......k......", ".....kkk.....", ".k....k....k.", "kk....k....kk", "..kk..k..kk..", "....kkkkk....", "kkkkkklkkkkkk",
+		"....kkkkk....", "..kk..k..kk..", "kk....k....kk", ".k....k....k.", ".....kkk.....", "......k......"],
+	"koniczyna": [
+		".....kkk.....", "....kmmmk....", "....kmlmk....", "....kmmmk....", ".kkk.kmk.kkk.", "kmmmk.k.kmmmk", "kmlmmkkkmmlmk",
+		"kmmmk.k.kmmmk", ".kkk..k..kkk.", "......k......", ".......k.....", ".......k.....", "........k...."],
+	"ryba": [
+		".............", ".............", "...kkkkk.....", ".kkmmmmmk...k", "kmmmmdmmmk.kk", "kmkmmdmmmmkmk", "kmmmmdmmmmkmk",
+		"kmmmmdmmmk.kk", ".kkmmmmmk...k", "...kkkkk.....", ".............", ".............", "............."],
+	"runa": [
+		"....kk.......", "....kk.....kk", "....kk...kk..", "....kk.kk....", "....kkkk...kk", "....kk...kk..", "....kk.kk....",
+		"....kkkk.....", "....kk.......", "....kk.......", "....kk.......", "....kk.......", "....kk......."],
+	"serce": [
+		".............", "..kkk...kkk..", ".kmmmk.kmmmk.", "kmlmmmkmmmmmk", "kmlmmmmmmmmmk", "kmmmmmmmmmmmk", ".kmmmmmmmmmk.",
+		"..kmmmmmmmk..", "...kmmmmmk...", "....kmmmk....", ".....kmk.....", "......k......", "............."],
+	"liść dębu": [
+		".....kkk.....", "....kmmmk....", "..kk.kmk.kk..", ".kmmkmkmkmmk.", ".kmmmmkmmmmk.", "..kkmmkmmkk..", ".kmmmmkmmmmk.",
+		"kmmmmmkmmmmmk", ".kkmmmkmmmkk.", "...kmmkmmk...", "....kkkkk....", "......k......", "......k......"],
+	"korona": [
+		".............", ".k....k....k.", "klk..klk..klk", ".k....k....k.", ".kk..kmk..kk.", ".kmk.kmk.kmk.", ".kmmkmmmkmmk.",
+		".kmmmmmmmmmk.", ".kmmmmmmmmmk.", ".kkkkkkkkkkk.", ".kmlmmlmmlmk.", ".kkkkkkkkkkk.", "............."],
+	"kość do gry": [
+		".kkkkkkkkkk.", "kmmmmmmmmmmk", "kmkkmmmmkkmk", "kmkkmmmmkkmk", "kmmmmmmmmmmk", "kmmmmkkmmmmk", "kmmmmkkmmmmk",
+		"kmmmmmmmmmmk", "kmkkmmmmkkmk", "kmkkmmmmkkmk", "kmmmmmmmmmmk", ".kkkkkkkkkk."],
+	"lis": [
+		"k...........k", "kk.........kk", "kmk.......kmk", "kmmk.....kmmk", "kmmmkkkkkmmmk", "kmmmmmmmmmmmk", "kmkkmmmmmkkmk",
+		".kmmmmmmmmmk.", ".kllmmmmmllk.", "..kllmmmllk..", "...klllllk...", "....klllk....", ".....kkk....."],
+	"ziemniak": [
+		".............", ".............", "...kkkk......", "..kmmmmkkk...", ".kmmkmmmmmkk.", "kmlmmmmmmmmmk", "kmmmmmmkmmmmk",
+		"kmmmmmmmmmmk.", ".kmkmmmmmkmk.", "..kmmmmmmmmk.", "...kkkmmmkk..", "......kkk....", "............."],
+}
+## Rzecz, której nie ma na rysunku (autorka dopisze nową walutę): romb.
+const BN_THING_NONE := [
+	"......k......", ".....kmk.....", "....kmmmk....", "...kmmlmmk...", "..kmmlmmmmk..", ".kmmmmmmmmmk.", "kmmmmmmmmmmmk",
+	".kmmmmmmmmmk.", "..kmmmmmmmk..", "...kmmmmmk...", "....kmmmk....", ".....kmk.....", "......k......"]
+## Twarz (prosta, bez historii) 13×14.
+const BN_FACE := [
+	"....kkkkk....", "...kkkkkkk...", "..kkmmmmmkk..", "..kmmmmmmmk..", "..kmkkmkkmk..", "..kmmmmmmmk..", "..kmmmkmmmk..",
+	"..kmmmmmmmk..", "...kmkkkmk...", "....kmmmk....", ".....kmk.....", "...kkkmkkk...", ".kkmmmmmmmkk.", "kmmmmmmmmmmmk"]
+## Znaki prawdziwych walut: duże (obok cyfr ×2) i małe (obok cyfr 3×5). Znak spoza listy: literami (np. „zł”).
+const BN_SIGN_BIG := {
+	"zł": [".........kk..", ".........kk..", ".........kk..", ".........kk..", "kkkkkk...kk.k", "....kk...kkk.", "...kk...kkk..",
+		"..kk...k.kk..", ".kk......kk..", "kkkkkk...kk.."],
+	"$": ["...k...", ".kkkkk.", "kk.k.kk", "kk.k...", ".kkkk..", "...kkk.", "...k.kk", "kk.k.kk", ".kkkkk.", "...k..."],
+	"€": ["..kkkkk", ".kk....", "kk.....", "kkkkkk.", "kk.....", "kkkkkk.", "kk.....", ".kk....", "..kkkkk", "......."],
+	"¥": ["kk....kk", ".kk..kk.", "..kkkk..", "...kk...", "kkkkkkkk", "...kk...", "kkkkkkkk", "...kk...", "...kk...", "...kk..."],
+}
+const BN_SIGN_SMALL := {
+	"zł": ["....k..", "....k.k", "kkk.kk.", ".k.kk..", "kkk.k.."],
+	"$": [".k.", "kkk", "k..", "kkk", "..k", "kkk", ".k."],
+	"€": [".kkk", "k...", "kkk.", "k...", ".kkk"],
+	"¥": ["k...k", ".k.k.", "kkkkk", "..k..", "kkkkk", "..k.."],
+}
+const BN_BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+## Napis w rogu najdalej tyle pikseli (w poziomie i w pionie razem) od rogu kształtu.
+const BN_CORNER_MAX := 26
+## Prostokąt kształtu rysowanego teraz banknotu (szukanie miejsca na napisy zaczyna się od jego rogów).
+var _bn_bb := Rect2i()
 
 
-## Paleta [papier, tusz, akcent, jasny] dla świata spoza BN_PAL: barwa w paśmie granat–fiolet, mała nasyconość.
-func _bn_pal(world: String) -> Array:
-	if BN_PAL.has(world):
-		return BN_PAL[world]
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(hash(world)) + 7
-	var hue := 0.62 + r.randf() * 0.2
-	var sat := r.randf_range(0.04, 0.3)
-	var dark := r.randf() < 0.28
-	var paper := Color.from_hsv(hue, sat * 0.7, r.randf_range(0.25, 0.34) if dark else r.randf_range(0.7, 0.9))
-	var ink := Color.from_hsv(hue, sat * 0.5, r.randf_range(0.84, 0.94) if dark else r.randf_range(0.08, 0.2))
-	var acc := Color.from_hsv(fmod(hue + r.randf_range(-0.03, 0.03), 1.0), minf(0.5, sat + 0.18), r.randf_range(0.5, 0.66))
-	var light := Color.from_hsv(hue, sat * 0.4, 0.42 if dark else 0.95)
-	return [paper.to_html(false), ink.to_html(false), acc.to_html(false), light.to_html(false)]
+## Obrazek banknotu w×(w/2) z jego cech. Ten sam banknot (te same cechy) daje zawsze ten sam obraz; pamięć podręczna
+## po cechach (więc też po id) i rozmiarze.
+func banknote_tex(b: Dictionary, w: int = 96) -> Texture2D:
+	var ww := maxi(8, w)
+	return _cached("bnt|%s|%d" % [_bn_key(b), ww], func(): return _bn_image(b, ww))
 
 
-func _bn_layout(world: String, _h: int) -> Array:
-	if BN_LAYOUT.has(world):
-		return BN_LAYOUT[world]
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(hash(world)) + 31
-	return [r.randi() % 3, r.randi() % 4, r.randi() % 3, r.randi() % 4]
+## Zgodność: banknot z kolekcji po id („bn7”). Nieznany id (np. stary „mosiadz_5”) rysuje banknot z cech wylosowanych
+## z ziarna id, zawsze ten sam.
+func banknote(id: String, size: int = 96) -> Texture2D:
+	var b: Dictionary = Cond.banknote_get(id) if Cond.has_method("banknote_get") else {}
+	if b.is_empty():
+		b = _bn_seeded(id)
+	return banknote_tex(b, size)
 
 
-func _paint_banknote(img: Image, world: String, nominal: int, h: int) -> void:
-	var pal: Array = _bn_pal(world)
-	var paper := Color(pal[0])
-	var ink := Color(pal[1])
-	var acc := Color(pal[2])
-	var light := Color(pal[3])
-	if nominal >= 20:
-		paper = paper.lerp(acc, 0.28)
-	elif nominal >= 5:
-		paper = paper.lerp(acc, 0.12)
-	var lay: Array = _bn_layout(world, h)
-	var layout: int = lay[0]
-	var guil: int = lay[1]
-	var border: int = lay[2]
-	var medal: int = lay[3]
-	# układ: 0 = rozeta z lewej, 1 = lustrzany, 2 = medalion z lewej
-	var ros_x := 13
-	var med_x := 32
-	if layout == 1:
-		ros_x = 51
-	elif layout == 2:
-		ros_x = 50
-		med_x = 18
-	R(img, ink, 0, 0, 64, 32)
-	R(img, paper, 1, 1, 62, 30)
-	# ramka
-	R(img, acc, 3, 3, 58, 1)
-	R(img, acc, 3, 28, 58, 1)
-	R(img, acc, 3, 3, 1, 26)
-	R(img, acc, 60, 3, 1, 26)
-	if border == 1:
-		R(img, shade(acc, -0.2), 5, 5, 54, 1)
-		R(img, shade(acc, -0.2), 5, 26, 54, 1)
-		R(img, shade(acc, -0.2), 5, 5, 1, 22)
-		R(img, shade(acc, -0.2), 58, 5, 1, 22)
-	elif border == 2:
-		for c in [[3, 3], [60, 3], [3, 28], [60, 28]]:
-			P(img, ink, [c[0] - 2, c[1], c[0], c[1] - 2, c[0] + 2, c[1], c[0], c[1] + 2])
-			R(img, light, c[0], c[1], 1, 1)
-	# gilosz
-	for x in range(5, 59):
-		var g := shade(acc, 0.25)
-		match guil:
-			0:
-				R(img, g, x, 5 + roundi(sin(x * 0.7) * 1.0), 1, 1)
-				R(img, g, x, 26 + roundi(sin(x * 0.7 + 1.5) * 1.0), 1, 1)
-			1:
-				var z := absi((x % 4) - 2) - 1
-				R(img, g, x, 5 + z, 1, 1)
-				R(img, g, x, 26 - z, 1, 1)
-			2:
-				if x % 2 == 0:
-					R(img, g, x, 5 + roundi(sin(x * 0.45)), 1, 1)
-					R(img, g, x, 26 + roundi(cos(x * 0.45)), 1, 1)
-				if x % 3 == 0:
-					R(img, shade(acc, -0.15), x, 6 + roundi(cos(x * 0.45)), 1, 1)
-			3:
-				if x % 4 == 1:
-					P(img, g, [x - 1, 5, x, 4, x + 1, 5, x, 6])
-					P(img, g, [x - 1, 26, x, 25, x + 1, 26, x, 27])
-	# rozeta
-	for rr in [6, 4, 2]:
-		for i in 24:
-			var a := float(i) / 24.0 * TAU
-			R(img, acc if rr != 4 else shade(acc, 0.3), ros_x + roundi(cos(a) * rr), 16 + roundi(sin(a) * rr), 1, 1)
-	# medalion: 0 elipsa, 1 romb, 2 ośmiokąt, 3 tarcza
-	match medal:
-		1:
-			P(img, ink, [med_x - 11, 16, med_x, 4, med_x + 11, 16, med_x, 28])
-			P(img, light, [med_x - 9, 16, med_x, 6, med_x + 9, 16, med_x, 26])
-		2:
-			P(img, ink, [med_x - 6, 5, med_x + 6, 5, med_x + 10, 10, med_x + 10, 22, med_x + 6, 27, med_x - 6, 27, med_x - 10, 22, med_x - 10, 10])
-			P(img, light, [med_x - 5, 6, med_x + 5, 6, med_x + 9, 11, med_x + 9, 21, med_x + 5, 26, med_x - 5, 26, med_x - 9, 21, med_x - 9, 11])
-		3:
-			P(img, ink, [med_x - 10, 5, med_x + 10, 5, med_x + 10, 17, med_x, 28, med_x - 10, 17])
-			P(img, light, [med_x - 9, 6, med_x + 9, 6, med_x + 9, 17, med_x, 26, med_x - 9, 17])
+func _bn_seeded(id: String) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash(id)) + 17
+	var b = Cond.call("_bn_roll", rng) if Cond.has_method("_bn_roll") else {}
+	return b if typeof(b) == TYPE_DICTIONARY else {}
+
+
+func _bn_key(b: Dictionary) -> String:
+	var words := []
+	var bw = b.get("words", [])
+	if typeof(bw) == TYPE_ARRAY:
+		for x in bw:
+			words.append(str(x))
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%d|%s" % [str(b.get("cur", "")), ",".join(PackedStringArray(words)), str(bool(b.get("real", false))),
+		str(b.get("shape", "")), str(b.get("center", "")), str(b.get("color", "")), str(b.get("frame", "")), str(b.get("pattern", "")),
+		int(b.get("nom", 0)), str(b.get("state", ""))]
+
+
+func _bn_image(b: Dictionary, w: int) -> Image:
+	var h := maxi(4, w / 2)
+	if w < BN_SMALL:
+		return _bn_small(b, w, h)
+	var img := _bn_paint(b)
+	if w != BN_BW or h != BN_BH:
+		img.resize(w, h, Image.INTERPOLATE_NEAREST)
+	return img
+
+
+## Prostokąt, w który wpisany jest kształt (kwadrat, koło, gwiazda itd. mają swoje proporcje).
+func _bn_rect(shape: String, W: int, H: int) -> Rect2:
+	var k := 0.0
+	match shape:
+		"kwadrat", "koło":
+			k = 1.0
+		"trójkąt", "sześciokąt":
+			k = 1.155
+		"kropla":
+			k = 0.74
+		"gwiazda":
+			k = 1.051
+		"tarcza":
+			k = 0.84
+	if k <= 0.0:
+		return Rect2(0, 0, W, H)
+	var w := minf(float(W), roundf(H * k))
+	return Rect2(roundf((W - w) / 2.0), 0, w, H)
+
+
+## Obrys kształtu (wielokąt; łuki z wielu punktów). Nieznany kształt: prostokąt.
+func _bn_poly(shape: String, r: Rect2) -> PackedVector2Array:
+	var x0 := r.position.x
+	var y0 := r.position.y
+	var x1 := r.end.x
+	var y1 := r.end.y
+	var w := r.size.x
+	var h := r.size.y
+	var c := r.get_center()
+	var pts := PackedVector2Array()
+	match shape:
+		"trójkąt":
+			pts.append_array(PackedVector2Array([Vector2(c.x, y0), Vector2(x1, y1), Vector2(x0, y1)]))
+		"koło", "owal":
+			for i in 48:
+				var a := TAU * i / 48.0
+				pts.append(c + Vector2(cos(a) * w / 2.0, sin(a) * h / 2.0))
+		"liść":
+			# soczewka; ogonek z lewej dorysowuje _bn_shape_mask
+			var lx := x0 + roundf(w * 0.1)
+			for i in 25:
+				var t := float(i) / 24.0
+				pts.append(Vector2(lx + t * (x1 - lx), c.y - sin(PI * t) * h / 2.0))
+			for i in range(23, 0, -1):
+				var t := float(i) / 24.0
+				pts.append(Vector2(lx + t * (x1 - lx), c.y + sin(PI * t) * h / 2.0))
+		"sześciokąt":
+			pts.append_array(PackedVector2Array([Vector2(x0, c.y), Vector2(x0 + w / 4.0, y0), Vector2(x1 - w / 4.0, y0), Vector2(x1, c.y), Vector2(x1 - w / 4.0, y1), Vector2(x0 + w / 4.0, y1)]))
+		"kropla":
+			var rx := w / 2.0 / 0.77
+			for i in 40:
+				var t := TAU * i / 40.0
+				pts.append(Vector2(c.x + rx * sin(t) * sin(t / 2.0), y0 + h * (1.0 - cos(t)) / 2.0))
+		"gwiazda":
+			var R := h / (1.0 + cos(PI / 5.0))
+			var cc := Vector2(c.x, y0 + R)
+			for i in 10:
+				var a := -PI / 2.0 + i * PI / 5.0
+				pts.append(cc + Vector2(cos(a), sin(a)) * (R if i % 2 == 0 else R * 0.46))
+		"tarcza":
+			var sh := y0 + h * 0.42
+			pts.append_array(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, sh)]))
+			for i in range(1, 11):
+				pts.append(_bn_bez(Vector2(x1, sh), Vector2(x1, y0 + h * 0.86), Vector2(c.x, y1), i / 10.0))
+			for i in range(1, 10):
+				pts.append(_bn_bez(Vector2(c.x, y1), Vector2(x0, y0 + h * 0.86), Vector2(x0, sh), i / 10.0))
+			pts.append(Vector2(x0, sh))
+		"bilet ze ściętym rogiem":
+			var cut := roundf(h * 0.3)
+			pts.append_array(PackedVector2Array([Vector2(x0 + cut, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1), Vector2(x0, y0 + cut)]))
 		_:
-			E(img, ink, med_x, 16, 10, 11)
-			E(img, light, med_x, 16, 9, 10)
-	# motyw świata (rysowany wokół (32, 16) i przenoszony na medalion)
-	var mot := new_img(64, 32)
-	_bn_motif(mot, world, nominal, ink, acc, light)
-	img.blend_rect(mot, Rect2i(21, 4, 23, 25), Vector2i(med_x - 11, 4))
-	# nominały, napisy i numer seryjny: każdy układ ma swoje, nienakładające się miejsca
-	var n := str(nominal)
-	var sw := _txt_w(n)
-	var big := new_img(sw, 5)
-	_txt(big, n, 0, 0, ink)
-	big.resize(big.get_width() * 2, 10, Image.INTERPOLATE_NEAREST)
-	var bw := big.get_width()
-	var big_pos := Vector2i(5, 6)
-	var small_pos := [Vector2i(58 - sw, 6), Vector2i(6, 22)]
-	var tx := 46
-	var stripe := 42
-	var rows := [12, 15]
-	if layout == 1:
-		big_pos = Vector2i(58 - bw, 6)
-		small_pos = [Vector2i(6, 6), Vector2i(58 - sw, 22)]
-		tx = 7
-		stripe = 19
-	elif layout == 2:
-		big_pos = Vector2i(58 - bw, 6)
-		small_pos = [Vector2i(58 - sw, 22)]
-		tx = 34
-		stripe = 30
-		rows = [17]
-	img.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), big_pos)
-	for sp in small_pos:
-		_txt(img, n, sp.x, sp.y, acc)
-	for yy in rows:
-		R(img, shade(ink, 0.35), tx, yy, 9, 1)
-	var serial := "%03d" % (h % 1000)
-	_txt(img, serial, tx, 21, shade(ink, 0.2))
-	if nominal >= 20:
-		# srebrny pasek zabezpieczający
-		R(img, Color("#c9c6d6"), stripe, 1, 3, 30)
-		for yy in range(2, 30, 4):
-			R(img, Color("#f2f0f6"), stripe + 1, yy, 1, 1)
+			pts.append_array(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]))
+	return pts
 
 
-func _bn_motif(img: Image, world: String, nominal: int, ink: Color, acc: Color, light: Color = Color("#e6e0ef")) -> void:
-	match world:
-		"mosiadz":
-			E(img, ink, 32, 16, 5, 5)
-			for a in 8:
-				var t := float(a) / 8.0 * TAU
-				R(img, ink, 31 + roundi(cos(t) * 6), 15 + roundi(sin(t) * 6), 2, 2)
-			E(img, acc, 32, 16, 2, 2)
-		"czern1":
-			R(img, ink, 31, 12, 2, 13)
-			for b in [[29, 14, -1], [34, 13, 1], [28, 18, -1], [35, 18, 1]]:
-				for i in 3:
-					R(img, ink, b[0] + b[2] * i, b[1] - i, 1, 1)
-			E(img, ink, 32, 9, 3, 2)
-			R(img, Color("#e4dcff"), 32, 9, 1, 1)
-		"szklo":
-			for i in range(-6, 7):
-				var yy := roundi(sqrt(maxf(0.0, 1.0 - float(i * i) / 40.0)) * 8)
-				R(img, ink, 32 + i, 22 - yy, 1, 1)
-			R(img, ink, 25, 22, 15, 1)
-			for i in [-4, 0, 4]:
-				R(img, acc, 32 + i, 16, 1, 6)
-		"czern2":
-			R(img, ink, 27, 9, 10, 7)
-			P(img, ink, [26, 16, 38, 16, 32, 23])
-			R(img, acc, 29, 11, 2, 2)
-			R(img, acc, 33, 11, 2, 2)
-		"zwykly":
-			# zwyczajny dom, prawie jak twój: dach, okno, drzwi
-			P(img, ink, [25, 16, 39, 16, 32, 9])
-			R(img, ink, 27, 16, 11, 7)
-			R(img, light, 28, 17, 9, 5)
-			R(img, acc, 29, 18, 2, 2)
-			R(img, ink, 34, 18, 2, 5)
-			R(img, ink, 35, 10, 2, 4)
-		"sol":
-			# kryształ soli (sześcian) i łza jako miara wartości
-			P(img, acc, [32, 8, 38, 11, 32, 14, 26, 11])
-			P(img, ink, [26, 11, 32, 14, 32, 22, 26, 19])
-			P(img, shade(ink, 0.35), [32, 14, 38, 11, 38, 19, 32, 22])
-			R(img, light, 31, 11, 2, 1)
-			R(img, acc, 39, 19, 1, 1)
-			R(img, acc, 38, 20, 3, 2)
-			R(img, acc, 39, 22, 1, 1)
-		"przyplyw":
-			# dzielnice do połowy pod wodą
-			R(img, ink, 27, 9, 3, 9)
-			R(img, ink, 31, 11, 3, 7)
-			R(img, ink, 35, 8, 3, 10)
-			R(img, light, 28, 11, 1, 1)
-			R(img, light, 36, 10, 1, 1)
-			for x in range(23, 42):
-				R(img, acc, x, 18 + roundi(sin(x * 0.9)), 1, 1)
-				R(img, ink, x, 21 + roundi(sin(x * 0.9 + 1.6)), 1, 1)
-				if x % 2 == 0:
-					R(img, acc, x, 24 + roundi(sin(x * 0.9 + 0.6)), 1, 1)
-		"noc":
-			# sierp księżyca i jedno małe słońce z opowieści
-			E(img, ink, 31, 15, 6, 6)
-			E(img, light, 34, 13, 5, 5)
-			for s in [[37, 21], [26, 9], [39, 9], [25, 21]]:
-				R(img, ink, s[0], s[1], 1, 1)
-			E(img, acc, 37, 20, 1, 1)
-		"archiwum":
-			# szuflada kartoteki z fiszkami
-			R(img, ink, 25, 9, 15, 14)
-			R(img, light, 26, 10, 13, 12)
-			for yy in [12, 14, 16]:
-				R(img, acc, 28, yy, 9, 1)
-			R(img, ink, 26, 18, 13, 1)
-			R(img, ink, 31, 20, 3, 1)
-			R(img, acc, 38, 7, 2, 4)
-		"popiol":
-			# złamana kolumna po wojnie, której nikt nie wygrał
-			R(img, ink, 27, 10, 11, 2)
-			R(img, ink, 29, 12, 6, 11)
-			R(img, ink, 27, 23, 11, 1)
-			for p in [[31, 13], [32, 15], [31, 17], [32, 19]]:
-				R(img, light, p[0], p[1], 1, 1)
-			R(img, ink, 36, 7, 3, 2)
-			for p in [[26, 8], [39, 13], [25, 18], [40, 20]]:
-				R(img, acc, p[0], p[1], 1, 1)
-		"ul":
-			# miasto piętrzące się bez końca: plaster komórek aż poza medalion
-			for row in 7:
-				var y := 23 - row * 3
-				var cnt := 4 - int(row / 2)
-				var x0 := 32 - cnt * 2 + (1 if row % 2 else 0)
-				for c in cnt:
-					R(img, ink, x0 + c * 4, y, 3, 2)
-					R(img, acc, x0 + c * 4 + 1, y, 1, 1)
-		"cisza":
-			# zamknięte usta i palec: mówienie jest opodatkowane
-			E(img, ink, 32, 18, 6, 2)
-			R(img, light, 27, 18, 11, 1)
-			R(img, acc, 31, 9, 2, 12)
-			R(img, acc, 30, 9, 4, 2)
-		"kosci":
-			R(img, ink, 27, 11, 11, 11)
-			R(img, Color("#e6e0ef"), 28, 12, 9, 9)
-			var pips: int = {1: 1, 5: 5}.get(nominal, 6)
-			for p in PIPS[pips]:
-				R(img, ink, 29 + p[0] * 3, 13 + p[1] * 3, 2, 2)
-		_:
-			_bn_glyph(img, world, ink, acc, light)
+func _bn_bez(a: Vector2, b: Vector2, c: Vector2, t: float) -> Vector2:
+	return a.lerp(b, t).lerp(b.lerp(c, t), t)
 
 
-## Znak dalekiego świata: symetryczny glif z hash(world), za każdym razem ten sam.
-func _bn_glyph(img: Image, world: String, ink: Color, acc: Color, light: Color) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(hash(world)) + 101
-	var rows := 11
-	var grid := []
-	for y in rows:
-		var row := []
-		for x in 5:
-			var p := 0.5 if x > 0 else 0.35
-			row.append(r.randf() < p)
-		grid.append(row)
-	# żeby glif nie był pusty ani pełny
-	grid[5][2] = true
-	grid[0][4] = false
-	for y in rows:
-		for x in 5:
-			if grid[y][x]:
-				var col := acc if (x + y) % 5 == 0 else ink
-				R(img, col, 32 - x, 11 + y, 1, 1)
-				R(img, col, 32 + x, 11 + y, 1, 1)
-	if r.randf() < 0.5:
-		for i in 16:
-			var a := float(i) / 16.0 * TAU
-			R(img, shade(acc, 0.2), 32 + roundi(cos(a) * 8), 16 + roundi(sin(a) * 8), 1, 1)
-	R(img, light, 32, 16, 1, 1)
+## Wielokąt przesunięty do środka o d (narożniki ze ściętym ostrzem, żeby gwiazda się nie rozjechała).
+func _bn_inset(poly: PackedVector2Array, d: float) -> PackedVector2Array:
+	var n := poly.size()
+	var out := PackedVector2Array()
+	if n < 3:
+		return out
+	var sgn := _bn_orient(poly)
+	for i in n:
+		var p0 := poly[(i - 1 + n) % n]
+		var p1 := poly[i]
+		var p2 := poly[(i + 1) % n]
+		var e1 := (p1 - p0).normalized()
+		var e2 := (p2 - p1).normalized()
+		var n1 := Vector2(-e1.y, e1.x) * sgn
+		var n2 := Vector2(-e2.y, e2.x) * sgn
+		out.append(p1 + (n1 + n2) * (d / maxf(1.0 + n1.dot(n2), 0.25)))
+	return out
+
+
+## 1 albo -1: z tym znakiem Vector2(-kierunek.y, kierunek.x) wskazuje do środka wielokąta.
+func _bn_orient(poly: PackedVector2Array) -> float:
+	var area := 0.0
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		area += a.x * b.y - b.x * a.y
+	return 1.0 if area > 0.0 else -1.0
+
+
+## Maska wielokąta (1 = środek piksela w kształcie).
+func _bn_mask(poly: PackedVector2Array, W: int, H: int) -> PackedByteArray:
+	var m := PackedByteArray()
+	m.resize(W * H)
+	m.fill(0)
+	var n := poly.size()
+	if n < 3:
+		return m
+	for y in H:
+		var yc := y + 0.5
+		var xs: Array = []
+		for i in n:
+			var a := poly[i]
+			var b := poly[(i + 1) % n]
+			if (a.y <= yc and b.y > yc) or (b.y <= yc and a.y > yc):
+				xs.append(a.x + (yc - a.y) / (b.y - a.y) * (b.x - a.x))
+		xs.sort()
+		var k := 0
+		while k + 1 < xs.size():
+			var xa := clampi(roundi(xs[k]), 0, W)
+			var xb := clampi(roundi(xs[k + 1]), 0, W)
+			for x in range(xa, xb):
+				m[y * W + x] = 1
+			k += 2
+	return m
+
+
+## Maska całego kształtu (z ogonkiem liścia).
+func _bn_shape_mask(shape: String, poly: PackedVector2Array, r: Rect2, W: int, H: int) -> PackedByteArray:
+	var m := _bn_mask(poly, W, H)
+	if shape == "liść":
+		var cy := int(r.get_center().y)
+		var th := 2 if H >= 16 else 1
+		for x in range(int(r.position.x), int(r.position.x + roundf(r.size.x * 0.1)) + 1):
+			for y in range(cy - th + 1, cy + 1):
+				if x >= 0 and x < W and y >= 0 and y < H:
+					m[y * W + x] = 1
+	return m
+
+
+func _bn_bbox(m: PackedByteArray, W: int, H: int) -> Rect2i:
+	var x0 := W
+	var y0 := H
+	var x1 := -1
+	var y1 := -1
+	for y in H:
+		for x in W:
+			if m[y * W + x]:
+				x0 = mini(x0, x)
+				y0 = mini(y0, y)
+				x1 = maxi(x1, x)
+				y1 = maxi(y1, y)
+	if x1 < 0:
+		return Rect2i(0, 0, W, H)
+	return Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+
+
+func _bn_centroid(m: PackedByteArray, W: int, H: int) -> Vector2i:
+	var sx := 0
+	var sy := 0
+	var n := 0
+	for y in H:
+		for x in W:
+			if m[y * W + x]:
+				sx += x
+				sy += y
+				n += 1
+	if n == 0:
+		return Vector2i(W / 2, H / 2)
+	return Vector2i(roundi(float(sx) / n), roundi(float(sy) / n))
+
+
+## Paleta z nazwy koloru: [tło, wzór, linie] (Color).
+func _bn_pal_of(name: String) -> Array:
+	var e: Array = BN_COLORS.get(name, BN_COLORS["szary"])
+	return [Color(e[0]), Color(e[1]), Color(e[2])]
+
+
+## Kolor banknotu: {a: paleta, b: paleta drugiego koloru gradientu albo []}. „ciemny” w gradiencie: ciemniejszy pierwszy.
+func _bn_colors(color: String) -> Dictionary:
+	if not color.begins_with("gradient:"):
+		return {"a": _bn_pal_of(color), "b": []}
+	var parts := color.substr(9).split("|")
+	var a := _bn_pal_of(parts[0] if parts.size() > 0 else "")
+	var b := []
+	if parts.size() > 1 and parts[1] == "ciemny":
+		var bg := shade(a[0], -0.5)
+		b = [bg, shade(a[1], -0.5), _bn_ink(bg, 0.5)]
+	else:
+		b = _bn_pal_of(parts[1] if parts.size() > 1 else "")
+	return {"a": a, "b": b}
+
+
+## Kolor z palety (k: 0 tło, 1 wzór, 2 linie) w pikselu; gradient po skosie, w kilku stopniach z ditheringiem.
+func _bn_mix(cols: Dictionary, k: int, x: int, y: int, bb: Rect2i) -> Color:
+	var a: Array = cols.a
+	var b: Array = cols.b
+	if b.is_empty():
+		return a[k]
+	var span := float(bb.size.x) + bb.size.y * 0.5
+	var t := clampf((float(x - bb.position.x) + (y - bb.position.y) * 0.5) / maxf(1.0, span - 1.0), 0.0, 1.0)
+	var steps := 5
+	var v := t * steps
+	var i := int(v)
+	if (v - i) * 16.0 > float(BN_BAYER[posmod(y, 4) * 4 + posmod(x, 4)]) + 0.5:
+		i += 1
+	return (a[k] as Color).lerp(b[k], float(mini(i, steps)) / steps)
+
+
+## Tło w masce: jeden kolor odcinkami, gradient piksel po pikselu (jak _bn_mix).
+func _bn_fill(img: Image, m: PackedByteArray, cols: Dictionary, bb: Rect2i) -> void:
+	var W := img.get_width()
+	var H := img.get_height()
+	if (cols.b as Array).is_empty():
+		var c: Color = cols.a[0]
+		for y in H:
+			var x := 0
+			while x < W:
+				if not m[y * W + x]:
+					x += 1
+					continue
+				var x2 := x
+				while x2 < W and m[y * W + x2]:
+					x2 += 1
+				img.fill_rect(Rect2i(x, y, x2 - x, 1), c)
+				x = x2
+		return
+	for y in H:
+		for x in W:
+			if m[y * W + x]:
+				img.set_pixel(x, y, _bn_mix(cols, 0, x, y, bb))
+
+
+## Linia albo napis na tle bg: ciemny na jasnym, jasny na ciemnym.
+func _bn_ink(bg: Color, k: float = 0.6) -> Color:
+	return shade(bg, -k) if bg.get_luminance() > 0.38 else shade(bg, k)
+
+
+## Jasne tło medalionu.
+func _bn_hi(bg: Color) -> Color:
+	return shade(bg, 0.6) if bg.get_luminance() < 0.7 else shade(bg, 0.5)
+
+
+func _bn_set(img: Image, m: PackedByteArray, x: int, y: int, c: Color) -> void:
+	var W := img.get_width()
+	if x >= 0 and y >= 0 and x < W and y < img.get_height() and m[y * W + x]:
+		img.set_pixel(x, y, c)
+
+
+func _bn_paint(b: Dictionary) -> Image:
+	var W := BN_BW
+	var H := BN_BH
+	var img := new_img(W, H)
+	var shape := str(b.get("shape", ""))
+	var r := _bn_rect(shape, W, H)
+	var poly := _bn_poly(shape, r)
+	var m0 := _bn_shape_mask(shape, poly, r, W, H)
+	var mc := _bn_mask(_bn_inset(poly, 4.0), W, H)
+	if mc.count(1) == 0:
+		mc = m0
+	var bb := _bn_bbox(m0, W, H)
+	_bn_bb = bb
+	var cols := _bn_colors(str(b.get("color", "")))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash(_bn_key(b)))
+	_bn_fill(img, m0, cols, bb)
+	_bn_pattern(img, m0, cols, str(b.get("pattern", "")), bb)
+	_bn_frame(img, m0, poly, cols, str(b.get("frame", "")), bb)
+	var cen := _bn_centroid(mc, W, H)
+	var satc := _bn_sat(mc, W, H)
+	var sat0 := _bn_sat(m0, W, H)
+	var nom := int(b.get("nom", 0))
+	var ns := str(nom) if nom > 0 else ""
+	var nw := _txt_w(ns) if ns != "" else 0
+	var taken := []
+	var noms := []
+	if str(b.get("center", "")) == "sign":
+		_bn_sign_center(img, m0, mc, b, cen, cols, bb, taken)
+		if nw > 0:
+			noms = _bn_nom_spots(satc, sat0, W, H, nw, cen, taken)
+	else:
+		var lay := _bn_layout(m0, mc, satc, sat0, cen, nw)
+		_bn_medal(img, m0, str(b.get("center", "")), lay.c, int(lay.r), cols, bb, taken)
+		noms = lay.noms
+	# nominał cyframi w rogach, nazwa waluty małym napisem, jeśli się mieści
+	for p in noms:
+		var box := Rect2i(p.x - 1, p.y - 1, nw + 2, 7)
+		_txt(img, ns, p.x, p.y, _bn_clean(img, m0, box, cols, bb))
+		taken.append(box)
+	var name := str(b.get("cur", "")).to_upper()
+	if name != "":
+		var tw := _txt_w(name)
+		for c in [Vector2i(0, 1), Vector2i(0, -1)]:
+			var p := _bn_place(satc, W, H, tw, 5, cen, c, taken)
+			if p.x >= 0:
+				var box := Rect2i(p.x - 1, p.y - 1, tw + 2, 7)
+				_txt(img, name, p.x, p.y, _bn_clean(img, m0, box, cols, bb))
+				taken.append(box)
+				break
+	_bn_outline(img, m0, cols, bb)
+	_bn_state(img, m0, str(b.get("state", "")), rng, bb)
+	return img
+
+
+## Wzór w tle (kropki, paski, kratka, pętle; brak i nieznany: bez wzoru).
+func _bn_pattern(img: Image, m0: PackedByteArray, cols: Dictionary, pattern: String, bb: Rect2i) -> void:
+	var W := img.get_width()
+	var H := img.get_height()
+	if pattern == "pętle":
+		# rzędy pętli (linia, która co chwilę zawija się w pętelkę)
+		var a := 1.4
+		var rad := 3.4
+		var y0 := bb.position.y + 3
+		var row := 0
+		while y0 < bb.end.y + 3:
+			var t := -3.0 - (PI if row % 2 == 1 else 0.0)
+			var last := Vector2i(-99, -99)
+			while a * t < bb.size.x + 8.0:
+				var q := Vector2i(bb.position.x - 2 + roundi(a * t - rad * sin(t)), y0 + roundi(-rad * cos(t)))
+				if q != last:
+					_bn_set(img, m0, q.x, q.y, _bn_mix(cols, 1, q.x, q.y, bb))
+					last = q
+				t += 0.12
+			y0 += 9
+			row += 1
+		return
+	if not (pattern == "kropki" or pattern == "paski" or pattern == "kratka"):
+		return
+	# tylko piksele wzoru (kropki co 4 px na skos, paski po skosie, kratka co 5 px)
+	for y in range(bb.position.y, bb.end.y):
+		var ly := y - bb.position.y
+		var start := 0
+		var step := 1
+		match pattern:
+			"kropki":
+				if ly % 2 == 0:
+					continue
+				start = 1 if ly % 4 == 1 else 3
+				step = 4
+			"paski":
+				start = posmod(-ly, 6) - 6
+				step = 6
+			"kratka":
+				if ly % 5 != 2:
+					start = 2
+					step = 5
+		var lx := start
+		while lx < bb.size.x:
+			for k in (2 if pattern == "paski" else 1):
+				var x := bb.position.x + lx + k
+				if lx + k >= 0 and x < W and m0[y * W + x]:
+					img.set_pixel(x, y, _bn_mix(cols, 1, x, y, bb))
+			lx += step
+
+
+## Ramka wzdłuż brzegu (falbanki, kropki, kreski, fale, mieszana; brak i nieznana: bez ramki).
+func _bn_frame(img: Image, m0: PackedByteArray, poly: PackedVector2Array, cols: Dictionary, frame: String, bb: Rect2i) -> void:
+	match frame:
+		"falbanki":
+			_bn_trace(img, m0, _bn_inset(poly, 1.0), cols, bb, "frill")
+		"kropki":
+			_bn_trace(img, m0, _bn_inset(poly, 2.5), cols, bb, "dot")
+		"kreski":
+			_bn_trace(img, m0, _bn_inset(poly, 2.5), cols, bb, "dash")
+		"fale":
+			_bn_trace(img, m0, _bn_inset(poly, 3.0), cols, bb, "wave")
+		"mieszana":
+			_bn_trace(img, m0, _bn_inset(poly, 2.0), cols, bb, "dash")
+			_bn_trace(img, m0, _bn_inset(poly, 4.0), cols, bb, "dot")
+
+
+## Idzie wzdłuż wielokąta (s: droga w pikselach) i rysuje ramkę danego rodzaju kolorem linii.
+func _bn_trace(img: Image, m0: PackedByteArray, poly: PackedVector2Array, cols: Dictionary, bb: Rect2i, style: String) -> void:
+	var n := poly.size()
+	if n < 3:
+		return
+	var sgn := _bn_orient(poly)
+	var s := 0.0
+	var next_dot := 1.5
+	for i in n:
+		var a := poly[i]
+		var seg := poly[(i + 1) % n] - a
+		var L := seg.length()
+		if L < 0.001:
+			continue
+		var dir := seg / L
+		var nrm := Vector2(-dir.y, dir.x) * sgn
+		var t := 0.0
+		while t < L:
+			var p := a + dir * t
+			var ss := s + t
+			match style:
+				"dash":
+					if fmod(ss, 5.0) < 3.0:
+						_bn_tpx(img, m0, p, cols, bb, 2)
+				"dot":
+					if ss >= next_dot:
+						_bn_tpx(img, m0, p, cols, bb, 2)
+						next_dot += 3.5
+				"wave":
+					_bn_tpx(img, m0, p + nrm * (sin(ss * TAU / 9.0) * 1.4), cols, bb, 2)
+				"frill":
+					# półkola jedno przy drugim, zaokrąglone do środka, ostrza przy brzegu
+					var u := fmod(ss, 6.0) / 3.0 - 1.0
+					var hgt := 0.6 + 2.6 * sqrt(maxf(0.0, 1.0 - u * u))
+					var k := 0.0
+					while k < hgt - 0.5:
+						_bn_tpx(img, m0, p + nrm * k, cols, bb, 1)
+						k += 1.0
+					_bn_tpx(img, m0, p + nrm * hgt, cols, bb, 2)
+			t += 0.4
+		s += L
+
+
+func _bn_tpx(img: Image, m0: PackedByteArray, p: Vector2, cols: Dictionary, bb: Rect2i, k: int) -> void:
+	var x := floori(p.x)
+	var y := floori(p.y)
+	_bn_set(img, m0, x, y, _bn_mix(cols, k, x, y, bb))
+
+
+## Obwódka kształtu: ciemniejsze tło na brzegu.
+func _bn_outline(img: Image, m0: PackedByteArray, cols: Dictionary, bb: Rect2i) -> void:
+	var W := img.get_width()
+	var H := img.get_height()
+	for y in H:
+		for x in W:
+			var i := y * W + x
+			if not m0[i]:
+				continue
+			if x == 0 or y == 0 or x == W - 1 or y == H - 1 or not m0[i - 1] or not m0[i + 1] or not m0[i - W] or not m0[i + W]:
+				img.set_pixel(x, y, shade(_bn_mix(cols, 0, x, y, bb), -0.6))
+
+
+func _bn_circle_in(m: PackedByteArray, W: int, H: int, c: Vector2i, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if dx * dx + dy * dy > (r + 0.5) * (r + 0.5):
+				continue
+			var x := c.x + dx
+			var y := c.y + dy
+			if x < 0 or y < 0 or x >= W or y >= H or not m[y * W + x]:
+				return false
+	return true
+
+
+func _bn_medal_box(c: Vector2i, r: int) -> Rect2i:
+	return Rect2i(c.x - r, c.y - r, 2 * r + 1, 2 * r + 1)
+
+
+## Medalion (środek c, promień r) i miejsca nominału (noms): największy medalion, przy którym nominał mieści się w rogach.
+## W małych kształtach (gwiazda, trójkąt, kropla) medalion przesuwa się w górę albo w dół, a nominał idzie pod albo nad.
+func _bn_layout(m0: PackedByteArray, mc: PackedByteArray, satc: PackedInt32Array, sat0: PackedInt32Array, cen: Vector2i, nw: int) -> Dictionary:
+	var W := BN_BW
+	var H := BN_BH
+	var rs := []
+	for rr in [10, 9, 8, 7]:
+		if _bn_circle_in(mc, W, H, cen, rr):
+			rs.append(rr)
+	if rs.is_empty():
+		for rr in [10, 9, 8, 7]:
+			if _bn_circle_in(m0, W, H, cen, rr):
+				rs.append(rr)
+	if rs.is_empty():
+		rs = [7]
+	if nw <= 0:
+		return {"c": cen, "r": rs[0], "noms": []}
+	for rr in rs:
+		var noms := _bn_nom_pair(satc, W, H, nw, cen, [_bn_medal_box(cen, rr)])
+		if not noms.is_empty():
+			return {"c": cen, "r": rr, "noms": noms}
+	# medalion przesunięty: najpierw nominał w obszarze treści (z marginesem, potem bez), na końcu na całym banknocie
+	var spots := []
+	for dy in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6]:
+		var c2: Vector2i = cen + Vector2i(0, dy)
+		for rr in [8, 7]:
+			if _bn_circle_in(m0, W, H, c2, rr):
+				spots.append([c2, rr])
+				break
+	for pass_i in 3:
+		var sat := sat0 if pass_i == 2 else satc
+		for sp in spots:
+			var tk := [_bn_medal_box(sp[0], sp[1])]
+			for c in [Vector2i(0, 1), Vector2i(0, -1)]:
+				var p := _bn_place(sat, W, H, nw, 5, sp[0], c, tk, 1 if pass_i == 0 else 0, 2)
+				if p.x >= 0:
+					return {"c": sp[0], "r": sp[1], "noms": [p]}
+	return {"c": cen, "r": rs[0], "noms": _bn_nom_spots(satc, sat0, W, H, nw, cen, [_bn_medal_box(cen, rs[0])])}
+
+
+## Nominał w parze rogów po skosie (lewy górny i prawy dolny albo prawy górny i lewy dolny); tyle, ile się zmieści.
+func _bn_nom_pair(sat: PackedInt32Array, W: int, H: int, bw: int, cen: Vector2i, taken: Array) -> Array:
+	var best := []
+	for pr in [[Vector2i(-1, -1), Vector2i(1, 1)], [Vector2i(1, -1), Vector2i(-1, 1)]]:
+		var got := []
+		var tk := taken.duplicate()
+		for c in pr:
+			var p := _bn_place(sat, W, H, bw, 5, cen, c, tk)
+			if p.x >= 0:
+				got.append(p)
+				tk.append(Rect2i(p.x - 1, p.y - 1, bw + 2, 7))
+		if got.size() > best.size():
+			best = got
+		if best.size() == 2:
+			break
+	return best
+
+
+## Miejsca na nominał: para rogów w obszarze treści; gdy się nie mieści, jedno miejsce na całym banknocie (też na ramce).
+func _bn_nom_spots(satc: PackedInt32Array, sat0: PackedInt32Array, W: int, H: int, bw: int, cen: Vector2i, taken: Array) -> Array:
+	var best := _bn_nom_pair(satc, W, H, bw, cen, taken)
+	if not best.is_empty():
+		return best
+	for c in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		var p := _bn_place(sat0, W, H, bw, 5, cen, c, taken, 0, 2)
+		if p.x >= 0:
+			return [p]
+	return []
+
+
+## Medalion na środku: rzecz z nazwy waluty albo twarz.
+func _bn_medal(img: Image, m0: PackedByteArray, center: String, cen: Vector2i, r: int, cols: Dictionary, bb: Rect2i, taken: Array) -> void:
+	var bg := _bn_mix(cols, 0, cen.x, cen.y, bb)
+	var hi := _bn_hi(bg)
+	var line := _bn_mix(cols, 2, cen.x, cen.y, bb)
+	if line.get_luminance() > 0.5 and hi.get_luminance() > 0.5:
+		line = _bn_ink(hi, 0.6)
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var d2 := float(dx * dx + dy * dy)
+			if d2 > (r + 0.5) * (r + 0.5):
+				continue
+			_bn_set(img, m0, cen.x + dx, cen.y + dy, line if d2 > (r - 0.5) * (r - 0.5) else hi)
+	taken.append(_bn_medal_box(cen, r))
+	var pal := {"k": shade(hi, -0.75), "m": bg, "d": _bn_mix(cols, 1, cen.x, cen.y, bb), "l": shade(hi, 0.5)}
+	if center == "face":
+		_bn_glyph(img, m0, BN_FACE, cen, pal)
+		return
+	var thing := ""
+	if center.begins_with("thing:"):
+		var word := center.substr(6)
+		var e = Cond.banknote_word(word) if Cond.has_method("banknote_word") else {}
+		thing = str(e.get("thing", "")) if typeof(e) == TYPE_DICTIONARY else ""
+		if thing == "" and BN_THINGS.has(word):
+			thing = word
+	if thing == "yin i yang":
+		_bn_yinyang(img, m0, cen, 6, pal.k, pal.l)
+	else:
+		_bn_glyph(img, m0, BN_THINGS.get(thing, BN_THING_NONE), cen, pal)
+
+
+func _bn_glyph(img: Image, m0: PackedByteArray, rows: Array, cen: Vector2i, pal: Dictionary) -> void:
+	var gw := String(rows[0]).length() if not rows.is_empty() else 0
+	var ox := cen.x - gw / 2
+	var oy := cen.y - rows.size() / 2
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if pal.has(row[x]):
+				_bn_set(img, m0, ox + x, oy + y, pal[row[x]])
+
+
+func _bn_yinyang(img: Image, m0: PackedByteArray, cen: Vector2i, R: int, dark: Color, light: Color) -> void:
+	var h := R / 2.0
+	for dy in range(-R, R + 1):
+		for dx in range(-R, R + 1):
+			var d2 := float(dx * dx + dy * dy)
+			if d2 > (R + 0.5) * (R + 0.5):
+				continue
+			var c := dark
+			if d2 <= (R - 0.5) * (R - 0.5):
+				var dk := dx < 0 or (dx == 0 and dy > 0)
+				var dt := dx * dx + (dy + h) * (dy + h)
+				var db := dx * dx + (dy - h) * (dy - h)
+				if dt <= h * h:
+					dk = false
+				if db <= h * h:
+					dk = true
+				if dt <= 1.5:
+					dk = true
+				if db <= 1.5:
+					dk = false
+				c = dark if dk else light
+			_bn_set(img, m0, cen.x + dx, cen.y + dy, c)
+
+
+## Znak prawdziwej waluty z listy autorki („zł”, „$”, „€”, „¥”); "" gdy nie ma.
+func _bn_real_sign(cur: String) -> String:
+	var d = Data.story.get("banknotes", {})
+	for e in (d.get("real", []) if typeof(d) == TYPE_DICTIONARY else []):
+		if typeof(e) == TYPE_DICTIONARY and str(e.get("name", "")) == cur:
+			return str(e.get("sign", ""))
+	return ""
+
+
+## Rozmiar znaku (big: obok cyfr ×2).
+func _bn_sign_size(sign: String, big: bool) -> Vector2i:
+	if sign == "":
+		return Vector2i.ZERO
+	var tbl: Dictionary = BN_SIGN_BIG if big else BN_SIGN_SMALL
+	if tbl.has(sign):
+		var rows: Array = tbl[sign]
+		return Vector2i(String(rows[0]).length(), rows.size())
+	return Vector2i(sign.length() * 8 - 2, 10) if big else Vector2i(_txt_w(sign), 5)
+
+
+func _bn_num_size(num: String, big: bool) -> Vector2i:
+	if num == "":
+		return Vector2i.ZERO
+	return Vector2i(num.length() * 8 - 2, 10) if big else Vector2i(_txt_w(num), 5)
+
+
+## Napis cyframi i literami 3×5 powiększonymi 2×.
+func _bn_txt2(img: Image, s: String, x: int, y: int, c: Color) -> void:
+	var cx := x
+	for ch0 in s.to_upper():
+		var ch: String = ch0
+		var bits := ""
+		if ArtScript.FONT.has(ch):
+			bits = ArtScript.FONT[ch]
+		elif DIGITS.has(ch):
+			bits = DIGITS[ch]
+		for i in bits.length():
+			if bits[i] == "1":
+				R(img, c, cx + (i % 3) * 2, y + int(i / 3) * 2, 2, 2)
+		cx += 8
+
+
+func _bn_draw_sign(img: Image, sign: String, p: Vector2i, big: bool, c: Color) -> void:
+	var tbl: Dictionary = BN_SIGN_BIG if big else BN_SIGN_SMALL
+	if tbl.has(sign):
+		G(img, tbl[sign], {"k": c}, p.x, p.y)
+	elif big:
+		_bn_txt2(img, sign, p.x, p.y, c)
+	else:
+		_txt(img, sign, p.x, p.y, c)
+
+
+## Prawdziwa waluta: na środku znak waluty i liczba (autorka). Duże obok siebie, duże jedno nad drugim, małe…
+func _bn_sign_center(img: Image, m0: PackedByteArray, mc: PackedByteArray, b: Dictionary, cen: Vector2i, cols: Dictionary, bb: Rect2i, taken: Array) -> void:
+	var W := img.get_width()
+	var H := img.get_height()
+	var sign := _bn_real_sign(str(b.get("cur", "")))
+	var num := str(int(b.get("nom", 0))) if int(b.get("nom", 0)) > 0 else ""
+	if sign == "" and num == "":
+		return
+	var modes := [[true, false], [true, true], [false, false], [false, true]]
+	for sat in [_bn_sat(mc, W, H), _bn_sat(m0, W, H)]:
+		for md in modes:
+			var lay := _bn_sign_layout(sign, num, md[0], md[1])
+			var sz: Vector2i = lay.size
+			for off in [Vector2i(0, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -2), Vector2i(0, 2)]:
+				var p: Vector2i = cen - sz / 2 + off
+				var box := Rect2i(p - Vector2i(2, 2), sz + Vector2i(4, 4))
+				if _bn_ok(sat, W, H, box, taken):
+					_bn_draw_sign_layout(img, m0, mc, sign, num, md[0], lay, p, cols, bb)
+					taken.append(box)
+					return
+	var lay2 := _bn_sign_layout(sign, num, false, false)
+	_bn_draw_sign_layout(img, m0, mc, sign, num, false, lay2, cen - (lay2.size as Vector2i) / 2, cols, bb)
+
+
+## Układ znaku i liczby: {size, sign (pozycja względem rogu), num}.
+func _bn_sign_layout(sign: String, num: String, big: bool, stacked: bool) -> Dictionary:
+	var ss := _bn_sign_size(sign, big)
+	var ns := _bn_num_size(num, big)
+	var gap := (3 if big else 2) if ss.x > 0 and ns.x > 0 else 0
+	if stacked:
+		var w := maxi(ss.x, ns.x)
+		return {"size": Vector2i(w, ss.y + gap + ns.y), "sign": Vector2i((w - ss.x) / 2, 0), "num": Vector2i((w - ns.x) / 2, ss.y + gap)}
+	var h := maxi(ss.y, ns.y)
+	return {"size": Vector2i(ss.x + gap + ns.x, h), "sign": Vector2i(0, (h - ss.y) / 2), "num": Vector2i(ss.x + gap, (h - ns.y) / 2)}
+
+
+func _bn_draw_sign_layout(img: Image, m0: PackedByteArray, mc: PackedByteArray, sign: String, num: String, big: bool, lay: Dictionary, p: Vector2i, cols: Dictionary, bb: Rect2i) -> void:
+	var sz: Vector2i = lay.size
+	var ink := _bn_clean(img, mc if mc.count(1) > 0 else m0, Rect2i(p - Vector2i(2, 2), sz + Vector2i(4, 4)), cols, bb)
+	if sign != "":
+		_bn_draw_sign(img, sign, p + (lay.sign as Vector2i), big, ink)
+	if num != "":
+		if big:
+			_bn_txt2(img, num, p.x + lay.num.x, p.y + lay.num.y, ink)
+		else:
+			_txt(img, num, p.x + lay.num.x, p.y + lay.num.y, ink)
+
+
+## Czyści tło pod napisem (bez wzoru, tylko w masce m) i zwraca kolor napisu dla tego tła.
+func _bn_clean(img: Image, m: PackedByteArray, box: Rect2i, cols: Dictionary, bb: Rect2i) -> Color:
+	var W := img.get_width()
+	var H := img.get_height()
+	var sum := Color(0, 0, 0, 0)
+	var n := 0
+	for y in range(maxi(0, box.position.y), mini(H, box.end.y)):
+		for x in range(maxi(0, box.position.x), mini(W, box.end.x)):
+			var c := _bn_mix(cols, 0, x, y, bb)
+			sum += c
+			n += 1
+			if m[y * W + x]:
+				img.set_pixel(x, y, c)
+	var avg := sum / float(maxi(1, n))
+	return _bn_ink(Color(avg.r, avg.g, avg.b, 1.0), 0.62)
+
+
+## Tablica sum (szybkie sprawdzanie, czy prostokąt mieści się w masce).
+func _bn_sat(m: PackedByteArray, W: int, H: int) -> PackedInt32Array:
+	var s := PackedInt32Array()
+	s.resize((W + 1) * (H + 1))
+	s.fill(0)
+	for y in H:
+		var row := 0
+		for x in W:
+			row += m[y * W + x]
+			s[(y + 1) * (W + 1) + x + 1] = s[y * (W + 1) + x + 1] + row
+	return s
+
+
+func _bn_ok(sat: PackedInt32Array, W: int, H: int, r: Rect2i, taken: Array) -> bool:
+	if r.position.x < 0 or r.position.y < 0 or r.end.x > W or r.end.y > H:
+		return false
+	var x0 := r.position.x
+	var y0 := r.position.y
+	var x1 := r.end.x
+	var y1 := r.end.y
+	var w1 := W + 1
+	if sat[y1 * w1 + x1] - sat[y0 * w1 + x1] - sat[y1 * w1 + x0] + sat[y0 * w1 + x0] != r.size.x * r.size.y:
+		return false
+	for t in taken:
+		if r.intersects(t):
+			return false
+	return true
+
+
+## Najbliższe rogowi (corner: -1/0/1 w poziomie i w pionie; 0 = środek) miejsce na napis bw×bh z marginesem; szuka od
+## rogów kształtu (_bn_bb), w rogu najdalej BN_CORNER_MAX pikseli od rogu.
+func _bn_place(sat: PackedInt32Array, W: int, H: int, bw: int, bh: int, cen: Vector2i, corner: Vector2i, taken: Array, margin: int = 1, spread: int = 12) -> Vector2i:
+	var area := _bn_bb if _bn_bb.has_area() else Rect2i(0, 0, W, H)
+	var x0 := area.position.x
+	var y0 := area.position.y
+	var xr := area.end.x - bw
+	var yb := area.end.y - bh
+	var best := Vector2i(-1, -1)
+	var bestd := BN_CORNER_MAX + 1 if corner.x != 0 else 1 << 20
+	var w1 := W + 1
+	var bw2 := bw + 2 * margin
+	var bh2 := bh + 2 * margin
+	var full := bw2 * bh2
+	for dy in range(0, yb - y0 + 1):
+		if dy >= bestd:
+			break
+		var y := y0 + dy if corner.y < 0 else yb - dy
+		if (y + bh * 0.5 - cen.y) * corner.y < 0.0:
+			break
+		var ry := y - margin
+		if ry < 0 or ry + bh2 > H:
+			continue
+		if corner.x == 0:
+			for k in 2 * spread + 1:
+				var dx := ((k + 1) / 2) * (1 if k % 2 == 1 else -1)
+				var x := cen.x - bw / 2 + dx
+				if _bn_ok(sat, W, H, Rect2i(x - margin, ry, bw2, bh2), taken):
+					return Vector2i(x, y)
+			continue
+		for dx in range(0, xr - x0 + 1):
+			if dx + dy >= bestd:
+				break
+			var x := x0 + dx if corner.x < 0 else xr - dx
+			if (x + bw * 0.5 - cen.x) * corner.x < 0.0:
+				break
+			var rx := x - margin
+			if rx < 0 or rx + bw2 > W:
+				continue
+			if sat[(ry + bh2) * w1 + rx + bw2] - sat[ry * w1 + rx + bw2] - sat[(ry + bh2) * w1 + rx] + sat[ry * w1 + rx] != full:
+				continue
+			if _bn_ok(sat, W, H, Rect2i(rx, ry, bw2, bh2), taken):
+				best = Vector2i(x, y)
+				bestd = dx + dy
+				break
+	return best
+
+
+## Stan: nowy (bez zmian), zgięty, naderwany róg, sklejony taśmą, pogniecione; nieznany: bez zmian.
+func _bn_state(img: Image, m0: PackedByteArray, state: String, rng: RandomNumberGenerator, bb: Rect2i) -> void:
+	var W := img.get_width()
+	var H := img.get_height()
+	match state:
+		"zgięty":
+			var fx := bb.position.x + bb.size.x / 2
+			for y in H:
+				for x in range(bb.position.x, fx):
+					if m0[y * W + x]:
+						img.set_pixel(x, y, shade(img.get_pixel(x, y), -0.08))
+				if m0[y * W + fx]:
+					img.set_pixel(fx, y, shade(img.get_pixel(fx, y), -0.3))
+				if fx + 1 < W and m0[y * W + fx + 1]:
+					img.set_pixel(fx + 1, y, shade(img.get_pixel(fx + 1, y), 0.25))
+		"naderwany róg":
+			var top := -1000000
+			for y in H:
+				for x in W:
+					if m0[y * W + x]:
+						top = maxi(top, x - y)
+			var depth := 11 + rng.randi_range(0, 3)
+			# poszarpany brzeg: błądzenie losowe wzdłuż linii rozdarcia
+			var jag := [0]
+			for i in W + H:
+				jag.append(clampi(int(jag[i]) + rng.randi_range(-1, 1), -3, 3))
+			var torn := PackedByteArray()
+			torn.resize(W * H)
+			torn.fill(0)
+			for y in H:
+				for x in W:
+					if m0[y * W + x] and (x - y) - (top - depth) + int(jag[x + y]) > 0:
+						torn[y * W + x] = 1
+						img.set_pixel(x, y, Color(0, 0, 0, 0))
+			var fiber := Color("#f3efe6")
+			for y in H:
+				for x in W:
+					var i := y * W + x
+					if not m0[i] or torn[i]:
+						continue
+					if (x > 0 and torn[i - 1]) or (x < W - 1 and torn[i + 1]) or (y > 0 and torn[i - W]) or (y < H - 1 and torn[i + W]):
+						img.set_pixel(x, y, fiber)
+		"sklejony taśmą":
+			var cx := bb.position.x + bb.size.x * rng.randf_range(0.3, 0.7)
+			var slope := rng.randf_range(-0.35, 0.35)
+			var cy := bb.position.y + bb.size.y / 2.0
+			var tape := Color(0.93, 0.93, 0.96, 0.42)
+			var edge := Color(0.97, 0.97, 1.0, 0.6)
+			for y in range(maxi(0, bb.position.y - 1), mini(H, bb.end.y + 1)):
+				var c := cx + (y - cy) * slope
+				# rozdarcie pod taśmą
+				var tx := roundi(c + (1 if posmod(y, 4) < 2 else -1) * 0.6)
+				if tx >= 0 and tx < W and m0[y * W + tx]:
+					img.set_pixel(tx, y, shade(img.get_pixel(tx, y), -0.35))
+				for x in range(floori(c - 4.0), ceili(c + 4.0) + 1):
+					if x < 0 or x >= W:
+						continue
+					var d := absf(x + 0.5 - c)
+					if d > 3.6:
+						continue
+					var inside: bool = m0[y * W + x] == 1
+					var near: bool = (y > 0 and m0[(y - 1) * W + x] == 1) or (y < H - 1 and m0[(y + 1) * W + x] == 1)
+					if not inside and not near:
+						continue
+					var col := edge if d > 2.8 else tape
+					if inside:
+						img.set_pixel(x, y, img.get_pixel(x, y).blend(col))
+					else:
+						img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.55))
+		"pogniecione":
+			# załamania: kawałki papieru trochę jaśniejsze albo ciemniejsze, ciemne linie między nimi
+			var xs := PackedFloat32Array()
+			var ys := PackedFloat32Array()
+			var offs := PackedFloat32Array()
+			for i in 7:
+				xs.append(rng.randf_range(bb.position.x, bb.end.x))
+				ys.append(rng.randf_range(bb.position.y, bb.end.y))
+				offs.append(rng.randf_range(-0.1, 0.1))
+			for y in H:
+				for x in W:
+					if not m0[y * W + x]:
+						continue
+					var d1 := 1e9
+					var d2 := 1e9
+					var i1 := 0
+					for i in 7:
+						var dx := x + 0.5 - xs[i]
+						var dy := y + 0.5 - ys[i]
+						var d := dx * dx + dy * dy
+						if d < d1:
+							d2 = d1
+							d1 = d
+							i1 = i
+						elif d < d2:
+							d2 = d
+					var c := img.get_pixel(x, y)
+					var o := offs[i1]
+					c = c.lerp(Color(1, 1, 1, c.a), o) if o > 0.0 else c.lerp(Color(0, 0, 0, c.a), -o)
+					if sqrt(d2) - sqrt(d1) < 0.9:
+						c = c.lerp(Color(0, 0, 0, c.a), 0.2)
+					img.set_pixel(x, y, c)
+
+
+## Mały banknot (np. na podłodze wagonu, 16×8): kształt, kolor, jasny środek, obwódka.
+func _bn_small(b: Dictionary, w: int, h: int) -> Image:
+	var img := new_img(w, h)
+	var shape := str(b.get("shape", ""))
+	var r := _bn_rect(shape, w, h)
+	var poly := _bn_poly(shape, r)
+	var m := _bn_shape_mask(shape, poly, r, w, h)
+	var bb := _bn_bbox(m, w, h)
+	var cols := _bn_colors(str(b.get("color", "")))
+	_bn_fill(img, m, cols, bb)
+	var cen := _bn_centroid(m, w, h)
+	var bg := _bn_mix(cols, 0, cen.x, cen.y, bb)
+	var hi := _bn_hi(bg)
+	var rr := maxi(1, h / 6)
+	if str(b.get("center", "")) == "sign":
+		var ink := _bn_ink(bg, 0.6)
+		for dx in range(-rr, rr + 1):
+			_bn_set(img, m, cen.x + dx, cen.y, ink)
+	else:
+		for dy in range(-rr, rr + 1):
+			for dx in range(-rr, rr + 1):
+				if dx * dx + dy * dy <= (rr + 0.5) * (rr + 0.5):
+					_bn_set(img, m, cen.x + dx, cen.y + dy, hi)
+		_bn_set(img, m, cen.x, cen.y, shade(hi, -0.7))
+	_bn_outline(img, m, cols, bb)
+	return img
 
 
 # =====================================================================

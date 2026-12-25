@@ -801,6 +801,42 @@ func _all_texts(n: Node) -> String:
 	return out
 
 
+## Sekcja banknotów w Kolekcji: tytuł, same obrazki (n banknotów, z własnym pierwszy), poza tytułem i przyciskiem
+## „Własny banknot” żadnego napisu (autorka: bez liczby, bez podpisów, bez zdania wstępu).
+func _check_bn_section(coll: Node, n: int, own: bool) -> void:
+	var grid = coll.find_child("BnGrid", true, false)
+	if coll.find_child("BnTitle", true, false) == null or grid == null:
+		errors.append("kolekcja: brak sekcji banknotów przy %d banknotach" % n)
+		return
+	var want := n + (1 if own else 0)
+	if grid.get_child_count() != want:
+		errors.append("kolekcja: %d obrazków banknotów zamiast %d" % [grid.get_child_count(), want])
+	for c in grid.get_children():
+		if not (c.get_child(0) is TextureRect) or (c.get_child(0) as TextureRect).texture == null:
+			errors.append("kolekcja: banknot bez obrazka (%s)" % c.name)
+		if c.tooltip_text != "" or (c.get_child(0) as Control).tooltip_text != "":
+			errors.append("kolekcja: banknot z dymkiem (%s)" % c.name)
+	if _all_texts(grid) != "":
+		errors.append("kolekcja: podpisy pod banknotami: " + _all_texts(grid))
+	var texts := _all_texts(coll)
+	for bad in ["Znane banknoty", "Czasem w kieszeni", "daleki świat", "×", "Światów jest więcej"]:
+		if texts.find(bad) >= 0:
+			errors.append("kolekcja: zbędny napis przy banknotach: " + bad)
+	# między tytułem banknotów a następną sekcją nic poza tytułem i przyciskiem
+	var started := false
+	for c in coll.get_children():
+		if String(c.name) == "BnTitle":
+			started = true
+			continue
+		if not started:
+			continue
+		if String(c.name) == "BnGrid":
+			break
+		if String(c.name) == "OwnRow" or String(c.name) == "OwnPanel":
+			continue
+		errors.append("kolekcja: zbędny element w sekcji banknotów: %s %s" % [c.name, _all_texts(c).strip_edges()])
+
+
 func _lobby_tour() -> void:
 	main.show_lobby()
 	await _wait(0.5)
@@ -839,36 +875,87 @@ func _lobby_tour() -> void:
 	await key(KEY_ESCAPE)
 	if main.lobby.sub != "":
 		errors.append("Esc nie zamknął Zapisów")
-	# Kolekcja: tylko znane banknoty i poznane przystanki z miniaturą
+	# Kolekcja: banknoty (autorka, 25 grudnia: sekcja od pierwszego banknotu, same obrazki, bez liczby, bez podpisów),
+	# własny banknot, osiągnięcia i poznane przystanki z miniaturą
 	Cond._ensure_meta()
 	var mv2: Dictionary = Game.meta.v2
 	var bk_bn = mv2.bnotes.duplicate(true)
+	var bk_own = mv2.get("bnOwn")
+	var bk_stats = mv2.get("stats", {}).duplicate(true)
 	var bk_j = mv2.journal.duplicate()
-	# 4 podniesione banknoty (autorka, 25 grudnia: kolekcja w meta.v2.bnotes); własne losowanie, żeby nie ruszać reszty wycieczki
-	var bn_rng := RandomNumberGenerator.new()
-	bn_rng.seed = 4
-	var bns := []
-	for i in 4:
-		bns.append(Cond._bn_norm(Cond._bn_roll(bn_rng), "bn%d" % (i + 1)))
-	mv2.bnotes = bns
+	mv2.erase("bnOwn")
+	mv2.bnotes = []
 	mv2.journal = {"mosiadz": 3, "szklo": 1}
 	# odpowiedź autorki: osiągnięcia za głaskanie, widać tylko zdobyte
 	var bk_achv = mv2.get("achv", {}).duplicate()
 	mv2.achv = {"pet20": true}
 	await press_in(main.lobby, "Kolekcja")
 	await _wait(0.2)
-	await shot("lobby_collection")
+	await shot("lobby_collection_empty")
 	var coll = main.lobby._panel_body.get_child(0) if main.lobby._panel_body.get_child_count() > 0 else null
-	if coll == null or not coll.has_method("known_banknotes"):
+	if coll == null or not coll.has_method("banknote_list"):
+		errors.append("brak ekranu kolekcji")
+	elif coll.find_child("BnTitle", true, false) != null or coll.find_child("BnGrid", true, false) != null or _all_texts(coll).find("Banknoty") >= 0:
+		errors.append("kolekcja: sekcja banknotów bez żadnego banknotu")
+	# 4 banknoty w nowym formacie (wszystkie listy autorki: kształt, środek, kolor i gradient, ramka, wzór, nominał, stan)
+	var bns := []
+	for d in [
+		{"cur": "Snowflakes", "minor": "Drops", "words": ["Snow"], "real": false, "shape": "koło", "center": "thing:Snow", "color": "biało-niebieski", "frame": "falbanki", "pattern": "kropki", "nom": 5, "state": "nowy"},
+		{"cur": "Dollar", "minor": "cent", "words": [], "real": true, "shape": "prostokąt", "center": "sign", "color": "zielony", "frame": "kreski", "pattern": "paski", "nom": 20, "state": "zgięty"},
+		{"cur": "Runecrown", "minor": "Gems", "words": ["Rune", "Crown"], "real": false, "shape": "gwiazda", "center": "face", "color": "gradient:czerwony|złoty", "frame": "fale", "pattern": "pętle", "nom": 13, "state": "sklejony taśmą"},
+		{"cur": "Spuds", "minor": "Peels", "words": ["Spud"], "real": false, "shape": "tarcza", "center": "thing:Spud", "color": "gradient:brązowy|ciemny", "frame": "mieszana", "pattern": "kratka", "nom": 1000, "state": "naderwany róg"}]:
+		bns.append(Cond._bn_norm(d, "bn%d" % (bns.size() + 1)))
+	# 2 banknoty: obrazki, własny banknot
+	mv2.bnotes = [bns[0], bns[1]]
+	await press_in(main.lobby, "Kolekcja")
+	await _wait(0.2)
+	coll = main.lobby._panel_body.get_child(0) if main.lobby._panel_body.get_child_count() > 0 else null
+	if coll != null and coll.has_method("banknote_list"):
+		_check_bn_section(coll, 2, false)
+		if coll.find_child("OwnBtn", true, false) == null:
+			errors.append("kolekcja: przy 2 banknotach brak przycisku „Własny banknot”")
+		await press_in(coll, "Własny banknot")
+		await _wait(0.2)
+		await shot("lobby_collection_own")
+		var panel_own = coll.find_child("OwnPanel", true, false)
+		if panel_own == null:
+			errors.append("kolekcja: „Własny banknot” nie otworzył składania")
+		else:
+			var rows_t := _all_texts(panel_own)
+			for w in ["Kształt", "Ramka", "Wzór", "Środek", "Kolor"]:
+				if rows_t.find(w) < 0:
+					errors.append("składanie: brak rzędu " + w)
+			var shape0 := str(coll.own_sel.get("shape", ""))
+			var nb = panel_own.find_child("Own_shape_next", true, false)
+			if nb != null:
+				nb.emit_signal("pressed")
+				await _wait(0.15)
+			var shape1 := str(coll.own_sel.get("shape", ""))
+			if shape1 == shape0:
+				errors.append("składanie: ▶ nie zmienił kształtu")
+			await shot("lobby_collection_own_next")
+			await press_in(panel_own, "Zapisz")
+			await _wait(0.2)
+			if str(Cond.own_banknote().get("shape", "")) != shape1:
+				errors.append("składanie: „Zapisz” nie zapisał własnego banknotu (%s)" % str(Cond.own_banknote()))
+			var grid = coll.find_child("BnGrid", true, false)
+			if grid == null or grid.get_child_count() == 0 or String(grid.get_child(0).name) != "BnOwn":
+				errors.append("kolekcja: własny banknot nie jest pierwszy")
+			if coll.find_child("OwnPanel", true, false) != null:
+				errors.append("kolekcja: składanie zostało otwarte po zapisie")
+	# 4 banknoty i własny: same obrazki, bez liczby i bez zdania wstępu
+	mv2.bnotes = bns
+	await press_in(main.lobby, "Kolekcja")
+	await _wait(0.2)
+	await shot("lobby_collection")
+	coll = main.lobby._panel_body.get_child(0) if main.lobby._panel_body.get_child_count() > 0 else null
+	if coll == null or not coll.has_method("banknote_list"):
 		errors.append("brak ekranu kolekcji")
 	else:
-		if coll.known_banknotes().size() != 4:
-			errors.append("kolekcja: oczekiwano 4 znanych banknotów, jest %d" % coll.known_banknotes().size())
+		_check_bn_section(coll, 4, true)
 		var texts := _all_texts(coll)
 		if texts.find("???") >= 0 or texts.find("Nieznany przystanek") >= 0 or texts.find("Zebrane:") >= 0:
-			errors.append("kolekcja pokazuje nieznane banknoty albo przystanki")
-		if texts.find("Znane banknoty: 4") < 0:
-			errors.append("kolekcja: brak licznika znanych banknotów")
+			errors.append("kolekcja pokazuje nieznane przystanki")
 		if texts.find("Kolejne przystanki poznasz w drodze") < 0:
 			errors.append("kolekcja: brak zdania o kolejnych przystankach")
 		if texts.find("20 pogłaskań") < 0 or texts.find("50 pogłaskań") >= 0:
@@ -877,6 +964,11 @@ func _lobby_tour() -> void:
 	await _wait(0.1)
 	await shot("lobby_collection_stations")
 	mv2.bnotes = bk_bn
+	if bk_own == null:
+		mv2.erase("bnOwn")
+	else:
+		mv2.bnOwn = bk_own
+	mv2.stats = bk_stats
 	mv2.journal = bk_j
 	mv2.achv = bk_achv
 	# Ustawienia i zmiana klawisza
