@@ -1370,6 +1370,25 @@ func _place_keys() -> void:
 		errors.append("T nie przełączył turbo")
 	if Cond.turbo() != t0:
 		Cond.toggle_turbo()
+	# Zwolnienie Z (25 grudnia): bez węzła drzewka nic; z węzłem czas zwalnia, w panelu sama litera klawisza
+	Game.run.eventId = null
+	await key(KEY_Z)
+	if Cond.slow_active():
+		errors.append("Z zwolnił czas bez węzła drzewka")
+	Game.meta.upgrades["x_slow"] = 1
+	await key(KEY_Z)
+	await _wait(0.3)
+	print("SLOW phase=%s on=%s scale=%s tag=%s" % [str(Game.run.phase), str(Cond.slow_active()), str(Cond.time_scale()), str(main.hud._slow_tag.visible)])
+	if not Cond.slow_active() or not is_equal_approx(Cond.time_scale(), float(Data.v2.slow.mul)):
+		errors.append("Z z węzłem nie zwolnił czasu")
+	elif not main.hud._slow_tag.visible or main.hud._slow_tag.text != "Z":
+		errors.append("brak znacznika zwolnienia (litera Z) w panelu")
+	await shot("zwolnienie")
+	Game.run.v2.slowLeft = 0.0
+	Game.meta.upgrades.erase("x_slow")
+	await _wait(0.3)
+	if main.hud._slow_tag.visible:
+		errors.append("znacznik zwolnienia został po jego końcu")
 
 
 

@@ -1610,6 +1610,8 @@ func _input(e: InputEvent) -> void:
 		Ext.toggle_window(-1)
 	elif e.is_action_pressed("turbo"):
 		_toggle_turbo()
+	elif e.is_action_pressed("zwolnienie") and Cond.slow_unlocked():
+		Cond.slow_start()
 	elif e.is_action_pressed("wagon_lewo"):
 		move_place(-1)
 	elif e.is_action_pressed("wagon_prawo"):

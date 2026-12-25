@@ -11,6 +11,7 @@ const LABELS := {
 	"pelny_ekran": "Pełny ekran",
 	"pauza": "Pauza",
 	"turbo": "Przyspieszenie",
+	"zwolnienie": "Zwolnienie",
 	"zapisz": "Zapisz grę",
 	"wagon_lewo": "Poprzedni wagon",
 	"wagon_prawo": "Następny wagon",
@@ -74,9 +75,19 @@ func actions() -> Array:
 		# dźwięki są na razie wyłączone, więc bez klawisza do nich
 		if a == "dzwiek" and Audio.SOUND_OFF:
 			continue
+		# Prompt 31: klawisz zwolnienia dopiero od jego życia
+		if a == "zwolnienie" and not slow_listed():
+			continue
 		if InputMap.has_action(a):
 			out.append({"action": a, "label": LABELS[a], "key": key_text(a)})
 	return out
+
+
+## Zwolnienie Z (autorka, 25 grudnia): na liście klawiszy, gdy jego węzeł widać w drzewku (od 4. życia) albo jest kupiony.
+func slow_listed() -> bool:
+	if Game.meta.is_empty() or not has_node("/root/Prog"):
+		return false
+	return Prog.stage_ok(Prog.node("x_slow"))
 
 
 func key_text(action: String) -> String:
@@ -158,3 +169,25 @@ func load_cfg() -> void:
 			k.alt_pressed = bool(v[3])
 			InputMap.action_erase_events(a)
 			InputMap.action_add_event(a, k)
+	# Akcja, której nie ma w starym pliku (np. zwolnienie, 25 grudnia): gdy gracz dał już jej domyślny klawisz
+	# innej akcji, nowa zostaje bez klawisza (gracz może jej dać inny), żeby nie zabrała mu jego ustawienia.
+	if cf.has_section("keys"):
+		for a in LABELS.keys():
+			if cf.has_section_key("keys", a) or not InputMap.has_action(a):
+				continue
+			for ev in InputMap.action_get_events(a):
+				if ev is InputEventKey and _key_used(a, ev):
+					InputMap.action_erase_events(a)
+					break
+
+
+## Czy ten sam klawisz (z tymi samymi modyfikatorami) ma już inna akcja.
+func _key_used(action: String, ev: InputEventKey) -> bool:
+	for b in LABELS.keys():
+		if b == action or not InputMap.has_action(b):
+			continue
+		for e2 in InputMap.action_get_events(b):
+			if e2 is InputEventKey and e2.physical_keycode == ev.physical_keycode and e2.ctrl_pressed == ev.ctrl_pressed \
+					and e2.shift_pressed == ev.shift_pressed and e2.alt_pressed == ev.alt_pressed:
+				return true
+	return false

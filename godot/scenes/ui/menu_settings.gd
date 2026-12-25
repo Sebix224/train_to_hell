@@ -179,7 +179,8 @@ func _apply_capture(e: InputEventKey) -> void:
 	Settings.rebind(action, e)
 	for a in _key_btns.keys():
 		_key_btns[a].text = Settings.key_text(a)
-	if swapped != "":
+	# Prompt 31: akcji, której nie ma jeszcze na liście (np. zwolnienie przed 4. życiem), nie nazywamy
+	if swapped != "" and _key_btns.has(swapped):
 		_say("%s: %s. Zamienione z: %s (teraz %s)." % [Settings.LABELS.get(action, action), Settings.key_text(action), Settings.LABELS.get(swapped, swapped), Settings.key_text(swapped)])
 	else:
 		_say("%s: %s." % [Settings.LABELS.get(action, action), Settings.key_text(action)])
