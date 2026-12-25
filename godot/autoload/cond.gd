@@ -417,10 +417,14 @@ func _tick_punch(dt: float) -> void:
 		e.t = float(e.t) + dt
 		if float(e.t) >= float(e.dur):
 			v.punching.remove_at(i)
+			var led := ticket_kind(p)   # dioda sprzed skasowania (osiągnięcia niżej)
 			Ext.punch(e.pid, e.get("x"), e.get("y"))
 			maybe_banknote(String(p.get("world", _here_world())), 0.5)
 			_ev("punch", {"pid": e.pid, "done": true})
 			l0_on("punch")
+			# osiągnięcia (autorka, 18 grudnia): skasowane bilety na całą grę; czerwona dioda (gapowicz) to nie bilet
+			if led != "none" and not bool(p.get("ticket", false)):
+				stat_add("tickets")
 			if bool(p.get("scientist", false)):
 				_sci_grab(p)
 				return   # scena czyści listę kasowanych biletów
@@ -1837,6 +1841,8 @@ func machine_start(machine: String, rid: String) -> bool:
 		v.machines[machine].append({"rid": rid, "t": 0.0, "dur": float(e.time)})
 		_ev("machine", {"machine": machine, "rid": rid, "done": false})
 		Bus.sfx.emit("build")
+		if machine == "drukarka" and rid == "wydruk":
+			_print_add()
 		return true
 	return false
 
@@ -4963,18 +4969,23 @@ func monitor_can_print() -> bool:
 
 
 ## Po zbudowaniu maszyny do przekładania książek: wydruk z monitora (słowa na papier) do sprzedaży pasażerom.
+## Okładkę zapisuje machine_start (tak samo, gdy wydruk rusza z okienka maszyny).
 func monitor_print() -> bool:
 	if not monitor_can_print():
 		return false
-	if not machine_start("drukarka", "wydruk"):
-		return false
+	return machine_start("drukarka", "wydruk")
+
+
+## Okładka nowego wydruku do run.v2.printed (ostatnie 30; pusty słownik, gdy autorka nic nie wpisała).
+func _print_add() -> void:
 	var v = _v()
+	if v == null:
+		return
 	var done: Array = v.get("printed", [])
 	done.append(print_pick())
 	while done.size() > 30:
 		done.pop_front()
 	v.printed = done
-	return true
 
 
 ## Autorka (18 grudnia): wydruk to książka, gazeta i inne rzeczy, które wybiera pasażer; widać tylko okładkę
@@ -4982,9 +4993,39 @@ func monitor_print() -> bool:
 func print_pick() -> Dictionary:
 	var v = _v()
 	if v != null and typeof(v.get("monitor")) == TYPE_DICTIONARY and not (v.monitor as Dictionary).is_empty():
-		return {"kind": String(v.monitor.get("kind", "")), "head": String(v.monitor.get("head", ""))}
+		var mc := print_cover(v.monitor)
+		if not mc.is_empty():
+			return mc
+	return print_cover_pick()
+
+
+## Okładka z `story_v2.prints` ({kind, head}); pusty słownik, dopóki listy autorki są puste.
+func print_cover_pick() -> Dictionary:
 	var P: Dictionary = Data.story.get("prints", {})
-	return _mix_sheet(P.get("list", []), P.get("mix", {}), P.get("words", {}), "printSeen")
+	return print_cover(_mix_sheet(P.get("list", []), P.get("mix", {}), P.get("words", {}), "printSeen"))
+
+
+## Sama okładka: rodzaj i tytuł. Pusty słownik, gdy na okładce nie ma ani jednego, ani drugiego (bez pustych stron).
+static func print_cover(sheet) -> Dictionary:
+	if typeof(sheet) != TYPE_DICTIONARY:
+		return {}
+	var c := {"kind": _cover_text(sheet.get("kind")), "head": _cover_text(sheet.get("head"))}
+	return c if c.kind != "" or c.head != "" else {}
+
+
+static func _cover_text(x) -> String:
+	# liczby z JSON to float: tytuł 1984 ma być „1984”, nie „1984.0”
+	if typeof(x) == TYPE_FLOAT and x == floorf(x) and absf(x) < 9.0e15:
+		return str(int(x))
+	return str(x).strip_edges() if typeof(x) in [TYPE_STRING, TYPE_STRING_NAME, TYPE_INT, TYPE_FLOAT] else ""
+
+
+## Okładka ostatniego wydruku (do „Wydruku” w ekwipunku) albo pusty słownik.
+func print_last() -> Dictionary:
+	var v = _v()
+	if v == null or typeof(v.get("printed")) != TYPE_ARRAY or (v.printed as Array).is_empty():
+		return {}
+	return print_cover(v.printed[-1])
 
 
 ## Zdania wypowiedzi po kolei (do „Słuchaj dalej”).
@@ -7882,6 +7923,11 @@ func trade_need(p: Dictionary) -> bool:
 		var pay := maxi(1, int(round(float(w.price) * pn * pax_price_mul(true))))
 		p.need = {"kind": "paper", "item": String(w.item), "n": pn, "price": pay, "t": 45.0}
 		p.needLine = String(_pax_say(["trade", "paper"], "Kupię papier."))
+		# autorka (18 grudnia): wydruk to książka, gazeta albo inna rzecz, którą wybiera pasażer; widać tylko okładkę
+		if String(w.item) == "wydruk":
+			var cv := print_cover_pick()
+			if not cv.is_empty():
+				p.need.cover = cv
 		return true
 	return false
 
@@ -7935,6 +7981,10 @@ func _trade_options(p: Dictionary, out: Dictionary) -> void:
 		var it := String(p.need.item)
 		var have: float = float(Game.run.items.get(it, 0)) if Data.items.has(it) else Ext.inv_count(it)
 		out.options.append({"id": "sell_paper", "label": "%s ×%d (+%s)" % [Data.item_name(it), int(p.need.n), Pal.fmt(int(p.need.price))], "ok": have >= float(p.need.n)})
+		# okładka wydruku, który wybrał pasażer (jedna strona w rozmowie)
+		var cv := print_cover(p.need.get("cover"))
+		if not cv.is_empty():
+			out.cover = cv
 	elif kind == "ebook":
 		out.options.append({"id": "ebook_give", "label": "Daj: %s" % Data.item_name("druk"), "ok": float(Game.run.items.get("druk", 0)) >= 1.0})
 	elif kind == "sell":
@@ -9225,6 +9275,35 @@ func pet_petted() -> void:
 	think("t8")
 	var m = Game.meta.v2
 	m.pets = int(m.get("pets", 0)) + 1
+	achv_check()
+
+
+## Autorka (18 grudnia): zamiast zadań osiągnięcia jak na Steamie, np. 100 skasowanych biletów.
+## Licznik na całą grę (meta.v2.stats, zostaje po śmierci); po każdej zmianie sprawdza osiągnięcia.
+func stat_add(key: String, n: int = 1) -> void:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if typeof(m.get("stats")) != TYPE_DICTIONARY:
+		m.stats = {}
+	m.stats[key] = int(m.stats.get(key, 0)) + n
+	achv_check()
+
+
+## Licznik do osiągnięć: głaskanie w meta.v2.pets (jak w starych zapisach), reszta w meta.v2.stats.
+func stat_value(key: String) -> int:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
+	if key == "pets":
+		return int(m.get("pets", 0))
+	var st = m.get("stats", {})
+	return int(st.get(key, 0)) if typeof(st) == TYPE_DICTIONARY else 0
+
+
+## Osiągnięcia z v2_rules: warunek {"stat": licznik, "n": ile} albo dawny {"pets": ile}. Zdobyte trafiają do meta.v2.achv,
+## bez punktów i bez komunikatu w trakcie gry (widać je tylko w Kolekcji).
+func achv_check() -> void:
+	_ensure_meta()
+	var m: Dictionary = Game.meta.v2
 	if typeof(m.get("achv")) != TYPE_DICTIONARY:
 		m.achv = {}
 	var defs = Data.v2.get("achievements", {})
@@ -9232,9 +9311,11 @@ func pet_petted() -> void:
 		return
 	for id in defs.keys():
 		var d = defs[id]
-		if typeof(d) != TYPE_DICTIONARY or not d.has("pets") or m.achv.has(id):
+		if typeof(d) != TYPE_DICTIONARY or m.achv.has(id):
 			continue
-		if int(m.pets) >= int(d.pets):
+		var stat := String(d.get("stat", "pets" if d.has("pets") else ""))
+		var need := int(d.get("n", d.get("pets", 0)))
+		if stat != "" and need > 0 and stat_value(stat) >= need:
 			m.achv[id] = true
 			_ev("achievement", {"id": String(id), "hidden": true})
 

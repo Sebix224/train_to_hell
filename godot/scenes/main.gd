@@ -2036,6 +2036,9 @@ func _dialog_pick(opt_id: String) -> void:
 	_render_dialog(d)
 
 
+const PrintCover = preload("res://scenes/ui/print_cover.gd")
+
+
 func _render_dialog(d: Dictionary) -> void:
 	_dlg_last = d
 	for c in _dlg_box.get_children():
@@ -2099,6 +2102,10 @@ func _render_dialog(d: Dictionary) -> void:
 	esc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btns.add_child(esc)
 	col.add_child(btns)
+	# autorka (18 grudnia): wydruk, który wybrał pasażer: widać tylko okładkę (jedna strona), obok przycisków
+	var cover := PrintCover.page(d.get("cover"))
+	if cover != null:
+		_dlg_box.add_child(cover)
 	_dlg_box.add_child(col)
 	_dialog.visible = true
 	_fit_stage.call_deferred()

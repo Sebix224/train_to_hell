@@ -1183,6 +1183,10 @@ func _inv() -> Array:
 	if not mats.is_empty():
 		out.append(_section("inv_mat_t", "Zapasy"))
 		out.append({"key": "inv_mats", "sig": str(mats), "make": func(): return _mats_ticket(mats)})
+		# autorka (18 grudnia): przy „Wydruku” okładka ostatniego wydruku (jedna strona); bez tekstu autorki nic
+		var cover: Dictionary = Cond.print_last() if mats.has("wydruk") else {}
+		if not cover.is_empty():
+			out.append({"key": "inv_print", "sig": str(cover), "make": func(): return _print_ticket(cover)})
 	if not open:
 		return out
 	out.append(_section("inv_rc_t", "Łączenie"))
@@ -1274,6 +1278,27 @@ func _mats_ticket(mats: Dictionary) -> Control:
 		cell.add_child(v)
 		grid.add_child(cell)
 	t.add_child(grid)
+	return t
+
+
+const PrintCover = preload("res://scenes/ui/print_cover.gd")
+
+
+## Wydruk w zapasach i jego okładka (jedna strona).
+func _print_ticket(cover: Dictionary) -> Control:
+	var t := K.ticket(true)
+	var row := K.hbox(10)
+	t.add_child(row)
+	var side := K.vbox(2)
+	side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var ic := K.icon("wydruk", 34)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	side.add_child(ic)
+	side.add_child(K.lbl(X.xname("wydruk"), 9, Pal.INK_2))
+	row.add_child(side)
+	var pg := PrintCover.page(cover, 96.0)
+	if pg != null:
+		row.add_child(pg)
 	return t
 
 
