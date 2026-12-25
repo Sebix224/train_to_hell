@@ -148,7 +148,6 @@ func _pet() -> Array:
 				out.append(_note("pet_wait", "Nie masz jeszcze zwierzęcia."))
 			_:
 				out.append(_note("pet_lost", "Nie masz już zwierzęcia."))
-		_pet_mech_rows(out)
 		return out
 	var p: Dictionary = r.pet
 	out.append({"key": "pet_head", "sig": p.kind + "|" + str(p.get("name", "")), "make": func(): return _pet_head(p.kind), "update": _pet_head_update})
@@ -184,7 +183,6 @@ func _pet() -> Array:
 		var can: bool = lvl < mx and float(p.bond) >= cost
 		var sig2 := "%s|%d|%d|%d|%s" % [br, lvl, mx, cost, str(can)]
 		out.append({"key": "psk_" + br, "sig": sig2, "make": func(): return _pet_skill_row(br, lvl, mx, cost, can, br == own)})
-	_pet_mech_rows(out)
 	return out
 
 
@@ -215,37 +213,6 @@ func _pet_skill_row(branch: String, lvl: int, mx: int, cost: int, can: bool, own
 	bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(bt)
 	return t
-
-
-## Maszyna zamiast zwierzęcia (Prompt 12): słabsza wersja jednej umiejętności, wymaga części.
-func _pet_mech_rows(out: Array) -> void:
-	if not Cond.mech_available():
-		return
-	var need := int(Cond._pet_rule("mechParts", 3))
-	var have := int(floor(float(Game.run.items.get("czesci", 0.0))))
-	var kind := String(Game.run.pet.kind) if Game.run.pet != null else String(Game.run.get("petLost", ""))
-	var br := Cond.pet_own_branch(kind)
-	var bname := str(Data.story.get("petSkills", {}).get(br, {}).get("name", br))
-	var lv1 := str(Data.story.get("petSkills", {}).get(br, {}).get("levels", [""])[0])
-	var built := Cond.mech_built()
-	var active := Cond.mech_active()
-	var sig := "%s|%s|%s|%d" % [br, str(built), str(active), have]
-	out.append({"key": "pet_mech", "sig": sig, "make": func():
-		var t := K.ticket(true)
-		var row := K.hbox(10)
-		t.add_child(row)
-		var mid := K.vbox(3)
-		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mid.add_child(K.spread(K.head("Maszyna zamiast zwierzęcia"), K.data_lbl("działa" if active else ("gotowa" if built else "—"))))
-		mid.add_child(K.ink("%s (słabsza wersja): %s Działa, gdy zwierzęcia nie ma przy tobie w wagonie." % [bname, lv1]))
-		row.add_child(mid)
-		if not built:
-			var b := K.btn("%d części" % need, "", _do(func(): Cond.mech_build()))
-			b.disabled = have < need
-			b.tooltip_text = "Części zapasowe: masz %d" % have
-			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(b)
-		return t})
 
 
 func _pet_branch_row(d: Dictionary, branch: String, lvl: int, c: int, ok: bool) -> Control:
@@ -1168,9 +1135,10 @@ func _inv() -> Array:
 	var deck: Array = Ext.deck()
 	out.append(_section("inv_deck_t", "Talia · %d/40" % deck.size()))
 	out.append({"key": "deck", "sig": "%d|%d" % [deck.size(), deck.hash()], "make": func(): return _deck_ticket(deck)})
-	var known: Array = Ext.places_known()
-	out.append(_section("inv_atlas_t", "Atlas · %d miejsc" % known.size()))
-	out.append({"key": "atlas", "sig": str(known.size()), "make": func(): return _atlas(known)})
+	var facs: Array = _atlas_facs()
+	if not facs.is_empty():
+		out.append(_section("inv_atlas_t", "Atlas"))
+		out.append({"key": "atlas", "sig": str(facs.size()), "make": func(): return _atlas(facs)})
 	return out
 
 
@@ -1312,24 +1280,19 @@ func _deck_ticket(deck: Array) -> Control:
 	return t
 
 
-func _atlas(known: Array) -> Control:
-	var v := K.vbox(8)
-	if known.is_empty():
-		var t0 := K.ticket()
-		t0.add_child(K.ink("Rozmawiaj z pasażerami, żeby poznać ich frakcje."))
-		v.add_child(t0)
-		return v
-	var lore: Dictionary = X.content().get("factionLore", {})
-	for f in X.xdata().get("factions", []):
-		var mine := []
-		for pl in known:
-			var pd := X.place(pl)
-			if str(pd.get("faction", "")) == f.id:
-				mine.append(pd)
-		if mine.is_empty():
-			continue
+## Atlas (autorka, 25 grudnia: „Ma być tylko ogólny wygląd i frakcja”): frakcje, których ludzi gracz już poznał:
+## nazwa i dwie osoby w ubraniach tej frakcji. Bez miejsc, liczb i opisów.
+const ATLAS_LOOKS := [
+	{"gender": "f", "age": 1, "skin": 1, "hair": 1, "hairStyle": 1, "top": 0, "topStyle": 0, "pants": 0, "hat": -1, "glasses": 0, "beard": 0},
+	{"gender": "m", "age": 1, "skin": 2, "hair": 2, "hairStyle": 0, "top": 1, "topStyle": 1, "pants": 1, "hat": -1, "glasses": 0, "beard": 0},
+]
+
+
+func _atlas(facs: Array) -> Control:
+	var fl := K.flow(8, 8)
+	for f in facs:
 		var t := K.ticket()
-		var col := K.vbox(3)
+		var col := K.vbox(4)
 		t.add_child(col)
 		var hd := K.hbox(8)
 		var sw := ColorRect.new()
@@ -1337,20 +1300,31 @@ func _atlas(known: Array) -> Control:
 		sw.custom_minimum_size = Vector2(14, 14)
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hd.add_child(sw)
-		hd.add_child(K.head("%s · %d" % [f.name, mine.size()]))
-		var ab := X.ability(f.id)
-		hd.tooltip_text = "Na kartach: %s. %s" % [ab.get("name", ""), ab.get("desc", "")]
-		hd.mouse_filter = Control.MOUSE_FILTER_STOP
+		hd.add_child(K.head(str(f.name)))
 		col.add_child(hd)
-		var ll: Array = lore.get(f.id, [])
-		if not ll.is_empty():
-			col.add_child(K.lbl(str(ll[0]), 12, Pal.INK, "maszyna", true))
-		for pd in mine:
-			var tp := "miasto" if str(pd.get("type", "")) == "miasto" else "wieś"
-			col.add_child(K.ink("• %s (%s): %s" % [str(pd.get("name", "")), tp, str(pd.get("where", ""))]))
-		v.add_child(t)
-	return v
+		var row := K.hbox(6)
+		for lk in ATLAS_LOOKS:
+			var look: Dictionary = (lk as Dictionary).duplicate()
+			look.fac = str(f.id)
+			# Lód lubi duże kapelusze (jak Ext.dress_faction)
+			if str(f.id) == "lod" and str(look.gender) == "f":
+				look.hat = 1
+			row.add_child(K.tex(Sprites.portrait(look, 64), 96))
+		col.add_child(row)
+		fl.add_child(t)
+	return fl
 
+
+## Frakcje z Atlasu: te, z których gracz zna choć jednego pasażera (rozmowa o domu), w kolejności z danych.
+func _atlas_facs() -> Array:
+	var known := {}
+	for pl in Ext.places_known():
+		known[str(X.place(pl).get("faction", ""))] = true
+	var out := []
+	for f in X.xdata().get("factions", []):
+		if known.has(str(f.id)):
+			out.append(f)
+	return out
 
 
 # ================================================================ POMOC (Prompt 5)

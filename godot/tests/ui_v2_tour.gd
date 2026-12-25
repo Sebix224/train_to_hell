@@ -105,7 +105,7 @@ func _setup_state() -> void:
 	if not m.has("stats"):
 		m.stats = {}
 	m.stats["demonVisits"] = 2
-	for kv in [["v_wagons", 2], ["v_auto", 1], ["v_auto_rate", 2], ["x_turbo", 1], ["k_speed", 3], ["k_batch", 1], ["v_drone", 2], ["v_mechdog", 1], ["v_cards_hand", 1], ["v_cards_dmg", 2], ["v_d9", 1], ["m_click", 2], ["v_traveler", 1]]:
+	for kv in [["v_wagons", 2], ["v_auto", 1], ["v_auto_rate", 2], ["x_turbo", 1], ["k_speed", 3], ["k_batch", 1], ["v_drone", 2], ["v_cards_hand", 1], ["v_cards_dmg", 2], ["v_d9", 1], ["m_click", 2], ["v_traveler", 1]]:
 		m.upgrades[kv[0]] = kv[1]
 	Game.start_run({})
 	Cond.ensure()
@@ -1496,7 +1496,7 @@ func _p7_tour(main) -> void:
 	await _wait(0.3)
 	await shot("p7_demon_zabral_czas")
 	r.v2.noCollect = 0.0
-	# 17. przystanek: mężczyzna w niedźwiedzim polarze i zegarek
+	# mężczyzna w niedźwiedzim polarze i zegarek
 	Game.meta.v2.paxTrade = false
 	Game.meta.v2.watch = false
 	# (sam przystanek 17 sprawdza v2_selftest; tu tylko scena, w jeździe i w jasnym wagonie)
@@ -1504,7 +1504,7 @@ func _p7_tour(main) -> void:
 	Cond._bear_arrive()
 	var bpid := int(r.v2.get("bearPid", 0))
 	var bear := Ext._passenger(bpid)
-	check(not bear.is_empty(), "mężczyzna w polarze wsiada na 17. przystanku")
+	check(not bear.is_empty(), "mężczyzna w polarze wsiada")
 	# mniej ludzi w wagonie, a on stoi w pierwszym rzędzie, żeby było widać błysk i „?”
 	for q in r.passengers:
 		if int(q.get("seat", 0)) >= 22 and int(q.id) != bpid:
@@ -2325,22 +2325,6 @@ func _p11_tour(main) -> void:
 	main.set_tab("pet")
 	await _wait(0.4)
 	await shot("p12_zakladka_pies")
-	# --- maszyna zamiast zwierzęcia
-	r.petLost = "dog"
-	r.pet = null
-	Game.meta.upgrades["v_mechdog"] = 1
-	r.items.czesci = 5.0
-	Game.calc()
-	main.refresh_panel(true)
-	await _wait(0.3)
-	var mb := _btn(main, "3 części")
-	if mb != null:
-		mb.emit_signal("pressed")
-	await _wait(0.4)
-	check(Cond.mech_active() and Cond.mech_branch() == "watch", "P12: maszyna zamiast psa (słabsza czujność)")
-	main.refresh_panel(true)
-	await _wait(0.3)
-	await shot("p12_maszyna")
 	main.set_tab("wagon")
 	Game.run.v2.auto.on = auto_p11
 
@@ -2644,7 +2628,7 @@ func _calm(main) -> bool:
 func _odklejenie(main) -> void:
 	var r = Game.run
 	var keep = Data.story.get("memoryScenes", [])
-	Data.story.memoryScenes = [{"what": "Zrzut.", "when": "demon"}]
+	Game.meta.v2.memSeen = []
 	var ch = Data.v2.drift.chance
 	Data.v2.drift.chance = 1.0
 	r.v2.driftN = 0
@@ -2658,8 +2642,12 @@ func _odklejenie(main) -> void:
 	Game.demon_act("remember")
 	await _wait(2.0)
 	await shot("odklejenie_wspomnienie")
-	await _wait(5.0)
-	check(_has_text(main.demon, "Usiądź"), "odklejenie: po wspomnieniu wraca „Usiądź”")
+	await _wait(5.5)
+	check(not _has_text(main.demon, "Wracaj do wagonu"), "odklejenie: najpierw myśl konduktora, demon jeszcze jest")
+	await shot("odklejenie_mysl")
+	await _wait(5.2)
+	check(_has_text(main.demon, "Wracaj do wagonu"), "odklejenie: demona nie ma, można wracać")
+	await shot("odklejenie_pusto")
 	main.hide_demon()
 	r.demon = null
 	r.phase = "travel"

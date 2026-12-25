@@ -22,6 +22,7 @@ func _ready() -> void:
 	# banknoty kładą się same (autorka, 25 grudnia: dużo); tu bez nich, bo każdy położony zmienia losowanie reszty wycieczki
 	# (np. ciekawostka otwiera się w środku sprawdzania klawiszy); banknoty sprawdza ui_v2_tour i tests/extra/r_banknoty.gd
 	Data.v2.banknotes.chance = 0.0
+	Data.v2.curios.chance = 0.0  # wylosowana ciekawostka zasłania ekran i blokuje klawisze (ma własne testy)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			folder = a.substr(7)
@@ -535,9 +536,9 @@ func _xtour() -> void:
 			r.passengers[2].stow = st[0].id
 	for i in 3:
 		Ext._spawn_incident()
-	# pociąg: więzienie i ławki
+	# pociąg: więzienie i chłodnia
 	r.train["wiezienie"] = {"level": 1, "broken": false}
-	r.train["siedzenia"] = {"level": 2, "broken": false}
+	r.train["chlodnia"] = {"level": 2, "broken": false}
 	Game.calc()
 	main.set_tab("wagon")
 	await _wait(0.5)
@@ -897,23 +898,22 @@ func _lobby_tour() -> void:
 		errors.append("brak ekranu kolekcji")
 	elif coll.find_child("BnTitle", true, false) != null or coll.find_child("BnGrid", true, false) != null or _all_texts(coll).find("Banknoty") >= 0:
 		errors.append("kolekcja: sekcja banknotów bez żadnego banknotu")
-	# 4 banknoty w nowym formacie (wszystkie listy autorki: kształt, środek, kolor i gradient, ramka, wzór, nominał, stan)
-	var bns := []
-	for d in [
-		{"cur": "Snowflakes", "minor": "Drops", "words": ["Snow"], "real": false, "shape": "koło", "center": "thing:Snow", "color": "biało-niebieski", "frame": "falbanki", "pattern": "kropki", "nom": 5, "state": "nowy"},
-		{"cur": "Dollar", "minor": "cent", "words": [], "real": true, "shape": "prostokąt", "center": "sign", "color": "zielony", "frame": "kreski", "pattern": "paski", "nom": 20, "state": "zgięty"},
-		{"cur": "Runecrown", "minor": "Gems", "words": ["Rune", "Crown"], "real": false, "shape": "gwiazda", "center": "face", "color": "gradient:czerwony|złoty", "frame": "fale", "pattern": "pętle", "nom": 13, "state": "sklejony taśmą"},
-		{"cur": "Spuds", "minor": "Peels", "words": ["Spud"], "real": false, "shape": "tarcza", "center": "thing:Spud", "color": "gradient:brązowy|ciemny", "frame": "mieszana", "pattern": "kratka", "nom": 1000, "state": "naderwany róg"}]:
-		bns.append(Cond._bn_norm(d, "bn%d" % (bns.size() + 1)))
-	# 2 banknoty: obrazki, własny banknot
-	mv2.bnotes = [bns[0], bns[1]]
+	# 12 banknotów, jakie losuje gra (prawdziwe i z innych światów); własne losowanie, żeby nie ruszać reszty wycieczki
+	mv2.bnotes = []
+	var bn_state := Rng.r.state
+	while mv2.bnotes.size() < 12 and not Cond.banknote_new().is_empty():
+		pass
+	Rng.r.state = bn_state
+	var bns: Array = mv2.bnotes.duplicate(true)
+	# 10 banknotów: obrazki, własny banknot
+	mv2.bnotes = bns.slice(0, 10)
 	await press_in(main.lobby, "Kolekcja")
 	await _wait(0.2)
 	coll = main.lobby._panel_body.get_child(0) if main.lobby._panel_body.get_child_count() > 0 else null
 	if coll != null and coll.has_method("banknote_list"):
-		_check_bn_section(coll, 2, false)
+		_check_bn_section(coll, 10, false)
 		if coll.find_child("OwnBtn", true, false) == null:
-			errors.append("kolekcja: przy 2 banknotach brak przycisku „Własny banknot”")
+			errors.append("kolekcja: przy 10 banknotach brak przycisku „Własny banknot”")
 		await press_in(coll, "Własny banknot")
 		await _wait(0.2)
 		await shot("lobby_collection_own")
@@ -943,7 +943,7 @@ func _lobby_tour() -> void:
 				errors.append("kolekcja: własny banknot nie jest pierwszy")
 			if coll.find_child("OwnPanel", true, false) != null:
 				errors.append("kolekcja: składanie zostało otwarte po zapisie")
-	# 4 banknoty i własny: same obrazki, bez liczby i bez zdania wstępu
+	# 12 banknotów i własny: same obrazki, bez liczby i bez zdania wstępu
 	mv2.bnotes = bns
 	await press_in(main.lobby, "Kolekcja")
 	await _wait(0.2)
@@ -952,7 +952,7 @@ func _lobby_tour() -> void:
 	if coll == null or not coll.has_method("banknote_list"):
 		errors.append("brak ekranu kolekcji")
 	else:
-		_check_bn_section(coll, 4, true)
+		_check_bn_section(coll, 12, true)
 		var texts := _all_texts(coll)
 		if texts.find("???") >= 0 or texts.find("Nieznany przystanek") >= 0 or texts.find("Zebrane:") >= 0:
 			errors.append("kolekcja pokazuje nieznane przystanki")

@@ -956,6 +956,7 @@ func _run_all() -> void:
 	ok(Cond.lab_ok().ok, "sojusznik lekarz uczy robić leki")
 	Ext._inv_add("lisc", 4)
 	Ext._inv_add("fiolka", 1)
+	Cond._give("woda", 1.0)
 	ok(Cond.machine_start("lab", "krople"), "krople z kwiatu w laboratorium")
 	_tick(40.0, 0.5)
 	ok(int(r.v2.meds.get("krople", 0)) == 2, "laboratorium oddało krople")
@@ -1636,12 +1637,12 @@ func _prompt7() -> void:
 		if bool(mp.gapa):
 			gapy += 1
 	ok(gapy > 10 and gapy < 70, "P7: część wsiadających to gapowicze (%d/400)" % gapy)
-	# 17. przystanek: zegarek i handel
+	# mężczyzna w niedźwiedzim polarze: zegarek i handel
 	_fresh()
 	r = Game.run
 	ok(not Cond.trade_unlocked(), "P7: handel z pasażerami zamknięty na starcie")
 	var probe: Dictionary = r.passengers[0]
-	ok(not Cond.trade_need(probe), "P7: bez rozmowy na 17. przystanku nie ma próśb handlowych")
+	ok(not Cond.trade_need(probe), "P7: bez rozmowy z mężczyzną w polarze nie ma próśb handlowych")
 	r.station = 17
 	Cond._bear_arrive()
 	var bear := Ext._passenger(int(r.v2.bearPid))
@@ -2066,14 +2067,11 @@ func _lives_table() -> void:
 	ok(not Cond.make_traitor(p, "chat"), "Zdrajcy: kolejni dopiero po pierwszym")
 	Cond._v().trFirst = true
 	ok(Cond.make_traitor(p, "chat") and Cond.traveler_ok(), "Życia: zdrajcy i podróżnik od 3. życia")
-	# mężczyzna w niedźwiedzim polarze od 4. życia
-	_life(3)
+	# mężczyzna w niedźwiedzim polarze od 1. życia (autorka, 25 grudnia: przed pierwszym demonem)
+	_life(1)
 	r.v2.erase("bearPid")
 	Cond._bear_arrive()
-	ok(int(r.v2.get("bearPid", 0)) == 0, "Życia: w 3. życiu nie ma mężczyzny w niedźwiedzim polarze")
-	_life(4)
-	Cond._bear_arrive()
-	ok(int(r.v2.get("bearPid", 0)) != 0, "Życia: mężczyzna w niedźwiedzim polarze od 4. życia")
+	ok(int(r.v2.get("bearPid", 0)) != 0, "Życia: mężczyzna w niedźwiedzim polarze od 1. życia")
 	# kartki o zdrajcach i o zupie od 3. życia
 	_life(1)
 	var nf: Dictionary = Game.meta.v2.found
@@ -3070,27 +3068,14 @@ func _prompt12() -> void:
 	Cond.on_pet_stop("safe")
 	Data.v2.pet.parts = pr
 	ok(float(r.items.get("czesci", 0.0)) > c0, "P12: poz. 4 królik rozpoznaje przydatne części")
-	# --- maszyna zamiast zwierzęcia: słabsza wersja jednej umiejętności, wymaga części
+	# maszyny zamiast zwierzęcia nie ma (autorka, 25 grudnia); wydane punkty wracają
 	_fresh({"m_pet": 1})
-	r = Game.run
-	ok(not Cond.mech_available(), "P12: maszyna dopiero po ulepszeniu")
-	Game.meta.upgrades["v_mechdog"] = 1
-	r.items.czesci = 1.0
-	ok(not Cond.mech_build(), "P12: maszyna wymaga części")
-	r.items.czesci = 5.0
-	ok(Cond.mech_build() and Cond.mech_built() and not Cond.mech_active(), "P12: maszyna zbudowana, działa, gdy brakuje zwierzęcia")
-	r.petLost = String(r.pet.kind)
-	r.pet = null
-	ok(Cond.mech_active() and Cond.mech_branch() == "watch" and Cond.pet_power("watch") == 1 and Cond.pet_power("hunt") == 0, "P12: maszyna za psa: słabsza czujność")
-	var hits := 0
-	var all := 0
-	for p in r.passengers:
-		p.liar = true
-		all += 1
-	for e in Game.view().passengers:
-		if int(e.get("stress", 0)) > 0:
-			hits += 1
-	ok(hits > 0 and hits < all, "P12: maszyna wyczuwa tylko część ludzi (%d/%d)" % [hits, all])
+	var e0 := int(Game.meta.echoes)
+	Game.meta.upgrades["v_mechdog"] = 2
+	Prog.refund_hidden()
+	ok(not Game.meta.upgrades.has("v_mechdog") and int(Game.meta.echoes) > e0, "P12: maszyna zamiast zwierzęcia usunięta, punkty wracają")
+	Game.run.pet = null
+	ok(Cond.pet_power("watch") == 0, "P12: bez zwierzęcia nie ma czujności")
 
 
 # ---------------------------------------------------------------- Prompt 24: punkty bez wiedzy gracza

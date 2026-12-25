@@ -429,190 +429,69 @@
   }
  },
  "banknotes": {
-  "_": "Autorka (SCHEMATY.md pkt 9, 17 i 25 grudnia): banknoty kolekcjonerskie bez historii i bez opisów, liczy się tylko wygląd. Gra losuje po jednej pozycji z każdej listy. real: prawdziwe waluty (na środku znak waluty i liczba); invented: waluty autorki (pl: nazwa po polsku, name: waluta, minor: drobne, word: słowo do sklejania nowych walut, thing: rzecz na środek, color: kolor pasujący do słowa). Autorka może dopisywać i skreślać pozycje na listach; nowa pozycja wyglądu (kształt, ramka, wzór, stan, rzecz, kolor) potrzebuje rysunku.",
+  "_": "Autorka (SCHEMATY.md pkt 9, 17 i 25 grudnia): banknoty kolekcjonerskie bez historii i bez opisów, liczy się tylko wygląd. real: nasze prawdziwe waluty, każdy nominał raz, wygląd stały i podobny do prawdziwego (Sprites.BN_REAL), nigdy losowy. currencies: waluty innych światów (pl: nazwa po polsku, name: nazwa na banknocie); każda nazwa to jedna osobna waluta, nic się nie skleja; own true: nazwa autorki, own false: propozycja Claude'a podobna do nazwy autorki (jak Korony, Insygnia, Berło), do skreślenia; thing: rzecz z nazwy, która może być na środku; myth: na środku zawsze postać mityczna, dopóki są. myths: postacie mityczne (każda raz). Nowa pozycja wyglądu potrzebuje rysunku. Drobne: na później (autorka).",
   "real": [
-   {
-    "name": "Złoty",
-    "minor": "grosz",
-    "sign": "zł",
-    "color": "złoty"
-   },
-   {
-    "name": "Dollar",
-    "minor": "cent",
-    "sign": "$",
-    "color": "zielony"
-   },
-   {
-    "name": "Euro",
-    "minor": "cent",
-    "sign": "€",
-    "color": "niebieski"
-   },
-   {
-    "name": "Yen",
-    "minor": "sen",
-    "sign": "¥",
-    "color": "czerwono-biały"
-   }
+   {"name": "Złoty", "sign": "zł", "noms": [10, 20, 50, 100, 200, 500]},
+   {"name": "Euro", "sign": "€", "noms": [5, 10, 20, 50, 100, 200, 500]},
+   {"name": "Dollar", "sign": "$", "noms": [1, 2, 5, 10, 20, 50, 100]},
+   {"name": "Yen", "sign": "¥", "noms": [1000, 2000, 5000, 10000]}
   ],
-  "invented": [
-   {
-    "pl": "Lu",
-    "name": "Lu",
-    "minor": "Lits",
-    "word": "Lu",
-    "thing": "",
-    "color": "fioletowy"
-   },
-   {
-    "pl": "Śnieżki",
-    "name": "Snowflakes",
-    "minor": "Drops",
-    "word": "Snow",
-    "thing": "płatek śniegu",
-    "color": "biało-niebieski"
-   },
-   {
-    "pl": "Koniczyny",
-    "name": "Clovers",
-    "minor": "Leaflets",
-    "word": "Clover",
-    "thing": "koniczyna",
-    "color": "zielony"
-   },
-   {
-    "pl": "Morskie rybki",
-    "name": "Seafry",
-    "minor": "Scales",
-    "word": "Fry",
-    "thing": "ryba",
-    "color": "morski"
-   },
-   {
-    "pl": "Czerwona Runa",
-    "name": "Red Runes",
-    "minor": "Marks",
-    "word": "Rune",
-    "thing": "runa",
-    "color": "czerwony"
-   },
-   {
-    "pl": "Żyła",
-    "name": "Veins",
-    "minor": "Beats",
-    "word": "Vein",
-    "thing": "serce",
-    "color": "bordowy"
-   },
-   {
-    "pl": "Liście Dębu",
-    "name": "Oakleaves",
-    "minor": "Acorns",
-    "word": "Oak",
-    "thing": "liść dębu",
-    "color": "brązowo-zielony"
-   },
-   {
-    "pl": "Yin i yang",
-    "name": "Yinyang",
-    "minor": "Dots",
-    "word": "Yinyang",
-    "thing": "yin i yang",
-    "color": "czarno-biały"
-   },
-   {
-    "pl": "Korony",
-    "name": "Crowns",
-    "minor": "Gems",
-    "word": "Crown",
-    "thing": "korona",
-    "color": "złoty"
-   },
-   {
-    "pl": "Kostki",
-    "name": "Dice",
-    "minor": "Pips",
-    "word": "Dice",
-    "thing": "kość do gry",
-    "color": "kość słoniowa"
-   },
-   {
-    "pl": "Izuna",
-    "name": "Izuna",
-    "minor": "Tails",
-    "word": "Izuna",
-    "thing": "lis",
-    "color": "rudy"
-   },
-   {
-    "pl": "Miedziaki",
-    "name": "Coppers",
-    "minor": "Bits",
-    "word": "Copper",
-    "thing": "",
-    "color": "miedziany"
-   },
-   {
-    "pl": "Mity",
-    "name": "Myths",
-    "minor": "Tales",
-    "word": "Myth",
-    "thing": "",
-    "color": "fioletowy"
-   },
-   {
-    "pl": "Plastik",
-    "name": "Plastic",
-    "minor": "Chips",
-    "word": "Plastic",
-    "thing": "",
-    "color": "różowy"
-   },
-   {
-    "pl": "Ziemniaki",
-    "name": "Spuds",
-    "minor": "Peels",
-    "word": "Spud",
-    "thing": "ziemniak",
-    "color": "brązowy"
-   }
+  "currencies": [
+   {"pl": "Lu", "name": "Lu", "own": true},
+   {"pl": "Mo", "name": "Mo", "own": false},
+   {"pl": "Ki", "name": "Ki", "own": false},
+   {"pl": "Śnieżki", "name": "Snowflakes", "own": true, "thing": "płatek śniegu"},
+   {"pl": "Sople", "name": "Icicles", "own": false},
+   {"pl": "Szrony", "name": "Frosts", "own": false},
+   {"pl": "Koniczyny", "name": "Clovers", "own": true, "thing": "koniczyna"},
+   {"pl": "Paprocie", "name": "Ferns", "own": false},
+   {"pl": "Osty", "name": "Thistles", "own": false},
+   {"pl": "Morskie rybki", "name": "Seafry", "own": true, "thing": "ryba"},
+   {"pl": "Muszle", "name": "Shells", "own": false},
+   {"pl": "Koralowce", "name": "Corals", "own": false},
+   {"pl": "Czerwona Runa", "name": "Red Runes", "own": true, "thing": "runa"},
+   {"pl": "Glify", "name": "Glyphs", "own": false},
+   {"pl": "Sygile", "name": "Sigils", "own": false},
+   {"pl": "Żyła", "name": "Veins", "own": true, "thing": "serce"},
+   {"pl": "Tętna", "name": "Pulses", "own": false},
+   {"pl": "Arterie", "name": "Arteries", "own": false},
+   {"pl": "Liście Dębu", "name": "Oakleaves", "own": true, "thing": "liść dębu"},
+   {"pl": "Kora", "name": "Barks", "own": false},
+   {"pl": "Szyszki", "name": "Pinecones", "own": false},
+   {"pl": "Yin i yang", "name": "Yinyang", "own": true, "thing": "yin i yang"},
+   {"pl": "Dzień i noc", "name": "Daynight", "own": false},
+   {"pl": "Słońce i księżyc", "name": "Sunmoon", "own": false},
+   {"pl": "Korony", "name": "Crowns", "own": true, "thing": "korona"},
+   {"pl": "Insygnia", "name": "Insignia", "own": true},
+   {"pl": "Berło", "name": "Scepters", "own": true},
+   {"pl": "Kostki", "name": "Dice", "own": true, "thing": "kość do gry"},
+   {"pl": "Domina", "name": "Dominoes", "own": false},
+   {"pl": "Żetony", "name": "Tokens", "own": false},
+   {"pl": "Izuna", "name": "Izuna", "own": true, "thing": "lis"},
+   {"pl": "Kitsune", "name": "Kitsune", "own": false},
+   {"pl": "Tanuki", "name": "Tanuki", "own": false},
+   {"pl": "Miedziaki", "name": "Coppers", "own": true},
+   {"pl": "Blaszki", "name": "Tins", "own": false},
+   {"pl": "Cynki", "name": "Zincs", "own": false},
+   {"pl": "Metalówki", "name": "Metals", "own": true},
+   {"pl": "Mity", "name": "Myths", "own": true, "myth": true},
+   {"pl": "Legendy", "name": "Legends", "own": false, "myth": true},
+   {"pl": "Baśnie", "name": "Fables", "own": false, "myth": true},
+   {"pl": "Plastik", "name": "Plastic", "own": true},
+   {"pl": "Winyle", "name": "Vinyls", "own": false},
+   {"pl": "Nylony", "name": "Nylons", "own": false},
+   {"pl": "Ziemniaki", "name": "Spuds", "own": true, "thing": "ziemniak"},
+   {"pl": "Rzepy", "name": "Turnips", "own": false},
+   {"pl": "Buraki", "name": "Beets", "own": false},
+   {"pl": "Orzech", "name": "Nuts", "own": true, "thing": "orzech"},
+   {"pl": "Żołędzie", "name": "Acorns", "own": false},
+   {"pl": "Kasztany", "name": "Chestnuts", "own": false}
   ],
-  "shapes": [
-   "prostokąt",
-   "kwadrat",
-   "trójkąt",
-   "koło",
-   "owal",
-   "liść",
-   "sześciokąt",
-   "kropla",
-   "gwiazda",
-   "tarcza",
-   "bilet ze ściętym rogiem"
-  ],
-  "frames": [
-   "falbanki",
-   "kropki",
-   "kreski",
-   "fale",
-   "brak",
-   "mieszana"
-  ],
-  "patterns": [
-   "kropki",
-   "paski",
-   "kratka",
-   "pętle",
-   "brak"
-  ],
-  "states": [
-   "nowy",
-   "zgięty",
-   "naderwany róg",
-   "sklejony taśmą",
-   "pogniecione"
-  ]
+  "myths": ["smok", "jednorożec", "feniks", "syrena", "meduza", "minotaur", "gryf", "cyklop", "pegaz", "kraken", "sfinks", "wilkołak", "faun"],
+  "shapes": ["prostokąt", "prostokąt pionowy", "prostokąt na skos", "skrawek", "kwadrat", "trójkąt", "koło", "owal", "liść", "sześciokąt", "kropla", "gwiazda", "tarcza", "bilet ze ściętym rogiem"],
+  "frames": ["falbanki", "kropki", "kreski", "fale", "brak", "mieszana"],
+  "patterns": ["kropki", "paski", "kratka", "pętle", "brak"],
+  "states": ["nowy", "zgięty", "naderwany róg", "sklejony taśmą", "pogniecione"]
  },
  "trader": {
   "greet": [
@@ -669,7 +548,14 @@
    "„Nowy dzień.”"
   ]
  },
- "memoryScenes": [],
+ "memoryScenes": [
+  {
+   "id": "szachy",
+   "when": "demon",
+   "what": "Park. Starszy mężczyzna ogrywa konduktora w szachy i opowiada, jak poznał żonę: ona miała 20 lat, on 23, grała w szachy z jego kolegą, a ludzie stali i komentowali.",
+   "thought": "Ciekawe, czy będę musiał grać w szachy…"
+  }
+ ],
  "memories": {
   "title": "Wspomnienia",
   "pages": [
@@ -1037,7 +923,7 @@
   },
   "bear": {
    "name": "Mężczyzna w niedźwiedzim polarze",
-   "board": "Na 17. przystanku wsiada mężczyzna w ciężkim, długim polarze z niedźwiedzia. Kaptur z niedźwiedziej sierści opada mu na oczy. Przy jego piersi coś błyszczy.",
+   "board": "Wsiada mężczyzna w ciężkim, długim polarze z niedźwiedzia. Kaptur z niedźwiedziej sierści opada mu na oczy. Przy jego piersi coś błyszczy.",
    "seen": "Przy polarze mężczyzny coś błyszczy. To zegarek na łańcuszku.",
    "ask": "Skąd pan ma tak cenną rzecz? Mogę się jej przyjrzeć?",
    "free": "Nic nie jest za darmo.",
@@ -1779,8 +1665,7 @@
   "bagOpen": "W walizce: {items}.",
   "leaves": "Ukryte liście kwiatu ×{n}.",
   "parts": "Przydatne części ×{n}.",
-  "floor": "Z podłogi: {item} ×{n}.",
-  "mech": "Maszyna zamiast zwierzęcia: słabsza wersja jednej umiejętności. Wymaga części."
+  "floor": "Z podłogi: {item} ×{n}."
  },
  "factionFashion": {
   "woda": "Modne są falbany i długie ubrania z warstwami. Spodnie do kostek, ale do kolan z tkaniny w innym kolorze albo z delikatną, prześwitującą powłoką na całych spodniach. Lubią kolory morskie, głównie niebieskie, z szarym, złoto jako akcent i gradienty jak na muszlach. Delikatne dodatki do strojów.",

@@ -82,7 +82,7 @@ func run(t) -> void:
 	Game.calc()
 	var flat := float(Cond.pax_rule("fareFlat", 0.0))
 	var fare0 := float(Game.S.fareMul)
-	var want: float = Game.om("fare", 1.0) * (1.0 + 0.4 * Game.part_l("automat")) * flat
+	var want: float = Game.om("fare", 1.0) * flat
 	t.ok(flat > 0.0 and is_equal_approx(fare0, want), "Szacunek: bilety ze stałym mnożnikiem fareFlat (%s)" % str(fare0))
 
 	# --- Przepuść, Wyrzuć, wyrzucenie z notesu, oskarżenie, zignorowane sprawy: nic o szacunku

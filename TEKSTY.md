@@ -2,6 +2,16 @@
 
 Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a tam, gdzie stoi tekst Claude'a, możesz go podmienić na swój. Jak zapisać każdą rzecz, pokazują wzory w SCHEMATY.md (numer punktu jest przy każdej pozycji).
 
+## Teraz napisz te 3
+
+1. **Kłamstwa gapowiczów (3–5 zdań).** Ktoś jedzie bez biletu i kłamie, dlaczego. Mają pasować i do kobiety, i do mężczyzny. Wzór: „Bilet wypadł mi przez okno, naprawdę.”
+2. **Rozmowy w tle (3 rozmowy po 2–4 zdania).** Dwoje pasażerów gada między sobą, a gracz podsłuchuje. Wzór: „Znowu nie spałam.” / „Kto tu śpi.”
+3. **Zdanie zaufania (1–3 zdania).** Pasażer zgadza się pomagać konduktorowi. Osobno dla kobiety i dla mężczyzny. Wzór: „Nie ufam tobie. Ale temu pociągowi jeszcze mniej.”
+
+Wzory są tylko po to, żeby było widać, o co chodzi; nie ma ich w grze. Reszta listy niżej poczeka, następne 3 podam, gdy te będą gotowe.
+
+## Cała lista (na później)
+
 ### Od początku gry (samouczek i 1. życie)
 
 **1. Światy**
@@ -19,11 +29,11 @@ Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a
 - Teraz w grze: 14 historii. Tylko 3 z nich to kłamstwa i wszystkie trzy są o Bone Station, więc kłamcę łatwo poznać. 26 innych historii wyłączono, bo przeczyły fabule.
 
 **3. Banknoty**
-- Kiedy: od 1. życia. Banknot leży na podłodze wagonu albo na peronie i gracz musi go kliknąć (ok. 110 na grę).
-- Co napisać: nic. Możesz dopisać rzeczy na środek dla Lu, Coppers, Myths i Plastic oraz pozycje do najkrótszych list (wzory w tle, stany, ramki).
+- Kiedy: od 1. życia. Banknot leży na podłodze wagonu albo na peronie i gracz musi go kliknąć (razem 100).
+- Co napisać: nic; możesz skreślić podobne nazwy walut od Claude'a.
 - Ile: —
 - Wzór: pkt 9.
-- Teraz w grze: twoje waluty i listy wyglądu, własny banknot i osiągnięcia (od 25 grudnia). Wygląd czeka na twoją zgodę.
+- Teraz w grze: gotowe, wygląd czeka na twoją zgodę.
 
 **4. Rozmowy w tle**
 - Kiedy: od 1. życia, w czasie jazdy, gdy gracz jest w wagonie, mniej więcej co pół minuty do minuty (przy omenie „cisza” trzy razy rzadziej). Na dolnym pasku widać pierwsze zdanie, a „Słuchaj dalej” pokazuje następne.
@@ -86,7 +96,7 @@ Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a
 - Co napisać: przy każdym wspomnieniu jedno zdanie o tym, co widać, i kiedy ma przyjść (rozmowa z demonem, okno, sen, omdlenie albo obojętnie); gracz tego zdania nie zobaczy, a wspomnienie nie może zdradzać niczego, co gracz poznaje później.
 - Ile: ok. 20 (ok. 2 na życie; najmniej 11, czyli jedno na życie).
 - Wzór: pkt 12 (tam są też 4 pytania do decyzji).
-- Teraz w grze: brak. Jedyne wspomnienie to bar na początku gry. Odklejenie przy stole demona już działa, ale pojawi się dopiero przy pierwszym opisanym wspomnieniu.
+- Teraz w grze: bar na początku gry i szachy przy stole demona (animacja to na razie zaślepka). Twoje wspomnienia 1–8 są zapisane w pkt 12.
 
 ### Od 2. życia
 

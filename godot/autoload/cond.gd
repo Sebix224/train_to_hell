@@ -39,7 +39,7 @@ func _ensure_meta() -> void:
 		if not m.v2.has(k):
 			m.v2[k] = defs[k]
 	# banknoty (autorka, 25 grudnia): kolekcja w meta.v2.bnotes; stare zapisy zamieniają się raz
-	if typeof(m.v2.get("bnotes")) != TYPE_ARRAY:
+	if typeof(m.v2.get("bnotes")) != TYPE_ARRAY or int(m.v2.get("bnVer", 0)) != BN_VER:
 		_bn_migrate(m.v2)
 	_journal_fix_old(m.v2)
 	# życie 0 (samouczek z duchem): stare zapisy, już po pierwszych przystankach, do niego nie wracają
@@ -2658,24 +2658,6 @@ func banknotes() -> Dictionary:
 	return out
 
 
-## Wymyślona waluta autorki o tym słowie (pole word, np. „Snow”): {pl, name, minor, word, thing, color}; {} gdy brak.
-## Środek "thing:<słowo>" to rzecz tego słowa (pole thing, np. „płatek śniegu”).
-func banknote_word(word: String) -> Dictionary:
-	for e in _bn_items("invented"):
-		if typeof(e) == TYPE_DICTIONARY and str(e.get("word", "")) == word:
-			return e.duplicate()
-	return {}
-
-
-## Autorka: nowa waluta sklejona z 2 albo 3 słów (Snow + Rune = Snowrune, Oak + Fry = Oakfry): pierwsza litera
-## wielka, reszta małe.
-func banknote_glue(words: Array) -> String:
-	var s := ""
-	for w in words:
-		s += str(w)
-	return s.substr(0, 1).to_upper() + s.substr(1).to_lower()
-
-
 ## Nowy banknot w kolekcji (gracz podniósł go z podłogi albo z peronu): zasada bez powtórek, licznik do osiągnięć.
 ## pre: banknot wylosowany z zasadą bez powtórek, gdy się kładł; do kolekcji trafia dokładnie ten, który leżał
 ## (naraz leży najwyżej jeden, więc kolekcja od tamtej chwili się nie zmieniła). Bez pre losuje nowy.
@@ -2696,12 +2678,7 @@ func banknote_new(pre: Dictionary = {}) -> Dictionary:
 
 ## Banknot do zapisu: stała kolejność pól i właściwe typy.
 func _bn_norm(b: Dictionary, id: String) -> Dictionary:
-	var words := []
-	var bw = b.get("words", [])
-	if typeof(bw) == TYPE_ARRAY:
-		for w in bw:
-			words.append(str(w))
-	return {"id": id, "cur": str(b.get("cur", "")), "minor": str(b.get("minor", "")), "words": words, "real": bool(b.get("real", false)),
+	return {"id": id, "cur": str(b.get("cur", "")), "real": bool(b.get("real", false)),
 		"shape": str(b.get("shape", "")), "center": str(b.get("center", "")), "color": str(b.get("color", "")),
 		"frame": str(b.get("frame", "")), "pattern": str(b.get("pattern", "")), "nom": int(b.get("nom", 1)), "state": str(b.get("state", ""))}
 
@@ -2755,18 +2732,28 @@ func _bn_worst(c: Dictionary, idx: Array, n: int, limit: int) -> Vector2i:
 
 
 ## Zasada bez powtórek (autorka): nowy banknot może mieć najwyżej maxShared z 8 cech takich samych jak każdy banknot
-## w kolekcji. Losuje do `tries` kandydatów i bierze pierwszego, który ją spełnia. Gdy żaden (kolekcja bardzo duża),
-## bierze tego, który ma najmniej cech wspólnych (minimalna łata, żeby banknoty nie przestały się pojawiać).
+## w kolekcji (wzór, kolor i kształt mogą się powtarzać), nigdy tego samego obrazka na środku ani tej samej waluty
+## z tym samym nominałem. Prawdziwe: każdy nominał raz. {} gdy kolekcja jest pełna (24 prawdziwe + invented).
 func _bn_make(rng: RandomNumberGenerator, list: Array) -> Dictionary:
-	var limit := int(_rule(["banknotes", "maxShared"], 2))
+	var ctx := _bn_ctx(list)
+	var real: Array = ctx.real
+	var left := maxi(0, int(ctx.left))
+	if (ctx.curs as Array).is_empty():
+		left = 0
+	if real.size() + left <= 0:
+		return {}
+	if rng.randi_range(1, real.size() + left) <= real.size():
+		return _bn_real(_bn_one(rng, real))
+	var limit := int(_rule(["banknotes", "maxShared"], 3))
 	var idx := _bn_index(list)
-	var ctx := _bn_ctx()
 	var best := {}
 	var best_w := Vector2i(1 << 20, 1 << 20)
 	for t in maxi(1, int(_rule(["banknotes", "tries"], 300))):
 		var c := _bn_roll(rng, ctx)
 		if c.is_empty():
 			return {}
+		if (ctx.pairs as Dictionary).has("%s|%d" % [c.cur, int(c.nom)]):
+			continue
 		var w := _bn_worst(c, idx, list.size(), limit)
 		if w.x <= limit:
 			return c
@@ -2774,6 +2761,19 @@ func _bn_make(rng: RandomNumberGenerator, list: Array) -> Dictionary:
 			best = c
 			best_w = w
 	return best
+
+
+## Prawdziwy banknot [waluta, nominał]: stały wygląd (Sprites.BN_REAL).
+func _bn_real(e: Array) -> Dictionary:
+	return {"cur": str(e[0]), "real": true, "shape": "prostokąt", "center": "real", "color": "", "frame": "brak", "pattern": "brak", "nom": int(e[1]), "state": "nowy"}
+
+
+## Ile banknotów jest w całej grze (tyle da się zebrać).
+func banknote_total() -> int:
+	var n := int(_rule(["banknotes", "invented"], 76))
+	for e in _bn_items("real"):
+		n += (e.get("noms", []) as Array).size()
+	return n
 
 
 func _bn_one(rng: RandomNumberGenerator, arr: Array):
@@ -2800,32 +2800,37 @@ func _bn_weighted(rng: RandomNumberGenerator, weights: Array) -> int:
 	return last
 
 
-## Listy autorki i liczby z v2_rules, raz na całe losowanie (kandydatów bywa dużo).
-const BN_KINDS := ["invented", "glued2", "glued3", "real"]
-
-
-func _bn_ctx() -> Dictionary:
-	var words := []
-	for e in _bn_items("invented"):
-		if typeof(e) == TYPE_DICTIONARY and str(e.get("word", "")) != "":
-			words.append(e)
-	var kinds = _rule(["banknotes", "kinds"], {})
-	if typeof(kinds) != TYPE_DICTIONARY:
-		kinds = {}
-	var kw := []
-	for k in BN_KINDS:
-		kw.append(float(kinds.get(k, 0.0)))
+## Listy autorki i liczby z v2_rules, raz na całe losowanie, i to, czego w kolekcji jeszcze nie ma: prawdziwe nominały,
+## waluty (najwyżej perCur banknotów jednej), postacie mityczne i rzeczy na środek (każda raz).
+func _bn_ctx(list: Array = []) -> Dictionary:
+	var have := {}
+	var pairs := {}
+	var centers := {}
+	var inv := 0
+	for b in list:
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		var cn := str(b.get("cur", ""))
+		have[cn] = int(have.get(cn, 0)) + 1
+		pairs["%s|%d" % [cn, int(b.get("nom", 0))]] = true
+		centers[str(b.get("center", ""))] = true
+		if not bool(b.get("real", false)):
+			inv += 1
+	var real := []
+	for e in _bn_items("real"):
+		for n in e.get("noms", []):
+			if not pairs.has("%s|%d" % [str(e.name), int(n)]):
+				real.append([str(e.name), int(n)])
+	var per := int(_rule(["banknotes", "perCur"], 2))
+	var curs := _bn_items("currencies").filter(func(e): return int(have.get(str(e.get("name", "")), 0)) < per)
+	var myths := _bn_items("myths").filter(func(m): return not centers.has("myth:" + str(m)))
 	var noms := []
-	for n in _rule(["banknotes", "nominals"], [1, 2, 5, 10, 20, 50, 100, 500, 1000]):
-		noms.append(int(n))
-	var odd := []
-	for n in _rule(["banknotes", "odd"], []):
-		odd.append(int(n))
+	for k in ["nominals", "odd"]:
+		for n in _rule(["banknotes", k], []):
+			noms.append(int(n))
 	# stan (autorka: pogniecione rzadkie): waga z v2_rules.banknotes.states, reszta stanów po równo
 	var states := _bn_items("states")
 	var rare = _rule(["banknotes", "states"], {})
-	if typeof(rare) != TYPE_DICTIONARY:
-		rare = {}
 	var fixed := 0.0
 	var free := 0
 	for st in states:
@@ -2834,112 +2839,69 @@ func _bn_ctx() -> Dictionary:
 		else:
 			free += 1
 	var each := maxf(0.0, 1.0 - fixed) / float(maxi(1, free))
-	var sw := []
-	for st in states:
-		sw.append(float(rare[str(st)]) if rare.has(str(st)) else each)
-	return {"real": _bn_items("real"), "words": words, "kinds": kw, "noms": noms, "nomsOdd": noms + odd,
-		"shapes": _bn_items("shapes"), "frames": _bn_items("frames"), "patterns": _bn_items("patterns"), "states": states, "stateW": sw,
-		"face": float(_rule(["banknotes", "face"], 0.5)), "grad": float(_rule(["banknotes", "gradient"], 0.5))}
+	var sw := states.map(func(st): return float(rare[str(st)]) if rare.has(str(st)) else each)
+	var shapes := _bn_items("shapes")
+	var hw = _rule(["banknotes", "shapeW"], {})
+	return {"real": real, "left": int(_rule(["banknotes", "invented"], 76)) - inv, "curs": curs, "pairs": pairs, "centers": centers, "myths": myths, "noms": noms,
+		"shapes": shapes, "shapeW": shapes.map(func(x): return float(hw.get(str(x), 1.0))), "frames": _bn_items("frames"), "patterns": _bn_items("patterns"),
+		"states": states, "stateW": sw, "colors": Sprites.BN_COLORS.keys().filter(func(x): return x != "ciemny"),
+		"face": float(_rule(["banknotes", "face"], 0.62)), "grad": float(_rule(["banknotes", "gradient"], 0.5))}
 
 
-## Kolor (autorka: pasujący do słowa albo gradient): kolor jednego ze słów waluty albo gradient z kolorów słów;
-## przy jednym kolorze gradient od niego do ciemniejszego.
-func _bn_color(rng: RandomNumberGenerator, colors: Array, grad: float) -> String:
-	var cs := []
-	for c in colors:
-		if str(c) != "" and not cs.has(str(c)):
-			cs.append(str(c))
-	if cs.is_empty():
-		return ""
-	if rng.randf() >= grad:
-		return str(_bn_one(rng, cs))
-	if cs.size() == 1:
-		return "gradient:%s|ciemny" % cs[0]
-	var a := str(_bn_one(rng, cs))
-	cs.erase(a)
-	return "gradient:%s|%s" % [a, str(_bn_one(rng, cs))]
-
-
-## Jeden losowy banknot (kandydat) z list autorki, bez numeru i bez zapisu. Rodzaj waluty: wymyślona, sklejona
-## z 2 albo 3 słów, prawdziwa (szanse w v2_rules.banknotes.kinds).
+## Jeden losowy banknot innego świata (kandydat), bez numeru i bez zapisu. Kolor losowy (autorka), na środku najczęściej
+## twarz („face:<ziarno>”, każda inna) albo postać mityczna („myth:<nazwa>”), czasem rzecz z nazwy („thing:<nazwa>”).
 func _bn_roll(rng: RandomNumberGenerator, ctx: Dictionary = {}) -> Dictionary:
 	if ctx.is_empty():
 		ctx = _bn_ctx()
-	var real: Array = ctx.real
-	var words: Array = ctx.words
-	var kind: String = BN_KINDS[_bn_weighted(rng, ctx.kinds)]
-	# gdy autorka skreśli waluty albo słowa: z tego, co zostało
-	if kind == "glued3" and words.size() < 3:
-		kind = "glued2"
-	if kind == "glued2" and words.size() < 2:
-		kind = "invented"
-	if kind == "invented" and words.is_empty():
-		kind = "real"
-	if kind == "real" and real.is_empty():
-		if words.is_empty():
-			return {}
-		kind = "invented"
-	var b := {"cur": "", "minor": "", "words": [], "real": kind == "real"}
-	var noms: Array = ctx.noms
-	if kind == "real":
-		var c = _bn_one(rng, real)
-		if typeof(c) != TYPE_DICTIONARY:
-			c = {}
-		b.cur = str(c.get("name", ""))
-		b.minor = str(c.get("minor", ""))
-		# autorka: prawdziwe waluty mają na środku znak waluty i liczbę
-		b.center = "sign"
-		b.color = _bn_color(rng, [c.get("color", "")], ctx.grad)
-	else:
-		var n := 1 if kind == "invented" else (2 if kind == "glued2" else 3)
-		var pool := words.duplicate()
-		var use := []
-		for i in n:
-			var k := rng.randi_range(0, pool.size() - 1)
-			use.append(pool[k])
-			pool.remove_at(k)
-		var wl := []
-		var cols := []
-		var things := []
-		for e in use:
-			wl.append(str(e.word))
-			cols.append(str(e.get("color", "")))
-			if str(e.get("thing", "")) != "":
-				things.append(str(e.word))
-		b.words = wl
-		b.cur = str(use[0].get("name", use[0].word)) if n == 1 else banknote_glue(wl)
-		# drobne od ostatniego słowa
-		b.minor = str(use[n - 1].get("minor", ""))
-		# autorka: na środku rzecz z nazwy waluty albo twarz; waluta bez rzeczy ma tylko twarz
-		if things.is_empty() or rng.randf() < float(ctx.face):
-			b.center = "face"
-		else:
-			b.center = "thing:" + str(_bn_one(rng, things))
-		b.color = _bn_color(rng, cols, ctx.grad)
-		# dziwne nominały tylko dla wymyślonych
-		noms = ctx.nomsOdd
-	b.shape = str(_bn_one(rng, ctx.shapes)) if not (ctx.shapes as Array).is_empty() else ""
+	var e = _bn_one(rng, ctx.curs)
+	if typeof(e) != TYPE_DICTIONARY:
+		return {}
+	var b := {"cur": str(e.get("name", "")), "real": false}
+	b.shape = str(ctx.shapes[_bn_weighted(rng, ctx.shapeW)]) if not (ctx.shapes as Array).is_empty() else ""
+	var thing := "thing:" + str(e.get("thing", ""))
+	var myths: Array = ctx.myths
+	b.center = "face:%d" % rng.randi_range(1, 999999)
+	if bool(e.get("myth", false)) or rng.randf() >= float(ctx.face):
+		if str(e.get("thing", "")) != "" and not (ctx.centers as Dictionary).has(thing) and rng.randf() < 0.5:
+			b.center = thing
+		elif not myths.is_empty():
+			b.center = "myth:" + str(_bn_one(rng, myths))
+			# postać mityczna jest duża: tylko na szerokich kształtach
+			if not Sprites.BN_WIDE.has(b.shape):
+				b.shape = str(_bn_one(rng, Sprites.BN_WIDE))
+	var cols: Array = ctx.colors
+	b.color = str(_bn_one(rng, cols))
+	if rng.randf() < float(ctx.grad):
+		var c2 := str(_bn_one(rng, cols))
+		b.color = "gradient:%s|%s" % [b.color, "ciemny" if c2 == b.color else c2]
 	b.frame = str(_bn_one(rng, ctx.frames)) if not (ctx.frames as Array).is_empty() else ""
 	b.pattern = str(_bn_one(rng, ctx.patterns)) if not (ctx.patterns as Array).is_empty() else ""
-	b.nom = int(_bn_one(rng, noms)) if not noms.is_empty() else 1
+	b.nom = int(_bn_one(rng, ctx.noms)) if not (ctx.noms as Array).is_empty() else 1
 	b.state = str(ctx.states[_bn_weighted(rng, ctx.stateW)]) if not (ctx.states as Array).is_empty() else ""
 	return b
 
 
-## Stare zapisy (banknoty ze światów {"świat_nominał": liczba}): raz zamieniają się na tyle nowych banknotów, ile było
-## sztuk, z zasadą bez powtórek, zawsze tak samo dla tych samych wpisów (własne ziarno, bez ruszania Rng gry).
-## Stary słownik znika (nic go już nie czyta), licznik do osiągnięć dostaje liczbę banknotów.
+## Stare zapisy: banknoty ze światów ({"świat_nominał": liczba}) i te z pierwszej wersji wyglądu (sklejone nazwy,
+## prawdziwe waluty z losowym wyglądem; autorka, 25 grudnia: usunąć) raz zamieniają się na tyle samo nowych, zawsze tak
+## samo dla tych samych wpisów (własne ziarno, bez ruszania Rng gry). Licznik do osiągnięć zostaje.
+const BN_VER := 2
+
+
 func _bn_migrate(m: Dictionary) -> void:
-	var list := []
-	m.bnotes = list
+	var n := 0
+	if typeof(m.get("bnotes")) == TYPE_ARRAY:
+		n = (m.bnotes as Array).size()
 	var old = m.get("banknotes")
 	m.erase("banknotes")
-	var n := 0
 	if typeof(old) == TYPE_DICTIONARY:
 		for k in old.keys():
 			n += maxi(0, int(old[k]))
+	m.bnotes = []
+	m.bnVer = BN_VER
+	m.erase("bnOwn")
 	if n <= 0:
 		return
+	var list: Array = m.bnotes
 	var rng := RandomNumberGenerator.new()
 	rng.seed = n
 	for i in n:
@@ -2954,18 +2916,17 @@ func _bn_migrate(m: Dictionary) -> void:
 
 
 ## Własny banknot (autorka): gracz składa go z części znalezionych banknotów (kształt, ramka, kropki albo kreski, twarz
-## albo rzecz ze środka, kolor). Wartości bez powtórzeń, w kolejności znalezienia; znak waluty prawdziwej to nie twarz
-## ani rzecz, więc go tu nie ma.
+## albo rzecz ze środka, kolor). Wartości bez powtórzeń, w kolejności znalezienia; z naszych prawdziwych części nie ma.
 func own_banknote_parts() -> Dictionary:
 	var out := {}
 	for k in BN_OWN_PARTS:
 		out[k] = []
 	for b in _bn_saved():
-		if typeof(b) != TYPE_DICTIONARY:
+		if typeof(b) != TYPE_DICTIONARY or bool(b.get("real", false)):
 			continue
 		for k in BN_OWN_PARTS:
 			var val := str(b.get(k, ""))
-			if val == "" or (k == "center" and val == "sign") or (out[k] as Array).has(val):
+			if val == "" or (out[k] as Array).has(val):
 				continue
 			out[k].append(val)
 	return out
@@ -2978,10 +2939,9 @@ func own_banknote() -> Dictionary:
 	return o.duplicate() if typeof(o) == TYPE_DICTIONARY else {}
 
 
-## Własny banknot da się złożyć, gdy w kolekcji są co najmniej 2 banknoty (inaczej nie ma z czego wybierać) i jest
-## z czego wziąć każdą część (np. same prawdziwe waluty nie mają twarzy ani rzeczy na środku).
+## Własny banknot (autorka, 25 grudnia: po 10 znalezionych), gdy jest też z czego wziąć każdą część.
 func own_banknote_ok() -> bool:
-	if banknote_count() < 2:
+	if banknote_count() < int(_rule(["banknotes", "ownFrom"], 10)):
 		return false
 	var parts := own_banknote_parts()
 	for k in BN_OWN_PARTS:
@@ -3023,7 +2983,7 @@ func banknote_lying() -> bool:
 ## mult: po skasowanym bilecie (×0.5) i po stole demona (×4) na podłodze bieżącego wagonu, po przyjeździe na bezpieczny
 ## przystanek (×1.5) na peronie przy drzwiach. Zwraca id położonego banknotu albo 0.
 func maybe_banknote(where: String = "wagon", mult: float = 1.0) -> int:
-	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.028)) * mult):
+	if not Rng.chance(float(_rule(["banknotes", "chance"], 0.04)) * mult):
 		return 0
 	return spawn_banknote(where)
 
@@ -3391,58 +3351,9 @@ func pet_here() -> bool:
 	return r != null and r.pet != null and location() == "wagon"
 
 
-## Poziom umiejętności, który działa teraz (zwierzak przy tobie albo maszyna za niego: słabsza wersja poziomu 1).
+## Poziom umiejętności, który działa teraz (tylko gdy zwierzak jest przy tobie).
 func pet_power(branch: String) -> int:
-	if pet_here():
-		return pet_skill(branch)
-	return 1 if mech_branch() == branch and location() == "wagon" else 0
-
-
-# ---------------------------------------------------------------- Prompt 12: maszyna zamiast zwierzęcia
-
-## Gatunek, który zastępuje maszyna (zwierzak w pętli albo ten, który zginął).
-func _mech_kind() -> String:
-	var r = Game.run
-	if r == null:
-		return ""
-	if r.pet != null:
-		return String(r.pet.kind)
-	return String(r.get("petLost", ""))
-
-
-func mech_available() -> bool:
-	return mu("v_mechdog") > 0 and _mech_kind() != ""
-
-
-func mech_built() -> bool:
-	var r = Game.run
-	return r != null and bool(r.v2.get("mechBuilt", false))
-
-
-## Maszyna działa, gdy zwierzęcia nie ma przy tobie w wagonie (zginęło albo zostało z tobą w pokoju lub toalecie).
-func mech_active() -> bool:
-	var r = Game.run
-	return mech_built() and mech_available() and (r.pet == null or location() != "wagon")
-
-
-## Która umiejętność (słabsza wersja): główna gałąź zastępowanego zwierzęcia; "" gdy maszyna nie działa.
-func mech_branch() -> String:
-	if not mech_active():
-		return ""
-	return pet_own_branch(_mech_kind())
-
-
-func mech_build() -> bool:
-	var r = Game.run
-	var need := float(_pet_rule("mechParts", 3))
-	if r == null or mech_built() or not mech_available() or float(r.items.get("czesci", 0.0)) < need:
-		return false
-	Game.add("czesci", -need)
-	r.v2.mechBuilt = true
-	Game.calc()
-	Bus.sfx.emit("build")
-	_ev("machine", {"kind": "mech"})
-	return true
+	return pet_skill(branch) if pet_here() else 0
 
 
 # ---------------------------------------------------------------- Prompt 12: działanie umiejętności
@@ -3469,8 +3380,6 @@ func decorate_view_pax(e: Dictionary, p: Dictionary) -> void:
 		return
 	if pax_stress(p) <= 0 or bool(p.get("impFirst", false)):
 		return
-	if not pet_here() and posmod(int(p.id) * 7919, 100) >= int(float(_pet_rule("mechSense", 0.5)) * 100.0):
-		return  # maszyna: słabsza wersja, wyczuwa tylko część ludzi
 	var c: Array = _pet_rule("sense", [0.35, 0.5, 0.6, 0.7])
 	var ch := float(c[clampi(w - 1, 0, c.size() - 1)])
 	# ten sam wynik przez cały przejazd (bez losowania w rysowaniu); wyższy poziom widzi tych samych i więcej
@@ -3599,7 +3508,7 @@ func _tick_pet_skills_live(dt: float) -> void:
 	if r.phase != "travel" and not (pet_here() and c >= 2):
 		return
 	v.petFloorT = float(v.get("petFloorT", 0.0)) + dt
-	var every := float(_pet_rule("floorT", 6.0)) if pet_here() else float(_pet_rule("mechFloorT", 12.0))
+	var every := float(_pet_rule("floorT", 6.0))
 	if float(v.petFloorT) < every:
 		return
 	v.petFloorT = 0.0
@@ -3741,18 +3650,14 @@ func calc_hook(S: Dictionary) -> void:
 	var hunt_k := 1.0 + 0.2 * mu("v_hunter")
 	S.meatMul = float(S.meatMul) * hunt_k * (1.0 + 0.1 * mu("v_pet_base"))
 	S.qty = float(S.qty) * (1.0 + 0.04 * mu("v_pet_base"))
-	# Zwierzak idzie z tobą do pokoju i toalety, wtedy w wagonie poluje tylko maszyna
+	# Zwierzak idzie z tobą do pokoju i toalety, wtedy w wagonie nikt nie poluje
 	var coco: float = float(S.petDps)
 	if v != null and String(v.location) != "wagon":
 		coco = 0.0
-	var mech := 0.0
-	# Prompt 12: maszyna zamiast zwierzęcia = słabsza wersja jednej umiejętności (tu: polowanie kota)
-	if r != null and mech_branch() == "hunt":
-		mech = 0.8 * (1.0 + 0.25 * (mu("v_mechdog") - 1)) * (1.0 + 0.15 * mu("v_machines"))
 	# Kot, 3. poziom polowania: mięso lepszej jakości (lepszy przelicznik)
 	if r != null and r.pet != null and pet_skill("hunt") >= 3:
 		S.meatMul = float(S.meatMul) * float(_rule(["pet", "meatQ"], 1.3))
-	S.petDps = coco + mech
+	S.petDps = coco
 	if v == null:
 		return
 	# Umiejętności kończyn (drzewko: Ciało): sprawne ręce klikają mocniej
@@ -3842,7 +3747,7 @@ func on_arrive(kind: String) -> void:
 		_sci_board()
 	_ft_arrive()
 	_tr_first()
-	# przy stole demona nikt nie wsiada ani nie wysiada: gdy 17. przystanek wypada u demona, wsiada na następnym
+	# przy stole demona nikt nie wsiada ani nie wysiada: gdy ten przystanek wypada u demona, wsiada na następnym
 	if n == _open_from(BEAR_STATION):
 		_bear_arrive()
 	# Prompt 16: dziennik leży w widocznym miejscu od 6. przystanku, po pierwszej grze z demonem
@@ -4188,7 +4093,7 @@ func view_v2() -> Dictionary:
 		"sky": {"sun": {"x": float(sky.sun.x), "y": float(sky.sun.y), "on": bool(sky.sun.on)}, "moon": {"x": float(sky.moon.x), "y": float(sky.moon.y), "on": bool(sky.moon.on)}},
 		"faint": fv, "faintState": String(f.state),
 		"illness": String(v.illness.get("id", "")), "ill": clampf(float(v.illness.get("severity", 0.0)), 0.0, 1.0),
-		"dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind() if Game.run.pet != null else "none", "mech": mech_active(), "drone": dr,
+		"dogName": pet_name(), "petName": pet_name(), "petKind": pet_kind() if Game.run.pet != null else "none", "drone": dr,
 		"petFind": pet_find_state(), "petNameOpen": pet_needs_name(), "petSkills": pet_skills_open(),
 		"wagonInfo": wagon_info(), "stamina": float(v.stamina), "resting": bool(v.resting),
 		"auto": {"on": auto_on(), "rate": auto_rate(), "unlocked": auto_unlocked()},
@@ -6950,7 +6855,9 @@ func _tv_barter() -> void:
 		return
 
 
-const BEAR_STATION := 17
+## Autorka, 25 grudnia: mężczyzna w niedźwiedzim polarze PRZED pierwszym przystankiem z demonem. W 1. życiu pociąg
+## jedzie 4 → 3 → 2 → 3 → 4 → 5 (Bone Station), więc wsiada na 3. przystanku licznika (Glass Gardens, zwykły).
+const BEAR_STATION := 3
 const MARKS := ["liar", "traitor", "useful"]
 
 
@@ -8309,7 +8216,7 @@ func _stow_thanks() -> void:
 			_ev("stow_thanks", {"pid": int(p.id), "item": item})
 
 
-# ---------------------------------------------------------------- handel z pasażerami (od 17. przystanku)
+# ---------------------------------------------------------------- handel z pasażerami (od rozmowy z mężczyzną w polarze)
 
 func trade_unlocked() -> bool:
 	_ensure_meta()
@@ -8513,7 +8420,7 @@ func _hunter_find() -> void:
 		_log(_pax_say(["trade", "sandwichFound"], "Łowca przynosi kanapkę."), "good")
 
 
-# ---------------------------------------------------------------- przystanek 17: mężczyzna w niedźwiedzim polarze
+# ---------------------------------------------------------------- mężczyzna w niedźwiedzim polarze (przed pierwszym demonem)
 
 func bear_look() -> Dictionary:
 	return {"gender": "m", "age": 1, "skin": 2, "hair": 1, "hairStyle": 0, "top": 2, "topStyle": 0, "pants": 1, "hat": -1, "glasses": 0, "beard": 1, "era": 9}
@@ -10856,12 +10763,17 @@ func memory_seen() -> Array:
 	return m.memSeen
 
 
+## Wspomnienie zapisuje się po id (dopisanie nowych przed starymi niczego nie przesuwa).
+func _memory_key(i: int) -> String:
+	return String(memory_scenes()[i].get("id", "m%d" % i))
+
+
 ## Następne nieobejrzane wspomnienie na tę chwilę: po kolei przez całą grę, każde raz (−1, gdy nie ma).
 func memory_next(when: String) -> int:
 	var seen := memory_seen()
 	var all := memory_scenes()
 	for i in all.size():
-		if seen.has(i) or seen.has(float(i)):
+		if seen.has(_memory_key(i)):
 			continue
 		var s = all[i]
 		var w := String(s.get("when", "")) if typeof(s) == TYPE_DICTIONARY else ""
@@ -10879,6 +10791,9 @@ func drift_roll(d: Dictionary) -> bool:
 	if r == null or life0() or bool(r.get("ended", false)) or bool(d.get("canFinal", false)) or demon_absent():
 		return false
 	if int(r.v2.get("driftN", 0)) >= int(_rule(["drift", "perLife"], 1)):
+		return false
+	# pierwszy test zostaje taki, jaki jest; musi też być kogo zabrać (ludzie znikną w czasie wspomnienia)
+	if first_test() or _drift_pool().size() <= int(_rule(["drift", "keep"], 5)):
 		return false
 	if memory_next("demon") < 0 or not Rng.chance(float(_rule(["drift", "chance"], 0.25))):
 		return false
@@ -10904,6 +10819,30 @@ func drift_remember(d: Dictionary) -> int:
 	var i := memory_next("demon")
 	if i < 0:
 		return -1
-	memory_seen().append(i)
+	memory_seen().append(_memory_key(i))
+	d.thought = String(memory_scenes()[i].get("thought", ""))
 	_ev("memory_scene", {"idx": i, "when": "demon", "sec": float(_rule(["drift", "sec"], 6.0))})
 	return i
+
+
+## Kogo może zabrać demon, gdy konduktor odpłynął: zwykli pasażerowie, nigdy osoby z fabuły ani sojusznicy.
+func _drift_pool() -> Array:
+	return Game.run.passengers.filter(func(p): return not pax_special(p) and ally_of(p.id).is_empty())
+
+
+## Autorka (25 grudnia): kliknięcie wspomnienia zabiera czas w grze, więc jest już po wszystkim. Konduktor grał
+## z demonem, ale tego nie pamięta: rzut jak zwykle, tylu losowych ludzi znika (bez żadnej wiadomości).
+func drift_lost(d: Dictionary) -> int:
+	var r = Game.run
+	var pool := _drift_pool()
+	var n := mini(int(d.get("need", 0)), pool.size() - int(_rule(["drift", "keep"], 5)))
+	var given := []
+	for i in maxi(0, n):
+		var p: Dictionary = pool.pop_at(Rng.irange(0, pool.size() - 1))
+		r.passengers.erase(p)
+		people_gone(p)
+		given.append(p)
+	Demon.on_tribute(given)
+	r.stats.tributePaid += given.size()
+	Game.meta.stats.tribute += given.size()
+	return given.size()

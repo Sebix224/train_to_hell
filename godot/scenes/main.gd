@@ -656,7 +656,11 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 				scare(bool(info.get("big", false)), float(info.get("dur", 0.5)))
 		"memory_scene":
 			# autorka (25 grudnia): „Przypomnij sobie” przy stole demona; wspomnienie bez słów
-			memory_fx(float(info.get("sec", 6.0)), int(info.get("idx", -1)))
+			if str(info.get("when", "")) == "demon":
+				demon.mem_on = true
+				memory_fx(float(info.get("sec", 6.0)), int(info.get("idx", -1))).connect("finished", demon.memory_done)
+			else:
+				memory_fx(float(info.get("sec", 6.0)), int(info.get("idx", -1)))
 		"l0_demon":
 			get_tree().create_timer(0.8).timeout.connect(func():
 				if Game.run != null and Game.run.get("demon") != null and not Game.run.over:
@@ -1851,7 +1855,7 @@ func _on_x_event(kind: String, info: Dictionary) -> void:
 			if str(info.get("kind", "")) == "home" and Ext.cards_seen(true):
 				var pl := X.place(info.get("place", ""))
 				if not pl.is_empty():
-					add_log("Atlas: %s (%s)." % [str(pl.get("name", "")), X.faction(str(pl.get("faction", ""))).get("name", "")], "good")
+					add_log("Atlas: %s." % X.faction(str(pl.get("faction", ""))).get("name", ""), "good")
 		"caught":
 			toast("Złapany zdrajca: %s." % str(info.get("name", "")))
 		"window":

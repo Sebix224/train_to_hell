@@ -77,6 +77,10 @@ func set_state(p: String, m: String, o: String) -> void:
 		queue_redraw()
 
 
+## Po wspomnieniu demon wstaje i znika (zaślepka do animacji): 0 siedzi, 1 nie ma go przy stole.
+var gone := 0.0
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -124,9 +128,12 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(x, y).floor(), Vector2(1, 1 + (i % 2))), Color("#c293ff") if i % 3 else Color("#d1adff"))
 	# demon siedzi przy stole: oparcie jego krzesła, popiersie, dłonie na blacie, potem stół i krzesło gracza
 	draw_texture(_back, Vector2.ZERO)
-	draw_texture(Sprites.demon(96, mood, outfit), Vector2(DEMON_X, DEMON_Y))
+	var seen := Color(1, 1, 1, clampf(1.0 - (gone - 0.45) / 0.55, 0.0, 1.0))
+	if seen.a > 0.0:
+		draw_texture(Sprites.demon(96, mood, outfit), Vector2(DEMON_X, DEMON_Y - roundf(minf(gone / 0.45, 1.0) * 18.0)), seen)
 	draw_texture(_front, Vector2.ZERO)
-	draw_texture(_hands_tex(outfit), Vector2.ZERO)
+	if gone <= 0.0:
+		draw_texture(_hands_tex(outfit), Vector2.ZERO)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

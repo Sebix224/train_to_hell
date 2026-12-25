@@ -1,7 +1,7 @@
 extends RefCounted
 ## Pakiet E (autorka, 25 grudnia: „Przepis sprawdź, czy jest poprawny, i sojusznik mu daje przepis.”).
 ## Tabletki z kofeiną jak w naszym świecie: z samej kawy i wody wychodzi napar; tabletka to suchy wyciąg z mocnego
-## naparu i spoiwo ze skrobi (ryż). Przepis z kartki kn_sen jest znany dopiero, gdy konduktor nauczył się laboratorium
+## naparu i spoiwo ze skrobi (mąka ziemniaczana). Przepis z kartki kn_sen jest znany dopiero, gdy konduktor nauczył się laboratorium
 ## od sojusznika (lekarz, chemik albo biochemik, Cond.lab_ok); nauka zostaje po śmierci (meta.v2.learned).
 
 
@@ -90,9 +90,9 @@ func _recipe(t) -> void:
 	var rec := _rec()
 	var inn: Dictionary = rec.get("in", {})
 	# autorka (18 grudnia): „prawdziwe, nie z ryżu: kofeina z kawy”
-	var real: bool = inn.size() == 2 and int(inn.get("kawa", 0)) == 4 and int(inn.get("woda", 0)) == 1
+	var real: bool = inn.size() == 3 and int(inn.get("kawa", 0)) == 4 and int(inn.get("woda", 0)) == 1 and int(inn.get("maka", 0)) == 1
 	t.ok(real and int((rec.get("out", {}) as Dictionary).get("tabl_kof", 0)) == 2 and bool(rec.get("przepis", false)),
-		"Przepis: tabletki z kofeiną z 4 ziaren kawy i wody, bez ryżu, 2 sztuki %s" % str(inn))
+		"Przepis: tabletki z kofeiną z 4 ziaren kawy, wody i mąki ziemniaczanej, bez ryżu, 2 sztuki %s" % str(inn))
 	var no_ally: Array = []
 	for mid in Data.v2.machines.keys():
 		for def in Data.v2.machines[mid]:
@@ -103,7 +103,7 @@ func _recipe(t) -> void:
 	var in_case := {}
 	for e in first:
 		in_case[String(e.get("id", ""))] = true
-	t.ok(in_case.has("kawa") and in_case.has("woda"), "Przepis: kawa i woda są w walizkach od początku gry")
+	t.ok(in_case.has("kawa") and in_case.has("woda") and in_case.has("maka"), "Przepis: kawa, woda i mąka ziemniaczana są w walizkach od początku gry")
 	_life(1)
 	var had: float = Cond._have_n("kawa")
 	t.ok(Cond._suit_give({"id": "kawa", "n": [1, 1]}) != "" and Cond._have_n("kawa") == had + 1.0, "Przepis: kawa z walizki trafia do ekwipunku")
@@ -128,10 +128,11 @@ func _note_needs_ally(t) -> void:
 	# za mało kawy: laboratorium tabletek nie zrobi
 	_put_n("kawa", 3.0)
 	_put_n("woda", 1.0)
+	_put_n("maka", 1.0)
 	var e := _kof()
 	t.ok(not e.is_empty() and not bool(e.ok) and String(e.why) == "Brakuje materiałów", "Przepis: bez 4 ziaren kawy tabletek nie ma (%s)" % str(e.get("why", "")))
 	_put_n("kawa", 4.0)
-	t.ok(_make(), "Przepis: z kawy i wody laboratorium robi 2 tabletki z kofeiną")
+	t.ok(_make(), "Przepis: z kawy, wody i mąki ziemniaczanej laboratorium robi 2 tabletki z kofeiną")
 	# śmierć i nowe życie bez sojusznika: czego konduktor nauczył się od sojusznika, zostaje
 	Game.die("tribute")
 	Game.start_run({"pet": "dog"})

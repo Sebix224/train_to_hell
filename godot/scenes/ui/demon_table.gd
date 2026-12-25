@@ -17,6 +17,11 @@ var _tribute_key := ""
 var _last_stage := ""
 var _drift_tw: Tween = null
 var _drift_on := false
+## Odklejenie (autorka, 25 grudnia): wspomnienie → myśl konduktora → demon wstaje i znika → powrót do wagonu.
+## 0: trwa wspomnienie albo myśl, 1: demon znika, 2: krzesło jest puste i można wracać.
+var mem_on := false
+var _gone := 0
+var _gone_tw: Tween = null
 var tribute_bound := 0
 ## Prompt 7: filtry listy daniny (wiek, frakcja, fach, oznaczenia z notesu, przydatni)
 var tribute_filter := {"age": -1, "faction": "", "job": "", "liar": false, "traitor": false, "useful": 0}
@@ -546,6 +551,14 @@ func render() -> void:
 				_act("Dalej", "lamp_big", _da("next"))
 			else:
 				_act("Dalej" if str(d.get("sceneAfter", "")) == "roll" else "Wracaj do wagonu", "lamp_big", _da("continue"))
+		"gone":
+			mood = "away"
+			say = str(d.get("thought", "")) if _gone < 2 else ""
+			who = Demon.player_name()
+			if _gone >= 2:
+				_act("Wracaj do wagonu", "lamp_big", _da("continue"))
+			elif not mem_on and _gone_tw == null:
+				_gone_go()
 		"farewell":
 			mood = "grin"
 			_fed_notes(d)
@@ -591,7 +604,37 @@ func render() -> void:
 		who = Demon.player_name()
 	_show_bar(who, say, save)
 	_drift_fx(stage == "greet" and bool(d.get("drift", false)))
+	if stage != "gone":
+		_gone_reset()
 	_last_stage = stage
+
+
+func _gone_reset() -> void:
+	if _gone_tw != null:
+		_gone_tw.kill()
+		_gone_tw = null
+	_gone = 0
+	_stop.gone = 0.0
+
+
+## Myśl konduktora wisi chwilę, demon wstaje i znika; dopiero wtedy można wrócić do wagonu.
+func _gone_go() -> void:
+	_gone_tw = create_tween()
+	_gone_tw.tween_interval(3.0)
+	_gone_tw.tween_callback(func(): _gone = 1)
+	_gone_tw.tween_method(func(k: float): _stop.gone = k, 0.0, 1.0, 0.05 if Game.reduced_motion else 1.8)
+	_gone_tw.tween_interval(0.6)
+	_gone_tw.tween_callback(func():
+		_gone = 2
+		if visible and Game.run != null and not Game.run.over and Game.run.get("demon") != null:
+			render())
+
+
+## Koniec wspomnienia (main.memory_fx).
+func memory_done() -> void:
+	mem_on = false
+	if visible and Game.run != null and not Game.run.over and Game.run.get("demon") != null:
+		render()
 
 
 ## Odklejenie: przystanek przygasa i słowa demona bledną falami, dopóki gracz nie wybierze (zaślepka do grafiki).

@@ -150,11 +150,6 @@ var sun_broken := false
 var faint_a := 0.0
 var ill_a := 0.0
 var ill_kind := ""
-var mech_on := false
-var mech_x := 320.0
-var mech_goal := 320.0
-var mech_flip := false
-var mech_t := 0.0
 var drone_t := 0.0
 ## Losowo leżący pomidor (jedyny czerwony przedmiot na podłodze): stały w obrębie stacji i wagonu.
 var tomato_key := ""
@@ -277,7 +272,6 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 		crowd.update(dt, {"phase": String(v.phase), "speed": speed, "beat_idx": beat_idx, "reduced": reduced, "demon": float(v.get("demon", 0.0)), "vermin_x": vx})
 	if loc == "wagon" and not still:
 		_update_pet(dt)
-		_update_mech(dt)
 	if loc == "wagon":
 		_update_tomato()
 	_step_outside_fx(dt)
@@ -495,7 +489,6 @@ func _update(dt: float) -> void:
 	faint_a = clampf(float(v2.get("faint", 0.0)), 0.0, 1.0)
 	ill_a = move_toward(ill_a, clampf(float(v2.get("ill", 0.0)), 0.0, 1.0), dt * 0.8)
 	ill_kind = S.ill_kind(String(v2.get("illness", "")))
-	mech_on = bool(v2.get("mech", false))
 	drone_t = clampf(float(v2.get("drone", 0.0)), 0.0, 1.0)
 	if ill_kind == "sick" and ill_a > 0.15 and not reduced and not still:
 		# zawroty głowy: wolne bujanie obrazu
@@ -860,8 +853,6 @@ func _draw_in2(ci: CanvasItem) -> void:
 		items.append([map_v(float(l.v)), 0, l])
 	if v.get("pet") != null:
 		items.append([PET_Y, 1, null])
-	if mech_on:
-		items.append([PET_Y - 1.0, 5, null])
 	if tomato_pos.x >= 0.0:
 		items.append([tomato_pos.y, 6, null])
 	for pu in _pickups(false):
@@ -885,8 +876,6 @@ func _draw_in2(ci: CanvasItem) -> void:
 				crowd.draw_pax(ci, it[2], ctx)
 			4:
 				life.draw_kid(ci, it[2], art.shadow_s)
-			5:
-				_draw_mech(ci)
 			6:
 				_draw_tomato(ci)
 			7:
@@ -1908,32 +1897,6 @@ func _draw_punch(ci: CanvasItem) -> void:
 		if frac > 0.35:
 			var led: Color = LED.get(led_id, LED["green"])
 			ci.draw_rect(Rect2(x - 5, y - 3, 2, 2), led)
-
-
-func _update_mech(dt: float) -> void:
-	if not mech_on:
-		return
-	mech_t += dt
-	var verm: Array = v.get("vermin", [])
-	if verm.size() > 0:
-		mech_goal = clampf(map_u(float(verm[verm.size() - 1].u)), 20.0, 420.0)
-	elif absf(mech_goal - mech_x) < 2.0:
-		mech_goal = rnd.randf_range(150.0, 410.0)
-	var d := mech_goal - mech_x
-	if absf(d) > 1.5:
-		mech_x += signf(d) * minf(absf(d), (70.0 if verm.size() > 0 else 26.0) * dt)
-		mech_flip = d > 0.0
-
-
-func _draw_mech(ci: CanvasItem) -> void:
-	var moving := absf(mech_goal - mech_x) > 1.5
-	var f := 0 if reduced or not moving else int(mech_t * 8.0) % 2
-	var tex: Texture2D = S.mechdog_tex(f, mech_flip)
-	ci.draw_texture(art.shadow_s, Vector2(roundi(mech_x) - 9, PET_Y - 2))
-	ci.draw_texture(tex, Vector2(roundi(mech_x - 13.0), roundi(PET_Y - 20.0)))
-	if not reduced and int(mech_t * 2.0) % 3 == 0:
-		var ex := roundi(mech_x) + (9 if mech_flip else -10)
-		ci.draw_rect(Rect2(ex, PET_Y - 15, 1, 1), Color("#f4efff"))
 
 
 ## Choroba (delikatna winieta w barwie objawu) i omdlenie (ekran gaśnie od brzegów).

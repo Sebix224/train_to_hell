@@ -261,30 +261,46 @@ func _arrive_demon(t) -> void:
 	t.ok(stays and not _aboard(m2), "Obłąkaniec: przy stole demona zostaje, na zwykłym przystanku wysiada")
 
 
-## Mężczyzna w niedźwiedzim polarze (4. życie, 17. przejechany przystanek): gdy 17. przystanek wypada u demona, nie
+## Mężczyzna w niedźwiedzim polarze (3. przejechany przystanek, przed pierwszym demonem): gdy w następnym życiu ten przystanek wypada u demona, nie
 ## wsiada przy stole, tylko na następnym przystanku.
 func _bear(t) -> void:
 	var off_d := -1
 	var off_s := -1
 	for o in range(Data.day_len()):
-		if Cond.demon_stop(Data.stop_no(17, o)):
+		if Cond.demon_stop(Data.stop_no(3, o)):
 			if off_d < 0:
 				off_d = o
 		elif off_s < 0:
 			off_s = o
-	t.ok(off_d >= 0 and off_s >= 0, "Polar: są rozkłady z 17. przystankiem u demona i bez")
+	t.ok(off_d >= 0 and off_s >= 0, "Polar: są rozkłady z 3. przystankiem u demona i bez")
 	_start(3, off_d)
 	var r = Game.run
-	r.station = 16
+	r.station = 2
 	var before := _ids()
 	Game.arrive()
 	t.ok(String(r.phase) == "demon" and int(r.v2.get("bearPid", 0)) == 0 and _ids() == before, "Polar: przy stole demona nie wsiada")
 	Game.leave_demon()
 	Game.arrive()
 	var bear := Cond._passenger(int(r.v2.get("bearPid", 0)))
-	t.ok(int(r.station) == 18 and not bear.is_empty() and bool(bear.get("bear", false)), "Polar: wsiada na następnym przystanku")
+	t.ok(int(r.station) == 4 and not bear.is_empty() and bool(bear.get("bear", false)), "Polar: wsiada na następnym przystanku")
 	_start(3, off_s)
 	r = Game.run
-	r.station = 16
+	r.station = 2
 	Game.arrive()
-	t.ok(int(r.v2.get("bearPid", 0)) != 0, "Polar: gdy 17. przystanek nie jest u demona, wsiada na nim jak dotąd")
+	t.ok(int(r.v2.get("bearPid", 0)) != 0, "Polar: gdy 3. przystanek nie jest u demona, wsiada na nim")
+	# 1. życie: 4 → 3 → 2 → 3 → 4 → 5; polar jest w pociągu, zanim gracz pierwszy raz siądzie do stołu
+	_start(0, 0)
+	r = Game.run
+	r.station = 0
+	r.turn = false
+	var met := -1
+	for i in 6:
+		Game.arrive()
+		if met < 0 and int(r.v2.get("bearPid", 0)) != 0:
+			met = Data.stop_no(int(r.station))
+		if String(r.phase) == "demon":
+			break
+		if String(r.phase) == "black":
+			Game.apply_black()
+	t.ok(met == 3 and String(r.phase) == "demon" and Data.stop_no(int(r.station)) == 5, "Polar: w 1. życiu wsiada na 3. przystanku, przed Bone Station (%d)" % met)
+

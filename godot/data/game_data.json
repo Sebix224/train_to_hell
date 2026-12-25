@@ -634,91 +634,12 @@
  ],
  "trainParts": [
   {
-   "id": "siedzenia",
-   "name": "Dodatkowe ławki",
-   "desc": "+3 miejsca dla pasażerów.",
-   "base": {
-    "plyty": 8,
-    "gwozdzie": 30
-   },
-   "growth": 1.7,
-   "max": 6
-  },
-  {
-   "id": "lampy",
-   "name": "Lampy",
-   "desc": "Na czarnych stacjach znika mniej osób. +6 czujności.",
-   "base": {
-    "kable": 12,
-    "sprezyny": 6
-   },
-   "growth": 1.7,
-   "max": 6
-  },
-  {
-   "id": "ogrzewanie",
-   "name": "Ogrzewanie",
-   "desc": "+1 wsiadający na bezpiecznej stacji.",
-   "base": {
-    "plyty": 10,
-    "kable": 10
-   },
-   "growth": 1.75,
-   "max": 6
-  },
-  {
-   "id": "hamulce",
-   "name": "Hamulce",
-   "desc": "+2 s każdego postoju.",
-   "base": {
-    "sprezyny": 15,
-    "plyty": 6
-   },
-   "growth": 1.7,
-   "max": 6
-  },
-  {
-   "id": "sprzegi",
-   "name": "Sprzęgi",
-   "desc": "Przejazd krótszy o 5%.",
-   "base": {
-    "sprezyny": 18,
-    "gwozdzie": 40
-   },
-   "growth": 1.75,
-   "max": 6
-  },
-  {
    "id": "chlodnia",
    "name": "Chłodnia",
    "desc": "Mięso psuje się o 30% wolniej.",
    "base": {
     "plyty": 12,
     "kable": 14
-   },
-   "growth": 1.8,
-   "max": 5
-  },
-  {
-   "id": "pulapki",
-   "name": "Pułapki",
-   "desc": "Co 20 s łapie zwierzę za poziom.",
-   "base": {
-    "sprezyny": 14,
-    "gwozdzie": 30,
-    "kartki": 20
-   },
-   "growth": 1.8,
-   "max": 5
-  },
-  {
-   "id": "automat",
-   "name": "Automat biletowy",
-   "desc": "+40% wpływów z biletów.",
-   "base": {
-    "kable": 16,
-    "plyty": 8,
-    "pieniadze": 40
    },
    "growth": 1.8,
    "max": 5

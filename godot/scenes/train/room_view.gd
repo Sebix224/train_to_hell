@@ -55,7 +55,7 @@ func _ready() -> void:
 		"blackout": 0.0, "demon": 0.0, "tension": 0.0, "passengers": [], "vermin": [], "loot": [], "pet": null,
 		"dim": false, "reduced": false,
 		"v2": {"location": "pokoj", "wagon": 0, "wagons": 1, "punching": [], "sky": {}, "faint": 0.0, "illness": "", "ill": 0.0,
-			"petKind": "dog", "mech": false, "drone": 0.0},
+			"petKind": "dog", "drone": 0.0},
 	}
 	set_pet(_last_pet_kind())
 	_apply(0)

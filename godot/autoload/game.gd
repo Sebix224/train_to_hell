@@ -271,7 +271,7 @@ func new_run(opts: Dictionary) -> Dictionary:
 		"boons": [], "vermin": [], "loot": [], "buffs": [],
 		"favor": 0, "demonVisits": 0, "demon": null, "tunnel": null, "eventId": null, "eventSeen": {},
 		"usedHalve": false, "challengeId": ch.get("id", null), "flags": flags, "over": false, "echoBonus": 0,
-		"timers": {"vermin": 3.0, "loot": 8.0, "need": 22.0, "event": float(Rng.irange(40, 70)), "trap": 0.0, "auto": 0.0},
+		"timers": {"vermin": 3.0, "loot": 8.0, "need": 22.0, "event": float(Rng.irange(40, 70)), "auto": 0.0},
 		"autoAcc": 0.0, "lootPlan": 0, "lootGap": 0.0,
 		"stats": {"clicks": 0, "kills": 0, "stations": 0, "lootTaken": 0, "photos": 0, "needs": 0, "petLevels": 0, "builds": 0, "gamesWon": 0, "gamesLost": 0, "meatTributes": 0, "exposed": 0, "gearBought": 0, "demonVisits": 0, "tributePaid": 0},
 	}
@@ -415,7 +415,7 @@ func calc() -> Dictionary:
 	var crit: float = clampf((0.05 + 0.015 * gear_lvl("lom") + 0.01 * mu("m_crit") + float(cp.get("crit", 0)) + om("crit") + float(m.crit) + buff("crit")) * body_v("lewa_reka", 1, 0.85, 0.5), 0.0, 0.6)
 	var qty: float = (1.0 + 0.12 * gear_lvl("worek")) * (1.0 + 0.03 * pc) * om("loot", 1.0) * (1.0 + buff("loot")) * body_v("watroba", 1, 0.92, 0.8) * (1.0 + float(cp.get("loot", 0)))
 	var auto: float = pc * 0.2 + float(m.auto)
-	var vigil_pts: float = pw * 5 + part_l("lampy") * 6 + float(cp.get("vigil", 0))
+	var vigil_pts: float = pw * 5 + float(cp.get("vigil", 0))
 	S = {
 		"click": click,
 		"crit": crit,
@@ -429,11 +429,11 @@ func calc() -> Dictionary:
 		"meatMul": (1.0 + 0.04 * ph) * float(m.meatMul) * (1.0 + buff("meat")) * (1.0 + float(cp.get("meat", 0))),
 		"vigilPts": vigil_pts,
 		"vigil": minf(0.85, 1.0 - exp(-vigil_pts / 40.0)),
-		"capacity": int(Cond.pax_rule("wagonCap", 33)) + 3 * part_l("siedzenia") + int(m.capacity),
-		"stopDur": (10.0 + 2 * part_l("hamulce")) * body_v("prawa_noga", 1, 0.92, 0.75) * body_v("lewa_noga", 1, 0.92, 0.75),
-		"legMul": om("leg", 1.0) * (1.0 - 0.05 * part_l("sprzegi")) * body_v("pluco", 1, 1.05, 1.12),
+		"capacity": int(Cond.pax_rule("wagonCap", 33)) + int(m.capacity),
+		"stopDur": 10.0 * body_v("prawa_noga", 1, 0.92, 0.75) * body_v("lewa_noga", 1, 0.92, 0.75),
+		"legMul": om("leg", 1.0) * body_v("pluco", 1, 1.05, 1.12),
 		"spoil": 0.12 * om("spoil", 1.0) * pow(0.7, part_l("chlodnia")) * body_v("zoladek", 1, 1.3, 2),
-		"fareMul": om("fare", 1.0) * (1.0 + 0.4 * part_l("automat")),
+		"fareMul": om("fare", 1.0),
 		"verminMul": om("vermin", 1.0) * (1.0 + buff("vermin")),
 		"echoMul": 1.0 + float(cp.get("echo", 0)),
 		"buildDiscount": 1.0,
@@ -952,11 +952,6 @@ func update_vermin(dt: float) -> void:
 			r.vermin.remove_at(i)
 			add("kartki", -Rng.irange(1, 3))
 			Bus.escaped.emit({"u": v.u, "v": v.v})
-	if part_l("pulapki") > 0:
-		r.timers.trap = float(r.timers.trap) - dt * part_l("pulapki")
-		if r.timers.trap <= 0.0 and not r.vermin.is_empty():
-			r.timers.trap = 20.0
-			kill_vermin(r.vermin[r.vermin.size() - 1], null, null, false)
 
 
 func update_loot(dt: float) -> void:
@@ -1212,7 +1207,7 @@ func enter_stop() -> void:
 	r.stopLeft = stop_dur
 	# Wysiadają ci, którzy wrócili na swój przystanek; na ich miejsce wsiadają tutejsi, jadący do pracy.
 	var off := Cond.commute_leave()
-	var on_n: int = maxi(0, Rng.irange(1, 4) + int(floor(part_l("ogrzewanie") * 0.34)) + int(round(om("board"))))
+	var on_n: int = maxi(0, Rng.irange(1, 4) + int(Cond.pace("board", 0)) + int(round(om("board"))))
 	var n0: int = r.passengers.size()
 	# Prompt 32: ci sami ludzie wracają na swoje przystanki (z pracy, do pracy); nowi uzupełniają ubytek
 	var back := Cond.commute_board()
@@ -1249,7 +1244,7 @@ func apply_black() -> void:
 	var r = run
 	var base: int = Cond.planned_vanish(int(r.station))
 	var calm := buff("calm")
-	var vanish_n: int = maxi(0, int(round((base + om("vanish") + (int(r.journey) - 1) * 0.8 - part_l("lampy") * 0.4) * (1.0 - minf(0.9, calm)))))
+	var vanish_n: int = maxi(0, int(round((base + om("vanish") + (int(r.journey) - 1) * 0.8 - float(Cond.pace("vanish", 0.0))) * (1.0 - minf(0.9, calm)))))
 	var appear_n: int = Rng.weighted([0, 1, 2, 3, 4, 5], func(n): return [2, 4, 5, 4, 2, 1][n])
 	var home_off := Cond.commute_leave()
 	var gone := home_off + remove_random_passengers(vanish_n)
@@ -1416,7 +1411,7 @@ func roll_dice() -> void:
 		d.mode = "tribute"
 		d.test = true
 		d.need = clampi(int(d.need), 2, 3)
-	if d.mode == "tribute" and not bool(d.get("test", false)):
+	if d.mode == "tribute" and not bool(d.get("test", false)) and not bool(d.get("gone", false)):
 		Cond.think("t16")
 		Cond.think("t38")
 		Cond.think("t39")
@@ -1753,7 +1748,19 @@ func demon_act(action: String, p: Dictionary = {}) -> void:
 		"greet:focus":
 			Cond.drift_focus(d)
 		"greet:remember":
-			Cond.drift_remember(d)
+			if Cond.drift_remember(d) >= 0:
+				# autorka (25 grudnia): po wspomnieniu jest już po grze; demon wstaje i znika, ludzi ubyło
+				d.gone = true
+				roll_dice()
+				Cond.drift_lost(d)
+				d.mode = "tribute"
+				d.line = ""
+				d.dice = null
+				d.stage = "gone"
+				calc()
+		"gone:continue":
+			leave_demon()
+			return
 		"greet:final":
 			# odpowiedź autorki: zbudowany sprzęt → wybuch, portal, gracz przechodzi przez portal = koniec gry
 			# (bez ostatnich gier z demonem; demon nie ginie). Tylko gdy Ładunek jest do pokazania i tylko na Bone Station.
@@ -2050,6 +2057,13 @@ func resume() -> void:
 	# stary zapis przy stole demona: Ładunek pokazuje się tylko na Bone Station (autorka, 25 grudnia)
 	if run != null and typeof(run.get("demon")) == TYPE_DICTIONARY and bool(run.demon.get("canFinal", false)) and not Cond.fire_stop_here():
 		run.demon.canFinal = false
+	# stary zapis: części pociągu z wersji 0.1 (ławki, lampy, ogrzewanie, hamulce, sprzęgi, pułapki, automat) już nie ma
+	# (autorka, 25 grudnia: wywal); znikają razem z ich naprawą, żeby demon nie mógł ich zażądać
+	if run != null:
+		for k in (run.train as Dictionary).keys():
+			if Data.find_by_id(Data.train_parts, String(k)).is_empty():
+				run.train.erase(k)
+				Ext.drop_deficit("train:" + String(k))
 	calc()
 
 
@@ -2177,7 +2191,7 @@ func view():
 		"vermin": r.vermin,
 		"loot": r.loot,
 		"pet": {"kind": r.pet.kind, "mood": mood} if r.pet != null else null,
-		"dim": r.train.has("lampy") and r.train.lampy.broken,
+		"dim": false,
 		"reduced": reduced_motion,
 		"x": Ext.view_x(),
 		"v2": Cond.view_v2(),
@@ -2194,7 +2208,7 @@ func odds() -> Array:
 		{"name": "Czujność", "value": S.vigil, "fmt": "pct"},
 		{"name": "Cena mięsa za pasażera", "value": meat_price(), "fmt": "num"},
 		{"name": "Psucie mięsa na czarnej stacji", "value": S.spoil, "fmt": "pct"},
-		{"name": "Znikający na czarnej stacji (średnio)", "value": maxf(0.0, 2.9 + om("vanish") + (int(r.journey) - 1) * 0.8 - part_l("lampy") * 0.4), "fmt": "num1"},
+		{"name": "Znikający na czarnej stacji (średnio)", "value": maxf(0.0, 2.9 + om("vanish") + (int(r.journey) - 1) * 0.8 - float(Cond.pace("vanish", 0.0))), "fmt": "num1"},
 		{"name": "Przychylność demona", "value": r.favor, "fmt": "num"},
 	]
 

@@ -82,11 +82,11 @@ func _ready() -> void:
 	print("Część pociągu")
 	fresh()
 	r = Game.run
-	r.train.lampy = {"level": 2, "broken": false}
+	r.train.chlodnia = {"level": 2, "broken": false}
 	ok(Ext.give_train(), "demon zabiera część pociągu")
-	ok(r.train.lampy.broken, "część uszkodzona od razu")
+	ok(r.train.chlodnia.broken, "część uszkodzona od razu")
 	arrive_n(1)
-	ok(int(r.train.lampy.level) == 0, "po terminie przepada")
+	ok(int(r.train.chlodnia.level) == 0, "po terminie przepada")
 
 	print("Karty i danina")
 	fresh()
@@ -108,7 +108,7 @@ func _ready() -> void:
 	ok(res.has("dmg") and res.needAfter <= res.needBefore, "zagranie zmniejsza albo utrzymuje daninę (%d → %d)" % [res.needBefore, res.needAfter])
 	ok(res.small.size() == 2 and res.first in ["red", "blue"], "dwie kości wieku i kolejność")
 	Game.demon_act("done")
-	ok(r.demon == null or r.demon.stage in ["tribute", "story", "reward"], "powrót z gry kartami")
+	ok(r.demon == null or r.demon.stage in ["tribute", "story", "scene", "reward"], "powrót z gry kartami (%s)" % (str(r.demon.stage) if r.demon != null else "-"))
 	Demon.test_phase = 0
 
 	print("Zdrajcy za pół")

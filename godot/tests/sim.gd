@@ -141,7 +141,7 @@ func bot_v2() -> void:
 		v2s.smelt += 1
 	if Cond.drone_ready():
 		Cond.drone_launch()
-	# Prompt 5: mężczyzna w niedźwiedzim polarze na 17. przystanku (zegarek za darmowe przejazdy, potem handel)
+	# Prompt 5: mężczyzna w niedźwiedzim polarze, od 3. przystanku 1. życia (zegarek za darmowe przejazdy, potem handel)
 	for p in r.passengers:
 		if bool(p.get("bear", false)) and int(p.get("bearStep", 0)) < 3:
 			for opt in ["bear_ask", "bear_what", "bear_ok"]:

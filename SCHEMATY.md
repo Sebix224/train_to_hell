@@ -148,56 +148,34 @@ Pytanie innych o zmarłego (pkt 5; od 25 grudnia gotowe w grze, czeka na twoje z
 
 Jak to działa w grze, gdy wpiszesz zdania: od 2. życia w zwykłej rozmowie z „!” jest przycisk z twoim napisem. Każdego można zapytać raz na całą grę, najwyżej 2 osoby na życie. Raz na życie, na zwykłym przystanku (szansa 12%), jeden ze świadków może wsiąść do wagonu konduktora z „!”. Zdania w złym rodzaju (np. „widziałem” u kobiety) gra pomija, więc możesz pisać w obu formach.
 
-## 9. Banknoty kolekcjonerskie (autorka, 17 grudnia; w grze od 25 grudnia)
+## 9. Banknoty kolekcjonerskie (autorka, 17 i 25 grudnia; w grze)
 
-Banknoty są bardzo rzadkie, ale można je znajdować przez całą grę (ok. 100–120 na całą grę, mniej więcej jeden na 40 minut). Znaleziony banknot widać wyraźnie, nie da się go przeoczyć. Bez historii władców i bez opisów: liczy się tylko wygląd.
+Razem 100 banknotów i wszystkie da się zebrać: 24 nasze prawdziwe i 76 z innych światów.
 
-Waluty (tylko nazwy). Prawdziwe: Złoty i grosz, Dollar i cent, Euro i cent, Yen i sen. Wymyślone przez autorkę, po angielsku, z propozycją Claude'a, jak nazwać „grosze”:
+- **Prawdziwe** (wygląd stały, każdy raz): Złoty 10, 20, 50, 100, 200, 500; Euro 5, 10, 20, 50, 100, 200, 500; Dollar 1, 2, 5, 10, 20, 50, 100; Yen 1000, 2000, 5000, 10000.
+- **Z innych światów, Twoje nazwy:** Lu, Śnieżki (Snowflakes), Koniczyny (Clovers), Morskie rybki (Seafry), Czerwona Runa (Red Runes), Żyła (Veins), Liście Dębu (Oakleaves), Yin i yang (Yinyang), Korony (Crowns), Insygnia (Insignia), Berło (Scepters), Kostki (Dice), Izuna, Miedziaki (Coppers), Metalówki (Metals), Mity (Myths), Plastik (Plastic), Ziemniaki (Spuds), Orzech (Nuts).
+- **Z innych światów, podobne nazwy od Claude'a, tak jak „Korony → Insygnia, Berło”** (skreśl, co się nie podoba): Mo, Ki, Sople (Icicles), Szrony (Frosts), Paprocie (Ferns), Osty (Thistles), Muszle (Shells), Koralowce (Corals), Glify (Glyphs), Sygile (Sigils), Tętna (Pulses), Arterie (Arteries), Kora (Barks), Szyszki (Pinecones), Dzień i noc (Daynight), Słońce i księżyc (Sunmoon), Domina (Dominoes), Żetony (Tokens), Kitsune, Tanuki, Blaszki (Tins), Cynki (Zincs), Legendy (Legends), Baśnie (Fables), Winyle (Vinyls), Nylony (Nylons), Rzepy (Turnips), Buraki (Beets), Żołędzie (Acorns), Kasztany (Chestnuts).
 
-| Po polsku | Waluta | Drobne |
-| --- | --- | --- |
-| Lu | Lu | Lits |
-| Śnieżki | Snowflakes | Drops |
-| Koniczyny | Clovers | Leaflets |
-| Morskie rybki | Seafry | Scales |
-| Czerwona Runa | Red Runes | Marks |
-| Żyła | Veins | Beats |
-| Liście Dębu | Oakleaves | Acorns |
-| Yin i yang | Yinyang | Dots |
-| Korony | Crowns | Gems |
-| Kostki | Dice | Pips |
-| Izuna | Izuna | Tails |
-| Miedziaki | Coppers | Bits |
-| Mity | Myths | Tales |
-| Plastik | Plastic | Chips |
-| Ziemniaki | Spuds | Peels |
+Każda nazwa to jedna waluta. Nic się nie skleja. Jednej waluty są najwyżej 2 banknoty.
 
-Nowe waluty: gra skleja 2 albo 3 słowa z listy słów w jedno (np. Snow + Rune = Snowrune, Oak + Fry = Oakfry); drobne bierze od ostatniego słowa. Autorka może dopisywać do listy dowolne słowa.
-
-Wygląd (gra losuje po jednej pozycji z każdej listy; autorka może dopisać albo skreślić pozycje):
+Wygląd (gra losuje po jednej pozycji; możesz dopisać albo skreślić):
 
 | Lista | Pozycje |
 | --- | --- |
-| Kształt | prostokąt, kwadrat, trójkąt, koło, owal, liść, sześciokąt, kropla, gwiazda, tarcza, bilet ze ściętym rogiem |
-| Na środku | rzecz z nazwy waluty (koniczyna, ziemniak, kość do gry, korona, serce, lis, ryba, runa…) albo twarz (bez historii); prawdziwe waluty: znak waluty i liczba |
-| Kolor | pasujący do słowa (śnieg biało-niebieski, koniczyna zielony, runa czerwony, miedź miedziany, yinyang czarno-biały) albo gradient |
+| Kształt | prostokąt, prostokąt pionowy, prostokąt na skos, skrawek, kwadrat, trójkąt, koło, owal, liść, sześciokąt, kropla, gwiazda, tarcza, bilet ze ściętym rogiem |
+| Na środku | najczęściej twarz (za każdym razem inna) albo postać mityczna: smok, jednorożec, feniks, syrena, meduza, minotaur, gryf, cyklop, pegaz, kraken, sfinks, wilkołak, faun; czasem rzecz z nazwy (koniczyna, kość do gry, orzech…) |
+| Kolor | losowy, jeden albo przejście dwóch |
 | Ramka | falbanki, kropki, kreski, fale, brak, mieszana |
 | Wzór w tle | kropki, paski, kratka, pętle, brak |
-| Nominał | 1, 2, 5, 10, 20, 50, 100, 500, 1000, a dla wymyślonych też dziwne (3, 7, 13, 99) |
-| Stan | rzadkie: pogniecione; reszta: nowy, zgięty, naderwany róg, sklejony taśmą |
+| Stan | nowy, zgięty, naderwany róg, sklejony taśmą, pogniecione |
 
-Bez powtórek: każdy banknot ma 8 cech (waluta, kształt, środek, kolor, ramka, wzór, nominał, stan); nowy może mieć najwyżej 2 cechy takie same jak każdy banknot w kolekcji (25%, czyli poniżej dopuszczalnych 30%).
+Bez powtórek: dwa banknoty mają najwyżej 3 takie same cechy (Twoje: „wzór kolor i kształt”), a środek nigdy się nie powtarza.
 
-Własny banknot: gracz składa go z części znalezionych banknotów (kształt, ramka, kropki albo kreski, twarz albo rzecz ze środka, kolor).
+Własny banknot: od 10 znalezionych, z części znalezionych banknotów. Osiągnięcia: pierwszy banknot, 10, 50, 100, własny banknot. W Kolekcji same obrazki, bez liczby i podpisów.
 
-Osiągnięcia: pierwszy banknot, 10, 50, 100 banknotów; własny banknot.
+Jak się je znajduje: banknot leży na podłodze wagonu albo na peronie przy drzwiach i lekko błyska; gracz musi go kliknąć. Naraz leży najwyżej jeden.
 
-Jak jest w grze od 25 grudnia (druga paczka, po Twojej odpowiedzi: „Banknot nie ma się pokazywać”, „gracz musi go podnieść czy kliknąć”, „ma ich być dużo”, „w kolekcji nie ma pokazywać się ile jest banknotów”):
-- Banknot leży na podłodze wagonu (po skasowanym bilecie albo po stole demona; minutę) albo na peronie przy drzwiach (na bezpiecznym postoju; do odjazdu) i lekko błyska. Gracz musi go kliknąć. Po podniesieniu nie ma okienka ani napisu: banknot unosi się i znika. Naraz leży najwyżej jeden; w samouczku z duchem ich nie ma.
-- Ok. 7 na godzinę gry, ok. 110 na całą grę (wybrane „100–120”; „jeden na 40 minut” dawałoby ok. 25).
-- Waluty, nowe waluty sklejane ze słów, wszystkie listy wyglądu, zasada bez powtórek, własny banknot (Kolekcja, przycisk „Własny banknot” od 2 banknotów) i osiągnięcia weszły. Kolory słów, których nie podałaś, i rysunki rzeczy dobrał Claude; arkusz wyglądu czeka na Twoją zgodę (`GRAFIKA.md`).
-- W Kolekcji same obrazki w kolejności znalezienia, bez liczby, podpisów i opisów.
-- Zasada bez powtórek przy tych listach wystarcza na ok. 100–110 banknotów; potem nowy banknot może mieć 3 cechy wspólne z jednym z wcześniejszych. Lu, Coppers, Myths i Plastic nie mają rzeczy na środek, więc mają zawsze twarz.
+Drobne: nie ma. Wymyślimy je później, gdy banknoty będą gotowe (autorka, 25 grudnia).
 
 ## 10. Ciekawostki (autorka, 18 grudnia)
 
@@ -269,7 +247,7 @@ Jak jest teraz w grze:
 - Omdlenie: prawie czarny ekran przez 5 sekund. Jest rzadkie (w symulacji 7 razy na 11 żyć), więc wspomnienie tylko przy omdleniu mało kto zobaczy.
 - W tych trzech chwilach gra już wie, że się zaczynają, więc będzie można tam wstawić animację. Same animacje narysujemy przy grafice (`GRAFIKA.md`, punkt 32a); Twoje zdania „co widać” też trafią tam, a nie na ekran.
 
-Odklejenie (autorka, 25 grudnia; w grze od 25 grudnia): przy stole demona, gdy demon wita konduktora, czasem przystanek przygasa falami, słowa demona bledną, a zamiast „Usiądź” są dwa przyciski: „Skup się” (rozmowa idzie dalej, wspomnienie czeka na następny raz) i „Przypomnij sobie” (wspomnienie na cały ekran, bez słów; potem wraca stół i „Usiądź”). Raz na życie, od 1. życia (nie w samouczku), nie przy Ładunku. Pojawi się dopiero wtedy, gdy opiszesz pierwsze wspomnienie z „Kiedy: rozmowa z demonem” albo bez „Kiedy”. Wspomnienia idą po kolei przez całą grę, każde raz.
+Odklejenie (autorka, 25 grudnia; w grze): przy stole demona, gdy demon wita konduktora, czasem przystanek przygasa falami, a zamiast „Usiądź” są dwa przyciski. „Skup się”: rozmowa idzie dalej, wspomnienie czeka na następny raz. „Przypomnij sobie”: wspomnienie na cały ekran, potem myśl „Ciekawe, czy będę musiał grać w szachy…”, demon wstaje i znika, a w wagonie brakuje ludzi (tylu, ilu wypadnie na kostkach; zostaje co najmniej 5, nie znikają osoby z fabuły ani sojusznicy). Raz w całej grze, bo na razie jest jedno takie wspomnienie.
 
 Co napisać: przy każdym wspomnieniu jedno zdanie: co widać w animacji. To zdanie jest tylko do rysowania; gracz go nie zobaczy.
 
@@ -285,10 +263,20 @@ Twoje ustalenia o jego przeszłości (z notatek z 7, 11 i 17 grudnia; skreśl, j
 - demon znał go wcześniej (to raczej wiedza tylko dla Claude'a: gracz ma się tylko domyślać);
 - bar to jego ostatnie wspomnienie z dawnego życia;
 - 11 grudnia: wspomnienie z baru może wrócić później: konduktor zawstydzony, nieśmiały, kobieta pyta, czemu zagadał;
-- omdlenie przy przeniesieniu do pociągu jest tajemnicą; gra o nim nie mówi;
 - charakter: lekkie skłonności psychopatyczne, bez śmiechu i bez oddawania ludzi bez litości.
 
 Szczegóły z dawnych 7 stron (ojciec i trzaskanie drzwiami, zmiana numeru telefonu, pieniądze w szufladzie i inne) wymyślił Claude; nie musisz ich używać.
+
+Twoje wspomnienia (autorka, 25 grudnia; w grze jest tylko 9., reszta czeka na Twoje „tak” i na animacje):
+1. 7 lat. Pogrzeb ojca. Trzyma mamę za rękę i nie płacze. Ludzie odchodzą na stypę, mama upada na kolana i płacze, ktoś ją przytula, a on patrzy i nie rozumie, co się dzieje. Pyta, kim jest leżący pan.
+2. 13 lat. Droga do szkoły. Czarny kot patrzy na niego i przechodzi przez ulicę, ludzie jakby go nie widzieli, kot znika. Sekundę później wypadek po drugiej stronie ulicy: samochód pijanego kierowcy, który miał trafić w niego, trafia w inny samochód. Części aut przelatują o centymetr obok niego.
+3. 18 lat. Urodziny, mama zabiera go do studia tatuażu. Wybiera kruka z koniczyną i nie wie, że taki sam miał ojciec.
+4. 21 lat. Adoptuje psa. Pies nie patrzy na niego, tylko na psy wokół. Pies umiera ze starości, gdy on ma 29 lat.
+5. 26 lat. Praca za barem. (do opisania)
+6. 31 lat. Dziewczyna pierwszy raz pojawia się w barze. (do opisania)
+7. Ok. 10 lat. Wspomnienie psychopatyczne. (do opisania)
+8. Rozmowa z terapeutą; terapia pomaga. (do opisania)
+9. Szachy w parku ze starszym mężczyzną, który zawsze go ogrywał i opowiadał, jak poznał żonę: ona miała 20 lat, on 23, przyszedł z kolegą, ona grała w szachy, a ludzie stali i komentowali. (przy stole demona)
 
 Do decyzji (możesz odpowiedzieć przy pisaniu):
 1. We śnie i przy omdleniu ma przychodzić wspomnienie, czy tylko krótka animacja, jak konduktor zasypia albo mdleje?

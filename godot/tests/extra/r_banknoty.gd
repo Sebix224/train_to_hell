@@ -1,7 +1,8 @@
 extends RefCounted
 ## Pakiet A1: banknoty (autorka, 25 grudnia): banknot sam się nie pokazuje, gracz musi go podnieść (kliknąć); ma ich być
-## dużo (ok. 100–120 na całą grę). SCHEMATY.md pkt 9: waluty autorki, sklejanie nowych walut, wygląd z jej list,
-## zasada bez powtórek (najwyżej 2 z 8 cech takie same jak u każdego banknotu w kolekcji), własny banknot, osiągnięcia.
+## dużo i mają się dać zebrać wszystkie (100). SCHEMATY.md pkt 9: 24 nasze prawdziwe (wygląd stały) i waluty innych
+## światów bez sklejania nazw, najczęściej twarz albo postać mityczna, zasada bez powtórek (najwyżej 3 z 8 cech takie same
+## jak u każdego banknotu w kolekcji), własny banknot od 10, osiągnięcia.
 
 const HudScript = preload("res://scenes/ui/v2_hud.gd")
 
@@ -68,7 +69,6 @@ func run(t) -> void:
 	_floor(t)
 	_stop_and_hooks(t)
 	_no_repeat(t)
-	_kinds(t)
 	_old_save(t)
 	_own(t)
 	_hud(t)
@@ -81,9 +81,18 @@ func run(t) -> void:
 ## Listy autorki w danych, częstość, dawne dane (nazwy światów z opisami, dalekie światy) usunięte.
 func _data(t) -> void:
 	var d: Dictionary = Data.story.get("banknotes", {})
-	t.ok((d.get("real", []) as Array).size() == 4 and (d.get("invented", []) as Array).size() == 15, "banknoty: 4 prawdziwe waluty i 15 wymyślonych przez autorkę")
-	t.ok((d.get("shapes", []) as Array).size() == 11 and (d.get("frames", []) as Array).size() == 6 and (d.get("patterns", []) as Array).size() == 5 and (d.get("states", []) as Array).size() == 5,
-		"banknoty: listy wyglądu autorki (kształt, ramka, wzór w tle, stan)")
+	var real_n := 0
+	for e in d.get("real", []):
+		for n in e.noms:
+			real_n += 1 if Sprites.BN_REAL.has("%s|%d" % [String(e.name), int(n)]) else -100
+	var curs: Array = d.get("currencies", [])
+	var by := {}
+	for e in curs:
+		by[String(e.name)] = String(e.pl)
+	t.ok(real_n == 24 and by.size() == curs.size() and curs.filter(func(e): return bool(e.own)).size() == 19, "banknoty: 24 prawdziwe z rysunkiem i 19 nazw autorki, każda nazwa to jedna waluta (%d)" % curs.size())
+	t.ok(["Orzech", "Insygnia", "Berło", "Metalówki"].all(func(n): return by.values().has(n)), "banknoty: Orzech, Insygnia, Berło i Metalówki")
+	t.ok((d.myths as Array).all(func(m): return Sprites.BN_MYTHS.has(String(m))) and curs.all(func(e): return not e.has("thing") or String(e.thing) == "yin i yang" or Sprites.BN_THINGS.has(String(e.thing))),
+		"banknoty: każda postać mityczna i każda rzecz ma rysunek")
 	t.ok(not d.has("mosiadz") and not Data.story.has("farWorlds"), "banknoty: bez dawnych nazw światów z opisami i bez dalekich światów")
 	var ch := float(Data.v2.banknotes.get("chance", 0.0))
 	t.ok(ch >= 0.003 * 3.0, "banknoty: dużo częściej niż dawniej (szansa %s, dawniej 0.003)" % ch)
@@ -188,105 +197,71 @@ func _stop_and_hooks(t) -> void:
 	t.ok(Cond.maybe_banknote("wagon", 1000.0) == 0, "banknoty: szansa 0, nic się nie kładzie")
 
 
-## Zasada bez powtórek autorki: każda para banknotów ma najwyżej 2 z 8 cech takie same; wartości z list autorki.
+## Zbieranie do końca: 24 prawdziwe i 76 z innych światów, potem nic więcej się nie kładzie. Każda para ma najwyżej 3
+## z 8 cech takie same; środek i waluta z nominałem nigdy się nie powtarzają; większość z twarzą albo postacią mityczną.
 func _no_repeat(t) -> void:
 	_start()
-	for i in 60:
-		Cond.banknote_new()
+	var total := Cond.banknote_total()
+	while Cond.banknote_count() < 200 and not Cond.banknote_new().is_empty():
+		pass
 	var list := Cond.banknote_list()
+	var real := list.filter(func(b): return bool(b.real))
+	var worlds := list.filter(func(b): return not bool(b.real))
+	t.ok(total == 100 and list.size() == 100 and real.size() == 24, "banknoty: da się zebrać wszystkie: %d, w tym %d prawdziwych" % [list.size(), real.size()])
+	t.ok(Cond.spawn_banknote("wagon") == 0 and _bn_pickups().is_empty(), "banknoty: przy pełnej kolekcji żaden się nie kładzie")
 	var worst := 0
 	var pair := ""
-	for i in list.size():
-		for j in range(i + 1, list.size()):
-			var s := _shared(list[i], list[j])
+	for i in worlds.size():
+		for j in range(i + 1, worlds.size()):
+			var s := _shared(worlds[i], worlds[j])
 			if s > worst:
 				worst = s
-				pair = "%s/%s" % [list[i].id, list[j].id]
-	t.ok(list.size() == 60 and worst <= 2, "banknoty: 60 banknotów, każda para ma najwyżej 2 wspólne cechy (najwięcej %d: %s)" % [worst, pair])
-	var d: Dictionary = Data.story.banknotes
-	var noms: Array = []
-	for n in Data.v2.banknotes.nominals:
-		noms.append(int(n))
-	var odd: Array = []
-	for n in Data.v2.banknotes.odd:
-		odd.append(int(n))
+				pair = "%s/%s" % [worlds[i].id, worlds[j].id]
+	t.ok(worst <= 3, "banknoty: każda para ma najwyżej 3 wspólne cechy (najwięcej %d: %s)" % [worst, pair])
+	var seen := {}
+	var per := {}
+	var rep := []
+	var faces := 0
 	var bad := []
+	var d: Dictionary = Data.story.banknotes
+	var names: Array = (d.currencies as Array).map(func(e): return String(e.name))
 	for i in list.size():
 		var b: Dictionary = list[i]
+		if String(b.id) != "bn%d" % (i + 1) or typeof(b.nom) != TYPE_INT:
+			bad.append(b)
+		var key := "%s %d" % [b.cur, b.nom]
+		if seen.has(key):
+			rep.append(key)
+		seen[key] = true
+		if bool(b.real):
+			if String(b.center) != "real" or String(b.color) != "" or String(b.shape) != "prostokąt" or not Sprites.BN_REAL.has("%s|%d" % [b.cur, b.nom]):
+				bad.append(b)
+			continue
+		per[b.cur] = int(per.get(b.cur, 0)) + 1
 		var center := String(b.center)
-		var ok_center := center == "face" or center == "sign" or (center.begins_with("thing:") and not Cond.banknote_word(center.substr(6)).is_empty() and String(Cond.banknote_word(center.substr(6)).thing) != "")
-		var ok_nom := noms.has(int(b.nom)) or (not bool(b.real) and odd.has(int(b.nom)))
-		if String(b.id) != "bn%d" % (i + 1) or String(b.cur) == "" or String(b.minor) == "" or not ok_center or not ok_nom \
-				or not (d.shapes as Array).has(b.shape) or not (d.frames as Array).has(b.frame) or not (d.patterns as Array).has(b.pattern) \
-				or not (d.states as Array).has(b.state) or String(b.color) == "" or typeof(b.nom) != TYPE_INT:
-			bad.append(b)
-	t.ok(bad.is_empty(), "banknoty: id po kolei, wartości z list autorki %s" % str(bad.slice(0, 2)))
-	t.ok(int(Game.meta.v2.stats.get("banknotes", 0)) == 60 and Game.meta.v2.achv.has("bn10") and Game.meta.v2.achv.has("bn50") and not Game.meta.v2.achv.has("bn100"),
-		"banknoty: licznik do osiągnięć (10 i 50 banknotów)")
-
-
-## Rodzaje walut: sklejone z 2 albo 3 słów (drobne od ostatniego słowa), prawdziwe (znak waluty, bez dziwnych nominałów).
-func _kinds(t) -> void:
-	t.ok(Cond.banknote_glue(["Snow", "Rune"]) == "Snowrune" and Cond.banknote_glue(["Oak", "Fry"]) == "Oakfry" and Cond.banknote_glue(["Yinyang", "Crown", "Lu"]) == "Yinyangcrownlu",
-		"banknoty: sklejanie nazw (Snow + Rune = Snowrune, Oak + Fry = Oakfry)")
-	var bad := []
-	for kind in ["glued2", "glued3"]:
-		Data.v2.banknotes.kinds = {kind: 1.0}
-		for i in 20:
-			var b := Cond._bn_roll(Rng.r)
-			var w: Array = b.get("words", [])
-			var n := 2 if kind == "glued2" else 3
-			var distinct := {}
-			for x in w:
-				distinct[x] = true
-			var last := Cond.banknote_word(String(w[w.size() - 1])) if not w.is_empty() else {}
-			if w.size() != n or distinct.size() != n or String(b.cur) != Cond.banknote_glue(w) or String(b.minor) != String(last.get("minor", "?")) or bool(b.real):
-				bad.append(b)
-			var cols := []
-			for x in w:
-				cols.append(String(Cond.banknote_word(String(x)).color))
-			var c := String(b.color)
-			var ok_col := cols.has(c)
-			if c.begins_with("gradient:"):
-				var two := c.substr(9).split("|")
-				ok_col = two.size() == 2 and cols.has(two[0]) and (cols.has(two[1]) or two[1] == "ciemny") and two[0] != two[1]
-			if not ok_col:
-				bad.append(b)
-	t.ok(bad.is_empty(), "banknoty: sklejone waluty z 2 i 3 różnych słów, drobne od ostatniego słowa, kolor ze słów %s" % str(bad.slice(0, 2)))
-	bad.clear()
-	Data.v2.banknotes.kinds = {"real": 1.0}
-	var reals := {}
-	for e in Data.story.banknotes.real:
-		reals[String(e.name)] = e
-	var noms: Array = []
-	for n in Data.v2.banknotes.nominals:
-		noms.append(int(n))
-	for i in 40:
-		var b := Cond._bn_roll(Rng.r)
-		var e: Dictionary = reals.get(String(b.cur), {})
-		var c := String(b.color)
-		if e.is_empty() or String(b.center) != "sign" or not bool(b.real) or not (b.words as Array).is_empty() or not noms.has(int(b.nom)) \
-				or String(b.minor) != String(e.minor) or not (c == String(e.color) or c == "gradient:%s|ciemny" % e.color):
-			bad.append(b)
-	t.ok(bad.is_empty(), "banknoty: prawdziwe waluty mają na środku znak waluty i zwykłe nominały %s" % str(bad.slice(0, 2)))
-	Data.v2.banknotes.kinds = {"invented": 1.0}
-	var faces := 0
-	var things := 0
-	for i in 60:
-		var b := Cond._bn_roll(Rng.r)
-		var e := Cond.banknote_word(String(b.words[0]))
-		if String(b.center) == "face":
+		if seen.has(center):
+			rep.append(center)
+		seen[center] = true
+		if center.begins_with("face:") or center.begins_with("myth:"):
 			faces += 1
-		elif String(b.center) == "thing:" + String(e.word) and String(e.thing) != "":
-			things += 1
-		if String(e.thing) == "" and String(b.center) != "face":
+		elif not center.begins_with("thing:"):
 			bad.append(b)
-		if String(b.cur) != String(e.name):
+		if not names.has(b.cur) or not (d.shapes as Array).has(b.shape) or not (d.frames as Array).has(b.frame) or not (d.patterns as Array).has(b.pattern) \
+				or not (d.states as Array).has(b.state) or String(b.color) == "":
 			bad.append(b)
-	t.ok(bad.is_empty() and faces > 0 and things > 0 and faces + things == 60, "banknoty: wymyślona waluta: rzecz z nazwy albo twarz, bez rzeczy tylko twarz (%d/%d)" % [things, faces])
+	t.ok(rep.is_empty() and per.values().max() <= 2, "banknoty: nic się nie powtarza (waluta z nominałem, środek), jednej waluty najwyżej 2 %s" % str(rep.slice(0, 3)))
+	t.ok(bad.is_empty(), "banknoty: id po kolei, wartości z list %s" % str(bad.slice(0, 2)))
+	t.ok(faces >= 60, "banknoty: większość ma twarz albo postać mityczną (%d z 76)" % faces)
+	t.ok(int(Game.meta.v2.stats.get("banknotes", 0)) == 100 and ["bn10", "bn50", "bn100"].all(func(k): return Game.meta.v2.achv.has(k)), "banknoty: osiągnięcia 10, 50 i 100")
+	# rysunek: każdy z kolekcji da się narysować i żadne dwa obrazki nie są takie same
+	var imgs := {}
+	for b in list:
+		imgs[hash(Sprites.banknote_tex(b, 80).get_image().get_data())] = true
+	t.ok(imgs.size() == 100, "banknoty: 100 różnych obrazków (%d)" % imgs.size())
 
 
-## Stare zapisy: {"mosiadz_5": 2} to 2 nowe banknoty i licznik 2; zawsze tak samo; losowanie gry nietknięte.
+## Stare zapisy: banknoty ze światów ({"mosiadz_5": 2}) i z pierwszej wersji wyglądu (sklejone nazwy) zamieniają się na
+## tyle samo nowych, zawsze tak samo; losowanie gry nietknięte.
 func _old_save(t) -> void:
 	var lists := []
 	for k in 2:
@@ -297,28 +272,33 @@ func _old_save(t) -> void:
 		t.ok(Rng.r.state == st, "banknoty: zamiana starego zapisu nie rusza losowania gry")
 		lists.append(Cond.banknote_list())
 	var l: Array = lists[0]
-	t.ok(l.size() == 2 and Cond.banknote_count() == 2 and int(Game.meta.v2.stats.get("banknotes", 0)) == 2 and not Game.meta.v2.has("banknotes"),
-		"banknoty: stary zapis {mosiadz_5: 2} to 2 banknoty i licznik 2")
-	t.ok(str(lists[0]) == str(lists[1]), "banknoty: stary zapis zamienia się zawsze tak samo")
-	t.ok(l.size() == 2 and _shared(l[0], l[1]) <= 2 and String(l[0].id) == "bn1" and String(l[1].id) == "bn2", "banknoty: zamienione banknoty z zasadą bez powtórek")
-	t.ok(Game.meta.v2.get("achv", {}).has("bn1"), "banknoty: po zamianie starego zapisu osiągnięcie za pierwszy banknot")
+	t.ok(l.size() == 2 and int(Game.meta.v2.stats.get("banknotes", 0)) == 2 and not Game.meta.v2.has("banknotes") and str(lists[0]) == str(lists[1]),
+		"banknoty: stary zapis {mosiadz_5: 2} to 2 banknoty i licznik 2, zawsze te same")
+	Game.meta = Game.new_meta()
+	Game.meta.v2 = {"bnotes": [{"id": "bn1", "cur": "Cloverfry", "words": ["Clover", "Fry"], "center": "face"}, {"id": "bn2", "cur": "Złoty", "real": true, "shape": "liść", "center": "sign"}, {"id": "bn3", "cur": "Lu", "center": "face"}], "stats": {"banknotes": 3}}
+	Cond._ensure_meta()
+	var names: Array = (Data.story.banknotes.currencies as Array).map(func(e): return String(e.name)) + ["Złoty", "Euro", "Dollar", "Yen"]
+	var l2 := Cond.banknote_list()
+	t.ok(l2.size() == 3 and l2.all(func(b): return names.has(String(b.cur))) and int(Game.meta.v2.stats.banknotes) == 3, "banknoty: sklejone nazwy ze starego zapisu znikają, liczba zostaje")
+	Cond._ensure_meta()
+	t.ok(str(Cond.banknote_list()) == str(l2), "banknoty: zamiana tylko raz")
 	Game.meta = Game.new_meta()
 	Game.meta.v2 = {"banknotes": {}}
 	Cond._ensure_meta()
 	t.ok(Cond.banknote_count() == 0 and not Game.meta.v2.has("banknotes") and typeof(Game.meta.v2.get("bnotes")) == TYPE_ARRAY, "banknoty: pusty stary zapis to pusta kolekcja")
 
 
-## Własny banknot: składa się z części posiadanych banknotów; od 2 banknotów; pierwszy zapis daje osiągnięcie.
+## Własny banknot: składa się z części posiadanych banknotów; od 10 banknotów; pierwszy zapis daje osiągnięcie.
 func _own(t) -> void:
 	_start()
-	Data.v2.banknotes.kinds = {"invented": 1.0}
 	t.ok(not Cond.own_banknote_ok() and not Cond.set_own_banknote({}), "własny banknot: bez banknotów nie da się")
+	for i in 9:
+		Cond.banknote_new()
+	t.ok(not Cond.own_banknote_ok(), "własny banknot: przy 9 banknotach nie da się")
 	Cond.banknote_new()
-	t.ok(not Cond.own_banknote_ok(), "własny banknot: przy 1 banknocie nie da się")
-	Cond.banknote_new()
-	t.ok(Cond.own_banknote_ok(), "własny banknot: od 2 banknotów")
+	t.ok(Cond.own_banknote_ok(), "własny banknot: od 10 banknotów")
 	var parts := Cond.own_banknote_parts()
-	t.ok(parts.keys() == ["shape", "frame", "pattern", "center", "color"] and not (parts.center as Array).has("sign"), "własny banknot: części (kształt, ramka, wzór, środek, kolor) %s" % str(parts))
+	t.ok(parts.keys() == ["shape", "frame", "pattern", "center", "color"] and not (parts.center as Array).has("real") and not (parts.color as Array).has(""), "własny banknot: części (kształt, ramka, wzór, środek, kolor) %s" % str(parts))
 	var pick := {}
 	for k in parts.keys():
 		pick[k] = String(parts[k][parts[k].size() - 1])

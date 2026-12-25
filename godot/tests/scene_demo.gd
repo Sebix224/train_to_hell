@@ -703,9 +703,6 @@ func _v2_gallery() -> Control:
 		t.custom_minimum_size = Vector2(88, 112)
 		r2.add_child(t)
 	for f in 2:
-		var m := _tr(Sprites.mechdog_tex(f, f == 1))
-		m.custom_minimum_size = Vector2(78, 60)
-		r2.add_child(m)
 		var d := _tr(Sprites.drone_tex(f))
 		d.custom_minimum_size = Vector2(64, 32)
 		r2.add_child(d)

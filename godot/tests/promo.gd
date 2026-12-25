@@ -71,8 +71,7 @@ func _setup() -> void:
 	# kartki poprzedniego konduktora już znalezione: nakładka nie zasłoni ujęć
 	r.v2["notesRun"] = {"kartka1": true, "kartka2": true}
 	Ext.ensure()
-	r.train["siedzenia"] = {"level": 4, "broken": false}
-	r.train["lampy"] = {"level": 2, "broken": false}
+	r.train["chlodnia"] = {"level": 2, "broken": false}
 	Game.calc()
 	Game.add_passengers(12)
 	for k in ["gwozdzie", "kartki", "sprezyny", "kable", "plyty", "pieniadze", "ubrania"]:

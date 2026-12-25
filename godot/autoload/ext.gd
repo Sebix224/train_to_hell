@@ -1226,6 +1226,13 @@ func give_train() -> bool:
 	return true
 
 
+## Ubytek, którego już nie ma czego naprawiać (część pociągu usunięta z gry).
+func drop_deficit(key: String) -> void:
+	var x = _x()
+	if x != null and typeof(x.get("deficits")) == TYPE_DICTIONARY:
+		x.deficits.erase(key)
+
+
 func deficits() -> Array:
 	var x = _x()
 	if x == null:

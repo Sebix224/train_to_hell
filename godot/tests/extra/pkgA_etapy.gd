@@ -186,7 +186,10 @@ func _cards(t) -> void:
 	t.ok(not k.has("deck") and not k.has("atlas") and not k.has("inv_deck_t") and not k.has("inv_atlas_t"), "Pakiet A: przed fazą kart w ekwipunku nie ma talii ani Atlasu")
 	Demon.test_phase = 3
 	k = keys.call()
-	t.ok(k.has("deck") and k.has("atlas"), "Pakiet A: w fazie kart talia i Atlas są")
+	t.ok(k.has("deck") and not k.has("atlas"), "Pakiet A: w fazie kart talia jest; Atlas dopiero, gdy gracz pozna pierwszą frakcję")
+	var pls: Array = Data.x.c.get("places", [])
+	Game.meta.x.places[pls[0].id] = true
+	t.ok(keys.call().has("atlas") and pn._atlas_facs().size() == 1, "Pakiet A: Atlas z jedną poznaną frakcją")
 	Demon.test_phase = 0
 	Demon.st().hpSeen = true
 	t.ok(keys.call().has("deck"), "Pakiet A: po fazie kart (zapisane) talia zostaje")
