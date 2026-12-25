@@ -8315,6 +8315,10 @@ func people_gone(p: Dictionary) -> void:
 	if bool(p.get("madman", false)) and Game.meta != null:
 		_ensure_meta()
 		Game.meta.v2.madmanGone = true
+	# kobieta z baru oddana albo zabita przed rozmową też już nie wraca
+	if bool(p.get("barTalk", false)) and not bool(p.get("barDone", false)) and Game.meta != null:
+		_ensure_meta()
+		Game.meta.v2.barTalk = "gone"
 	if not people_on() or p.is_empty():
 		return
 	var P := _people()
@@ -10185,8 +10189,13 @@ func bar_talk_board() -> void:
 		return
 	_ensure_meta()
 	var m: Dictionary = Game.meta.v2
-	if String(m.get("barTalk", "")) != "":
+	# done: rozmowa była; gone: oddana albo zabita przed rozmową (już nie wraca). Gdy konduktor zginął przed rozmową,
+	# wsiada znowu (jak naukowiec przy sciTalk), inaczej część 10 przepadłaby na całą grę.
+	if String(m.get("barTalk", "")) in ["done", "gone"]:
 		return
+	for q in r.passengers:
+		if bool(q.get("barTalk", false)) and not bool(q.get("barDone", false)):
+			return
 	var p: Dictionary = {}
 	for i in 30:
 		p = Game.make_passenger("", false)
