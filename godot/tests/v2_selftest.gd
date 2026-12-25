@@ -4445,9 +4445,11 @@ func _madman() -> void:
 		return {}
 	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: nie przed kartką „nie ma kierowcy”")
 	Game.meta.v2.found["kn_kier"] = true
-	# autorka (19 grudnia) usunęła jego zdania: bez zdań nie wsiada; do testu zdania zastępcze
-	var keep_lines: Array = Data.story.madman
-	ok(keep_lines.is_empty() and Cond.madman_board(true).is_empty(), "Obłąkaniec: bez zdań autorki nie wsiada")
+	# bez zdań nie wsiada (sprawdzane na pustej liście, więc też wtedy, gdy autorka wpisze swoje); dalej zdania
+	# zastępcze, a na końcu wracają te z danych
+	var keep_lines: Array = Data.story.get("madman", [])
+	Data.story.madman = []
+	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: bez zdań autorki nie wsiada")
 	Data.story.madman = ["Test jeden.", "Test dwa.", "Test trzy."]
 	Game.meta.loops = 0
 	ok(Cond.madman_board(true).is_empty(), "Obłąkaniec: nie w 1. życiu")

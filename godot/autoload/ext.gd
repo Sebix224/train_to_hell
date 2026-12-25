@@ -388,7 +388,8 @@ func _attack() -> void:
 	var roll := Rng.next()
 	var takeable := []
 	for q in r.passengers:
-		if not bool(q.get("scientist", false)):
+		# obłąkaniec znika tylko z decyzji gracza (danina), inaczej przepadłyby jego zdania
+		if not bool(q.get("scientist", false)) and not bool(q.get("madman", false)):
 			takeable.append(q)
 	if roll < 0.4 and not takeable.is_empty():
 		var p: Dictionary = Rng.pick(takeable)
@@ -691,7 +692,11 @@ func _ignored(inc: Dictionary) -> void:
 				var q := _passenger(pid)
 				if not q.is_empty():
 					q.fight = 0
-			var leaver := _passenger(Rng.pick(inc.pids))
+			# obłąkaniec znika tylko z decyzji gracza: z kłótni z nim wysiada ten drugi
+			var outs: Array = inc.pids.filter(func(pid): return not bool(_passenger(pid).get("madman", false)))
+			var leaver: Dictionary = {}
+			if not outs.is_empty():
+				leaver = _passenger(Rng.pick(outs))
 			if not leaver.is_empty():
 				Cond.people_gone(leaver)
 				r.passengers.erase(leaver)

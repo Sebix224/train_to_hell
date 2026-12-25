@@ -473,7 +473,9 @@ func remove_random_passengers(n: int) -> int:
 	for i in n:
 		var pool := []
 		for j in run.passengers.size():
-			if not bool(run.passengers[j].get("scientist", false)) and not bool(run.passengers[j].get("tvKeep", false)):
+			# obłąkaniec znika tylko z decyzji gracza (danina), inaczej przepadłyby jego zdania
+			if not bool(run.passengers[j].get("scientist", false)) and not bool(run.passengers[j].get("tvKeep", false)) \
+					and not bool(run.passengers[j].get("madman", false)):
 				pool.append(j)
 		if pool.is_empty():
 			break
