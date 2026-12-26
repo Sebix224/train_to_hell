@@ -1,34 +1,21 @@
-# Opis na Steam (drugi szkic, 25 grudnia, nic nie jest opublikowane)
+# Opis na Steam (trzeci szkic, 26 grudnia, nic nie jest opublikowane)
 
-Bez spoilerów: nie ma tu nic o wybuchu, światach ani zakończeniu.
+Bez spoilerów: nie ma tu nic o śmierci bohatera, wybuchu ani zakończeniu.
 
 ## Krótki opis (na Steamie najwyżej ok. 300 znaków)
 
-Za bilet płaci się tu sekundą życia. Za postój u demona człowiekiem. Budzisz się w mundurze konduktora, w pociągu pełnym ludzi, którzy boją się na ciebie spojrzeć. Kasuj bilety, sprawdź, kto kłamie, pogłaszcz psa i wybierz, kogo dziś oddasz. Mroczny kliker, w którym umrzesz nie raz.
+Mroczny kliker o konduktorze, który zamiast pieniędzy zbiera od pasażerów po sekundzie życia, a co jakiś czas musi wybrać, kogo z nich odda demonowi. Zanim wybierzesz, możesz z nimi porozmawiać i sprawdzić, kto kłamie, a komu warto zaufać.
 
 ## O grze
 
-Wczoraj nalewałeś drinki. Dziś masz na sobie mundur konduktora, a kiedy wchodzisz do wagonu, robi się cicho.
+Na początku to zwykły kliker: jedziesz pociągiem, kasujesz bilety i wyłapujesz gapowiczów. Tyle że za przejazd nikt tu nie płaci pieniędzmi, każdy pasażer oddaje przy wsiadaniu sekundę swojego życia. Potem pociąg staje na przystanku, na którym przy stole siedzi demon, i okazuje się, że trzeba mu oddać kogoś z wagonu.
 
-Ludzie się ciebie boją. Mają powód.
+Od tej pory inaczej patrzysz na ludzi, których wozisz, bo jeden zna się na lekach i mógłby ci pomóc, a drugi od dawna cię okłamuje. Wszyscy się ciebie boją, więc sami nie podejdą, ale można z nimi porozmawiać i zapisać w dzienniku, czego się o nich dowiedziałeś. Niektórzy zostaną twoimi sojusznikami, chociaż nie każdemu, kto jest miły, warto wierzyć.
 
-W tym pociągu nie płaci się pieniędzmi. Każdy, kto wsiada, oddaje sekundę życia, a ty ją kasujesz. Tylko że na niektórych przystankach przy stole siedzi ktoś, komu sekundy nie wystarczą. Chce człowieka. I to ty mówisz, którego.
-
-Kobietę, która drzemie z torebką na kolanach? Lekarza, który wczoraj zatrzymał ci krwotok? Czy tego miłego pana, który od trzech przystanków kłamie ci w oczy?
-
-**Zanim znowu usiądziesz do tego stołu:**
-- Kasuj bilety. Najpierw po jednym, aż boli palec. Potem kilka osób naraz.
-- Rozmawiaj, podsłuchuj, zapisuj. Ktoś tu ci pomoże. Ktoś inny czeka, aż się odwrócisz.
-- Zagraj z demonem w karty, jeśli wolisz zaryzykować, niż wybierać.
-- Grzeb w porzuconych walizkach. Z tego, co znajdziesz, zrobisz leki, maszyny, a w razie potrzeby nową rękę.
-- Zbierz 100 banknotów. Za żaden nic tu nie kupisz.
-- Głaszcz psa. Albo kota. Albo królika. Tylko on się ciebie nie boi.
-
-Umrzesz. Pociąg pojedzie dalej, a ty znowu się w nim obudzisz i będziesz wiedzieć trochę więcej niż ostatnio.
-
-Proszę przygotować bilety do kontroli.
+Między przystankami przeszukujesz porzucone walizki i z tego, co w nich znajdziesz, robisz leki i maszyny. Z czasem możesz też zagrać z demonem w karty. Za oknem za każdym razem jest inny, dziwny świat, a ty jeszcze niedawno byłeś barmanem i nie masz pojęcia, skąd wziąłeś się w tym pociągu.
 
 ## Do zapamiętania
 
 - Steam pyta twórcę, czy w grze są treści zrobione z pomocą AI, które gracz widzi albo słyszy (grafika, teksty, dźwięk), i pokazuje tę informację na stronie gry. Trzeba to wypełnić zgodnie z prawdą.
 - Opis zakłada grę po polsku; wersja angielska później.
+- Autorka (26 grudnia): w opisie nic o śmierci i powrotach (spoiler) i nic o zwierzaku (wypada losowo). Ma brzmieć, jakby ktoś opowiadał o grze znajomemu; bez wyliczanek i haseł.
