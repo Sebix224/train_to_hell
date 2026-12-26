@@ -9,7 +9,7 @@
   "plyn": {"name": "Płyn stazy", "desc": "Biolog twierdzi, że zatrzymuje czas w tkankach. Lepiej nie pytać, z czego jest."},
   "fiolka_stazy": {"name": "Fiolka stazy", "desc": "Zatrzymuje ubytek ciała albo pociągu na 6 stacji, aż naukowiec zbuduje zamiennik."},
   "sznur": {"name": "Sznur", "desc": "Do wiązania zdrajców."},
-  "butelka": {"name": "Butelka", "desc": "Odebrana pijącemu. Trzy rozbite dają szkło."},
+  "butelka": {"name": "Butelka", "desc": "Trzy rozbite dają szkło."},
   "kanapka": {"name": "Kanapka", "desc": "Łowca znalazł ją w rozbitej piekarni innego świata. Pasażerowie zapłacą za nią dużo więcej niż za surowe mięso."}
  },
  "materials": {

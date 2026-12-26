@@ -335,7 +335,7 @@ Autorka: na końcu raportu zawsze 3 pytania tylko z tej listy, po 3 od góry, i 
 71. ~~Odklejenie przy stole demona~~ ZROBIONE (autorka, 25 grudnia: wspomnienie zabiera czas, demon znika, ludzi ubyło).
 72. ~~Tabletki z kofeiną~~ ZROBIONE (autorka, 25 grudnia: „Dopisz składnik”): kawa, woda i mąka ziemniaczana.
 73. Klisza robi się w Warsztacie z kartek, kabli i pieniędzy, co nie ma nic wspólnego z prawdziwą kliszą. Usunąć przepis (kliszę dalej się znajduje i kupuje)?
-74. Butelki i słoiki da się tylko znaleźć (`PRZEPISY.md`, „Skąd się biorą rzeczy”). Dodać robienie ich ze szkła w piecu? A Odkażacz nic nie robi: do czego ma służyć?
+74. ~~Butelki i słoiki ze szkła w piecu~~ ZROBIONE (autorka, 26 grudnia; po 3 szkła jak fiolka; pole `single`: butelka nie mnoży się we własnym piecu, żeby szkło nie mnożyło się bez końca). Zostaje: Odkażacz nic nie robi, a butelka służy tylko do robienia szkła. Do czego mają służyć?
 
 ### Pytania na jutro (stara lista, przeniesiona do kolejki wyżej)
 

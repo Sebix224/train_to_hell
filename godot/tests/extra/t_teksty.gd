@@ -64,3 +64,25 @@ func run(t) -> void:
 	Cond._tick_think(1.0)
 	t.ok(said == ["Myśl."], "Potem myśl pada")
 	Bus.v2_event.disconnect(hear)
+	# autorka (26 grudnia): butelki i słoiki ze szkła w piecu (własny piec: 3 słoiki, ale zawsze 1 butelka)
+	t._ally_with("kowal")
+	for own in [false, true]:
+		v.built.piec = own
+		for id in ["butelka", "sloik"]:
+			v.machines = {}
+			Ext._inv_take("szklo", Ext.inv_count("szklo"))
+			Ext._inv_add("szklo", 2)
+			t.ok(not Cond.machine_start("piec", id), "Piec: 2 szkła to za mało na „%s”" % id)
+			Ext._inv_add("szklo", 1)
+			var had: float = Cond._have_n(id)
+			t.ok(Cond.machine_start("piec", id) and Cond._have_n("szklo") < 1.0, "Piec: „%s” z 3 szkła" % id)
+			for i in 400:
+				Cond._tick_machines(0.1)
+			var got: float = Cond._have_n(id) - had
+			t.ok(got == 1.0 if id == "butelka" else (got >= 3.0 if own else got >= 1.0), "Piec: „%s” do ekwipunku (%d, własny piec: %s)" % [id, int(got), str(own)])
+	v.built.erase("piec")
+	# w kółko: butelki → szkło → butelki nie może dawać zysku
+	var pc: Array = Data.v2.machines.piec
+	var melt: Dictionary = pc.filter(func(x): return String(x.id) == "szklo")[0]
+	var blow: Dictionary = pc.filter(func(x): return String(x.id) == "butelka")[0]
+	t.ok(float(melt.out.szklo) * float(Data.v2.get("machineBuiltMul", 3.0)) / float(blow["in"].szklo) <= float(melt["in"].butelka), "Szkła nie da się mnożyć bez końca")

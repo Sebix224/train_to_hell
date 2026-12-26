@@ -95,6 +95,8 @@ Do decyzji: **Klisza** z kartek, kabli i pieniędzy (stary przepis z wersji 0.1)
 | Płyty z gwoździ | gwoździe 30 | 2 |  |
 | Przetop butelek | butelka 2 | 2 |  |
 | Fiolka ze szkła | szkło 3 | 1 |  |
+| Butelka ze szkła | szkło 3 | 1 | dodane 26 grudnia (autorka); także we własnym piecu zawsze 1 |
+| Słoik ze szkła | szkło 3 | 1 | dodane 26 grudnia (autorka) |
 | Proteza | płyty 3, sprężyny 4, części zapasowe 1 | 1 |  |
 | Stal ze złomu | gwoździe 15, płyty 1 | 2 |  |
 | Śruby | gwoździe 10 | 6 |  |
@@ -118,14 +120,12 @@ Do decyzji: **Klisza** z kartek, kabli i pieniędzy (stary przepis z wersji 0.1)
 
 ## Skąd się biorą rzeczy (sprawdzone 25 grudnia)
 
-Butelka: tylko się ją znajduje. Jest w walizkach (od 10. przystanku albo od następnego życia), zabiera się ją pijącemu pasażerowi, a przy budowie na koniec gry można ją kupić. Służy tylko do robienia szkła. Butelek się nie odkaża i nie da się ich zrobić.
+Butelka: robi się ją ze szkła w piecu (od 26 grudnia) albo znajduje. Jest w walizkach (od 10. przystanku albo od następnego życia), zabiera się ją pijącemu pasażerowi, a przy budowie na koniec gry można ją kupić. Służy tylko do robienia szkła. Butelek się nie odkaża.
 
 **Tylko się znajduje albo kupuje, a dałoby się zrobić z tego, co już jest w grze:**
 
 | Rzecz | Teraz | Jak robi się ją naprawdę |
 | --- | --- | --- |
-| Butelka | walizki, pijący | szkło w piecu |
-| Słoik (potrzebny do 8 leków) | tylko walizki | szkło w piecu |
 | Okładka (do książki) | tylko walizki | gruby papier albo tektura, klej, tkanina |
 | Gwoździe | rzeczy w pociągu, handel | stal w piecu |
 | Sprężyny | rzeczy w pociągu, handel | stal (drut) |

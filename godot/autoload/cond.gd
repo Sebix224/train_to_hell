@@ -2191,6 +2191,9 @@ func _tick_machines(dt: float) -> void:
 		# Prompt 19: własny piec tworzy bardzo dużo rzeczy
 		if machine == "piec" and machine_built("piec"):
 			mult *= float(_rule(["machineBuiltMul"], 3.0))
+		# butelkę można znów przetopić na szkło, więc zawsze jest jedna (inaczej szkło mnożyłoby się bez końca)
+		if bool(def.get("single", false)):
+			mult = 1.0
 		for k in def.get("out", {}).keys():
 			if not _give(k, float(def.out[k]) * mult):
 				ok = false

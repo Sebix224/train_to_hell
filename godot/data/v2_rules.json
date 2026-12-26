@@ -86,6 +86,8 @@
    {"id": "plyty", "name": "Płyty z gwoździ", "in": {"gwozdzie": 30}, "out": {"plyty": 2}, "time": 15},
    {"id": "szklo", "name": "Przetop butelek", "in": {"butelka": 2}, "out": {"szklo": 2}, "time": 10},
    {"id": "fiolka", "name": "Fiolka ze szkła", "in": {"szklo": 3}, "out": {"fiolka": 1}, "time": 15},
+   {"id": "butelka", "name": "Butelka ze szkła", "in": {"szklo": 3}, "out": {"butelka": 1}, "time": 15, "single": true},
+   {"id": "sloik", "name": "Słoik ze szkła", "in": {"szklo": 3}, "out": {"sloik": 1}, "time": 15},
    {"id": "proteza", "name": "Proteza", "in": {"plyty": 3, "sprezyny": 4, "czesci": 1}, "out": {"proteza": 1}, "time": 40},
    {"id": "stal", "name": "Stal ze złomu", "in": {"gwozdzie": 15, "plyty": 1}, "out": {"stal": 2}, "time": 15},
    {"id": "sruby", "name": "Śruby", "in": {"gwozdzie": 10}, "out": {"sruby": 6}, "time": 10, "machine": "foremki"},
