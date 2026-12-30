@@ -1,12 +1,28 @@
-# Teksty do napisania (stan na 25 grudnia, wieczór)
+# Teksty do napisania (stan na 30 grudnia)
 
 Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a tam, gdzie stoi tekst Claude'a, możesz go podmienić na swój. Jak zapisać każdą rzecz, pokazują wzory w SCHEMATY.md (numer punktu jest przy każdej pozycji).
 
 ## Teraz napisz te 3
 
-1. **Monitor w pokoju konduktora (3 rzeczy).** Ekran, na który gracz patrzy na dłuższym postoju. Jedna rzecz to nagłówek i 1–3 krótkie zdania.
-2. **Zdania pasażerów z wersji 0.1.** Przeczytaj `PRZEGLAD.md` i napisz numery do wyrzucenia.
-3. **Pytanie o zmarłego z 1. testu.** Najpierw decyzja, czy w ogóle ma być (rada Claude'a: nie).
+Poniżej są propozycje Claude'a z 30 grudnia, zrobione z twoich słów. Nie ma ich w grze. Napisz „tak”, popraw albo wyrzuć.
+
+1. **Pytanie o zmarłego z 1. testu.** Każdy świadek mówi jedno zdanie, po kolei.
+   - Konduktor: „Co się stało z tą osobą?”
+   - 1. świadek: „Był na przystanku. Tyle wiem.”
+   - 2. świadek: „Mówił, że coś jest nie tak z tą kobietą.”
+   - 3. świadek: „Podejrzewał ją o coś. Kazał pilnować swoich rzeczy.”
+   - 4. świadek: „Był przerażony.”
+   - Kto nic nie wie: „Nie wiem.” albo „Proszę mnie o to nie pytać.”
+2. **Sojusznik widzi, że oskarżasz niewinnego.** Przyciski: „Przekonaj” i „Pożegnaj się”.
+   - Chce odejść: „Ta osoba była niewinna. Nie chcę już panu pomagać.”
+   - Da się przekonać: „Dobrze. Ostatni raz.”
+   - Nie da się przekonać: „Nie.”
+3. **Monitor, po jednym przykładzie na dział.**
+   - Historia: „Shellside. Kiedyś było tu morze. Zostały muszle.”
+   - Wiadomości: „Glass Gardens. Znowu pada grad.”
+   - Memy: „Ja: dziś zdążę na pociąg. Też ja:” i zdjęcie pustego peronu.
+   - Polityka: „Three Ravens. Wybory wygrał kruk. Trzeci raz.”
+   - Dramy: „Friday. Sąsiad ukradł sąsiadce drzwi. Nie ma jak wyjść do pracy.”
 
 Wzór jest tylko po to, żeby było widać, o co chodzi; nie ma go w grze. Reszta listy niżej poczeka.
 
@@ -74,7 +90,7 @@ Gotowe 25 grudnia (w grze): 3 rozmowy w tle, 3 zdania zaufania, 9 zdań obłąka
 
 **9. Monitor w pokoju konduktora**
 - Kiedy: od 1. życia, w pokoju konduktora na dłuższym postoju (co 10 przystanków). Jedno spojrzenie kosztuje 1 sekundę z biletów i pokazuje jedną rzecz.
-- Co napisać: rzeczy na ekran: nagłówek, 1–3 krótkie zdania i czasem jedno zdanie o dziwnym zdjęciu.
+- Co napisać: wiadomości z innych światów i z miast przy przystankach, w działach: historia, wiadomości, memy, polityka, dramy. Każda: nagłówek, 1–3 krótkie zdania i czasem jedno zdanie o dziwnym zdjęciu.
 - Ile: ile chcesz.
 - Wzór: pkt 4.
 - Teraz w grze: pusto. Ekran tylko szumi, a przycisku „Patrz” nie ma. Opis zdjęcia gracz na razie zobaczy jako tekst w ramce (do czasu grafiki). Gdy drukujesz z monitora, nagłówek staje się tytułem okładki.

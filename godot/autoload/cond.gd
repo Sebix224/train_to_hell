@@ -903,7 +903,7 @@ func pstate() -> Dictionary:
 	var bd := float(ps.get("blurDur", 0.0))
 	if bd > 0.0 and float(ps.get("blur", -1.0)) >= 0.0:
 		blur = sin(PI * clampf(1.0 - float(ps.blur) / bd, 0.0, 1.0))
-	return {"bleed": bool(ps.bleed), "masc": float(ps.masc) > 0.0,
+	return {"bleed": bool(ps.bleed), "masc": float(ps.masc) > 0.0 or ps.has("cut"), "band": band_state(),
 		"fear": (1.0 - clampf(float(ps.fear) / ft, 0.0, 1.0)) if float(ps.fear) >= 0.0 else 0.0,
 		"press": clampf(float(ps.press) / pt, 0.0, 1.0) if float(ps.press) >= 0.0 else 0.0,
 		"blur": blur, "blurPx": float(end_rule("headache", {}).get("px", 10.0)) if bool(ps.get("blurBig", false)) else float(ps_rule("blurPx", 6.0)),
@@ -945,6 +945,7 @@ func bleed_start(text: String = "") -> void:
 	var ps := _ps()
 	ps.bleed = true
 	ps.masc = 0.0
+	ps.erase("cut")
 	info_unlock("bleed")
 	_ev("pstate", {"kind": "bleed", "on": true, "text": text})
 	Bus.sfx.emit("bad")
@@ -993,6 +994,7 @@ func _inject(id: String, def: Dictionary) -> bool:
 				elif bool(ps.bleed):
 					ps.bleed = false
 					ps.masc = 0.0
+					ps.erase("cut")
 					key = "bleedOk"
 					done.append("bleed")
 			"press":
@@ -1027,8 +1029,15 @@ func _tick_pstate(dt: float, real: float) -> void:
 		ps.scratch = maxf(0.0, float(ps.scratch) - real)
 	if bool(ps.bleed):
 		var k := float(ps_rule("mascPart", 0.5)) if float(ps.masc) > 0.0 else 1.0
+		if ps.has("cut"):
+			k *= float(_rule(["wounds", "cutPart"], 0.4))
 		v.stamina = maxf(0.0, float(v.stamina) - float(ps_rule("bleedDrain", 1.2)) * k * dt)
 		ps.masc = maxf(0.0, float(ps.masc) - dt)
+		if ps.has("cut"):
+			ps.cut = float(ps.cut) - dt
+			if float(ps.cut) <= 0.0:
+				_bleed_stop()
+				scratch_add()
 	if float(ps.fear) >= 0.0 and String(v.faint.state) == "none":
 		ps.fear = float(ps.fear) - real
 		if float(ps.fear) <= 0.0:
@@ -1232,11 +1241,13 @@ func use_med(id: String) -> bool:
 	if bool(def.get("bleed", false)):
 		var bk := Ext.bleeding_key()
 		var ps := _ps()
-		if bk == "" and bool(ps.bleed) and float(ps.masc) <= 0.0:
-			# odpowiedź autorki: maść zatrzymuje krwawienie tylko częściowo i na chwilę
+		if bk == "" and (bool(ps.bleed) or band_state() > 0):
+			# autorka (30 grudnia): maść jest lepsza niż bandaż: zatrzymuje krwawienie od razu, bandaża już nie trzeba zmieniać
 			v.meds[id] = int(v.meds[id]) - 1
-			ps.masc = float(ps_rule("mascTime", 90.0))
-			_ev("med", {"id": id, "ok": true, "text": _say(["pstate", "masc"], "Maść spowalnia krwawienie.")})
+			v.erase("band")
+			if bool(ps.bleed):
+				_bleed_stop()
+			_ev("med", {"id": id, "ok": true, "text": _say(["pstate", "masc"], "Krwawienie ustaje.")})
 			return true
 		if bk == "":
 			_ev("med", {"id": id, "ok": false, "text": "Nic nie krwawi. Maść zostaje w apteczce."})
@@ -3827,6 +3838,7 @@ func on_stop(fare: float) -> void:
 	_hunter_find()
 	_tv_stop()
 	_scratch_infect()
+	_band_stop()
 	if fare > 0.0:
 		maybe_banknote("stop", 1.5)
 
@@ -4946,11 +4958,16 @@ func energy_echoes() -> int:
 func _tick_chat(dt: float) -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
+	if float(v.get("glare", 0.0)) > 0.0:
+		v.glare = maxf(0.0, float(v.glare) - dt)
 	for p in r.passengers:
 		if bool(p.get("chat", false)):
 			p.chatT = float(p.get("chatT", 50.0)) - dt
 			if float(p.chatT) <= 0.0:
 				p.chat = false
+				if bool(p.get("allyLeave", false)):
+					_ally_resign(p)
+					continue
 				if bool(p.get("impFirst", false)):
 					_impost_betray(p)
 					return
@@ -5526,6 +5543,9 @@ func speak(pid) -> Dictionary:
 	var out := {"pid": p.id, "name": speaker(p), "look": p.look, "kind": "chat", "text": "", "options": [], "info": "", "useful": false, "bg": portrait_bg(p)}
 	# Skąd ktoś jest (frakcja), gracz wie dopiero z rozmowy; z dziennikiem trafia to do „Frakcji”
 	p.spoke = true
+	# rezygnacja sojusznika idzie przed innymi rozmowami (ciekawostka, podróżnik…), bo „!” na nią nie czeka długo
+	if bool(p.get("allyLeave", false)) and _ally_speak(p, out):
+		return out
 	if bool(p.get("l0q", false)) and life0():
 		_l0_speak(p, out)
 		return out
@@ -5785,26 +5805,80 @@ func _scratch_infect() -> void:
 	_start_illness("goraczka")
 
 
-## Bandaż i odkażacz razem opatrują: goją wszystkie zadrapania i zatrzymują krwawienie (od noża).
-## Krwotok po ręce albo nodze zabranej przez demona dalej zatrzymuje tylko maść z czarnego kwiatu.
+## Autorka (30 grudnia): rany inne niż zadrapania, np. konduktor „pociął się czymś”. Tu: szkłem, gdy robi coś ręcznie ze szkła
+## (Ext.combine). Krwawi słabiej niż po nożu i samo zasycha, ale nieopatrzone liczy się potem jak zadrapanie.
+func cut_roll() -> void:
+	if not life0() and not bool(_ps().bleed) and Rng.chance(float(_rule(["wounds", "cutGlass"], 0.12))):
+		cut_start()
+
+
+func cut_start() -> void:
+	bleed_start()
+	_ps().cut = float(_rule(["wounds", "cutTime"], 45.0))
+
+
+## Założony bandaż: 0 nie ma, 1 czysty, 2 brudny (trzeba go zmienić; autorka, 30 grudnia).
+func band_state() -> int:
+	var v = _v()
+	if v == null or typeof(v.get("band")) != TYPE_DICTIONARY:
+		return 0
+	return 2 if not bool(v.band.get("changed", false)) and _band_age() >= int(_rule(["wounds", "bandStops"], 3)) else 1
+
+
+func _band_age() -> int:
+	return int(Game.run.stats.stations) - int(_v().band.get("s", 0))
+
+
+## Na postoju: zmieniony bandaż po kilku przystankach nie jest już potrzebny, a brudny za długo na ranie daje gorączkę.
+func _band_stop() -> void:
+	var v = _v()
+	if band_state() == 0:
+		return
+	var n := int(_rule(["wounds", "bandStops"], 3))
+	if bool(v.band.get("changed", false)):
+		if _band_age() >= n:
+			v.erase("band")
+	elif _band_age() >= n + int(_rule(["wounds", "bandLate"], 2)) and v.illness.is_empty() and int(v.cycle) >= int(_rule(["illnessFromCycle"], 2)):
+		v.erase("band")
+		_start_illness("goraczka")
+
+
+## Bandaż i odkażacz razem opatrują: goją zadrapania i zatrzymują krwawienie; na krwawiącej ranie bandaż zostaje i trzeba
+## go potem raz zmienić (sam bandaż). Maść z czarnego kwiatu jest lepsza: zatrzymuje krwawienie od razu i nic się nie zmienia.
+## Krwotok po ręce albo nodze zabranej przez demona dalej zatrzymuje maść (na krótko) albo zielony lek (na stałe).
 func dress_ok() -> bool:
-	return Game.run != null and Ext.inv_count("bandaz") >= 1.0 and Ext.inv_count("odkazacz") >= 1.0 and (scratched() or bool(_ps().bleed))
+	if Game.run == null or Ext.inv_count("bandaz") < 1.0:
+		return false
+	return band_state() == 2 or (Ext.inv_count("odkazacz") >= 1.0 and (scratched() or bool(_ps().bleed)))
 
 
 func dress() -> bool:
 	if not dress_ok():
 		return false
-	Ext._inv_take("bandaz", 1)
-	Ext._inv_take("odkazacz", 1)
-	scratch_add(-scratches())
+	var v: Dictionary = Game.run.v2
 	var ps := _ps()
-	if bool(ps.bleed):
-		ps.bleed = false
-		ps.masc = 0.0
-		_ev("pstate", {"kind": "bleed", "on": false})
+	Ext._inv_take("bandaz", 1)
+	if Ext.inv_count("odkazacz") >= 1.0 and (scratched() or bool(ps.bleed)):
+		Ext._inv_take("odkazacz", 1)
+		scratch_add(-scratches())
+		if bool(ps.bleed):
+			_bleed_stop()
+			v.band = {"s": int(Game.run.stats.stations), "changed": false}
+		elif band_state() == 2:
+			v.band = {"s": int(Game.run.stats.stations), "changed": true}
+	else:
+		v.band = {"s": int(Game.run.stats.stations), "changed": true}
 	_ev("med", {"id": "bandaz", "ok": true, "text": ""})
 	Bus.sfx.emit("good")
 	return true
+
+
+func _bleed_stop() -> void:
+	var ps := _ps()
+	ps.bleed = false
+	ps.masc = 0.0
+	ps.erase("cut")
+	_ev("pstate", {"kind": "bleed", "on": false})
 
 
 ## Przyjazd na 2. przystanek: za chwilę konduktor się drapie (raz na pętlę).
@@ -6266,7 +6340,7 @@ func ft_ask_open() -> bool:
 	for k in ["whoAsk", "whisper", "whisperNo"]:
 		if _ft_lines(k).is_empty():
 			return false
-	return true
+	return int(Game.meta.v2.get("ftClue", 0)) < _ft_lines("whisper").size()
 
 
 func _ft_asked() -> Dictionary:
@@ -6325,8 +6399,13 @@ func _ft_who(p: Dictionary) -> Dictionary:
 	p.chat = false
 	p.erase("ftWitOn")
 	var wit := ft_witness(p)
-	var text := _ft_line("whisper" if wit else "whisperNo", p)
 	var m: Dictionary = Game.meta.v2
+	# autorka (30 grudnia): konduktor pyta jak detektyw. Każdy świadek mówi następną wskazówkę (w kolejności autorki), bez powtórek.
+	var text := _ft_line("whisperNo", p)
+	if wit:
+		var i := int(m.get("ftClue", 0))
+		text = String(_ft_lines("whisper")[mini(i, _ft_lines("whisper").size() - 1)])
+		m.ftClue = i + 1
 	if wit and not bool(m.get("ftThink", false)):
 		m.ftThink = true
 		var th := _ft_lines("whisperThink")
@@ -7637,6 +7716,58 @@ func ally_drop(pid) -> bool:
 	return true
 
 
+## Autorka (30 grudnia): konduktor oskarża niewinnego. Pasażerowie w wagonie krzywo na niego patrzą, potem odwracają wzrok
+## (boją się go i nic nie mogą zrobić). Sojusznik, który to widzi, może chcieć zrezygnować; każdy ma inny charakter.
+func accuse_wrong(p: Dictionary) -> void:
+	var v: Dictionary = Game.run.v2
+	v.glare = float(ally_rule("glareTime", 25.0))
+	v.glareW = int(p.get("wagon", 0))
+	_ev("accuse_wrong", {"pid": int(p.id)})
+	if _ally_say("leave", "") == "":
+		return
+	for a in allies():
+		var q := _passenger(int(a.pid))
+		if q.is_empty() or int(q.id) == int(p.id) or int(q.get("wagon", 0)) != int(v.glareW) or not pax_visible(q) or bool(q.get("chat", false)) or q.get("need") != null:
+			continue
+		# naukowiec potrzebny do zakończenia nie odchodzi, żeby nie zablokować końca gry
+		if _ally_temper(a) == 0 or (end_active() and is_scientist(q)):
+			continue
+		q.allyLeave = true
+		q.chat = true
+		q.chatT = float(ally_rule("leaveChat", 90.0))
+		return
+
+
+## Jak wagon patrzy na konduktora po pomyłce: "look" (krzywo), "avert" (odwraca wzrok) albo "".
+func glare_now() -> String:
+	var v = _v()
+	var t := float(v.get("glare", 0.0)) if v != null else 0.0
+	if t <= 0.0 or int(v.get("glareW", 0)) != wagon():
+		return ""
+	return "look" if t > float(ally_rule("glareTime", 25.0)) - float(ally_rule("glareLook", 7.0)) else "avert"
+
+
+## Charakter sojusznika (losowany raz, gracz go nie widzi): 0 nie zrezygnuje, 1 da się przekonać, 2 nie da się przekonać.
+func _ally_temper(a: Dictionary) -> int:
+	if not a.has("temper"):
+		var w: Array = ally_rule("temper", [0.4, 0.35, 0.25])
+		a.temper = int(Rng.weighted([0, 1, 2], func(i): return float(w[int(i)])))
+	return int(a.temper)
+
+
+## Zdanie sojusznika w jego rodzaju (klucz + „F” dla kobiety; gdy puste, wspólne).
+func _ally_say_g(key: String, p: Dictionary) -> String:
+	var f := _ally_say(key + "F", "") if _fem(p) else ""
+	return f if f != "" else _ally_say(key, "")
+
+
+func _ally_resign(p: Dictionary) -> void:
+	p.erase("allyLeave")
+	p.chat = false
+	p.allyNo = true
+	ally_drop(int(p.id))
+
+
 ## Sojusznik czasem sam podchodzi (wykrzyknik) i mówi swoje zdanie.
 func _tick_allies(dt: float) -> void:
 	var r = Game.run
@@ -7813,6 +7944,10 @@ func _ally_speak(p: Dictionary, out: Dictionary) -> bool:
 	var af := ally_face(p)
 	if af.is_empty():
 		return false
+	if bool(p.get("allyLeave", false)):
+		out.text = _ally_say_g("leave", p)
+		out.options = [{"id": "ally_persuade", "label": _ally_say("persuade", "Przekonaj"), "ok": true}, {"id": "ally_bye", "label": _ally_say("bye", "Pożegnaj się"), "ok": true}]
+		return true
 	# gracz podchodzi do kogoś, kto wygląda jak sojusznik: raz na przejazd zwierzę może zawarczeć (tylko na podszywającego się)
 	var leg := int(Game.run.stats.stations)
 	if p.has("impost") and not bool(p.get("impFirst", false)) and not bool(p.get("allyFake", false)) and int(p.get("sniffLeg", -1)) != leg:
@@ -7868,6 +8003,18 @@ func _ally_choose(p: Dictionary, opt: String) -> Dictionary:
 			text = chat_line(p)
 		return {"text": text, "close": true}
 	match opt:
+		"ally_persuade":
+			if af.is_empty() or not bool(p.get("allyLeave", false)):
+				return {"text": "", "close": true}
+			if _ally_temper(af) == 2:
+				_ally_resign(p)
+				return {"text": _ally_say_g("leaveNo", p), "close": true}
+			p.erase("allyLeave")
+			p.chat = false
+			return {"text": _ally_say_g("stay", p), "close": true}
+		"ally_bye":
+			_ally_resign(p)
+			return {"text": "", "close": true}
 		"ally_ask":
 			if af.is_empty():
 				return {"text": "", "close": true}

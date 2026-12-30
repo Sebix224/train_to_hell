@@ -245,7 +245,8 @@ func _p30_states() -> void:
 	Cond._tick_pstate(10.0, 0.0)
 	ok(float(v.stamina) < 50.0, "Odp.: krwawienie zabiera siły")
 	v.meds["masc_czarna"] = 1
-	ok(Cond.use_med("masc_czarna") and bool(Cond.pstate().masc) and bool(Cond.pstate().bleed), "Odp.: maść spowalnia krwawienie tylko na chwilę")
+	ok(Cond.use_med("masc_czarna") and not bool(Cond.pstate().bleed) and int(Cond.pstate().band) == 0, "Autorka (30 grudnia): maść zatrzymuje krwawienie od razu, bez bandaża")
+	Cond.bleed_start()
 	v.meds["strz_zielony"] = 1
 	ok(Cond.use_med("strz_zielony") and not bool(Cond.pstate().bleed) and int(v.meds.strz_zielony) == 0, "Odp.: zielony zastrzyk zatrzymuje krwawienie, strzykawka zużyta")
 	v.meds["strz_bialy"] = 1

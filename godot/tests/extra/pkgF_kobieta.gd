@@ -150,7 +150,8 @@ func _whisper(t) -> void:
 	ft.whisperThink = ""
 	t.ok(_label(Cond.speak(a.id), "ft_who") == "", "F: bez tekstów autorki nie ma pytania o zmarłego")
 	ft.whoAsk = "TEST_KTO"
-	ft.whisper = ["TEST_SZEPT"]
+	ft.whisper = ["TEST_SZEPT", "TEST_SZEPT2"]
+	Game.meta.v2.erase("ftClue")
 	ft.whisperNo = ["TEST_NIE"]
 	ft.whisperThink = "TEST_MYSL"
 	Game.meta.loops = 0
@@ -179,7 +180,7 @@ func _whisper(t) -> void:
 	t.ok(not wb.is_empty() and int(wb.wagon) == Cond.wagon() and Cond.pax_visible(wb) and bool(wb.get("chat", false)) and bool(wb.get("ticket", false)), "F: świadek wsiada do wagonu konduktora z „!” (i biletem do skasowania)")
 	if not wb.is_empty():
 		t.ok(_label(Cond.speak(wb.id), "ft_who") == "TEST_KTO", "F: świadek, który wsiadł, ma przycisk mimo limitu pytań")
-		t.ok(String(Cond.dialog_choose(wb.id, "ft_who").get("text", "")) == "TEST_SZEPT" and (v.thinkQ as Array).count("TEST_MYSL") == 1, "F: kolejny szept bez drugiej myśli")
+		t.ok(String(Cond.dialog_choose(wb.id, "ft_who").get("text", "")) == "TEST_SZEPT2" and (v.thinkQ as Array).count("TEST_MYSL") == 1, "F: kolejny szept bez drugiej myśli")
 		wb.chat = false
 	Cond._ft_arrive()
 	t.ok(Cond._passenger(int(c.id)).is_empty() or Cond._passenger(int(d.id)).is_empty(), "F: drugi świadek nie wsiada w tym samym życiu")

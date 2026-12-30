@@ -42,7 +42,7 @@ func set_state(st: Dictionary) -> void:
 	_st = st
 	var bl := float(st.get("blur", 0.0))
 	visible = float(st.get("fear", 0.0)) > 0.0 or bool(st.get("bleed", false)) or bl > 0.01 or float(st.get("scratch", 0.0)) > 0.0 \
-		or float(st.get("lids", 0.0)) > 0.0 or float(st.get("dark", 0.0)) > 0.0 or float(st.get("needle", 0.0)) > 0.0
+		or float(st.get("lids", 0.0)) > 0.0 or float(st.get("dark", 0.0)) > 0.0 or float(st.get("needle", 0.0)) > 0.0 or int(st.get("band", 0)) > 0
 	if bl > 0.01 and _blur == null:
 		_blur = ColorRect.new()
 		_blur.name = "Blur"
@@ -85,6 +85,14 @@ func _draw() -> void:
 			draw_rect(Rect2(0, h - o - band / 6.0, w, band / 6.0), cc)
 			draw_rect(Rect2(o, 0, band / 6.0, h), cc)
 			draw_rect(Rect2(w - o - band / 6.0, 0, band / 6.0, h), cc)
+	# założony bandaż (autorka, 30 grudnia), bez słów: mały obrazek przy lewym brzegu; brudny ma plamy i trzeba go zmienić
+	var bnd := int(_st.get("band", 0))
+	if bnd > 0:
+		var bx := Rect2(roundf(w * 0.012), roundf(h * 0.36), 48.0, 48.0)
+		draw_texture_rect(Sprites.item_icon("bandaz", 32), bx, false, Color.WHITE if bnd == 1 else Color(0.62, 0.55, 0.58))
+		if bnd == 2:
+			for q in [Rect2(12, 21, 9, 6), Rect2(24, 27, 12, 6), Rect2(18, 30, 6, 6)]:
+				draw_rect(Rect2(bx.position + q.position, q.size), Color(Pal.CZERWIEN_DETAL, 0.85))
 	# zadrapanie pod koniec gry: krótki czerwony błysk na brzegach i trzy cienkie rysy
 	var sc := float(_st.get("scratch", 0.0))
 	if sc > 0.0:

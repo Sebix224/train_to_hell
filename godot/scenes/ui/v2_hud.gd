@@ -1031,6 +1031,9 @@ func _monitor_view(rf: Callable) -> Control:
 	var it: Dictionary = Cond.monitor_now()
 	var M: Dictionary = Data.story.get("monitor", {})
 	if not it.is_empty():
+		# autorka (30 grudnia): wiadomości z innych światów w działach (historia, wiadomości, memy, polityka, dramy)
+		if str(it.get("sec", "")) != "":
+			inner.add_child(K.lbl(str(it.sec), 12, Pal.FIOLET_2, "maszyna_b", true))
 		if str(it.get("head", "")) != "":
 			inner.add_child(K.lbl(str(it.head), 16, Pal.KARTON_3, "maszyna_b", true))
 		for l in it.get("lines", []).slice(0, 3):

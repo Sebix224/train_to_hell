@@ -829,7 +829,7 @@ func talk(pid) -> Dictionary:
 # =====================================================================
 
 ## Jedno oskarżenie na przystanek. Autorka (30 grudnia): nie wiadomo, kto jest zdrajcą, a bez tego wystarczyło kliknąć
-## „Oskarż” przy każdym po kolei i wszyscy zdrajcy byli znani. Co ma kosztować pomyłka: pytanie do autorki czeka.
+## „Oskarż” przy każdym po kolei i wszyscy zdrajcy byli znani. Pomyłka: Cond.accuse_wrong.
 func accuse_ok() -> bool:
 	var x = _x()
 	return x != null and Cond.life_ok("traitors") and int(x.get("accS", -1)) != int(Game.run.station)
@@ -853,6 +853,7 @@ func accuse(pid) -> bool:
 		Bus.sfx.emit("good")
 		return true
 	_log(_line(["traitor", "accuseWrong"], "Pomyłka."), "bad")
+	Cond.accuse_wrong(p)
 	Bus.sfx.emit("bad")
 	return false
 
@@ -1154,6 +1155,9 @@ func combine(rid: String) -> bool:
 				_inv_add(k, float(r.def.out[k]))
 		Cond.journal_made(String(rid))
 		Bus.sfx.emit("build")
+		# rozbijanie butelek i robienie czegoś ze szkła gołymi rękami: można się skaleczyć
+		if not r.def.has("machine") and (String(rid) == "szklo" or r.def.in.has("szklo")):
+			Cond.cut_roll()
 		return true
 	return false
 

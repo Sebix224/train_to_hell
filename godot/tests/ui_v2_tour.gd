@@ -956,9 +956,25 @@ func _main_tour() -> void:
 	await _wait(0.4)
 	await shot("apteczka_opatrunek")
 	check(_has_text(main, "Bandaż i odkażacz") and Cond.dress_ok(), "opatrunek w apteczce")
-	Ext._inv_take("bandaz", 2)
 	Ext._inv_take("odkazacz", 1)
 	Cond.scratch_add(-2)
+	# brudny bandaż: „Zmień” w apteczce i obrazek przy lewym brzegu; po pomyłce w oskarżeniu wagon patrzy krzywo, potem odwraca wzrok
+	Cond._v().band = {"s": int(Game.run.stats.stations) - 3, "changed": false}
+	main._hud_open("cabinet")
+	await _wait(0.4)
+	await shot("apteczka_brudny_bandaz")
+	check(_has_text(main, "bandaż do zmiany") and Cond.dress_ok(), "brudny bandaż w apteczce")
+	Ext._inv_take("bandaz", 2)
+	main.hud.close()
+	Cond._v().glare = 25.0
+	Cond._v().glareW = Cond.wagon()
+	await _wait(0.6)
+	await shot("pomylka_krzywo")
+	Cond._v().glare = 15.0
+	await _wait(0.4)
+	await shot("pomylka_wzrok")
+	Cond._v().glare = 0.0
+	Cond._v().erase("band")
 	hud.close()
 	Game.run.phase = "travel"
 	Cond.go("toaleta")

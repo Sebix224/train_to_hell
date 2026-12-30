@@ -752,7 +752,8 @@
   }
  ],
  "monitor": {
-  "_": "Monitor w pokoju konduktora (schemat dla autorki, opis w SCHEMATY.md). Każda rzecz w „list” to {\"head\": \"nagłówek\", \"lines\": [\"najwyżej trzy krótkie zdania\"], \"photo\": \"opis dziwnego zdjęcia\"}; każde pole można pominąć, zamiast tekstu można dać listę wariantów. „mix”: {\"head\": [...], \"lines\": [...], \"photo\": [...]}, gra składa nagłówek, 1–3 zdania i czasem zdjęcie. Słowa w klamrach jak w rozmowach („words”). Jedno spojrzenie kosztuje sekundę życia. Dopóki wszystko jest puste, ekran tylko szumi.",
+  "_": "Monitor w pokoju konduktora (schemat dla autorki, opis w SCHEMATY.md). Autorka (30 grudnia): wiadomości z innych światów i z miast przy przystankach, w działach („sec”: jeden z „sections”). Każda rzecz w „list” to {\"sec\": \"dział\", \"head\": \"nagłówek\", \"lines\": [\"najwyżej trzy krótkie zdania\"], \"photo\": \"opis dziwnego zdjęcia\"}; każde pole można pominąć, zamiast tekstu można dać listę wariantów. „mix”: {\"head\": [...], \"lines\": [...], \"photo\": [...]}, gra składa nagłówek, 1–3 zdania i czasem zdjęcie. Słowa w klamrach jak w rozmowach („words”). Jedno spojrzenie kosztuje sekundę życia. Dopóki wszystko jest puste, ekran tylko szumi.",
+  "sections": ["Historia", "Wiadomości", "Memy", "Polityka", "Dramy"],
   "read": "Patrz (1 s życia)",
   "print": "Drukuj",
   "list": [],
@@ -1012,7 +1013,7 @@
   "fearOk": "Zastrzyk działa. Czarne plamy znikają.",
   "bleedOk": "Zastrzyk działa. Krwawienie ustaje.",
   "pressOk": "Zastrzyk działa. Myśli wracają na swoje miejsce.",
-  "masc": "Maść spowalnia krwawienie, ale go nie zatrzymuje.",
+  "masc": "Krwawienie ustaje.",
   "noNeed": "Teraz nie potrzebujesz tego zastrzyku."
  },
  "bandJob": {
@@ -1102,7 +1103,7 @@
   },
   "bleed": {
    "topic": "Krwawienie",
-   "text": "Maść tylko na chwilę spowalnia krwawienie."
+   "text": "Maść zatrzymuje krwawienie od razu. Bandaż trzeba potem zmienić."
   },
   "green": {
    "topic": "Krwawienie",
@@ -1263,7 +1264,7 @@
   "dieLog": "{name} umiera w wagonie. Lekarza już nie ma.",
   "fact": "Zmarł w wagonie. Lekarz został oddany demonowi.",
   "factF": "Zmarła w wagonie. Lekarz został oddany demonowi.",
-  "_whoAsk": "Miejsca na tekst autorki (pkt 5: konduktor pyta innych o zmarłego; od 2. życia). Puste = przycisku nie ma. whoAsk: napis na przycisku konduktora w zwykłej rozmowie z „!”; whisper: co mówi ktoś, kto wsiadał ze zmarłym na tym samym peronie (kilka zdań, gra losuje); whisperNo: co mówią inni (kilka zdań); whisperThink: jedna myśl konduktora po pierwszym szepcie (może zostać pusta). Kod: Cond._ft_who.",
+  "_whoAsk": "Miejsca na tekst autorki (pkt 5: konduktor pyta innych o zmarłego; od 2. życia). Puste = przycisku nie ma. whoAsk: napis na przycisku konduktora w zwykłej rozmowie z „!”; whisper: wskazówki od tych, którzy wsiadali ze zmarłym na tym samym peronie (każdy mówi następną, po kolei, bez powtórek); whisperNo: co mówią inni (kilka zdań); whisperThink: jedna myśl konduktora po pierwszym szepcie (może zostać pusta). Kod: Cond._ft_who.",
   "whoAsk": "",
   "whisper": [],
   "whisperNo": [],
@@ -1689,6 +1690,14 @@
   "pwIdea": "To nie był on. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedział, po co się spotykamy…",
   "pwIdeaF": "To nie była ona. Muszę coś wymyślić, aby nie dać się znowu nabrać… Raczej nie wiedziała, po co się spotykamy…",
   "growl": "{pet} warczy.",
+  "_leave": "Autorka (30 grudnia): sojusznik widzi oskarżenie niewinnego i może chcieć zrezygnować. Miejsce na zdania (leave: co mówi; persuade: przycisk; stay: gdy zostaje; leaveNo: gdy odchodzi; z F: kobieta). Pusty leave = nikt nie rezygnuje.",
+  "leave": "",
+  "leaveF": "",
+  "persuade": "Przekonaj",
+  "stay": "",
+  "stayF": "",
+  "leaveNo": "",
+  "leaveNoF": "",
   "bye": "Pożegnaj się",
   "_yes": "Autorka (24 grudnia): moment zaufania („człowiek, który postanawia mu pomóc, to jest moment zaufania, na początek jeszcze nie do konduktora, ale w niedorzeczności niektórych rzeczy”). Miejsce na zdania autorki: co mówi pasażer, gdy zgadza się zostać sojusznikiem (yes: mężczyzna, yesF: kobieta; gra losuje jedno zdanie z listy i pokazuje je jako jego mowę na dolnym pasku). Pusta lista = zgadza się bez słowa.",
   "yes": ["W porządku… Tylko proszę mnie nie oddawać…", "Wydaje się pan taki… ludzki… prosząc o pomoc. Dobrze… Pomogę.", "Tylko tyle? Dobrze… dobrze… Okej, szybko to zrobię i tyle, i tyle."],

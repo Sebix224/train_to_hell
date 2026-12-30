@@ -276,7 +276,8 @@ static func cabinet(refresh: Callable) -> Control:
 	var bn := int(Ext.inv_count("bandaz"))
 	var od := int(Ext.inv_count("odkazacz"))
 	var scr := int(V.cf("scratches"))
-	if scr > 0 or bn > 0 or od > 0:
+	var band := int(V.cf("band_state"))
+	if scr > 0 or bn > 0 or od > 0 or band > 0:
 		shown += 1
 		var dr := K.hbox(8)
 		for q in [["bandaz", bn], ["odkazacz", od]]:
@@ -288,9 +289,10 @@ static func cabinet(refresh: Callable) -> Control:
 		var dc := K.vbox(0)
 		dc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dc.add_child(K.head("Bandaż i odkażacz", 13))
-		dc.add_child(K.ink("Masz: %d i %d%s" % [bn, od, (" · zadrapania: %d" % scr) if scr > 0 else ""], 11, false, false))
+		dc.add_child(K.ink("Masz: %d i %d%s%s" % [bn, od, (" · zadrapania: %d" % scr) if scr > 0 else "", " · bandaż do zmiany" if band == 2 else ""], 11, false, false))
 		dr.add_child(dc)
-		var db := K.btn("Opatrz", "lamp", _do(func(): V.c("dress", [], false), refresh), "Zużywa po 1 sztuce.")
+		var chg: bool = band == 2 and (od < 1 or not (scr > 0 or bool(V.cd("pstate").get("bleed", false))))
+		var db := K.btn("Zmień" if chg else "Opatrz", "lamp", _do(func(): V.c("dress", [], false), refresh), "Zużywa 1 bandaż." if chg else "Zużywa po 1 sztuce.")
 		db.name = "DressBtn"
 		db.disabled = not V.cb("dress_ok")
 		db.size_flags_vertical = Control.SIZE_SHRINK_CENTER

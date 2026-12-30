@@ -186,6 +186,8 @@ func _tour() -> void:
 
 	# demon: danina (pierwszy test na ślepo pokazuje ui_v2_tour)
 	Game.meta.v2.firstTestDone = true
+	# odklejenie przy stole (losowe) pokazuje ui_v2_tour; tu zasłaniałoby „Usiądź”
+	Data.v2.drift.chance = 0.0
 	_arrive_at(4)
 	await _wait(2.6)
 	await shot("demon_greet")

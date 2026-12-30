@@ -7,6 +7,9 @@ const MenuCollection := preload("res://scenes/ui/menu_collection.gd")
 
 func run(t) -> void:
 	_wounds(t)
+	_cuts(t)
+	_accuse(t)
+	_clues(t)
 	_recipes(t)
 	_achievements(t)
 	_unknown(t)
@@ -57,6 +60,110 @@ func _wounds(t) -> void:
 	Cond.scratch_add()
 	v.meds["masc_kwiat"] = 1
 	t.ok(Cond.use_med("masc_kwiat") and Cond.scratches() == 1, "Rany: maść goi jedno zadrapanie")
+
+
+## Skaleczenie szkłem, bandaż do zmiany i lepsza maść.
+func _cuts(t) -> void:
+	_start()
+	var v: Dictionary = Game.run.v2
+	var st: Dictionary = Game.run.stats
+	v.cycle = 3
+	v.illness = {}
+	Cond.cut_start()
+	t.ok(bool(Cond.pstate().bleed), "Skaleczenie krwawi")
+	Cond._tick_pstate(60.0, 0.1)
+	t.ok(not bool(Cond.pstate().bleed) and Cond.scratches() == 1, "Skaleczenie samo zasycha i liczy się jak zadrapanie")
+	Cond.scratch_add(-1)
+	Cond.cut_start()
+	Ext._inv_add("bandaz", 2)
+	Ext._inv_add("odkazacz", 1)
+	t.ok(Cond.dress() and Cond.band_state() == 1 and not bool(Cond.pstate().bleed) and not Cond.dress_ok(), "Bandaż zostaje na ranie, czysty")
+	st.stations = int(st.stations) + 3
+	Cond._band_stop()
+	t.ok(Cond.band_state() == 2 and Cond.dress_ok(), "Po 3 przystankach bandaż jest brudny")
+	t.ok(Cond.dress() and Cond.band_state() == 1 and Ext.inv_count("bandaz") == 0.0, "Zmiana zużywa 1 bandaż, bez odkażacza")
+	st.stations = int(st.stations) + 3
+	Cond._band_stop()
+	t.ok(Cond.band_state() == 0 and v.illness.is_empty(), "Rana zagojona po zmienionym bandażu")
+	v.band = {"s": int(st.stations), "changed": false}
+	st.stations = int(st.stations) + 5
+	Cond._band_stop()
+	t.ok(String(v.illness.get("id", "")) == "goraczka" and Cond.band_state() == 0, "Brudny bandaż za długo daje gorączkę")
+	v.band = {"s": int(st.stations), "changed": false}
+	v.meds["masc_czarna"] = 1
+	t.ok(Cond.use_med("masc_czarna") and Cond.band_state() == 0, "Po maści bandaża nie trzeba zmieniać")
+	# szkło gołymi rękami
+	var W: Dictionary = Data.v2.wounds
+	var keep = W.cutGlass
+	W.cutGlass = 1.0
+	Ext._inv_add("butelka", 3)
+	t.ok(Ext.combine("szklo") and bool(Cond.pstate().bleed), "Rozbijanie butelek: można się skaleczyć")
+	W.cutGlass = keep
+
+
+## Oskarżenie niewinnego: wagon patrzy krzywo, sojusznik może zrezygnować (dopiero z tekstami autorki).
+func _accuse(t) -> void:
+	var A: Dictionary = Data.story.allies
+	var keep := {}
+	for k in ["leave", "leaveF", "stay", "stayF", "leaveNo", "leaveNoF"]:
+		keep[k] = A.get(k)
+	for temper in [0, 1, 2]:
+		for texts in [false, true]:
+			_start(4)
+			var r = Game.run
+			var w: Array = r.passengers.filter(func(q): return int(q.wagon) == Cond.wagon() and Cond.pax_visible(q) and not Cond.pax_special(q))
+			var innocent: Dictionary = w[0]
+			var al: Dictionary = w[1]
+			for q in [innocent, al]:
+				q.traitor = false
+				q.chat = false
+				q.need = null
+			for k in keep.keys():
+				# bez osobnych zdań dla kobiety: mówi wspólne
+				A[k] = "TEST_" + k if texts and not String(k).ends_with("F") else ""
+			Cond._ally_new(al, "", "")
+			Cond.ally_of(al.id).temper = temper
+			Ext.accuse(innocent.id)
+			t.ok(Cond.glare_now() == "look", "Pomyłka: wagon patrzy krzywo")
+			t.ok(bool(al.get("allyLeave", false)) == (texts and temper > 0), "Pomyłka: sojusznik (charakter %d, teksty %s)" % [temper, str(texts)])
+			if not bool(al.get("allyLeave", false)):
+				continue
+			al.curioDone = false
+			var d: Dictionary = Cond.speak(al.id)
+			t.ok(String(d.text).begins_with("TEST_leave") and d.options.map(func(o): return String(o.id)) == ["ally_persuade", "ally_bye"], "Pomyłka: sojusznik chce zrezygnować")
+			var res: Dictionary = Cond.dialog_choose(al.id, "ally_persuade")
+			if temper == 1:
+				t.ok(String(res.text).begins_with("TEST_stay") and not Cond.ally_of(al.id).is_empty() and not bool(al.chat), "Pomyłka: tego da się przekonać")
+			else:
+				t.ok(String(res.text).begins_with("TEST_leaveNo") and Cond.ally_of(al.id).is_empty() and bool(al.allyNo) and r.passengers.has(al), "Pomyłka: ten odchodzi, ale dalej jedzie jako pasażer")
+			r.v2.glare = 10.0
+			t.ok(Cond.glare_now() == "avert", "Pomyłka: potem odwracają wzrok")
+	for k in keep.keys():
+		A[k] = keep[k]
+
+
+## Pytanie o zmarłego: każdy świadek mówi następną wskazówkę, a po ostatniej pytanie znika.
+func _clues(t) -> void:
+	_start(3)
+	var ft: Dictionary = Data.story.firstTest
+	var keep := [ft.whoAsk, ft.whisper, ft.whisperNo]
+	ft.whoAsk = "TEST"
+	ft.whisper = ["W1", "W2"]
+	ft.whisperNo = ["N"]
+	var m: Dictionary = Game.meta.v2
+	var ps: Array = Game.run.passengers.filter(func(q): return not Cond.pax_special(q)).slice(0, 3)
+	m.ftDead = {"name": "x"}
+	m.ftWit = {}
+	for q in ps:
+		m.ftWit[str(int(q.id))] = true
+		q.ftWitOn = true
+	var got := []
+	for q in ps:
+		got.append(String(Cond._ft_who(q).get("text", "")))
+	t.ok(got == ["W1", "W2", ""] and not Cond.ft_ask_open(), "Pytanie o zmarłego: wskazówki po kolei, bez powtórek %s" % str(got))
+	ft.whoAsk = keep[0]
+	ft.whisper = keep[1]
+	ft.whisperNo = keep[2]
 
 
 func _recipes(t) -> void:

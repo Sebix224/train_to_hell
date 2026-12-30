@@ -84,7 +84,9 @@ Gra pamięta ostatnie 20 rozmów i ich nie powtarza; gdy wszystkie już były w 
 
 ## 4. Monitor w pokoju konduktora
 
-Klucz `monitor`. Pojedyncze rzeczy jak dotąd (`head`, `lines`, `photo`), a do łączenia:
+Autorka, 30 grudnia: wiadomości z innych światów i z miast przy przystankach, w działach: historia, wiadomości, memy, polityka, dramy. Dział to pole `sec`, widać go małym napisem nad nagłówkiem.
+
+Klucz `monitor`. Pojedyncze rzeczy (`sec`, `head`, `lines`, `photo`), a do łączenia:
 ```
 "mix": {"head": ["nagłówek 1", "nagłówek 2"], "lines": ["zdanie 1", "zdanie 2", "zdanie 3"], "photo": ["dziwne zdjęcie 1"]}
 ```

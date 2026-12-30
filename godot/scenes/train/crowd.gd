@@ -72,6 +72,7 @@ class Pax:
 	var exclaim := false          # „!” nad głową: prośba albo chęć rozmowy (klik otwiera rozmowę)
 	var shiny := false            # coś błyszczy przy piersi (zegarek mężczyzny w polarze): „?” obok zamiast „!”
 	var lady := ""                # starsza pani z maścią: "use" smaruje ręce, "nap"/"napped" drzemie (torebka na kolanach)
+	var glare := false            # po oskarżeniu niewinnego: krzywo patrzy na konduktora
 	var avert := false            # sąsiad pani po kradzieży: odwraca wzrok, bo boi się konduktora
 	var lady_k := 0.0             # postęp smarowania 0..1 (sucha skóra, kwiat nad głową)
 	var hand_at := Vector2.ZERO   # gdzie ostatnio narysowano puszkę maści (dłonie)
@@ -208,9 +209,12 @@ func sync(list: Array, phase: String, workers: Dictionary) -> void:
 	for id in map:
 		if map[id].lady in ["napped", "search"] and map[id].state == "sit":
 			lady_at.append(map[id].pos)
+	# autorka, 30 grudnia: po oskarżeniu niewinnego wagon patrzy krzywo na konduktora, potem odwraca wzrok
+	var gl := Cond.glare_now()
 	for id in map:
 		var e: Pax = map[id]
-		e.avert = false
+		e.glare = gl == "look" and e.lady == "" and not e.mad and e.state == "sit"
+		e.avert = gl == "avert" and e.lady == "" and not e.mad and e.state == "sit"
 		if e.lady != "" or e.state != "sit":
 			continue
 		for lp in lady_at:
@@ -740,6 +744,14 @@ func pose(e: Pax, ctx: Dictionary) -> Dictionary:
 	if e.mad and act == "mutter" and not e.frozen:
 		# mówi raz w lewo, raz w prawo, choć obok nikogo nie ma
 		hd = "left" if fmod(e.act_t, 1.2) < 0.6 else "right"
+	if e.glare and not e.frozen:
+		act = ""
+		hd = "viewer"
+		o.arms = "cross"
+		o.prop = ""
+		o.hdy = 0
+		eyes = "d"
+		mouth = "n"
 	if e.avert and not e.frozen:
 		# odwraca wzrok: w okno albo w podłogę, ręce zaciśnięte
 		act = ""

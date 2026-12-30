@@ -73,7 +73,7 @@ Autorka: przepisy mają w głównej mierze odzwierciedlać nasz świat. Tu są w
 | --- | --- | --- | --- |
 | Maść na oparzenia | liście 4, olej 1, słoik 1 | 1 |  |
 | Maść z wyciągu z kwiatu | liście 4, alkohol 1, olej 1, słoik 1 | 2 | **zmiana 25 grudnia: dodany olej** |
-| Maść z czarnego kwiatu | czarny kwiat 2, olej 1, słoik 1 | 1 |  |
+| Maść z czarnego kwiatu | czarny kwiat 2, olej 1, słoik 1 | 1 | zatrzymuje krwawienie od razu, bez bandaża |
 | Tabletki na ból głowy | liście 2, słoik 1 | 1 |  |
 | Tabletki z kofeiną | ziarna kawy 4, woda 1, mąka ziemniaczana 1 | 2 | **zmiana 25 grudnia: dodana mąka ziemniaczana (skleja tabletkę)** |
 | Serum na sen | liście 3, alkohol 1, woda 1, fiolka 1 | 1 | **zmiana 25 grudnia: dodana woda** |
