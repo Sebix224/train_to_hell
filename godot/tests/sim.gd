@@ -25,6 +25,8 @@ var ev_life := {}   # w którym życiu pierwszy raz
 var loops := 40
 var betrayals := 0
 var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, "caught": 0}
+## Życie demona (autorka, 30 grudnia: ma dawać złudzenie, że da się go zabić): wizyty z kartami i ile razy spadło do zera.
+var dmlog := []
 var react := 0.7   # jak często bot reaguje na nowe rzeczy w wagonie
 var endlog := []   # [krok, minuta całej gry]
 var game_t := 0.0   # czas całej gry (wszystkie pętle)
@@ -164,6 +166,12 @@ func bot_v2() -> void:
 		if Cond.radio_tell_ok(p):
 			Cond.dialog_choose(p.id, "radio_tell")
 			break
+	# Nowe pomieszczenie: bot zagląda, bierze to, co się pojawiło, i wraca do wagonu
+	if Cond.new_room_open() and Cond.location() == "wagon" and Rng.chance(react * 0.01):
+		Cond.go("nowe")
+		for q in Cond.pickups_here():
+			Cond.collect_pickup(q.id)
+		Cond.set_wagon(Cond.wagon())
 	# Gracz klika to, co leży na podłodze (dziennik, kartki, kwiat)
 	for q in Cond.pickups_here():
 		if Rng.chance(react):
@@ -201,7 +209,8 @@ func bot_ext() -> void:
 			Ext.click_incident(p.id, 0, 0)
 			xstats.inc += 1
 	# nie wiadomo, kto jest zdrajcą: raz na przystanek bot zgaduje, czasem trafnie
-	if Ext.accuse_ok() and not r.passengers.is_empty() and Rng.chance(react * 0.2):
+	# --calm: bot nikogo nie oskarża (domyślnie oskarża w ciemno prawie na każdym przystanku, a to zniechęca sojuszników)
+	if not OS.get_cmdline_user_args().has("--calm") and Ext.accuse_ok() and not r.passengers.is_empty() and Rng.chance(react * 0.2):
 		var tr: Array = r.passengers.filter(func(q): return bool(q.traitor))
 		Ext.accuse((Rng.pick(tr) if not tr.is_empty() and Rng.chance(0.4) else Rng.pick(r.passengers)).id)
 	for k in x.kids.duplicate():
@@ -275,6 +284,7 @@ func bot_economy() -> void:
 		if float(r.items[c]) < 1.0:
 			Game.craft(c)
 	for k in r.body.keys():
+		Game.fit_found(k)
 		Game.fit_body(k)
 
 
@@ -536,6 +546,7 @@ func bot_demon() -> void:
 			if Ext.cards_left() > 0 and not h.is_empty() and int(d.need) > 0:
 				var res := Ext.play_card(h[0].cid)
 				xstats.cards += 1
+				dmlog.append([Cond.life_no(), int(game_t / 60.0), int(Demon.hp()), int(res.get("hpDmg", 0)), 1 if bool(res.get("reform", false)) else 0])
 				xstats.cardDmgNeed += int(res.get("needBefore", 0)) - int(res.get("needAfter", 0))
 			else:
 				Game.demon_act("done")
@@ -697,6 +708,17 @@ func simulate() -> void:
 	var evs := []
 	for k in evn.keys():
 		evs.append("%s %d (od %d.)" % [k, evn[k], ev_life[k]])
+	var dml := {}
+	for q in dmlog:
+		var e: Dictionary = dml.get(q[0], {"karty": 0, "min": 1500, "obrażenia": 0, "do zera": 0, "minuty": []})
+		e.karty += 1
+		e.min = mini(int(e.min), int(q[2]))
+		e["obrażenia"] += int(q[3])
+		if int(q[4]) == 1:
+			e["do zera"] += 1
+			e.minuty.append(int(q[1]))
+		dml[q[0]] = e
+	print("Życie demona (życie konduktora: karty, najmniej życia, obrażenia, ile razy do zera i w której minucie gry): ", dml)
 	evs.sort()
 	print("Zdarzenia: ", ", ".join(evs))
 	print("Łącznie jazdy: %d min, koniec gry: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])

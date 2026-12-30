@@ -1442,7 +1442,7 @@ func _cond_ready() -> bool:
 	return FileAccess.get_file_as_string("res://autoload/cond.gd").begins_with("# COND_READY")
 
 
-## Pociąg w linii: pokój ◄ wagon 1 … wagon N ► toaleta. Q/E i drzwi idą po kolei (Cond.door).
+## Pociąg w linii: pokój ◄ wagon 1 … wagon N ► toaleta ► nowe pomieszczenie. Q/E i drzwi idą po kolei (Cond.door).
 func move_place(d: int) -> void:
 	if Cond.has_method("door"):
 		Cond.door(d)

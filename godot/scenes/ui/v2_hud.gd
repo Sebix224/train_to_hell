@@ -397,7 +397,8 @@ func _update(_force: bool) -> void:
 	_prev.visible = true
 	_next.visible = true
 	_prev.disabled = loc == "pokoj"
-	_next.disabled = loc == "toaleta"
+	# nowe pomieszczenie za toaletą nie ma nazwy ani przycisku: tylko drzwi
+	_next.disabled = loc == "nowe" or (loc == "toaleta" and not Cond.new_room_open())
 	var info: Array = vv.get("wagonInfo", [])
 	_prev.text = "◀" + _side_mark(info, 0, w - 1)
 	_next.text = _side_mark(info, w + 1, n - 1) + "▶"

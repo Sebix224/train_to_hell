@@ -273,8 +273,8 @@ static func cabinet(refresh: Callable) -> Control:
 		row.add_child(bt)
 		col.add_child(row)
 	# autorka (30 grudnia): bandaż i odkażacz razem opatrują zadrapania i krwawienie; ilość zadrapań ma znaczenie
-	var bn := int(Ext.inv_count("bandaz"))
-	var od := int(Ext.inv_count("odkazacz"))
+	var bn := int(Cond._have_n("bandaz"))
+	var od := int(Cond._have_n("odkazacz"))
 	var scr := int(V.cf("scratches"))
 	var band := int(V.cf("band_state"))
 	if scr > 0 or bn > 0 or od > 0 or band > 0:

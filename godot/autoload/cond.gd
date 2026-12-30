@@ -5,7 +5,7 @@ extends Node
 ## Stan: Game.run.v2 (bieżąca pętla) i Game.meta.v2 (trwały: banknoty, dziennik, znane leki).
 ## Reguły liczbowe: data/v2_rules.json (Data.v2).
 
-const LOCS := ["wagon", "pokoj", "toaleta"]
+const LOCS := ["wagon", "pokoj", "toaleta", "nowe"]
 const QUEUE_MAX := 3
 const NOTES_FALLBACK := [
 	{"title": "Kartka pierwsza", "text": "Dostałem zwierzę. Wybrałem psa i nadałem mu imię Coco. Nigdy nie chciałem mieć zwierzaka, ale teraz to mój jedyny przyjaciel. Nawet mi pomaga. Nie wiem, skąd ma ten instynkt, ale słucha się i jest wychowany. Mój syn zawsze chciał mieć psa, a ja się na to nie zgadzałem…"},
@@ -181,7 +181,7 @@ func go(loc: String) -> void:
 	var v = _v()
 	if v == null or not (loc in LOCS) or String(v.faint.state) == "fainted":
 		return
-	if String(v.location) == loc:
+	if String(v.location) == loc or (loc == "nowe" and not new_room_open()):
 		return
 	if loc == "pokoj" and not room_open():
 		var t := _say(["workerStop", "locked"], "Pokój jest zamknięty do dłuższego postoju.")
@@ -195,6 +195,9 @@ func go(loc: String) -> void:
 	if loc == "toaleta":
 		cold_found()
 		curio_try("toilet")
+	elif loc == "nowe":
+		_ensure_meta()
+		Game.meta.v2.newRoom = new_room_visits() + 1
 
 
 func wagon() -> int:
@@ -241,7 +244,7 @@ func set_wagon(i: int) -> void:
 		Bus.sfx.emit("door")
 
 
-## Przejście przez drzwi: pokój ← wagon 1 … wagon N → toaleta. dir = -1 (lewe) albo +1 (prawe).
+## Przejście przez drzwi: pokój ← wagon 1 … wagon N → toaleta → nowe pomieszczenie. dir = -1 (lewe) albo +1 (prawe).
 func door(dir: int) -> void:
 	var v = _v()
 	if v == null:
@@ -253,6 +256,11 @@ func door(dir: int) -> void:
 		"toaleta":
 			if dir < 0:
 				set_wagon(wagons() - 1)
+			else:
+				go("nowe")
+		"nowe":
+			if dir < 0:
+				go("toaleta")
 		_:
 			var w := int(v.wagon) + dir
 			if w < 0:
@@ -1813,6 +1821,14 @@ func _give(item: String, n: float) -> bool:
 		Game.add(item, n)
 		return true
 	return Ext._inv_add(item, n)
+
+
+## Zabiera przedmiot stamtąd, gdzie leży (półka albo ekwipunek; tak samo szuka _have_n).
+func _take_n(item: String, n: float) -> void:
+	if Data.items.has(item):
+		Game.add(item, -n)
+	else:
+		Ext._inv_take(item, n)
 
 
 func item_name(id: String) -> String:
@@ -4021,6 +4037,7 @@ func tick(dt: float, real: float) -> void:
 	_tick_sabotage(dt)
 	_tick_room()
 	_tick_pickups(dt)
+	_tick_new_room(dt)
 	_tick_allies(dt)
 	_tick_end_attacks(dt, real)
 	_jsync -= real
@@ -4792,12 +4809,68 @@ func pickups_here() -> Array:
 	var out := []
 	for p in v.pickups:
 		var w := String(p.where)
-		if (loc == "pokoj" and w == "room") or (loc == "wagon" and (w == "wagon" or w == "stop") and int(p.get("wagon", 0)) == wagon()):
+		if (loc == "pokoj" and w == "room") or (loc == "nowe" and w == "nowe") or (loc == "wagon" and (w == "wagon" or w == "stop") and int(p.get("wagon", 0)) == wagon()):
 			var e := {"id": p.id, "where": w, "u": float(p.get("u", 0.5)), "v": float(p.get("v", 0.5)), "kind": String(p.get("kind", "note")), "tut": bool(p.get("tut", false))}
 			if e.kind == "banknote":
 				e.bn = (p.bn as Dictionary).duplicate(true) if typeof(p.get("bn")) == TYPE_DICTIONARY else {}
+			elif e.kind == "thing":
+				e.item = String(p.get("item", ""))
+				e.spot = int(p.get("spot", 0))
 			out.append(e)
 	return out
+
+
+# ---------- nowe pomieszczenie (autorka, 30 grudnia; liczby: v2_rules.newRoom) ----------
+
+func new_room_open() -> bool:
+	return Game.run != null and not life0() and life_ok("newRoom")
+
+
+func new_room_visits() -> int:
+	return int(Game.meta.get("v2", {}).get("newRoom", 0)) if Game.meta != null else 0
+
+
+## Za drugim wejściem na środku stoi bilard (zostaje też po śmierci).
+func new_room_pool() -> bool:
+	return new_room_visits() >= int(_rule(["newRoom", "poolAt"], 2))
+
+
+func _tick_new_room(dt: float) -> void:
+	var v: Dictionary = Game.run.v2
+	if not new_room_open() or not new_room_pool() or not (Game.run.phase == "travel" or Game.run.phase == "stop"):
+		return
+	if not v.has("newT"):
+		v.newT = _rand_range(_rule(["newRoom", "every"], [180, 360]))
+	v.newT = float(v.newT) - dt
+	if float(v.newT) <= 0.0:
+		v.erase("newT")
+		new_room_spawn()
+
+
+## Coś nagle się pojawia: tylko to, czego konduktor ma mało, najwyżej newRoom.max rzeczy naraz.
+func new_room_spawn() -> String:
+	var v: Dictionary = Game.run.v2
+	var lying := {}
+	var spots := [0, 1, 2, 3, 4]
+	var n := 0
+	for p in v.pickups:
+		if String(p.where) == "nowe":
+			n += 1
+			lying[String(p.item)] = int(lying.get(String(p.item), 0)) + 1
+			spots.erase(int(p.spot))
+	if n >= int(_rule(["newRoom", "max"], 3)) or spots.is_empty():
+		return ""
+	var item := ""
+	for key in (["body", "things"] if Rng.chance(float(_rule(["newRoom", "bodyChance"], 0.2))) else ["things"]):
+		var lim: Dictionary = _rule(["newRoom", key], {})
+		var ids := lim.keys().filter(func(k): return _have_n(k) + float(lying.get(k, 0)) < float(lim[k]) and (k != "film" or _have_n("aparat") >= 1.0))
+		if not ids.is_empty():
+			item = String(Rng.pick(ids))
+			break
+	if item != "":
+		v.pickups.append({"id": Game.next_uid(), "where": "nowe", "kind": "thing", "item": item, "spot": int(Rng.pick(spots))})
+		_ev("new_room", {"item": item})
+	return item
 
 
 func _tick_pickups(dt: float) -> void:
@@ -4859,6 +4932,9 @@ func collect_pickup(id) -> bool:
 		if String(p.get("kind", "note")) != "journal" and collect_blocked():
 			blocked_note()
 			return false
+		# nowe pomieszczenie: gdy w ekwipunku nie ma miejsca, rzecz zostaje na podłodze
+		if String(p.get("kind", "")) == "thing" and not Data.items.has(String(p.item)) and not Ext.has_slot_for(String(p.item)):
+			return false
 		v.pickups.remove_at(i)
 		# Prompt 22: kartka 1 pod łóżkiem (mini samouczek)
 		if String(p.get("note", "")) != "":
@@ -4871,6 +4947,11 @@ func collect_pickup(id) -> bool:
 			return _collect_flower(float(p.u), float(p.v))
 		if String(p.get("kind", "note")) == "banknote":
 			return _collect_banknote(p)
+		if String(p.get("kind", "note")) == "thing":
+			_give(String(p.item), 1)
+			_ev("new_room_take", {"item": String(p.item)})
+			Bus.sfx.emit("card")
+			return true
 		return _collect_note(String(p.where))
 	return false
 
@@ -5847,9 +5928,9 @@ func _band_stop() -> void:
 ## go potem raz zmienić (sam bandaż). Maść z czarnego kwiatu jest lepsza: zatrzymuje krwawienie od razu i nic się nie zmienia.
 ## Krwotok po ręce albo nodze zabranej przez demona dalej zatrzymuje maść (na krótko) albo zielony lek (na stałe).
 func dress_ok() -> bool:
-	if Game.run == null or Ext.inv_count("bandaz") < 1.0:
+	if Game.run == null or _have_n("bandaz") < 1.0:
 		return false
-	return band_state() == 2 or (Ext.inv_count("odkazacz") >= 1.0 and (scratched() or bool(_ps().bleed)))
+	return band_state() == 2 or (_have_n("odkazacz") >= 1.0 and (scratched() or bool(_ps().bleed)))
 
 
 func dress() -> bool:
@@ -5857,9 +5938,9 @@ func dress() -> bool:
 		return false
 	var v: Dictionary = Game.run.v2
 	var ps := _ps()
-	Ext._inv_take("bandaz", 1)
-	if Ext.inv_count("odkazacz") >= 1.0 and (scratched() or bool(ps.bleed)):
-		Ext._inv_take("odkazacz", 1)
+	_take_n("bandaz", 1)
+	if _have_n("odkazacz") >= 1.0 and (scratched() or bool(ps.bleed)):
+		_take_n("odkazacz", 1)
 		scratch_add(-scratches())
 		if bool(ps.bleed):
 			_bleed_stop()

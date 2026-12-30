@@ -812,6 +812,30 @@ func fit_body(part: String) -> bool:
 	return true
 
 
+## Autorka (30 grudnia): części ciała, które nagle pojawiają się w nowym pomieszczeniu, konduktor może użyć.
+## Prawdziwa ręka albo noga działa jak własna (nie jak proteza) i zamyka ranę.
+func found_part(part: String) -> String:
+	if String(Data.body_parts[part].kind) != "limb":
+		return ""
+	return "reka" if part.ends_with("reka") else "noga"
+
+
+func fit_found_ok(part: String) -> bool:
+	var item := found_part(part)
+	return item != "" and run.body[part] != "ok" and float(run.items.get(item, 0)) >= 1.0
+
+
+func fit_found(part: String) -> bool:
+	if not fit_found_ok(part):
+		return false
+	add(found_part(part), -1)
+	run.body[part] = "ok"
+	Ext.drop_deficit("body:" + part)
+	calc()
+	Bus.sfx.emit("build")
+	return true
+
+
 func heal_body(part: String) -> bool:
 	if run.body[part] != "proteza" or not has_job("lekarz") or float(run.items.osobliwosci) < 1.0:
 		return false

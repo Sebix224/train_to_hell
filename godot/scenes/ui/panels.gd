@@ -447,7 +447,11 @@ func _body_row(part: String, d: Dictionary, st: String, item: String, can_heal: 
 	mid.add_child(K.spread(K.head(d.name), right))
 	mid.add_child(K.ink("Wpływa na: " + d.effect))
 	row.add_child(mid)
-	if st == "lost":
+	if Game.fit_found_ok(part):
+		var fb := K.btn("Zamontuj", "lamp", _do(func(): Game.fit_found(part)), "Zużywa: " + Data.item_name(Game.found_part(part)))
+		fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(fb)
+	elif st == "lost":
 		var b := K.btn("Zamontuj", "lamp", _do(func(): Game.fit_body(part)), "Zużywa: " + Data.items[item].name)
 		b.disabled = _cnt(item) < 1
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

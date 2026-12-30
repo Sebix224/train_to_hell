@@ -10,6 +10,8 @@ func run(t) -> void:
 	_cuts(t)
 	_accuse(t)
 	_clues(t)
+	_approved(t)
+	_new_room(t)
 	_recipes(t)
 	_achievements(t)
 	_unknown(t)
@@ -44,14 +46,14 @@ func _wounds(t) -> void:
 	Cond._scratch_infect()
 	t.ok(String(v.illness.get("id", "")) == "goraczka", "Rany: 3 nieopatrzone zadrapania dają gorączkę")
 	# razem, nie osobno
-	Ext._inv_add("bandaz", 1)
+	Cond._give("bandaz", 1)
 	t.ok(not Cond.dress(), "Rany: sam bandaż nie wystarczy")
-	Ext._inv_add("odkazacz", 1)
-	t.ok(Cond.dress() and Cond.scratches() == 0 and Ext.inv_count("bandaz") == 0.0 and Ext.inv_count("odkazacz") == 0.0, "Rany: bandaż i odkażacz razem goją wszystkie zadrapania")
+	Cond._give("odkazacz", 1)
+	t.ok(Cond.dress() and Cond.scratches() == 0 and Cond._have_n("bandaz") == 0.0 and Cond._have_n("odkazacz") == 0.0, "Rany: bandaż i odkażacz razem goją wszystkie zadrapania")
 	# nóż zdrajcy
 	Cond.bleed_start()
-	Ext._inv_add("bandaz", 1)
-	Ext._inv_add("odkazacz", 1)
+	Cond._give("bandaz", 1)
+	Cond._give("odkazacz", 1)
 	t.ok(bool(Cond._ps().bleed) and Cond.dress() and not bool(Cond._ps().bleed), "Rany: opatrunek zatrzymuje krwawienie")
 	# maść goi jedno, stary zapis z samym `scratch`
 	v.erase("scratches")
@@ -75,13 +77,13 @@ func _cuts(t) -> void:
 	t.ok(not bool(Cond.pstate().bleed) and Cond.scratches() == 1, "Skaleczenie samo zasycha i liczy się jak zadrapanie")
 	Cond.scratch_add(-1)
 	Cond.cut_start()
-	Ext._inv_add("bandaz", 2)
-	Ext._inv_add("odkazacz", 1)
+	Cond._give("bandaz", 2)
+	Cond._give("odkazacz", 1)
 	t.ok(Cond.dress() and Cond.band_state() == 1 and not bool(Cond.pstate().bleed) and not Cond.dress_ok(), "Bandaż zostaje na ranie, czysty")
 	st.stations = int(st.stations) + 3
 	Cond._band_stop()
 	t.ok(Cond.band_state() == 2 and Cond.dress_ok(), "Po 3 przystankach bandaż jest brudny")
-	t.ok(Cond.dress() and Cond.band_state() == 1 and Ext.inv_count("bandaz") == 0.0, "Zmiana zużywa 1 bandaż, bez odkażacza")
+	t.ok(Cond.dress() and Cond.band_state() == 1 and Cond._have_n("bandaz") == 0.0, "Zmiana zużywa 1 bandaż, bez odkażacza")
 	st.stations = int(st.stations) + 3
 	Cond._band_stop()
 	t.ok(Cond.band_state() == 0 and v.illness.is_empty(), "Rana zagojona po zmienionym bandażu")
@@ -164,6 +166,74 @@ func _clues(t) -> void:
 	ft.whoAsk = keep[0]
 	ft.whisper = keep[1]
 	ft.whisperNo = keep[2]
+
+
+## Zdania zatwierdzone przez autorkę (30 grudnia) są w grze.
+func _approved(t) -> void:
+	_start(3)
+	var ft: Dictionary = Data.story.firstTest
+	t.ok(String(ft.whoAsk) == "Co się stało z tą osobą?" and ft.whisper.size() == 4 and ft.whisperNo.size() == 2, "Pytanie o zmarłego: zdania w grze")
+	t.ok(Cond._ally_say("leave", "") != "" and Cond._ally_say("stay", "") != "" and Cond._ally_say("leaveNo", "") != "", "Sojusznik: zdania w grze")
+	var secs := {}
+	for it in Cond.monitor_list():
+		secs[String(it.sec)] = true
+	t.ok(secs.size() == 5 and secs.keys().all(func(s): return Data.story.monitor.sections.has(s)), "Monitor: po jednej rzeczy na dział")
+
+
+## Nowe pomieszczenie: puste, za drugim razem bilard, potem nagle pojawiają się rzeczy, których brakuje.
+func _new_room(t) -> void:
+	_start(0)
+	Cond.go("nowe")
+	t.ok(not Cond.new_room_open() and Cond.location() == "wagon", "Nowe pomieszczenie: w 1. życiu zamknięte")
+	_start(1)
+	var r = Game.run
+	var v: Dictionary = r.v2
+	r.phase = "travel"
+	Cond.set_wagon(Cond.wagons() - 1)
+	Cond.door(1)
+	Cond.door(1)
+	t.ok(Cond.location() == "nowe" and not Cond.new_room_pool(), "Nowe pomieszczenie: za toaletą, za pierwszym razem puste")
+	Cond._tick_new_room(9999.0)
+	t.ok(Cond.pickups_here().is_empty(), "Nowe pomieszczenie: przed bilardem nic się nie pojawia")
+	Cond.door(-1)
+	t.ok(Cond.location() == "toaleta", "Nowe pomieszczenie: wraca się do toalety")
+	Cond.door(1)
+	t.ok(Cond.new_room_pool() and Cond.pickups_here().is_empty(), "Nowe pomieszczenie: za drugim razem bilard")
+	Cond._tick_new_room(9999.0)
+	t.ok(Cond.pickups_here().size() == 1, "Nowe pomieszczenie: coś się pojawia")
+	for i in 10:
+		Cond.new_room_spawn()
+	var here: Array = Cond.pickups_here()
+	var spots := {}
+	for q in here:
+		spots[int(q.spot)] = true
+	t.ok(here.size() == 3 and spots.size() == 3, "Nowe pomieszczenie: najwyżej 3 rzeczy, każda gdzie indziej")
+	var one: Dictionary = here[0]
+	var had: float = Cond._have_n(String(one.item))
+	t.ok(Cond.collect_pickup(one.id) and Cond._have_n(String(one.item)) == had + 1.0, "Nowe pomieszczenie: rzecz do ręki")
+	# nigdy za dużo jednej rzeczy, a części ciała pojawiają się rzadziej niż reszta
+	var body := 0
+	var n := 0
+	for i in 400:
+		v.pickups.clear()
+		var it: String = Cond.new_room_spawn()
+		if it != "":
+			n += 1
+			body += 1 if it in ["reka", "noga", "organ"] else 0
+			Cond._give(it, 1)
+		if i % 20 == 19:
+			for k in Data.v2.newRoom.things.keys() + Data.v2.newRoom.body.keys():
+				t.ok(Cond._have_n(k) <= maxf(float(Data.v2.newRoom.things.get(k, 0)), float(Data.v2.newRoom.body.get(k, 0))) or k in ["film"], "Nowe pomieszczenie: nie za dużo: %s" % k)
+				while Cond._have_n(k) >= 1.0:
+					Cond._take_n(k, 1)
+	t.ok(n > 200 and body > 5 and body * 2 < n, "Nowe pomieszczenie: głównie inne rzeczy (%d z %d to części ciała)" % [body, n])
+	# prawdziwa ręka zamiast utraconej
+	r.body.lewa_reka = "lost"
+	Ext.on_body_taken("lewa_reka")
+	t.ok(not Game.fit_found("lewa_reka"), "Ręka: nie ma czego zamontować")
+	Cond._give("reka", 1)
+	t.ok(Game.fit_found("lewa_reka") and String(r.body.lewa_reka) == "ok" and not r.x.deficits.has("body:lewa_reka") and Cond._have_n("reka") == 0.0, "Ręka z nowego pomieszczenia działa jak własna")
+	v.pickups.clear()
 
 
 func _recipes(t) -> void:

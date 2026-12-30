@@ -556,6 +556,8 @@ const IN := {
 ## Strefy kliknięć w nowych miejscach (piksele logiczne).
 const DOOR_L := Rect2(6, 36, 34, 178)
 const DOOR_R := Rect2(435, 32, 42, 182)
+## Gdzie w nowym pomieszczeniu pojawiają się rzeczy: podłoga po bokach i blat bilardu.
+const NEW_SPOTS := [Vector2(74, 244), Vector2(112, 254), Vector2(372, 252), Vector2(418, 242), Vector2(206, 190)]
 ## Pokój konduktora: zwykły przedział 3 × 3 m (łóżko, rozkładany stół, rozkładane krzesło, kosz).
 const ROOM_WIN := Rect2i(170, SY, 140, SH)
 const ROOM_BED := Rect2(46, 158, 136, 54)
@@ -583,6 +585,8 @@ const TOILET_COLD := Rect2(386, 66, 44, 144)
 
 var room: Texture2D
 var toilet: Texture2D
+var nowe: Texture2D
+var bilard: Texture2D
 var mirror_glare: Texture2D
 var vignette_w: Texture2D
 var gangway_glow: Texture2D
@@ -680,6 +684,7 @@ func build() -> void:
 	_build_light_sprites()
 	_build_room()
 	_build_toilet()
+	_build_new()
 
 
 func _wall(g: Image, x0: int, x1: int) -> void:
@@ -1289,6 +1294,64 @@ func _bin(g: Image, x: int, y: int) -> void:
 	S.E(g, K("paper"), x + 5, y - 1, 3, 2)
 	S.E(g, Color("#c4bdd0"), x + 11, y - 2, 3, 3)
 	S.R(g, Color("#9e97ad"), x + 10, y - 2, 2, 1)
+
+
+# ---------- nowe pomieszczenie ----------
+
+
+## Pusty przedział bez okna; bilard to osobna warstwa (stoi od drugiego wejścia).
+func _build_new() -> void:
+	var g: Image = S.new_img(W, H)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3012
+	_wall(g, 0, W)
+	_wainscot(g, 42, W)
+	_ceiling(g)
+	_floor(g, rng, false)
+	_left_end(g, false)
+	nowe = S.tex(g)
+	var b: Image = S.new_img(W, H)
+	var dark := Color("#08070b")
+	# cień i nogi
+	S.E(b, Color(0, 0, 0, 0.4), 240, 250, 108, 6)
+	for lx in [150, 318]:
+		S.R(b, dark, lx - 1, 210, 14, 42)
+		S.R(b, K("wood"), lx, 210, 12, 41)
+		S.R(b, K("wood_l"), lx, 210, 2, 41)
+		S.R(b, K("wood_d"), lx + 9, 210, 3, 41)
+		S.R(b, K("trim_d"), lx - 1, 248, 14, 3)
+	# rama i blat widziany lekko z góry
+	S.P(b, dark, [156, 170, 324, 170, 348, 204, 132, 204])
+	S.P(b, K("wood_l"), [157, 171, 323, 171, 346, 203, 134, 203])
+	S.P(b, Color("#3a2460"), [164, 175, 316, 175, 334, 199, 146, 199])
+	S.P(b, Color("#4d2f80"), [166, 177, 314, 177, 331, 199, 149, 199])
+	S.R(b, Color("#5c4386"), 166, 177, 148, 1)
+	# czoło stołu
+	S.R(b, dark, 132, 203, 216, 14)
+	S.R(b, K("wood"), 133, 204, 214, 12)
+	S.R(b, K("wood_l"), 133, 204, 214, 1)
+	S.R(b, K("wood_d"), 133, 213, 214, 3)
+	S.R(b, K("trim"), 133, 209, 214, 1)
+	# łuzy
+	for q in [[165, 175, 4, 2], [240, 174, 4, 2], [315, 175, 4, 2], [148, 200, 6, 3], [240, 201, 5, 2], [332, 200, 6, 3]]:
+		S.E(b, dark, q[0], q[1], q[2], q[3])
+	# kule: trójkąt i biała
+	var cols := ["#c9c6d6", "#9b7fe0", "#2a2540", "#6a54a0", "#e4dcff", "#7a58b8"]
+	var k := 0
+	for row in 3:
+		for i in row + 1:
+			var bx := 276 + row * 7
+			var by := 187 + i * 5 - roundi(row * 2.5)
+			S.E(b, Color(0, 0, 0, 0.35), bx, by + 2, 3, 1)
+			S.E(b, Color(cols[k]), bx, by, 2, 2)
+			S.R(b, Color(1, 1, 1, 0.7), bx - 1, by - 1, 1, 1)
+			k += 1
+	S.E(b, Color(0, 0, 0, 0.35), 184, 189, 3, 1)
+	S.E(b, Color("#f4f0fb"), 184, 187, 2, 2)
+	# kij oparty o ramę
+	S.P(b, K("wood_l"), [222, 196, 262, 180, 263, 181, 223, 198])
+	S.R(b, Color("#e4dcff"), 261, 180, 2, 1)
+	bilard = S.tex(b)
 
 
 # ---------- toaleta ----------

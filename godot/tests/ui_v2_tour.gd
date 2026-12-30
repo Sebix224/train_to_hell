@@ -950,13 +950,13 @@ func _main_tour() -> void:
 	await shot("apteczka_masc_kwiat")
 	# autorka (30 grudnia): bandaż i odkażacz razem opatrują zadrapania
 	Cond.scratch_add(2)
-	Ext._inv_add("bandaz", 2)
-	Ext._inv_add("odkazacz", 1)
+	Cond._give("bandaz", 2)
+	Cond._give("odkazacz", 1)
 	main._hud_open("cabinet")
 	await _wait(0.4)
 	await shot("apteczka_opatrunek")
 	check(_has_text(main, "Bandaż i odkażacz") and Cond.dress_ok(), "opatrunek w apteczce")
-	Ext._inv_take("odkazacz", 1)
+	Cond._take_n("odkazacz", 1)
 	Cond.scratch_add(-2)
 	# brudny bandaż: „Zmień” w apteczce i obrazek przy lewym brzegu; po pomyłce w oskarżeniu wagon patrzy krzywo, potem odwraca wzrok
 	Cond._v().band = {"s": int(Game.run.stats.stations) - 3, "changed": false}
@@ -964,7 +964,7 @@ func _main_tour() -> void:
 	await _wait(0.4)
 	await shot("apteczka_brudny_bandaz")
 	check(_has_text(main, "bandaż do zmiany") and Cond.dress_ok(), "brudny bandaż w apteczce")
-	Ext._inv_take("bandaz", 2)
+	Cond._take_n("bandaz", 2)
 	main.hud.close()
 	Cond._v().glare = 25.0
 	Cond._v().glareW = Cond.wagon()
@@ -991,9 +991,47 @@ func _main_tour() -> void:
 	await _p11_tour(main)
 	await _p13_tour(main)
 	await _dark_ghost_tour(main)
+	await _new_room_tour(main)
 
 
 # ---------------------------------------------------------------- odpowiedzi autorki: ciemność w pociągu, duch drugi raz
+
+func _new_room_tour(main) -> void:
+	# nowe pomieszczenie za toaletą: puste, z bilardem, z rzeczami; montaż ręki w zakładce Ciało
+	main.close_dialog()
+	Game.run.v2.thinkQ = []
+	var loops0 = Game.meta.loops
+	Game.meta.loops = maxi(1, int(loops0))
+	Game.meta.v2.newRoom = 0
+	Cond.go("toaleta")
+	await _wait(0.4)
+	await shot("nowe_drzwi")
+	Cond.door(1)
+	await _wait(0.4)
+	main.close_dialog()
+	await shot("nowe_puste")
+	Cond.door(-1)
+	Cond.door(1)
+	for q in [["reka", 0], ["bandaz", 4], ["noga", 2]]:
+		Game.run.v2.pickups.append({"id": Game.next_uid(), "where": "nowe", "kind": "thing", "item": q[0], "spot": q[1]})
+	await _wait(0.4)
+	main.close_dialog()
+	await shot("nowe_bilard")
+	check(Cond.location() == "nowe" and Cond.new_room_pool() and Cond.pickups_here().size() == 3, "nowe pomieszczenie z bilardem")
+	for q in Cond.pickups_here():
+		Cond.collect_pickup(q.id)
+	var arm0 = Game.run.body.lewa_reka
+	Game.run.body.lewa_reka = "lost"
+	main.set_tab("body")
+	await _wait(0.4)
+	main._scroll.scroll_vertical = 100000
+	await _wait(0.2)
+	await shot("nowe_reka_cialo")
+	Game.run.body.lewa_reka = arm0
+	main.set_tab("wagon")
+	Cond.set_wagon(0)
+	Game.meta.loops = loops0
+
 
 func _dark_ghost_tour(main) -> void:
 	main.close_dialog()

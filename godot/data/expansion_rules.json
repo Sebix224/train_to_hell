@@ -40,6 +40,8 @@
   "maka": {"name": "Mąka ziemniaczana", "group": "jedzenie", "desc": "", "flat": true},
   "warzywa": {"name": "Warzywa", "group": "jedzenie", "desc": "", "flat": true},
   "owoce": {"name": "Owoce", "group": "jedzenie", "desc": "", "flat": true},
+  "reka": {"name": "Ręka", "group": "medyczne", "desc": "", "flat": true},
+  "noga": {"name": "Noga", "group": "medyczne", "desc": "", "flat": true},
   "bandaz": {"name": "Bandaż", "group": "medyczne", "desc": "Z tkaniny.", "flat": true},
   "igla": {"name": "Igła", "group": "medyczne", "desc": "", "flat": true},
   "odkazacz": {"name": "Odkażacz", "group": "medyczne", "desc": "", "flat": true},

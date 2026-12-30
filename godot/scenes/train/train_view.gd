@@ -240,7 +240,7 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 		_look_key = key
 		_look_reset()
 	loc = String(v2.get("location", "wagon"))
-	if not loc in ["wagon", "pokoj", "toaleta"]:
+	if not loc in ["wagon", "pokoj", "toaleta", "nowe"]:
 		loc = "wagon"
 	wagon_i = int(v2.get("wagon", 0))
 	wagons_n = maxi(1, int(v2.get("wagons", 1)))
@@ -340,6 +340,9 @@ func pick(p: Vector2) -> Dictionary:
 		return _pick_room(p)
 	if loc == "toaleta":
 		return _pick_toilet(p)
+	if loc == "nowe":
+		var th := _pick_pickup(p, false)
+		return th if not th.is_empty() else _pick_new_door(p)
 	var kid: int = life.pick_kid(p)
 	if kid >= 0:
 		return {"type": "kid", "id": kid}
@@ -794,6 +797,9 @@ func _draw_in(ci: CanvasItem) -> void:
 		return
 	if loc == "toaleta":
 		_draw_toilet(ci)
+		return
+	if loc == "nowe":
+		_draw_new(ci)
 		return
 	ci.draw_texture(art.interior, Vector2.ZERO)
 	var off := floori(fmod(scroll * 1.8, 18.0))
@@ -1427,7 +1433,11 @@ func _door_dest(side: int) -> Dictionary:
 		"pokoj":
 			return {"type": t, "to": "wagon", "wagon": 0} if side > 0 else {}
 		"toaleta":
-			return {} if side > 0 else {"type": t, "to": "wagon", "wagon": wagons_n - 1}
+			if side > 0:
+				return {"type": t, "to": "nowe"} if Cond.new_room_open() else {}
+			return {"type": t, "to": "wagon", "wagon": wagons_n - 1}
+		"nowe":
+			return {} if side > 0 else {"type": t, "to": "toaleta"}
 	if side > 0:
 		return {"type": t, "to": "wagon", "wagon": wagon_i + 1} if wagon_i + 1 < wagons_n else {"type": t, "to": "toaleta"}
 	return {"type": t, "to": "wagon", "wagon": wagon_i - 1} if wagon_i > 0 else {"type": t, "to": "pokoj"}
@@ -1462,6 +1472,11 @@ func _pick_room(p: Vector2) -> Dictionary:
 	return d if not d.is_empty() else {"type": "car"}
 
 
+func _pick_new_door(p: Vector2) -> Dictionary:
+	var d := _pick_door(p, true)
+	return d if not d.is_empty() else {"type": "car"}
+
+
 func _pick_toilet(p: Vector2) -> Dictionary:
 	if Art.TOILET_MIRROR.has_point(p):
 		return {"type": "mirror"}
@@ -1478,7 +1493,8 @@ func _draw_plaques(ci: CanvasItem) -> void:
 	if loc == "wagon":
 		ci.draw_texture(art.plaque("WAGON %d" % (wagon_i + 1)), Vector2(6, 21))
 	var d := _door_dest(1)
-	if not d.is_empty():
+	# drzwi do nowego pomieszczenia nie mają tabliczki (nie ma nazwy)
+	if not d.is_empty() and _dest_label(d) != "":
 		var t: Texture2D = art.plaque(_dest_label(d))
 		ci.draw_texture(t, Vector2(456 - t.get_width() / 2, 92))
 	if loc != "wagon":
@@ -1627,7 +1643,7 @@ func _pickups(in_room: bool) -> Array:
 		var w := String(pu.get("where", "wagon"))
 		if in_room and w == "room":
 			out.append(pu)
-		elif not in_room and (w == "wagon" or w == "stop"):
+		elif not in_room and (w == "wagon" or w == "stop" or w == "nowe"):
 			out.append(pu)
 	return out
 
@@ -1644,6 +1660,8 @@ func _pickup_pos(pu: Dictionary, in_room: bool) -> Vector2:
 			return Art.ROOM_NOTE_POS
 		# kolejne kartki: na łóżku obok poduszki i przy nogach łóżka
 		return [Vector2(92, 182), Vector2(118, 182), Vector2(70, 182)][(i - 1) % 3]
+	if String(pu.get("where", "")) == "nowe":
+		return Art.NEW_SPOTS[clampi(int(pu.get("spot", 0)), 0, Art.NEW_SPOTS.size() - 1)]
 	return Vector2(map_u(float(pu.get("u", 0.5))), map_v(float(pu.get("v", 0.5))))
 
 
@@ -1783,6 +1801,19 @@ func _pick_pickup(p: Vector2, in_room: bool) -> Dictionary:
 		if absf(p.x - q.x) <= wide and p.y >= q.y - 14 and p.y <= q.y + 5:
 			return {"type": "pickup", "id": list[i].get("id"), "kind": kind}
 	return {}
+
+
+## Nowe pomieszczenie (autorka, 30 grudnia): puste, od drugiego wejścia bilard, potem nagle pojawiają się rzeczy.
+func _draw_new(ci: CanvasItem) -> void:
+	ci.draw_texture(art.nowe, Vector2.ZERO)
+	if Cond.new_room_pool():
+		ci.draw_texture(art.bilard, Vector2.ZERO)
+	for pu in _pickups(false):
+		var q := _pickup_pos(pu, false)
+		ci.draw_rect(Rect2(q.x - 7, q.y - 1, 14, 2), Color(0, 0, 0, 0.4))
+		ci.draw_texture(S.item_icon(String(pu.get("item", "")), 16), q - Vector2(8, 15))
+	_draw_plaques(ci)
+	_draw_hover(ci)
 
 
 func _draw_toilet(ci: CanvasItem) -> void:
