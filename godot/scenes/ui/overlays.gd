@@ -370,15 +370,9 @@ func show_stow(pid: int) -> void:
 	row.add_child(col)
 	v.add_child(row)
 	v.add_child(_p("„%s”" % str(st.get("story", "")), false, 16))
-	var hunch := str(st.get("hunch", ""))
-	if hunch != "":
-		if hunch.findn("barmańsk") < 0:
-			hunch = "Barmańskie oko: " + hunch
-		v.add_child(K.lbl(hunch, 13, Pal.KREW_2, "maszyna", true))
-	v.add_child(K.lbl("Kłamca zdradza się niespójnością ze światem pociągu: stacją, której nie ma na trasie, rzeczą niemożliwą w tym wagonie.", 12, Pal.INK_2, "maszyna", true))
 	var b := _btns(v)
-	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Demon nic za to nie chce. Trafnie: łup."))
-	b.add_child(K.btn("Przepuść", "lamp", func(): _judge(pid, true), "Demon żąda brakującej sekundy: 10 kawałków mięsa (zgadza się w połowie przypadków), inaczej zabiera ci czas na zbieranie. Uczciwy: czasem się odwdzięczy. Kłamca zostaje jako zdrajca."))
+	b.add_child(K.btn("Wyrzuć", "ghost", func(): _judge(pid, false), "Demon nic za to nie chce."))
+	b.add_child(K.btn("Przepuść", "lamp", func(): _judge(pid, true), "Demon żąda brakującej sekundy: 10 kawałków mięsa (zgadza się w połowie przypadków), inaczej zabiera ci czas na zbieranie."))
 	ui.show_overlay(s[0])
 
 
@@ -388,15 +382,13 @@ func _judge(pid: int, let_pass: bool) -> void:
 	if res.is_empty():
 		ui.hide_overlay()
 		return
-	var honest: bool = res.get("honest", true)
-	var title := "Przepuszczasz"
-	if honest:
-		title = "To była prawda"
-	elif not let_pass:
-		title = "To było kłamstwo"
+	# autorka (30 grudnia): gapowicze nie kłamią, więc bez „To była prawda” i „To było kłamstwo”
+	if str(res.get("text", "")) == "":
+		ui.hide_overlay()
+		return
 	var s := _sheet(false, 620)
 	var v: VBoxContainer = s[1]
-	v.add_child(_h2(title, false))
+	v.add_child(_h2("Przepuszczasz", false))
 	v.add_child(_p(str(res.get("text", "")), false))
 	_btns(v).add_child(K.btn("Dalej", "lamp", func(): ui.hide_overlay()))
 	ui.show_overlay(s[0])

@@ -18,7 +18,7 @@ const PauseScript = preload("res://scenes/ui/menu_pause.gd")
 const STAGE_PATH := "res://scenes/train/stage_view.tscn"
 const HUD_PATH := "res://scenes/ui/v2_hud.gd"
 
-const KIND_LABEL := {"safe": "stacja bezpieczna", "black": "czarny przystanek", "demon": "tu czeka demon"}
+const KIND_LABEL := {"safe": "bezpieczny przystanek", "black": "czarny przystanek", "demon": "tu czeka demon"}
 
 var panels
 var ov
@@ -286,7 +286,7 @@ func _build_hud() -> Control:
 	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_route)
 	_stats_box = K.hbox(14)
-	for t in ["stacja", "podróż", "pasażerowie", "PT"]:
+	for t in ["przystanek", "podróż", "pasażerowie", "PT"]:
 		var v := K.vbox(0)
 		var num := K.lbl("0", 21, Pal.KARTON_3, "dane")
 		v.add_child(num)
@@ -686,7 +686,7 @@ func _on_v2_talk(kind: String, info: Dictionary) -> void:
 
 
 func _on_arrived(e: Dictionary) -> void:
-	banner(e.st.name, "%s · stacja %d" % [KIND_LABEL.get(e.kind, ""), Data.stop_no(int(e.station))])
+	banner(e.st.name, "%s · przystanek %d" % [KIND_LABEL.get(e.kind, ""), Data.stop_no(int(e.station))])
 	if e.kind == "demon":
 		get_tree().create_timer(1.8).timeout.connect(func():
 			if Game.run != null and Game.run.get("demon") != null and not Game.run.over:
@@ -759,7 +759,7 @@ func _update_hud() -> void:
 	match r.phase:
 		"travel":
 			frac = clampf(float(r.t) / maxf(0.001, float(r.legDur)), 0.0, 1.0)
-			label = "Następna stacja"
+			label = "Następny przystanek"
 		"stop":
 			frac = 1.0 - float(r.stopLeft) / maxf(0.001, float(r.stopDur))
 			# Prompt 28: przed odjazdem pociąg jest zamknięty, aż bilety wsiadających są skasowane
@@ -1819,7 +1819,7 @@ func do_talk(pid: int) -> void:
 func do_accuse(pid: int) -> void:
 	var nm := _pax_name(pid)
 	if not Ext.accuse(pid):
-		toast("%s nie jest zdrajcą. Wagon to zapamięta." % nm)
+		toast("%s nie jest zdrajcą." % nm)
 	refresh_panel(true)
 
 
@@ -1935,9 +1935,8 @@ func open_stow(pid: int) -> void:
 	var st: Dictionary = Ext.stow_story(pid)
 	if st.is_empty():
 		return
-	var hunch := str(st.get("hunch", ""))
 	var d := {"pid": pid, "name": Cond.speaker(_pax(pid)), "look": st.get("look", {}), "kind": "stow",
-		"text": "„%s”" % str(st.get("story", "")), "small": hunch,
+		"text": "„%s”" % str(st.get("story", "")),
 		"options": [{"id": "stow_out", "label": "Wyrzuć", "ok": true}, {"id": "stow_pass", "label": "Przepuść", "ok": true}]}
 	_dlg_token += 1
 	_dlg_pid = pid

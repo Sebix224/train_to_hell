@@ -1582,7 +1582,6 @@
    "W Glass Gardens kupiło się kwiaty. Zwiędły, zanim pociąg ruszył.",
    "Czasem słychać, jak ktoś puka w dach. Najlepiej nie odpowiadać.",
    "Ten wagon ma swój zapach: para, cudze płaszcze i trochę strachu.",
-   "Od wczoraj liczę łyżeczki w bufecie. Codziennie jest ich o jedną mniej.",
    "Dzieci rosną tu szybciej. Albo wolniej. Trudno powiedzieć, bo nie ma kalendarza.",
    "Ktoś zostawił na półce kapelusz. Od tamtej pory kapelusz wysiada na każdej stacji i wraca.",
    "Czy można tu otworzyć okno? Pytam, bo ostatnim razem wpadła do środka cała jesień.",
@@ -1646,8 +1645,7 @@
    "Mówi się, że zdrajcy zawsze siadają plecami do kierunku jazdy.",
    "Ktoś podbiera nam rzeczy. Pieniądze, chleb, guziki. Same drobiazgi, żeby nikt nie krzyczał.",
    "Przy ostatnim liczeniu ktoś się nie zgadzał. Liczba się zgadzała, a ktoś nie.",
-   "Ktoś tu rozmawia z kośćmi. Słychać grzechot, kiedy wszyscy śpią.",
-   "Słyszało się, że zdrajca nie umie powiedzieć, skąd jest. Wystarczy zapytać."
+   "Ktoś tu rozmawia z kośćmi. Słychać grzechot, kiedy wszyscy śpią."
   ],
   "evasive": [
    "Skąd jestem? Z tego samego miejsca co wszyscy. Z pociągu.",
@@ -1703,268 +1701,191 @@
   {
    "id": "gap01",
    "off": true,
-   "story": "Swoją sekundę zabrał mi demon na ostatniej Stacji Kości. Powiedział, że ładnie pachnie. Na następną już mi nie starczyło.",
-   "honest": true,
-   "truth": "Prawda. Demon lubi zabierać drobiazgi, także cudze sekundy, i z niczego się nie tłumaczy."
+   "story": "Swoją sekundę zabrał mi demon na ostatniej Stacji Kości. Powiedział, że ładnie pachnie. Na następną już mi nie starczyło."
   },
   {
    "id": "gap02",
    "off": true,
-   "story": "Maszynista sam mnie wpuścił. Uprzejmy człowiek, wąsy jak szczotki.",
-   "honest": false,
-   "truth": "Kłamstwo. Nikt nie prowadzi tego pociągu."
+   "story": "Maszynista sam mnie wpuścił. Uprzejmy człowiek, wąsy jak szczotki."
   },
   {
    "id": "gap03",
    "off": true,
-   "story": "Jedzie się ze Szklanych Ogrodów prosto do Zaułka Mosiężnego, bez przystanków po drodze.",
-   "honest": false,
-   "truth": "Kłamstwo. Po Szklanych Ogrodach są jeszcze Odwrotna i Stacja Kości."
+   "story": "Jedzie się ze Szklanych Ogrodów prosto do Zaułka Mosiężnego, bez przystanków po drodze."
   },
   {
    "id": "gap04",
-   "story": "Za mnie sekundę oddawała jedna pani. Zniknęła na Nameless, a ja zostałem sam, bez domu i bez kogoś, kto za mnie płaci.",
-   "honest": true,
-   "truth": "Prawda. Po zniknięciu na czarnym przystanku zostają po ludziach tylko ci, którymi się opiekowali."
+   "story": "Za mnie sekundę oddawała jedna pani. Zniknęła na Nameless i nie mam już domu ani nikogo, kto za mnie płaci."
   },
   {
    "id": "gap05",
-   "story": "Mieszkało się w płaszczu. Płaszcz został na Nameless, kiedy wysiadło tam pół wagonu, i razem z nim cały mój dom.",
-   "honest": true,
-   "truth": "Prawda. Na czarnych przystankach rzeczy znikają razem z ludźmi."
+   "story": "Mieszkało się w płaszczu. Płaszcz został na Nameless, kiedy wysiadło tam pół wagonu, i razem z nim cały mój dom."
   },
   {
    "id": "gap06",
    "off": true,
-   "story": "W Szklanych Ogrodach wszystko jest przezroczyste. Moja sekunda też. Oddałem ją, tylko nie widać, że ją oddałem.",
-   "honest": true,
-   "truth": "Prawda, choć trudno to sprawdzić. Szklane Ogrody naprawdę robią takie rzeczy."
+   "story": "W Szklanych Ogrodach wszystko jest przezroczyste. Moja sekunda też. Oddałem ją, tylko nie widać, że ją oddałem."
   },
   {
    "id": "gap07",
    "off": true,
-   "story": "W Zaułku Mosiężnym jest tak cicho. Żadnych maszyn, żadnej pary, sam las.",
-   "honest": false,
-   "truth": "Kłamstwo. Zaułek Mosiężny to świat pary i mosiądzu."
+   "story": "W Zaułku Mosiężnym jest tak cicho. Żadnych maszyn, żadnej pary, sam las."
   },
   {
    "id": "gap08",
    "off": true,
-   "story": "Sekundę skasowała mi pani w czapce, która chodzi po wagonach. Pewnie gdzieś tu jest.",
-   "honest": false,
-   "truth": "Kłamstwo. Nikt poza tobą nie kasuje tu sekund."
+   "story": "Sekundę skasowała mi pani w czapce, która chodzi po wagonach. Pewnie gdzieś tu jest."
   },
   {
    "id": "gap09",
-   "story": "Sekundę na drogę zjadł mi kozioł. Proszę nie pytać, jak kozioł je czas ani skąd kozioł w Glass Gardens. Bardzo elegancki kozioł.",
-   "honest": true,
-   "truth": "Prawda, choć dziwna. Nic w tej historii nie przeczy temu, co wiadomo o świecie."
+   "story": "Sekundę na drogę zjadł mi kozioł. Proszę nie pytać, jak kozioł je czas ani skąd kozioł w Glass Gardens. Bardzo elegancki kozioł."
   },
   {
    "id": "gap10",
-   "story": "Na Reverse nagle było się w wagonie. Nikt o nic nie pytał i nikt nie wziął ode mnie sekundy.",
-   "honest": true,
-   "truth": "Prawda. Na czarnych przystankach ludzie pojawiają się w wagonie bez pytania i bez biletów."
+   "story": "Na Reverse nagle było się w wagonie. Nikt o nic nie pytał i nikt nie wziął ode mnie sekundy."
   },
   {
    "id": "gap11",
    "off": true,
-   "story": "Wsiadło się w Szklanych Ogrodach. Kamienne miasto, ciężkie mury, ani jednej szyby.",
-   "honest": false,
-   "truth": "Kłamstwo. Szklane Ogrody to świat szkła, a nie kamienia."
+   "story": "Wsiadło się w Szklanych Ogrodach. Kamienne miasto, ciężkie mury, ani jednej szyby."
   },
   {
    "id": "gap12",
    "off": true,
-   "story": "Wsiadło się na Zielonej Przełęczy, zaraz za Zaułkiem Mosiężnym.",
-   "honest": false,
-   "truth": "Kłamstwo. Po Zaułku Mosiężnym jest Bezimienna, a Zielonej Przełęczy nie ma na trasie."
+   "story": "Wsiadło się na Zielonej Przełęczy, zaraz za Zaułkiem Mosiężnym."
   },
   {
    "id": "gap13",
    "off": true,
-   "story": "Jedzie się do ostatniej stacji. Podobno jest tam mój dom.",
-   "honest": false,
-   "truth": "Kłamstwo. Ten pociąg nie ma ostatniej stacji."
+   "story": "Jedzie się do ostatniej stacji. Podobno jest tam mój dom."
   },
   {
    "id": "gap14",
-   "story": "Jedzie się na Bone Station na wesele. Cała rodzina już tam czeka.",
-   "honest": false,
-   "truth": "Kłamstwo. Na Bone Station nikt nie jedzie z własnej woli, a już na pewno nie na wesele."
+   "off": true,
+   "story": "Jedzie się na Bone Station na wesele. Cała rodzina już tam czeka."
   },
   {
    "id": "gap15",
    "off": true,
-   "story": "Jedzie się z Zaułka Mosiężnego do Szklanych Ogrodów, do pracy. Za kąt do spania płaci się tam latami, na sekundę dla pociągu już nie zostało.",
-   "honest": true,
-   "truth": "Prawda. Trasa się zgadza, a ludzie bez dachu nad głową jeżdżą tu do pracy codziennie."
+   "story": "Jedzie się z Zaułka Mosiężnego do Szklanych Ogrodów, do pracy. Za kąt do spania płaci się tam latami, na sekundę dla pociągu już nie zostało."
   },
   {
    "id": "gap16",
-   "story": "Nie ma się domu ani lat na zbyciu, ale ma się ręce. Do następnej stacji mogę zamiatać wagon.",
-   "honest": true,
-   "truth": "Prawda. Ta osoba nie kłamała, po prostu nie miała już czego oddać."
+   "story": "Nie ma się domu ani lat na zbyciu, ale ma się ręce. Do następnej stacji mogę zamiatać wagon."
   },
   {
    "id": "gap17",
    "off": true,
-   "story": "Słyszało się, jak maszynista zapowiadał przez głośnik następną stację. Ma bardzo przyjemny głos.",
-   "honest": false,
-   "truth": "Kłamstwo. Nikt nie prowadzi tego pociągu, a głośniki milczą od zawsze."
+   "story": "Słyszało się, jak maszynista zapowiadał przez głośnik następną stację. Ma bardzo przyjemny głos."
   },
   {
    "id": "gap18",
-   "story": "Wsiadło się na Bone Station. Bardzo spokojna stacja, nikt tam niczego od nikogo nie chce.",
-   "honest": false,
-   "truth": "Kłamstwo. Na Bone Station zawsze ktoś czegoś chce: demon."
+   "off": true,
+   "story": "Wsiadło się na Bone Station. Bardzo spokojna stacja, nikt tam niczego od nikogo nie chce."
   },
   {
    "id": "gap19",
    "off": true,
-   "story": "Jedzie się na Złoty Dworzec. To stacja zaraz po Odwrotnej, prawda?",
-   "honest": false,
-   "truth": "Kłamstwo. Po Odwrotnej jest Stacja Kości, a Złotego Dworca nie ma na trasie."
+   "story": "Jedzie się na Złoty Dworzec. To stacja zaraz po Odwrotnej, prawda?"
   },
   {
    "id": "gap20",
    "off": true,
-   "story": "W Zaułku Mosiężnym śpi się na peronie przy kotłach, bo tam ciepło. Para syczy zawsze, gdy podjeżdża pociąg, więc wsiadło się, zanim ktoś zdążył zapytać o sekundę.",
-   "honest": true,
-   "truth": "Prawda. Zaułek Mosiężny to świat pary, a para tam nie milknie."
+   "story": "W Zaułku Mosiężnym śpi się na peronie przy kotłach, bo tam ciepło. Para syczy zawsze, gdy podjeżdża pociąg, więc wsiadło się, zanim ktoś zdążył zapytać o sekundę."
   },
   {
    "id": "gap21",
    "off": true,
-   "story": "Jedzie się od pierwszej stacji bez przerwy. Wsiadło się na samym początku trasy.",
-   "honest": false,
-   "truth": "Kłamstwo. Ten pociąg nie ma pierwszej stacji."
+   "story": "Jedzie się od pierwszej stacji bez przerwy. Wsiadło się na samym początku trasy."
   },
   {
    "id": "gap22",
-   "story": "Jedzie się na Bone Station w odwiedziny do siostry. Mieszka tuż przy peronie.",
-   "honest": false,
-   "truth": "Kłamstwo. Nikt nie jedzie na Bone Station z własnej woli."
+   "off": true,
+   "story": "Jedzie się na Bone Station w odwiedziny do siostry. Mieszka tuż przy peronie."
   },
   {
    "id": "gap23",
    "off": true,
-   "story": "Sekundę oddało się w kasie na Bezimiennej. Kasjer był miły, tylko bardzo blady.",
-   "honest": false,
-   "truth": "Kłamstwo. Sekundy kasujesz tylko ty, a na czarnych przystankach nikt niczego nie sprzedaje."
+   "story": "Sekundę oddało się w kasie na Bezimiennej. Kasjer był miły, tylko bardzo blady."
   },
   {
    "id": "gap24",
-   "story": "Chciało się zapłacić muszelkami z mojego świata, ale tu płaci się sekundą życia. A ja nie mam nawet gdzie wrócić, żeby ją odzyskać.",
-   "honest": true,
-   "truth": "Prawda. Pasażerowie pochodzą z wielu światów, a ich pieniądze nic tu nie znaczą."
+   "story": "Chciało się zapłacić muszelkami z mojego świata, ale tu płaci się sekundą życia. A ja nie mam nawet gdzie wrócić, żeby ją odzyskać."
   },
   {
    "id": "gap25",
-   "story": "Na Bone Station demon zabrał mi brata. Nie ma już powodu, żeby oddawać sekundy za jazdę, ani domu, do którego się wraca. Proszę mnie nie wyrzucać.",
-   "honest": true,
-   "truth": "Prawda. To nie była wymówka, tylko żal."
+   "story": "Na Bone Station demon zabrał mi brata. Nie ma już powodu, żeby oddawać sekundy za jazdę, ani domu, do którego się wraca. Proszę mnie nie wyrzucać."
   },
   {
    "id": "gap26",
    "off": true,
-   "story": "Ten pociąg to mój dom. Jeździ się w kółko od Zaułka Mosiężnego tyle razy, że szkoda sekund na bilet tam i z powrotem. Dokąd miałbym wracać?",
-   "honest": true,
-   "truth": "Prawda. Pociąg nie ma końca, więc niektórzy po prostu w nim mieszkają."
+   "story": "Ten pociąg to mój dom. Jeździ się w kółko od Zaułka Mosiężnego tyle razy, że szkoda sekund na bilet tam i z powrotem. Dokąd miałbym wracać?"
   },
   {
    "id": "gap27",
-   "story": "Mama zostawiła mnie w wagonie z obietnicą, że wróci i odda sekundę za nas oboje. Od tamtej pory minęło dużo stacji, a domu już nie ma.",
-   "honest": true,
-   "truth": "Prawda. Ludzie znikają tu bez pożegnania, także rodzice."
+   "story": "Mama zostawiła mnie w wagonie z obietnicą, że wróci i odda sekundę za nas oboje. Od tamtej pory minęło dużo stacji, a domu już nie ma."
   },
   {
    "id": "gap28",
    "off": true,
-   "story": "Jutro pociąg dojeżdża do końca trasy, więc nie opłaca się oddawać sekundy na jeden dzień.",
-   "honest": false,
-   "truth": "Kłamstwo. Ten pociąg nigdy nie dojeżdża do końca trasy."
+   "story": "Jutro pociąg dojeżdża do końca trasy, więc nie opłaca się oddawać sekundy na jeden dzień."
   },
   {
    "id": "gap29",
    "off": true,
-   "story": "Wsiadło się w Zaułku Mosiężnym, a pierwszą stacją po nim były Szklane Ogrody. Nic po drodze.",
-   "honest": false,
-   "truth": "Kłamstwo. Między Zaułkiem Mosiężnym a Szklanymi Ogrodami jest jeszcze Bezimienna."
+   "story": "Wsiadło się w Zaułku Mosiężnym, a pierwszą stacją po nim były Szklane Ogrody. Nic po drodze."
   },
   {
    "id": "gap30",
    "off": true,
-   "story": "Wysiadło się w Zaułku Mosiężnym tylko po wodę. Pociąg odjechał z moją torbą, a w torbie był cały mój dom. Złapało się go dopiero na następnym okrążeniu.",
-   "honest": true,
-   "truth": "Prawda. Pociąg wraca w to samo miejsce, więc można na niego zaczekać."
+   "story": "Wysiadło się w Zaułku Mosiężnym tylko po wodę. Pociąg odjechał z moją torbą, a w torbie był cały mój dom. Złapało się go dopiero na następnym okrążeniu."
   },
   {
    "id": "gap31",
    "off": true,
-   "story": "Pociąg jedzie dziś w drugą stronę niż wczoraj. Wczoraj Odwrotna była przed Bezimienną.",
-   "honest": false,
-   "truth": "Kłamstwo. Stacje zawsze występują w tej samej kolejności."
+   "story": "Pociąg jedzie dziś w drugą stronę niż wczoraj. Wczoraj Odwrotna była przed Bezimienną."
   },
   {
    "id": "gap32",
    "off": true,
-   "story": "W Szklanych Ogrodach czas nosi się w szklanych fiolkach. Moja pękła w kieszeni i sekunda wyciekła, zanim doszło się do wagonu.",
-   "honest": true,
-   "truth": "Prawda. W Szklanych Ogrodach wszystko jest ze szkła, nawet to, w czym nosi się czas."
+   "story": "W Szklanych Ogrodach czas nosi się w szklanych fiolkach. Moja pękła w kieszeni i sekunda wyciekła, zanim doszło się do wagonu."
   },
   {
    "id": "gap33",
-   "story": "Wsiadło się w Glass Gardens, żeby uciec przed kimś, kto obiecywał ślub. Sekundę oddaje się po fakcie, prawda?",
-   "honest": true,
-   "truth": "Prawda. Glass Gardens to zwykła stacja, na której ludzie wsiadają."
+   "story": "Wsiadło się w Glass Gardens, żeby uciec przed kimś, kto obiecywał ślub. Sekundę oddaje się po fakcie, prawda?"
   },
   {
    "id": "gap34",
    "off": true,
-   "story": "Pracuje się w Zaułku Mosiężnym przy kotłach. Pensję wypłacają tam w parze, a po dwunastu godzinach przy ogniu sekund na zbyciu zostaje niewiele.",
-   "honest": true,
-   "truth": "Prawda. W świecie pary takie dziwactwa są zwyczajne."
+   "story": "Pracuje się w Zaułku Mosiężnym przy kotłach. Pensję wypłacają tam w parze, a po dwunastu godzinach przy ogniu sekund na zbyciu zostaje niewiele."
   },
   {
    "id": "gap35",
-   "story": "Nikt mi nie powiedział, ile to kosztuje, więc pytam ciebie. Ile sekund za przejazd do Glass Gardens?",
-   "honest": true,
-   "truth": "Prawda. Ta osoba naprawdę nie wiedziała, że bilet to jedna sekunda, tam i z powrotem."
+   "story": "Nikt mi nie powiedział, ile to kosztuje, więc pytam ciebie. Ile sekund za przejazd do Glass Gardens?"
   },
   {
    "id": "gap36",
-   "story": "Nie wiadomo, skąd się tu jest. Obudziło się na tym siedzeniu. Sekunda? Nikt o nią nie pytał.",
-   "honest": true,
-   "truth": "Prawda. Pociąg czasem tak robi: ktoś po prostu jest. Ty też kiedyś po prostu byłeś."
+   "story": "Nie wiadomo, skąd się tu jest. Obudziło się na tym siedzeniu. Sekunda? Nikt o nią nie pytał."
   },
   {
    "id": "gap37",
    "off": true,
-   "story": "Ktoś w czapce konduktora skasował mi sekundę dwie stacje temu, a potem sobie poszedł.",
-   "honest": false,
-   "truth": "Kłamstwo. W tym pociągu sekundy kasujesz tylko ty."
+   "story": "Ktoś w czapce konduktora skasował mi sekundę dwie stacje temu, a potem sobie poszedł."
   },
   {
    "id": "gap38",
    "off": true,
-   "story": "Sekundę oddało się w Szklanych Ogrodach, tylko szkło przecięło ją na pół. Druga połowa została na peronie.",
-   "honest": true,
-   "truth": "Prawda. W Szklanych Ogrodach wszystko jest ze szkła, nawet czas da się tam przeciąć."
+   "story": "Sekundę oddało się w Szklanych Ogrodach, tylko szkło przecięło ją na pół. Druga połowa została na peronie."
   },
   {
    "id": "gap39",
    "off": true,
-   "story": "Na Odwrotnej wsiadło się z własnej woli. Ładnie tam o tej porze.",
-   "honest": false,
-   "truth": "Kłamstwo. Na czarnych przystankach nikt nie wsiada z własnej woli."
+   "story": "Na Odwrotnej wsiadło się z własnej woli. Ładnie tam o tej porze."
   },
   {
    "id": "gap40",
    "off": true,
-   "story": "Kasa na Odwrotnej była otwarta całą noc. Tylko sekundy brali tam na opak.",
-   "honest": false,
-   "truth": "Kłamstwo. Na czarnych przystankach nikt niczego nie sprzedaje, a sekundy kasujesz tylko ty."
+   "story": "Kasa na Odwrotnej była otwarta całą noc. Tylko sekundy brali tam na opak."
   }
  ],
  "incidents": {

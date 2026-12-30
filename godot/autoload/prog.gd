@@ -121,13 +121,13 @@ func _why_locked(d: Dictionary) -> String:
 	if u.has("scene") and not Demon.seen(String(u.scene)):
 		return "Odblokuje się po jednej z rozmów z demonem"
 	if u.has("loops") and int(Game.meta.get("loops", 0)) < int(u.loops) and int(Game.meta.get("bestStation", 0)) < 30:
-		return "Odblokuje się w kolejnej pętli albo po dotarciu do stacji 30"
+		return "Odblokuje się w kolejnej pętli albo po dotarciu do przystanku 30"
 	if u.has("sci") and not Cond.sci_learned():
 		return "Jeszcze nie"
 	if u.has("explosion") and not Cond.explosion_known():
 		return "Jeszcze nie"
 	if u.has("station") and int(Game.meta.get("bestStation", 0)) < int(u.station):
-		return "Odblokuje się na stacji %d" % int(u.station)
+		return "Odblokuje się na przystanku %d" % int(u.station)
 	# Prompt 31: węzła z etapu, który jeszcze nie był, nie widać, więc nie da się go też kupić
 	if not stage_ok(d):
 		return "Jeszcze nie"

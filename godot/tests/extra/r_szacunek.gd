@@ -89,23 +89,17 @@ func run(t) -> void:
 	_kinds.clear()
 	Bus.x_event.connect(_on_event)
 	Bus.v2_event.connect(_on_event)
-	var honest_id = null
-	var liar_id = null
-	for s in Ext._lines(["stowaways"]):
-		if bool(s.get("honest", true)) and honest_id == null:
-			honest_id = s.id
-		elif not bool(s.get("honest", true)) and liar_id == null:
-			liar_id = s.id
+	var honest_id = Ext.stow_pool()[0].id
 	var ps: Array = r.passengers.filter(func(q): return not Cond.pax_special(q))
-	t.ok(ps.size() >= 14 and honest_id != null and liar_id != null, "Szacunek: są pasażerowie i gapowicze do sprawdzenia")
-	if ps.size() < 14 or honest_id == null or liar_id == null:
+	t.ok(ps.size() >= 14, "Szacunek: są pasażerowie i gapowicze do sprawdzenia")
+	if ps.size() < 14:
 		_end(keep_meta, keep_run)
 		return
 	ps[0].stow = honest_id
 	Ext.judge(ps[0].id, true)
 	ps[1].stow = honest_id
 	Ext.judge(ps[1].id, false)
-	ps[2].stow = liar_id
+	ps[2].stow = honest_id
 	Ext.judge(ps[2].id, false)
 	ps[3].liar = false
 	ps[3].traitor = false
@@ -114,6 +108,7 @@ func run(t) -> void:
 	ps[4].traitor = true
 	Ext.accuse(ps[4].id)
 	ps[5].traitor = false
+	r.x.accS = -1
 	Ext.accuse(ps[5].id)
 	ps[6].need = {"item": "pieniadze", "n": 3, "t": 0.05}
 	Game.update_needs(0.1)
@@ -145,7 +140,6 @@ func run(t) -> void:
 	var traitors := []
 	for i in 3:
 		r.passengers[i].traitor = true
-		r.passengers[i].traitorHint = false
 		traitors.append(String(r.passengers[i].name))
 	var rumors := 0
 	var named := []
@@ -161,8 +155,7 @@ func run(t) -> void:
 			for nm in traitors:
 				if String(res.get("text", "")).contains(nm):
 					named.append(nm)
-	var hinted: Array = r.passengers.slice(0, 3).filter(func(q): return bool(q.get("traitorHint", false)))
-	t.ok(rumors > 0 and named.is_empty() and hinted.is_empty(), "Szacunek: plotki bez imienia zdrajcy (%d plotek)" % rumors)
+	t.ok(rumors > 0 and named.is_empty(), "Szacunek: plotki bez imienia zdrajcy (%d plotek)" % rumors)
 
 	# --- interfejs: górny pasek, karta wagonu, dymki „Wyrzuć” i „Przepuść”
 	var m = MainScript.new()
@@ -185,7 +178,7 @@ func run(t) -> void:
 	g.stow = honest_id
 	ov.show_stow(int(g.id))
 	var stow_txt: Array = _texts(ui.shown, []) if ui.shown != null else []
-	t.ok(not stow_txt.is_empty() and _szacun(stow_txt).is_empty() and stow_txt.has("Demon nic za to nie chce. Trafnie: łup."),
+	t.ok(not stow_txt.is_empty() and _szacun(stow_txt).is_empty() and stow_txt.has("Demon nic za to nie chce."),
 		"Szacunek: dymki „Wyrzuć” i „Przepuść” bez szacunku %s" % str(_szacun(stow_txt)))
 	if ui.shown != null:
 		ui.shown.free()

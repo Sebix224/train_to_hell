@@ -24,11 +24,11 @@ const FONT := {
 const DIACRITIC := {"Ę": ["E", 2, 5], "Ą": ["A", 2, 5], "Ż": ["Z", 1, -1], "Ź": ["Z", 2, -1], "Ś": ["S", 2, -1], "Ó": ["O", 2, -1], "Ć": ["C", 2, -1], "Ń": ["N", 2, -1]}
 
 const SIGNS := {
-	"mosiadz": {"name": "ZAUŁEK MOSIĘŻNY", "floor": "#544e5a", "edge": "#9774c4", "roof": "#68547a", "col": "#4a3d55", "sign": "#9774c4", "ink": "#211f23", "roofed": true},
-	"czern1": {"name": "BEZIMIENNA", "floor": "#0f1013", "edge": "#2a2d33", "roof": "", "col": "#070707", "sign": "#36373a", "ink": "#98959e", "roofed": false},
-	"szklo": {"name": "SZKLANE OGRODY", "floor": "#b7bbc6", "edge": "#ede7f6", "roof": "#969cae", "col": "#c7ccdc", "sign": "#ede7f6", "ink": "#363841", "roofed": true},
-	"czern2": {"name": "ODWROTNA", "floor": "#a09ca6", "edge": "#545255", "roof": "", "col": "#17161a", "sign": "#17161a", "ink": "#cec8d5", "roofed": false, "flip": true},
-	"kosci": {"name": "STACJA KOŚCI", "floor": "#2d1c38", "edge": "#d3ced9", "roof": "#9e98a4", "col": "#c9c4cf", "sign": "#d3ced9", "ink": "#2d1c38", "roofed": true},
+	"mosiadz": {"name": "BRASS ALLEY", "floor": "#544e5a", "edge": "#9774c4", "roof": "#68547a", "col": "#4a3d55", "sign": "#9774c4", "ink": "#211f23", "roofed": true},
+	"czern1": {"name": "NAMELESS", "floor": "#0f1013", "edge": "#2a2d33", "roof": "", "col": "#070707", "sign": "#36373a", "ink": "#98959e", "roofed": false},
+	"szklo": {"name": "GLASS GARDENS", "floor": "#b7bbc6", "edge": "#ede7f6", "roof": "#969cae", "col": "#c7ccdc", "sign": "#ede7f6", "ink": "#363841", "roofed": true},
+	"czern2": {"name": "REVERSE", "floor": "#a09ca6", "edge": "#545255", "roof": "", "col": "#17161a", "sign": "#17161a", "ink": "#cec8d5", "roofed": false, "flip": true},
+	"kosci": {"name": "BONE STATION", "floor": "#2d1c38", "edge": "#d3ced9", "roof": "#9e98a4", "col": "#c9c4cf", "sign": "#d3ced9", "ink": "#2d1c38", "roofed": true},
 }
 
 const WORLD_DEF := {

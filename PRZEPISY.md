@@ -2,12 +2,13 @@
 
 Autorka: przepisy mają w głównej mierze odzwierciedlać nasz świat. Tu są wszystkie, prosto z danych gry. Pogrubione uwagi to zmiany z 25 grudnia. Tabletki i zastrzyki z liści i kwiatów są z roślin tego świata, więc działają tak, jak chce gra; sposób robienia (woda, alkohol, olej, słoik, fiolka) jest jak u nas.
 
-Do decyzji: **Klisza** z kartek, kabli i pieniędzy (stary przepis z wersji 0.1) nie ma nic wspólnego z prawdziwą kliszą. Można ją i tak znaleźć i kupić od pasażerów, więc proponuję usunąć sam przepis.
+30 grudnia: **klisza** jest teraz jak dawna klisza na szkle: szkło, klej z kości i skór (żelatyna), sól i srebro z monet. Do **alkoholu** potrzebna jest butelka.
 
 ## Ręcznie (Warsztat)
 
 | Co | Z czego | Ile wychodzi | Uwagi |
 | --- | --- | --- | --- |
+| Klisza | szkło 1, klej 1, sól 1, pieniądze 15 | 1 | **zmiana 30 grudnia**; przepis widać, gdy jest aparat |
 | Notes | kartki 6, nić 1 | 1 | narzędzie: igła |
 | Książka | notes 8, okładka 1, klej 1, nić 1 | 1 | narzędzie: igła |
 | Herbata z liści | liście 10, woda 1 | 1 | **zmiana 25 grudnia: dodana woda** |
@@ -65,7 +66,6 @@ Do decyzji: **Klisza** z kartek, kabli i pieniędzy (stary przepis z wersji 0.1)
 | Proteza | sprężyny 12, gwoździe 25, płyty 6, kable 4 |  |
 | Części zapasowe | płyty 6, sprężyny 8, kable 4 |  |
 | Organ w słoju | mięso 180, kartki 15, złoto 1 | zmyślony |
-| Klisza | kartki 35, kable 4, pieniądze 15 | nieprawdziwy, do decyzji (wyżej) |
 
 ## Laboratorium w walizce
 
@@ -112,8 +112,8 @@ Do decyzji: **Klisza** z kartek, kabli i pieniędzy (stary przepis z wersji 0.1)
 
 | Co | Z czego | Ile wychodzi | Uwagi |
 | --- | --- | --- | --- |
-| Alkohol z owoców | owoce 3 | 1 |  |
-| Alkohol z ryżu | ryż 2, woda 1 | 1 | **zmiana 25 grudnia: dodana woda** |
+| Alkohol z owoców | owoce 3, butelka 1 | 1 | **zmiana 30 grudnia: butelka** |
+| Alkohol z ryżu | ryż 2, woda 1, butelka 1 | 1 | **zmiany: 25 grudnia woda, 30 grudnia butelka** |
 | Sól z odparowanej wody morskiej | woda morska 2 | 1 |  |
 | Przełożona książka | kartki 48, tusz 1, nić 1, klej 1 | 1 |  |
 | Wydruk z monitora | kartki 4, tusz 1 | 1 |  |
@@ -135,7 +135,5 @@ Butelka: robi się ją ze szkła w piecu (od 26 grudnia) albo znajduje. Jest w w
 **Tylko się znajduje i tak jest dobrze (surowce albo brak składników w grze):** woda, woda morska, ryż, makaron, mąka ziemniaczana, warzywa, owoce, kawa, pieprz, olej, liście, czarny kwiat, mięso, kable, złoto, ołów, osobliwości.
 
 **Nie działa do końca:**
-- Odkażacz robi się z alkoholu i znajduje w walizkach, ale do niczego nie służy.
-- Bandaż przydaje się tylko wtedy, gdy poprosi o niego pasażer. Konduktorowi przy krwawieniu nie pomaga.
 - Po wypiciu wody nie zostaje pusta butelka.
 

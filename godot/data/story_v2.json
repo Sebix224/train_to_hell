@@ -502,7 +502,6 @@
   "deal": [
    "Interes ubity. Niech pan to schowa, zanim pociąg ruszy, i nie mówi, skąd ma.",
    "Uczciwa cena. Prawie się wzruszyłem.",
-   "Dobrze się z panem handluje. Lepiej niż z demonem, a on też tu czasem zagląda.",
    "Proszę. I jeszcze rada na drogę: niech pan nie pije wody z czarnych przystanków."
   ],
   "noMoney": [
@@ -594,23 +593,6 @@
   "{name} wygląda dziś starzej.",
   "{name} wygląda młodziej niż rano."
  ],
- "barman": {
-  "honest": [
-   "Barmańskie oko mówi, że to prawda.",
-   "Gubi się w datach, ale nie w uczuciach. Twoje przeczucie: nie kłamie.",
-   "Za długo szuka słów, żeby to była wyuczona bajka. Chyba mówi prawdę."
-  ],
-  "liar": [
-   "Za gładko. Za barem tak brzmieli ci, którzy potem nie płacili rachunku.",
-   "Historia ma za dużo szczegółów w złych miejscach. Twoje przeczucie: kłamie.",
-   "Brzmi jak czytanie z kartki, której nie ma. Coś tu nie gra."
-  ],
-  "unsure": [
-   "Barmańskie oko milczy. Albo to prawda, albo kłamstwo lepsze niż wszystkie przy twoim barze.",
-   "Nie wiesz. Za barem też trafiali się tacy, których nie dało się przejrzeć.",
-   "Przeczucie podpowiada dwie rzeczy naraz. Musisz zdecydować sam."
-  ]
- },
  "scientist": {
   "name": "Naukowiec",
   "board": [
@@ -834,14 +816,12 @@
    "Pan ma przy sobie {item}? Potrzebuję {n}. Dla mnie to dziś sprawa życia, a może tylko sekundy.",
    "Wstyd mi pytać, ale bez {item} ({n}) nie dojadę do pracy.",
    "Dziecko marudzi, a ja nie mam {item}. Gdyby pan miał {n}…",
-   "Proszę pana, {n} × {item}. Nic więcej nie chcę od tego pociągu.",
-   "Słyszałem, że pan pomaga. Potrzebuję {item}. {n}, jeśli można."
+   "Proszę pana, {n} × {item}. Nic więcej nie chcę od tego pociągu."
   ],
   "thanks": [
    "Dziękuję. Zapamiętam pana, nawet jeśli zapomnę, który mamy dzień.",
    "Niech panu wróci każda sekunda, którą pan dziś skasował.",
    "Dobry z pana człowiek. Rzadko się tu takich spotyka.",
-   "Dziękuję. Powiem wszystkim w wagonie, że konduktor ma serce.",
    "Tego się nie zapomina. Ja przynajmniej nie zapomnę.",
    "Dziękuję. Teraz mogę jechać dalej, gdziekolwiek to jest.",
    "Pan nie wie, ile to dla mnie znaczy. Ja też nie wiem, ale dużo."
@@ -919,15 +899,10 @@
    "stara"
   ],
   "logIntro": "Pusto.",
-  "liarCaught": "Na następnej stacji sprzedaje to, co mu dałeś. Kłamca.",
-  "liarCaughtF": "Na następnej stacji sprzedaje to, co jej dałeś. Kłamczyni.",
-  "liarPattern": "Z notatek wynika, że najczęściej kłamią: {list}.",
   "chatIgnored": "Ktoś czekał na rozmowę.",
   "needIgnored": "{name} przestaje prosić.",
-  "traitorsLow": "Ludzie przestają ci ufać.",
   "stow": {
-   "deal": "Wpuszczasz pasażera bez biletu. Demon bierze {meat} kawałków mięsa.",
-   "dealYes": "Demon przyjmuje układ. Mięso znika z worka, a gapowicz może jechać.",
+   "deal": "Demon bierze {meat} kawałków mięsa.",
    "dealNo": "Demon nie chce mięsa. Zabiera ci czas: przez chwilę możesz tylko kasować bilety.",
    "noMeat": "Brak {meat} kawałków mięsa. Demon zabiera ci czas: tylko bilety.",
    "blocked": "Demon zabrał ci czas. Teraz możesz tylko kasować bilety.",
@@ -980,8 +955,6 @@
    "diedF": "Zmarła w wagonie.",
    "allyNo": "Odmówił.",
    "allyNoF": "Odmówiła.",
-   "lied": "Kłamał, że potrzebuje: {item}.",
-   "liedF": "Kłamała, że potrzebuje: {item}.",
    "tribute": "Oddany demonowi.",
    "tributeF": "Oddana demonowi.",
    "watch": "Zegarek tyka."
@@ -1214,6 +1187,11 @@
   "pet20": "20 pogłaskań",
   "pet50": "50 pogłaskań",
   "tickets100": "100 skasowanych biletów",
+  "tickets500": "500 skasowanych biletów",
+  "tickets1000": "1000 skasowanych biletów",
+  "pet100": "100 pogłaskań",
+  "photos10": "10 zdjęć",
+  "stations100": "100 przejechanych przystanków",
   "bn1": "Pierwszy banknot",
   "bn10": "10 banknotów",
   "bn50": "50 banknotów",
@@ -1333,9 +1311,6 @@
  },
  "traitors": {
   "first": "Ktoś w wagonie jest zdrajcą.",
-  "neglectChat": "{name} przestaje czekać na rozmowę.",
-  "neglectChatF": "{name} przestaje czekać na rozmowę.",
-  "neglectKids": "{name} zabiera dzieci z przejścia.",
   "steal": [
    "Kasownik jest lżejszy. Brakuje {n} s życia z biletów. Ktoś przy nim majstrował.",
    "Licznik w kasowniku cofnął się o {n} s. Sam z siebie by się nie cofnął."
@@ -1345,9 +1320,7 @@
   "windowJam": "Okno ani drgnie. W zawiasie tkwi drewniany klin.",
   "punchFree": "Kasownik znowu chodzi gładko.",
   "windowFree": "Wyciągasz klin z zawiasu. Okno znowu się otwiera.",
-  "pet": "{pet} jest ranny. Ktoś w tym wagonie to zrobił.",
-  "clue": "{name} był przy twoich rzeczach.",
-  "clueF": "{name} była przy twoich rzeczach."
+  "pet": "{pet} jest ranny. Ktoś w tym wagonie to zrobił."
  },
  "demon": {
   "names": {
@@ -2281,7 +2254,7 @@
     "title": "",
     "art": "dach",
     "shows": "Kiedyś pociąg nie miał dachu, tylko ciemność: przy drzwiach kawałek sufitu, a dalej ciemność przez cały wagon, wygląda jak czarna mgła (autorka, 25 grudnia).",
-    "back": ""
+    "back": "Trzy pokolenia… Zajęło nam to trzy pokolenia, aby stworzyć bezpieczny dach."
    },
    {
     "id": "c_ft",

@@ -7,7 +7,7 @@ const K = preload("res://scenes/ui/theme_kit.gd")
 const TornNote = preload("res://scenes/ui/torn_note.gd")
 const V = preload("res://scenes/ui/v2_kit.gd")
 
-const KIND := {"safe": "stacja bezpieczna", "black": "czarny przystanek", "demon": "tu czeka demon"}
+const KIND := {"safe": "bezpieczny przystanek", "black": "czarny przystanek", "demon": "tu czeka demon"}
 const MACHINE := {
 	"piec": ["Piec", ""],
 	"lab": ["Laboratorium", ""],
@@ -272,6 +272,30 @@ static func cabinet(refresh: Callable) -> Control:
 		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(bt)
 		col.add_child(row)
+	# autorka (30 grudnia): bandaż i odkażacz razem opatrują zadrapania i krwawienie; ilość zadrapań ma znaczenie
+	var bn := int(Ext.inv_count("bandaz"))
+	var od := int(Ext.inv_count("odkazacz"))
+	var scr := int(V.cf("scratches"))
+	if scr > 0 or bn > 0 or od > 0:
+		shown += 1
+		var dr := K.hbox(8)
+		for q in [["bandaz", bn], ["odkazacz", od]]:
+			var di := K.icon(String(q[0]), 22)
+			di.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if int(q[1]) < 1:
+				di.modulate = Color(1, 1, 1, 0.4)
+			dr.add_child(di)
+		var dc := K.vbox(0)
+		dc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dc.add_child(K.head("Bandaż i odkażacz", 13))
+		dc.add_child(K.ink("Masz: %d i %d%s" % [bn, od, (" · zadrapania: %d" % scr) if scr > 0 else ""], 11, false, false))
+		dr.add_child(dc)
+		var db := K.btn("Opatrz", "lamp", _do(func(): V.c("dress", [], false), refresh), "Zużywa po 1 sztuce.")
+		db.name = "DressBtn"
+		db.disabled = not V.cb("dress_ok")
+		db.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dr.add_child(db)
+		col.add_child(dr)
 	if shown == 0:
 		col.add_child(K.ink("Pusto. Leki są u handlarza albo w laboratorium." if V.cb("ally_open", [], true) else "Pusto. Leki są u handlarza."))
 	if unknown > 0:
@@ -522,7 +546,7 @@ static func drone_sig() -> String:
 static func drone(refresh: Callable = Callable()) -> Control:
 	var out: Array = []
 	if not V.cb("drone_unlocked", [], false):
-		out.append(_note("Dron leci przodem i mówi, co czeka na stacjach."))
+		out.append(_note("Dron leci przodem i mówi, co czeka na przystankach."))
 		return _wrap(out)
 	var scan := V.cd("drone_scan")
 	var b := _box(true)
@@ -548,8 +572,8 @@ static func drone(refresh: Callable = Callable()) -> Control:
 		# autorka (18 grudnia): dron tylko na postoju; w czasie jazdy przycisk nieaktywny, bez „Możesz go wysłać.”
 		status = "Dron czeka w luku."
 	col.add_child(K.ink(status, 12, true))
-	col.add_child(K.ink("Dalsze stacje to przewidywania. Najbliższą dron widzi dokładnie."))
-	var lb := K.btn("Wyślij drona", "lamp", _do(func(): V.c("drone_launch", [], false), refresh), "Zwiad następnych stacji.")
+	col.add_child(K.ink("Dalsze przystanki to przewidywania. Najbliższy dron widzi dokładnie."))
+	var lb := K.btn("Wyślij drona", "lamp", _do(func(): V.c("drone_launch", [], false), refresh), "Zwiad następnych przystanków.")
 	lb.disabled = not ready
 	var lr := K.hbox(8)
 	lr.add_child(K.grow())
@@ -562,13 +586,13 @@ static func drone(refresh: Callable = Callable()) -> Control:
 	var at := int(scan.get("at", -1))
 	# numery przystanków z rozkładu (trasa 2–17), nie licznik przejechanych przystanków
 	if at >= 0 and Game.run != null and at != int(Game.run.station) and not sts.is_empty():
-		out.append(_note("Raport z okolic stacji %d. Mógł się zdezaktualizować." % Data.stop_no(at)))
+		out.append(_note("Raport z okolic przystanku %d. Mógł się zdezaktualizować." % Data.stop_no(at)))
 	for s in sts:
 		var t := K.ticket(false, Pal.CZERN)
 		var c2 := K.vbox(3)
 		t.add_child(c2)
 		var kind := str(s.get("kind", ""))
-		var head := "Stacja %d · %s" % [Data.stop_no(int(s.get("n", 0))), str(s.get("name", "?"))]
+		var head := "Przystanek %d · %s" % [Data.stop_no(int(s.get("n", 0))), str(s.get("name", "?"))]
 		c2.add_child(K.spread(K.head(head, 13), K.tag(KIND.get(kind, kind), "warn" if kind != "safe" else "")))
 		var guess := str(s.get("guess", ""))
 		if guess != "":

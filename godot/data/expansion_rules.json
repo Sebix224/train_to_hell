@@ -83,6 +83,7 @@
   {"id": "szklo", "name": "Rozbij butelki", "in": {"butelka": 3}, "out": {"szklo": 2}},
   {"id": "plyn", "name": "Płyn stazy", "in": {"lisc": 5, "mieso": 50, "osobliwosci": 1}, "out": {"plyn": 1}, "needs": {"job": "biolog", "rel": 20}},
   {"id": "fiolka_stazy", "name": "Fiolka stazy", "in": {"fiolka": 1, "plyn": 1}, "out": {"fiolka_stazy": 1}},
+  {"id": "film", "name": "Klisza", "in": {"szklo": 1, "klej": 1, "sol": 1, "pieniadze": 15}, "out": {"film": 1}},
   {"id": "sznur", "name": "Sznur", "in": {"kable": 4, "ubrania": 2}, "out": {"sznur": 1}},
   {"id": "nic", "name": "Nić z ubrań", "in": {"ubrania": 1}, "out": {"nic": 3}},
   {"id": "nic_r", "name": "Nić z włókien roślinnych", "in": {"lisc": 4}, "out": {"nic": 1}},

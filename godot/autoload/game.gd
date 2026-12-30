@@ -694,6 +694,7 @@ func photo(pid) -> bool:
 	Cond.pax_photo(p)
 	r.stats.photos += 1
 	meta.stats.photos += 1
+	Cond.achv_check()
 	Bus.sfx.emit("photo")
 	return true
 
@@ -1172,6 +1173,7 @@ func arrive() -> void:
 	r.erase("wake")
 	r.stats.stations += 1
 	meta.stats.stations += 1
+	Cond.achv_check()
 	meta.bestStation = maxi(int(meta.bestStation), int(r.station))
 	Cond.pax_lost_check()
 	var st := Data.station_at(int(r.station))
@@ -2207,8 +2209,8 @@ func odds() -> Array:
 		{"name": "Demon zażąda gry", "value": game_chance(), "fmt": "pct"},
 		{"name": "Czujność", "value": S.vigil, "fmt": "pct"},
 		{"name": "Cena mięsa za pasażera", "value": meat_price(), "fmt": "num"},
-		{"name": "Psucie mięsa na czarnej stacji", "value": S.spoil, "fmt": "pct"},
-		{"name": "Znikający na czarnej stacji (średnio)", "value": maxf(0.0, 2.9 + om("vanish") + (int(r.journey) - 1) * 0.8 - float(Cond.pace("vanish", 0.0))), "fmt": "num1"},
+		{"name": "Psucie mięsa na czarnym przystanku", "value": S.spoil, "fmt": "pct"},
+		{"name": "Znikający na czarnym przystanku (średnio)", "value": maxf(0.0, 2.9 + om("vanish") + (int(r.journey) - 1) * 0.8 - float(Cond.pace("vanish", 0.0))), "fmt": "num1"},
 		{"name": "Przychylność demona", "value": r.favor, "fmt": "num"},
 	]
 

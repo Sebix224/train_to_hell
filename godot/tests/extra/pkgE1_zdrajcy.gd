@@ -200,11 +200,7 @@ func _bar_kill(t) -> void:
 	Bus.log_msg.connect(on_log)
 	Bus.v2_event.connect(on_ev)
 	r.v2.energy = 50
-	# ślad w pasku („… był przy twoich rzeczach.”) na pewno, gdyby zdrajca nie był cichy (przywrócone niżej)
-	var keep_clue = Data.v2.traitors.get("clue", 0.3)
-	Data.v2.traitors.clue = 1.0
 	var kind := Cond.traitor_attack(tr)
-	Data.v2.traitors.clue = keep_clue
 	Bus.log_msg.disconnect(on_log)
 	Bus.v2_event.disconnect(on_ev)
 	var P: Dictionary = Game.meta.v2.people
@@ -215,10 +211,9 @@ func _bar_kill(t) -> void:
 	t.ok(facts.has(died) and logs.has("%s umiera w wagonie." % String(al.name)), "E1: wpis w dzienniku i istniejące zdanie o śmierci w wagonie %s" % str(facts))
 	t.ok(evs.size() == 1 and bool(evs[0].get("cold", false)) and Cond.cold_hide() and Cond.bodies().size() == 1, "E1: ciało sojusznika można schować w chłodni")
 	t.ok(bool(Game.meta.v2.get("barKill", false)) and not Cond.bar_sad() and Cond.energy() == 50, "E1: po zabójstwie smutek mija; cichy pierwszy zdrajca nie zabrał sekund")
-	var TS: Dictionary = Data.story.get("traitors", {})
-	var clues := [String(TS.get("clue", "")).replace("{name}", String(tr.name)), String(TS.get("clueF", "")).replace("{name}", String(tr.name))]
-	t.ok(not bool(tr.get("traitorHint", false)) and not logs.has(clues[0]) and not logs.has(clues[1]),
-		"E1: cichy pierwszy zdrajca po zabójstwie nie zostawia śladu w pasku %s" % str(logs))
+	# autorka (30 grudnia): po ataku nie wiadomo, kto to zrobił
+	t.ok(not logs.any(func(l): return String(l).contains(String(tr.name))) and not Data.story.get("traitors", {}).has("clue") and not Data.v2.traitors.has("clue"),
+		"E1: zdrajca nie zostawia śladu z imieniem %s" % str(logs))
 	_make_ally(al2)
 	r.v2.barSad = true
 	r.v2.energy = 50

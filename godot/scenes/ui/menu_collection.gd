@@ -83,15 +83,23 @@ func rebuild() -> void:
 		add_child(grid)
 		set_process(not _bn_queue.is_empty())
 
-	# odpowiedź autorki: osiągnięcia kolekcjonerskie (głaskanie); widać tylko zdobyte, tylko tu w menu
+	# autorka (30 grudnia): osiągnięcia nie zdradzają, jakie są. Zdobyte mają nazwę, reszta to puste pola (widać tylko, ile ich jest).
 	var ach: Array = Cond.achievements() if Cond.has_method("achievements") else []
-	if not ach.is_empty():
+	var ach_n: int = Cond.achievements_total() if Cond.has_method("achievements_total") else ach.size()
+	if ach_n > 0:
 		add_child(K.sep_line(Pal.KARTON_2))
 		add_child(K.title(str(Data.story.get("achievements", {}).get("title", "Osiągnięcia")), 24, Pal.KARTON))
+		var ag := GridContainer.new()
+		ag.name = "AchvGrid"
+		ag.columns = 2
+		ag.add_theme_constant_override("h_separation", 8)
+		ag.add_theme_constant_override("v_separation", 8)
+		ag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for a in ach:
-			var l := K.lbl("• " + str(a.get("name", "")), 14, Pal.KARTON, "maszyna", true)
-			l.name = "Achv_" + str(a.get("id", ""))
-			add_child(l)
+			ag.add_child(_achv_cell(str(a.get("name", "")), "Achv_" + str(a.get("id", ""))))
+		for k in maxi(0, ach_n - ach.size()):
+			ag.add_child(_achv_cell("", "AchvEmpty_%d" % k))
+		add_child(ag)
 	# autorka (18 grudnia): ciekawostki o tym, co było kiedyś; widać tylko znalezione
 	var cur: Array = Cond.curios()
 	if not cur.is_empty():
@@ -119,6 +127,18 @@ func rebuild() -> void:
 		add_child(_station_row(e))
 	if not known.is_empty() and known.size() < j.size():
 		add_child(K.lbl("Kolejne przystanki poznasz w drodze.", 12, Pal.KARTON_2, "maszyna", true))
+
+
+## Pole osiągnięcia: zdobyte z nazwą, niezdobyte puste i ciemniejsze (bez podpowiedzi).
+func _achv_cell(text: String, node_name: String) -> Control:
+	var p := K.panel(Color(Pal.KARTON_3, 0.10 if text != "" else 0.03), 10, 6, 1, Color(Pal.KARTON_3, 0.45 if text != "" else 0.18))
+	p.name = node_name
+	p.custom_minimum_size = Vector2(0, 34)
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := K.lbl(text, 14, Pal.KARTON, "maszyna", true)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	return p
 
 
 ## Banknoty z kolekcji, w kolejności znalezienia.

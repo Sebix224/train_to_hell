@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Historie wyłączone z losowania ("off": true); zostają w pliku dla starych zapisów.
 const OFF := ["gap01", "gap02", "gap03", "gap06", "gap07", "gap08", "gap11", "gap12", "gap13", "gap15", "gap17", "gap19",
-	"gap20", "gap21", "gap23", "gap26", "gap28", "gap29", "gap30", "gap31", "gap32", "gap34", "gap37", "gap38", "gap39", "gap40"]
+	"gap20", "gap21", "gap23", "gap26", "gap28", "gap29", "gap30", "gap31", "gap32", "gap34", "gap37", "gap38", "gap39", "gap40", "gap14", "gap18", "gap22"]
 ## Polskie nazwy przystanków i wymyślone przystanki (zwykłe słowa, np. kości do gry, nie pasują do wzorca).
 const PL_STOPS := "Bezimienn|Szklan(e|ych|ymi) Ogrod|Ogrod(ach|ów)|Odwrotn|Stacj(a|i|ę|ą) Kości|Zaułk|Zaułek|Zielon(a|ej) Przełęcz|Złot(y|ego) Dworz"
 
@@ -17,17 +17,14 @@ func run(t) -> void:
 	for s in pool:
 		pool_ids.append(String(s.id))
 	t.ok(all.size() == 40 and String(all[0].id) == "gap01", "Pakiet B: wszystkie 40 historii zostają w pliku (gap01 pierwsza, dla starych testów i zapisów)")
-	t.ok(pool.size() == all.size() - OFF.size() and pool.size() == 14, "Pakiet B: w losowaniu zostaje 14 historii gapowiczów (%d)" % pool.size())
+	# autorka (30 grudnia): „Wyrzuć kłamstwa”: gap14, gap18 i gap22 też wyłączone
+	t.ok(pool.size() == all.size() - OFF.size() and pool.size() == 11, "Pakiet B: w losowaniu zostaje 11 historii gapowiczów (%d)" % pool.size())
 	var off_ok := true
 	for s in all:
 		if OFF.has(String(s.id)) != bool(s.get("off", false)) or OFF.has(String(s.id)) == pool_ids.has(String(s.id)):
 			off_ok = false
 	t.ok(off_ok, "Pakiet B: wyłączone historie mają \"off\": true i nie trafiają do losowania")
-	var liars := 0
-	for s in pool:
-		if not bool(s.get("honest", true)):
-			liars += 1
-	t.ok(liars > 0 and liars < pool.size(), "Pakiet B: w losowaniu są i prawdziwe historie, i kłamstwa (%d kłamstw)" % liars)
+	t.ok(not all.any(func(s): return s.has("honest") or s.has("truth")), "Pakiet B: gapowicze nie kłamią, bez pól o prawdzie")
 
 	# --- losowanie: nowy gapowicz (przy wejściu i z czerwonej diody) nigdy nie dostaje wyłączonej historii
 	t._fresh()
@@ -67,29 +64,17 @@ func run(t) -> void:
 	r.v2.noCollect = 0.0
 
 	# --- bez narracji po wyrzuceniu pasażera: ani „prawdy”, ani zdania o pieniądzach (pieniądze zostają)
-	var liar_id := ""
-	var honest_id := ""
-	for s in pool:
-		if not bool(s.get("honest", true)) and liar_id == "":
-			liar_id = String(s.id)
-		if bool(s.get("honest", true)) and honest_id == "":
-			honest_id = String(s.id)
-	var p1: Dictionary = r.passengers[0]
-	p1.stow = liar_id
-	var cash0 := float(r.items.get("pieniadze", 0))
-	var res: Dictionary = Ext.judge(p1.id, false)
-	t.ok(String(res.get("text", "")) == "" and not res.has("truth") and not r.passengers.has(p1), "Pakiet B: wyrzucony kłamca: bez prawdy i bez zdania o pieniądzach")
-	t.ok(float(r.items.get("pieniadze", 0)) > cash0, "Pakiet B: pieniądze od wyrzuconego kłamcy zostają")
+	var honest_id := String(pool[0].id)
 	var p2: Dictionary = r.passengers[0]
 	p2.stow = honest_id
-	res = Ext.judge(p2.id, false)
-	t.ok(String(res.get("text", "")) == "" and not res.has("truth"), "Pakiet B: wyrzucony uczciwy gapowicz: bez narracji")
+	var res: Dictionary = Ext.judge(p2.id, false)
+	t.ok(String(res.get("text", "")) == "" and not res.has("honest") and not r.passengers.has(p2), "Pakiet B: wyrzucony gapowicz: bez narracji")
 	# po „Przepuść” zostaje tylko układ z demonem (Prompt 7), bez prawdy
 	var p3: Dictionary = r.passengers[0]
 	p3.stow = honest_id
 	r.items.mieso = 100.0
 	res = Ext.judge(p3.id, true)
-	t.ok(String(res.get("deal", "")) != "" and String(res.get("text", "")) == String(res.deal) and not res.has("truth"), "Pakiet B: po „Przepuść” tylko układ z demonem")
+	t.ok(String(res.get("deal", "")) != "" and String(res.get("text", "")) == String(res.deal), "Pakiet B: po „Przepuść” tylko układ z demonem")
 	r.v2.noCollect = 0.0
 
 	# --- teksty: nazwy przystanków po angielsku, bez wymyślonych przystanków
@@ -98,7 +83,6 @@ func run(t) -> void:
 	var texts := []
 	for s in pool:
 		texts.append(String(s.get("story", "")))
-		texts.append(String(s.get("truth", "")))
 	for k in ["chatter", "rumor", "rumorVague", "evasive", "home"]:
 		for l in talk.get(k, []):
 			texts.append(String(l))

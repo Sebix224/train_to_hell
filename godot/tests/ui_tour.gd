@@ -530,8 +530,7 @@ func _xtour() -> void:
 	if r.passengers.size() > 3:
 		r.passengers[0].ticket = true
 		r.passengers[1].ticket = true
-		# historia z puli losowania; kłamca, bo po jego wyrzuceniu dawniej była narracja (pieniądze, „prawda”)
-		var st: Array = Ext.stow_pool().filter(func(s): return not bool(s.get("honest", true)))
+		var st: Array = Ext.stow_pool()
 		if not st.is_empty():
 			r.passengers[2].stow = st[0].id
 	for i in 3:
@@ -634,6 +633,8 @@ func _xtour() -> void:
 	await press_in(main._overlay, "Zwiąż")
 	var t2: Dictionary = r.passengers[r.passengers.size() - 1]
 	t2.traitor = true
+	# oskarżyć można raz na przystanek
+	r.x.accS = -1
 	Ext.accuse(t2.id)
 	await _wait(0.6)
 	await press_in(main._overlay, "Zamknij w więzieniu")

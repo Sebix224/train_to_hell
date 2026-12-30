@@ -555,7 +555,7 @@ func _demon_notes(obs: Array, saved: Array, saved_title: String) -> Control:
 		for e in saved:
 			var k := str(kinds.get(str(e.get("kind", "")), ""))
 			# numer przystanku z rozkładu (stop); stare wpisy bez niego: dawny licznik
-			col.add_child(K.lbl("„%s” · %s, stacja %d" % [str(e.get("text", "")), k, int(e.get("stop", e.get("station", 0)))], 12, Pal.INK_2, "maszyna", true))
+			col.add_child(K.lbl("„%s” · %s, przystanek %d" % [str(e.get("text", "")), k, int(e.get("stop", e.get("station", 0)))], 12, Pal.INK_2, "maszyna", true))
 	return t
 
 
@@ -589,9 +589,6 @@ func _topic_progress(tid: String) -> Array:
 func _pax_journal(out: Array) -> void:
 	out.append(_section("jp_t", "Pasażerowie"))
 	var entries: Array = V.ca("pax_log")
-	var pat := str(V.c("liar_pattern", [], ""))
-	if pat != "":
-		out.append(_note("jp_pat", pat))
 	if entries.is_empty():
 		out.append(_note("jp_none", str(Data.story.get("pax", {}).get("logIntro", "Pusto."))))
 		_traitors_x(out)
@@ -658,7 +655,9 @@ func _pax_entry(e: Dictionary) -> Control:
 			fl.add_child(pb)
 		# Prompt 31: oskarżać można dopiero w życiu zdrajców (jak znacznik „Zdrajca” wyżej)
 		if not p.is_empty() and not bool(p.get("bear", false)) and V.cb("life_ok", ["traitors"], true):
-			fl.add_child(K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarż"))
+			var ac := K.btn("Oskarż", "ghost", func(): ui.do_accuse(pid), "Oskarżasz raz na przystanek")
+			ac.disabled = not Ext.accuse_ok()
+			fl.add_child(ac)
 		# odpowiedź autorki: sojusznik z własnym hasłem (karta „Sojusznicy” w dzienniku)
 		# przed pomysłem z hasłami sojusznik jest bez hasła (od razu na karcie), potem z hasłem
 		if not p.is_empty() and (Cond.can_ally(p) or Cond.ally_needs_pw(p)) and ui != null and ui.hud != null and ui.hud.has_method("open_ally"):
@@ -686,7 +685,7 @@ func _pax_by_id(pid: int) -> Dictionary:
 	return {}
 
 
-## Omen, rachunek losu i statystyki pętli (w Zadaniach, bo Dziennik otwiera się dopiero na stacji 6).
+## Omen, rachunek losu i statystyki pętli (w Zadaniach, bo Dziennik otwiera się dopiero na przystanku 6).
 func _odds_rows(out: Array) -> void:
 	var r = Game.run
 	var om: Dictionary = Game.omen()
@@ -786,7 +785,7 @@ func _echo_ticket() -> Control:
 	var col := K.vbox(3)
 	t.add_child(col)
 	col.add_child(K.spread(K.head("Punkty"), K.data_lbl(Pal.fmt(m.echoes), 28)))
-	col.add_child(K.ink("To, co zostaje po każdej pętli. Pętle: %d. Najdalsza stacja: %d." % [int(m.loops), int(m.bestStation)]))
+	col.add_child(K.ink("To, co zostaje po każdej pętli. Pętle: %d. Najdalszy przystanek: %d." % [int(m.loops), int(m.bestStation)]))
 	return t
 
 
@@ -945,7 +944,7 @@ func _prisoner_row(e: Dictionary, asked: bool) -> Control:
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_child(K.head(str(e.get("name", "Więzień"))))
 	# Prompt 31: bez obietnicy, że przesłuchania odsłonią, kim są zdrajcy (to wiedza z życia przesłuchań)
-	mid.add_child(K.ink("Przesłuchanie raz na stację."))
+	mid.add_child(K.ink("Przesłuchanie raz na przystanek."))
 	row.add_child(mid)
 	var b := K.btn("Przesłuchaj", "", func(): ui.do_interrogate(eid), "Już dziś przesłuchany." if asked else "")
 	b.disabled = asked
@@ -987,7 +986,8 @@ func _heart_row(heart: String) -> Control:
 	t.add_child(col)
 	var right: Control = K.ink(HEART.get(heart, heart), 12, false, false) if heart == "ok" else K.stamp(HEART.get(heart, heart))
 	col.add_child(K.spread(K.head("Serce"), right))
-	var txt := "Demon może zabrać serce, gdy brakuje ludzi do daniny."
+	# demon nie zabiera serca (v2_rules.demon.takeHeart), więc zdrowe serce jest bez zdania
+	var txt := ""
 	match heart:
 		"deficit":
 			txt = "Bez serca nie dojedziesz dalej. Fiolka stazy albo mechaniczne serce."
@@ -995,7 +995,8 @@ func _heart_row(heart: String) -> Control:
 			txt = "Staza trzyma cię przy życiu. Czekasz na mechaniczne serce."
 		"mech":
 			txt = "Tyka zamiast bić. Działa."
-	col.add_child(K.ink(txt))
+	if txt != "":
+		col.add_child(K.ink(txt))
 	return t
 
 
@@ -1029,7 +1030,7 @@ func _deficit_row(df: Dictionary, builds: Array) -> Control:
 	var col := K.vbox(5)
 	t.add_child(col)
 	var left := int(df.get("stationsLeft", X.stations_left(df.get("until") if state == "stasis" else df.get("due"))))
-	var st_txt := ("Staza: %d st." % left) if state == "stasis" else ("Termin: %s" % ("ta stacja" if left <= 0 else "%d st." % left))
+	var st_txt := ("Staza: %d prz." % left) if state == "stasis" else ("Termin: %s" % ("ten przystanek" if left <= 0 else "%d prz." % left))
 	var kind_txt: String = {"train": "Pociąg", "heart": "Serce", "body": "Ciało"}.get(_deficit_kind(df), "")
 	col.add_child(K.spread(K.head("Ubytek: " + _deficit_name(df)), K.stamp(st_txt)))
 	var info := "%s. " % kind_txt

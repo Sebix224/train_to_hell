@@ -199,7 +199,7 @@ func random_place() -> String:
 
 
 func decorate_passenger(p: Dictionary, only_missing: bool = false) -> void:
-	var d := {"ticket": false, "stow": null, "traitor": false, "drunk": 0, "fight": 0, "traitorHint": false}
+	var d := {"ticket": false, "stow": null, "traitor": false, "drunk": 0, "fight": 0}
 	if not only_missing or not p.has("home"):
 		p.home = random_place()
 	dress_faction(p)
@@ -230,7 +230,6 @@ func decorate_view_passenger(e: Dictionary, p: Dictionary) -> void:
 	e.stow = p.get("stow") != null
 	e.drunk = int(p.get("drunk", 0)) != 0
 	e.fight = int(p.get("fight", 0)) != 0
-	e.traitorHint = bool(p.get("traitorHint", false))
 
 
 func view_x() -> Dictionary:
@@ -390,6 +389,7 @@ func _attack() -> void:
 	else:
 		for i in 2:
 			Game.spawn_vermin()
+		Cond.scratch_add()
 		text += " Do wagonu wpadają zwierzęta."
 	Cond.add_pech("window")
 	_ev("window", {"event": "attack", "text": text})
@@ -541,25 +541,8 @@ func stow_story(pid) -> Dictionary:
 		return {}
 	for s in _lines(["stowaways"]):
 		if s.id == p.stow:
-			if not p.has("hunch"):
-				p.hunch = _hunch(bool(s.get("honest", true)))
-			return {"pid": pid, "name": p.name, "look": p.look, "story": s.story, "id": s.id, "hunch": p.hunch}
+			return {"pid": pid, "name": p.name, "look": p.look, "story": s.story, "id": s.id}
 	return {}
-
-
-## Barmańskie oko: lata za barem nauczyły gracza słuchać ludzi. Przeczucie trafia w ok. 70% razy.
-func _hunch(honest: bool) -> String:
-	var lines: Dictionary = Data.story.get("barman", {})
-	var roll := Rng.next()
-	var kind := "unsure"
-	if roll < 0.7:
-		kind = "honest" if honest else "liar"
-	elif roll < 0.9:
-		kind = "liar" if honest else "honest"
-	var l: Array = lines.get(kind, [])
-	if l.is_empty():
-		return {"honest": "Słyszałeś takich za barem. Ten chyba mówi prawdę.", "liar": "Za barem tak brzmieli ci, którzy nie płacili. Coś tu nie gra.", "unsure": "Nie umiesz go rozgryźć."}[kind]
-	return String(Rng.pick(l))
 
 
 func judge(pid, let_pass: bool) -> Dictionary:
@@ -567,34 +550,20 @@ func judge(pid, let_pass: bool) -> Dictionary:
 	var p := _passenger(pid)
 	if p.is_empty() or p.stow == null:
 		return {}
-	var story: Dictionary = {}
-	for s in _lines(["stowaways"]):
-		if s.id == p.stow:
-			story = s
-	var honest: bool = story.get("honest", true)
 	p.stow = null
 	p.gapa = false
-	var res := {"honest": honest, "text": ""}
+	# autorka (30 grudnia): gapowicze nie kłamią („Wyrzuć kłamstwa”), każda historia jest prawdziwa
+	var res := {"text": ""}
 	if let_pass:
-		if honest:
-			_pt(10)
-			# odpowiedź autorki: bez opisu tego, co gracz sam zrobił (przepuścił, wyrzucił)
-			res.text = ""
-		else:
-			Cond.make_traitor(p, "stow")
-			res.text = ""
+		_pt(10)
 		# Prompt 7: brakującą sekundę życia trzeba spłacić demonowi (mięsem albo czasem na zbieranie)
 		res.deal = Cond.stow_deal(p)
-		res.text = (String(res.text) + " " + String(res.deal)).strip_edges()
+		res.text = String(res.deal)
 	else:
 		Cond.people_gone(p)
 		r.passengers.erase(p)
 		# odpowiedź autorki: bez narracji po wyrzuceniu pasażera (bez „prawdy” i bez zdania o pieniądzach; pieniądze zostają)
 		# wyrzucenie gapowicza nie ma żadnych skutków ze strony demona
-		if not honest:
-			_pt(10)
-			var cash := float(Rng.irange(8, 20))
-			Game.add("pieniadze", cash)
 	_ev("judge", res)
 	return res
 
@@ -822,7 +791,8 @@ func talk(pid) -> Dictionary:
 	r.x.talked[str(pid)] = int(r.station)
 	_pt(4)
 	var res := {"pid": pid, "name": p.name, "kind": "chatter", "text": ""}
-	if p.traitor:
+	# autorka (30 grudnia): nie wiadomo, kto jest zdrajcą. Wymijająco odpowiada czasem każdy, a zdrajca zwykle mówi jak inni.
+	if Cond.life_ok("traitors") and Rng.chance(float(Cond.tr_rule("evasive" if p.traitor else "evasiveAll", 0.0))):
 		res.kind = "evasive"
 		res.text = _line(["talk", "evasive"], "Takich rzeczy się nie pamięta.")
 	else:
@@ -842,7 +812,8 @@ func talk(pid) -> Dictionary:
 			res.kind = "lore"
 			res.faction = fac
 			res.text = _line(["factionLore", fac], "Mówi o żywiołach swojego świata.")
-		elif roll < 0.75:
+		elif roll < 0.75 and Cond.life_ok("traitors"):
+			# Prompt 31: o zdrajcach mówi się dopiero od ich życia (v2_rules.lives.traitors)
 			# autorka (25 grudnia): szacunku nie ma, więc plotka nigdy nie podaje imienia zdrajcy
 			res.kind = "rumor"
 			res.text = _line(["talk", "rumorVague"], "Ktoś tu nie jest tym, za kogo się podaje.")
@@ -857,14 +828,22 @@ func talk(pid) -> Dictionary:
 # Zdrajcy, związani, więzienie
 # =====================================================================
 
+## Jedno oskarżenie na przystanek. Autorka (30 grudnia): nie wiadomo, kto jest zdrajcą, a bez tego wystarczyło kliknąć
+## „Oskarż” przy każdym po kolei i wszyscy zdrajcy byli znani. Co ma kosztować pomyłka: pytanie do autorki czeka.
+func accuse_ok() -> bool:
+	var x = _x()
+	return x != null and Cond.life_ok("traitors") and int(x.get("accS", -1)) != int(Game.run.station)
+
+
 func accuse(pid) -> bool:
 	# Prompt 31: zdrajcy są dopiero w swoim życiu (v2_rules.lives.traitors); wcześniej nie ma kogo oskarżać
 	if not Cond.life_ok("traitors"):
 		return false
 	var r = Game.run
 	var p := _passenger(pid)
-	if p.is_empty() or bool(p.get("scientist", false)):
+	if p.is_empty() or bool(p.get("scientist", false)) or not accuse_ok():
 		return false
+	r.x.accS = int(r.station)
 	if p.traitor:
 		Cond.tale_traitor(p)
 		Cond.people_gone(p)
@@ -1030,8 +1009,7 @@ func _traitor_act() -> void:
 	if r.pet != null and int(r.pet.watch) > 0 and not Cond.bar_sad() and Rng.chance(float(Game.S.vigil) * 0.5):
 		_log("%s jeży się." % Cond.pet_name(), "bad")
 		return
-	# Czujny wagon (drzewko): czasem zdrajca rezygnuje z ataku. Znaku nad głową już nie ma (autorka: nic na tacy),
-	# więc bez cichego oznaczania (traitorHint blokowałby potem ślad w traitor_attack); pytanie do autorki czeka.
+	# Czujny wagon (drzewko): czasem zdrajca rezygnuje z ataku. Znaku ani śladu nie ma (autorka: nic na tacy); pytanie do autorki czeka.
 	if Rng.chance(0.1 * Game.mu("v_traitors")):
 		return
 	# Prompt 8: ataki (sekundy z biletów, sabotaż kasownika albo okna, nóż); zwierzaka zdrajca nie rusza
@@ -1118,6 +1096,9 @@ func recipes() -> Array:
 				up_ok = false
 		if bool(def.get("przepis", false)) and not Cond.recipe_known(String(def.id)):
 			continue
+		# klisza dopiero z aparatem (Prompt 29: bez aparatu nie ma zdjęć)
+		if String(def.id) == "film" and not Cond.has_camera():
+			continue
 		# zakończenie: części Ładunku i narzędzia dopiero wtedy, gdy opisze je naukowiec
 		if bool(def.get("endLearn", false)) and not Cond.end_learned(String(def.id)):
 			continue
@@ -1184,7 +1165,7 @@ func combine(rid: String) -> bool:
 func _add_deficit(key: String, part: String, target: String, label: String) -> void:
 	var r = Game.run
 	r.x.deficits[key] = {"key": key, "part": part, "target": target, "label": label, "state": "open", "due": Game.next_station_n(), "until": 0, "build": null}
-	var text := "%s: do następnej stacji musisz to zatrzymać fiolką stazy albo naukowym zamiennikiem." % label
+	var text := "%s: do następnego przystanku musisz to zatrzymać fiolką stazy albo naukowym zamiennikiem." % label
 	_log(text, "bad")
 	_ev("deficit", {"key": key, "event": "new", "text": text})
 	# odpowiedź autorki: sojusznicy są wtedy, gdy przyda się pomoc w budowaniu (np. ręki)
@@ -1259,7 +1240,7 @@ func stabilize(key: String) -> bool:
 	d.until = int(Game.run.station) + STASIS_STATIONS
 	if d.target == "heart":
 		x.heart = "stasis"
-	var text := "%s zatrzymane w stazie na %d stacji." % [d.label, STASIS_STATIONS]
+	var text := "%s zatrzymane w stazie na %d przystanków." % [d.label, STASIS_STATIONS]
 	_log(text, "good")
 	_ev("deficit", {"key": key, "event": "stasis", "text": text})
 	Bus.sfx.emit("good")
@@ -1357,7 +1338,7 @@ func start_build(key: String, bid: String) -> bool:
 		_pay(e.def.cost)
 		var left := maxi(1, int(e.def.stations) - Game.mu("v_rebuild"))
 		Game.run.x.deficits[key].build = {"id": bid, "left": left}
-		_log("Naukowcy zaczynają: %s. Gotowe za %d stacji." % [e.def.name, left], "good")
+		_log("Naukowcy zaczynają: %s. Gotowe za %d przystanków." % [e.def.name, left], "good")
 		Bus.sfx.emit("build")
 		return true
 	return false

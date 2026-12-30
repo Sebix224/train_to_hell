@@ -1171,12 +1171,12 @@ func learn_cure(ill_id: String, text: String = "") -> void:
 	_log("Wiesz już, jak leczyć: %s. Przepis trafia do laboratorium." % name.to_lower(), "good")
 
 
-func _start_illness() -> void:
+func _start_illness(which: String = "") -> void:
 	var v: Dictionary = Game.run.v2
 	var ids: Array = _rule(["illnesses"], {}).keys()
 	if ids.is_empty():
 		return
-	var id: String = Rng.pick(ids)
+	var id: String = which if ids.has(which) else String(Rng.pick(ids))
 	var cyc: Array = _rule(["illnessCycles"], [2, 3])
 	var left := maxi(1, Rng.irange(int(cyc[0]), int(cyc[1])) - int(mu("v_immunity") / 2))
 	v.illness = {"id": id, "severity": 0.35, "left": left}
@@ -1248,7 +1248,7 @@ func use_med(id: String) -> bool:
 	if bool(def.get("wound", false)):
 		if bool(v.get("scratch", false)):
 			v.meds[id] = int(v.meds[id]) - 1
-			v.scratch = false
+			scratch_add(-1)
 			_ev("med", {"id": id, "ok": true, "text": "Smarujesz zadrapanie. Piecze chwilę, potem przestaje."})
 			return true
 		if Ext.heal_wound():
@@ -1259,7 +1259,7 @@ func use_med(id: String) -> bool:
 		return false
 	if (id == "masc_kwiat") and bool(v.get("scratch", false)):
 		v.meds[id] = int(v.meds[id]) - 1
-		v.scratch = false
+		scratch_add(-1)
 		_ev("med", {"id": id, "ok": true, "text": "Smarujesz zadrapanie. Piecze chwilę, potem przestaje."})
 		return true
 	if v.illness.is_empty():
@@ -2379,7 +2379,7 @@ func journal_story() -> Array:
 	return out
 
 
-## Frakcje poznane z rozmów (wpisane do dziennika): nazwa, miejsca, kłamcy i zdrajcy z notesu.
+## Frakcje poznane z rozmów (wpisane do dziennika): nazwa, miejsca i złapani zdrajcy.
 func journal_factions() -> Array:
 	_ensure_meta()
 	var out := []
@@ -2389,7 +2389,7 @@ func journal_factions() -> Array:
 		if not fk.has(fid):
 			continue
 		var e: Dictionary = fk[fid]
-		out.append({"id": fid, "name": String(f.name), "places": e.get("places", []), "liars": int(Game.meta.v2.get("liarFactions", {}).get(fid, 0)), "traitors": int(e.get("traitors", 0))})
+		out.append({"id": fid, "name": String(f.name), "places": e.get("places", []), "traitors": int(e.get("traitors", 0))})
 	return out
 
 
@@ -3826,6 +3826,7 @@ func on_stop(fare: float) -> void:
 	_stow_thanks()
 	_hunter_find()
 	_tv_stop()
+	_scratch_infect()
 	if fare > 0.0:
 		maybe_banknote("stop", 1.5)
 
@@ -4627,6 +4628,8 @@ func end_attack(kind: String) -> void:
 	else:
 		var S: Dictionary = end_rule("scratch", {})
 		ps.scratch = float(S.get("time", 1.6))
+		if Rng.chance(float(_rule(["wounds", "endKeep"], 0.35))):
+			scratch_add()
 		v.stamina = maxf(0.0, float(v.stamina) - float(S.get("stamina", 6.0)))
 		info_unlock("scratch")
 	_ev("pstate", {"kind": kind, "on": true})
@@ -5756,8 +5759,52 @@ func flower_known() -> bool:
 
 
 func scratched() -> bool:
+	return scratches() > 0
+
+
+## Autorka (30 grudnia): „ilość zadrapań może coś spowodować”. Zadrapania się liczą (run.v2.scratches; stary zapis: samo `scratch`).
+## Skąd: kasownik, zwierzęta wpadające przez okno, zadrapania pod koniec gry (część z nich). Maść goi jedno.
+func scratches() -> int:
 	var v = _v()
-	return v != null and bool(v.get("scratch", false))
+	return int(v.get("scratches", 1 if bool(v.get("scratch", false)) else 0)) if v != null else 0
+
+
+func scratch_add(n: int = 1) -> void:
+	var v = _v()
+	if v == null:
+		return
+	v.scratches = maxi(0, scratches() + n)
+	v.scratch = int(v.scratches) > 0
+
+
+## Nieopatrzone zadrapania (v2_rules.wounds.infectAt) na następnym postoju dają gorączkę, tę samą chorobę co zawsze.
+func _scratch_infect() -> void:
+	var v: Dictionary = Game.run.v2
+	if scratches() < int(_rule(["wounds", "infectAt"], 3)) or not v.illness.is_empty() or int(v.cycle) < int(_rule(["illnessFromCycle"], 2)):
+		return
+	_start_illness("goraczka")
+
+
+## Bandaż i odkażacz razem opatrują: goją wszystkie zadrapania i zatrzymują krwawienie (od noża).
+## Krwotok po ręce albo nodze zabranej przez demona dalej zatrzymuje tylko maść z czarnego kwiatu.
+func dress_ok() -> bool:
+	return Game.run != null and Ext.inv_count("bandaz") >= 1.0 and Ext.inv_count("odkazacz") >= 1.0 and (scratched() or bool(_ps().bleed))
+
+
+func dress() -> bool:
+	if not dress_ok():
+		return false
+	Ext._inv_take("bandaz", 1)
+	Ext._inv_take("odkazacz", 1)
+	scratch_add(-scratches())
+	var ps := _ps()
+	if bool(ps.bleed):
+		ps.bleed = false
+		ps.masc = 0.0
+		_ev("pstate", {"kind": "bleed", "on": false})
+	_ev("med", {"id": "bandaz", "ok": true, "text": ""})
+	Bus.sfx.emit("good")
+	return true
 
 
 ## Przyjazd na 2. przystanek: za chwilę konduktor się drapie (raz na pętlę).
@@ -5859,7 +5906,7 @@ func lady_k() -> float:
 func _lady_scratch() -> void:
 	var r = Game.run
 	var v: Dictionary = r.v2
-	v.scratch = true
+	scratch_add()
 	var text := _say(["flower", "scratch"], "Kasownik rani ci dłoń.")
 	_ev("scratch", {"text": text})
 	_log(text, "bad")
@@ -7159,7 +7206,6 @@ func pax_log() -> Array:
 		e.marks = (p.get("marks", {}) as Dictionary).duplicate() if not p.is_empty() else {}
 		e.useful = useful(p) if not p.is_empty() else false
 		e.canThrow = not p.is_empty() and can_throw(p) and String(Game.run.phase) != "demon"
-		e.hint = bool(p.get("traitorHint", false)) if not p.is_empty() else false
 		e.bg = portrait_bg(p) if not p.is_empty() else ("blur" if int(e.get("heard", 0)) >= 2 else "black")
 		e.canPhoto = not p.is_empty() and photo_ok(p)
 		out.append(e)
@@ -7173,24 +7219,6 @@ func pax_log_sig() -> String:
 		return "0"
 	var s := "%d|%d|%d" % [v.paxLog.size(), int(v.get("paxSeq", 0)), int(v.get("markSeq", 0))]
 	return s + "|" + str(Game.run.passengers.size()) + "|" + str(int(Game.run.items.get("film", 0)))
-
-
-## Wzór kłamców zbierany przez wszystkie pętle: fach i frakcja.
-func liar_pattern() -> String:
-	_ensure_meta()
-	var m: Dictionary = Game.meta.v2
-	var counts: Array = []
-	for j in m.get("liarJobs", {}).keys():
-		counts.append([job_name(String(j), true), int(m.liarJobs[j])])
-	for fid in m.get("liarFactions", {}).keys():
-		counts.append(["frakcja " + faction_name(String(fid)), int(m.liarFactions[fid])])
-	if counts.is_empty():
-		return ""
-	counts.sort_custom(func(a, b): return int(a[1]) > int(b[1]))
-	var parts := PackedStringArray()
-	for c in counts.slice(0, 4):
-		parts.append("%s ×%d" % [String(c[0]), int(c[1])])
-	return _pax_say(["liarPattern"], "Z notatek wynika, że najczęściej kłamią: {list}.").replace("{list}", ", ".join(parts))
 
 
 # ---------------------------------------------------------------- notes: oznaczenia i wyrzucanie
@@ -7874,31 +7902,10 @@ func need_lie(p: Dictionary) -> bool:
 	return p.get("need") != null and bool(p.need.get("lie", false))
 
 
-## Oddane rzeczy przepadają, kłamca trafia do notesu, a wzór (fach, frakcja) do pamięci między pętlami.
+## Oddane rzeczy przepadają. Autorka (30 grudnia): gra nie mówi, kto jest kłamcą („ta gra ma być niebezpieczna”), więc bez wpisu
+## w dzienniku, bez znaku w notesie i bez wzoru kłamców. Kłamca niczym się nie odwdzięcza; notes prowadzi gracz sam.
 func liar_caught(p: Dictionary) -> void:
-	_ensure_meta()
-	var m: Dictionary = Game.meta.v2
-	p.liarKnown = true
-	if not p.has("marks") or typeof(p.marks) != TYPE_DICTIONARY:
-		p.marks = {}
-	p.marks.liar = true
-	if not m.has("liarJobs"):
-		m.liarJobs = {}
-	if not m.has("liarFactions"):
-		m.liarFactions = {}
-	var job := String(p.get("job", ""))
-	m.liarJobs[job] = int(m.liarJobs.get(job, 0)) + 1
-	var fac := pax_faction(p)
-	if fac != "":
-		m.liarFactions[fac] = int(m.liarFactions.get(fac, 0)) + 1
-	var item := Data.item_name(String(p.need.item))
-	item = item.left(1).to_lower() + item.substr(1)
 	p.need = null
-	pax_note(p, _pax_say(["facts", "liedF" if _fem(p) else "lied"], "Kłamał, że potrzebuje: {item}.").replace("{item}", item))
-	var v = _v()
-	v.markSeq = int(v.get("markSeq", 0)) + 1
-	_log(_pax_say(["liarCaughtF" if _fem(p) else "liarCaught"], "Nie potrzebował niczego. W notesie dopisujesz: kłamca."), "bad")
-	_ev("liar", {"pid": int(p.id)})
 
 
 # ---------------------------------------------------------------- zdrajcy (maks. 6)
@@ -7935,7 +7942,7 @@ func _tr_ok(p: Dictionary) -> bool:
 	return not p.is_empty() and not pax_special(p) and not bool(p.get("traitor", false)) and p.get("stow") == null and int(p.get("tvOid", -1)) < 0
 
 
-## Pasażer zostaje zdrajcą (jeśli jest miejsce: maks. 6). why: first | chat | kids | black | stow
+## Pasażer zostaje zdrajcą (jeśli jest miejsce: maks. 6). why: first | chat | kids | black
 func make_traitor(p: Dictionary, why: String) -> bool:
 	if not life_ok("traitors") or not _tr_ok(p) or not traitor_room():
 		return false
@@ -7989,8 +7996,7 @@ func _tr_first() -> void:
 func _tr_neglect_chat(p: Dictionary) -> void:
 	if not Rng.chance(float(tr_rule("neglectChat", 0.25)) * traitor_mul()):
 		return
-	if make_traitor(p, "chat"):
-		_log(_tr_say("neglectChatF" if _fem(p) else "neglectChat", "{name} przestaje czekać na rozmowę.").replace("{name}", String(p.name)), "bad")
+	make_traitor(p, "chat")
 
 
 ## Nikt nie uspokoił dzieci: ktoś z dorosłych w wagonie to zapamięta.
@@ -8004,8 +8010,7 @@ func on_kids_ignored() -> void:
 	if pool.is_empty():
 		return
 	var p: Dictionary = Rng.pick(pool)
-	if make_traitor(p, "kids"):
-		_log(_tr_say("neglectKids", "{name} zabiera dzieci z przejścia.").replace("{name}", String(p.name)), "bad")
+	make_traitor(p, "kids")
 
 
 ## Atak ukrytego zdrajcy. Zwraca rodzaj: steal | punch | window | knife | ally | pet ("" gdy nic się nie stało).
@@ -8101,10 +8106,7 @@ func traitor_attack(t: Dictionary, loud := false) -> String:
 	v.trAttacks = int(v.get("trAttacks", 0)) + 1
 	t.trActs = int(t.get("trActs", 0)) + 1
 	_ev("traitor_attack", {"pid": int(t.id), "kind": out})
-	# czasem zdrajca zostawia ślad
-	if not quiet and not bool(t.get("traitorHint", false)) and Rng.chance(float(tr_rule("clue", 0.3)) + 0.1 * mu("v_traitors")):
-		t.traitorHint = true
-		_log(_tr_say("clueF" if _fem(t) else "clue", "Widzisz, jak {name} odsuwa się od twoich rzeczy.").replace("{name}", String(t.name)), "bad")
+	# autorka (30 grudnia): bez śladu z imieniem, nie wiadomo, kto to zrobił
 	return out
 
 
@@ -8146,16 +8148,16 @@ func stow_deal(p: Dictionary) -> String:
 	var S: Dictionary = pax_rule("stow", {})
 	var meat := int(S.get("meatPerSec", 10))
 	var have := float(Game.run.items.get("mieso", 0))
-	var deal := _pax_say(["stow", "deal"], "Proponujesz demonowi {meat} kawałków mięsa.").replace("{meat}", str(meat))
+	var deal := _pax_say(["stow", "deal"], "Demon bierze {meat} kawałków mięsa.").replace("{meat}", str(meat))
 	var text := ""
 	if have < float(meat):
 		text = _pax_say(["stow", "noMeat"], "Nie masz mięsa. Demon zabiera ci czas.").replace("{meat}", str(meat))
 		block_collect()
 	elif Rng.chance(float(S.get("accept", 0.5))):
 		Game.add("mieso", -meat)
-		text = deal + " " + _pax_say(["stow", "dealYes"], "Demon przyjmuje układ.")
+		text = deal
 	else:
-		text = deal + " " + _pax_say(["stow", "dealNo"], "Demon nie chce mięsa. Zabiera ci czas.")
+		text = _pax_say(["stow", "dealNo"], "Demon nie chce mięsa. Zabiera ci czas.")
 		block_collect()
 	p.stowTaken = true
 	return text
@@ -9701,6 +9703,9 @@ func stat_value(key: String) -> int:
 	var m: Dictionary = Game.meta.v2
 	if key == "pets":
 		return int(m.get("pets", 0))
+	# zdjęcia i przejechane przystanki gra liczy na całą grę od początku (meta.stats)
+	if key == "photos" or key == "stations":
+		return int(Game.meta.stats.get(key, 0))
 	var st = m.get("stats", {})
 	return int(st.get(key, 0)) if typeof(st) == TYPE_DICTIONARY else 0
 
@@ -9724,6 +9729,12 @@ func achv_check() -> void:
 		if stat != "" and need > 0 and stat_value(stat) >= need:
 			m.achv[id] = true
 			_ev("achievement", {"id": String(id), "hidden": true})
+
+
+## Ile osiągnięć jest w grze. Autorka (30 grudnia): Kolekcja nie zdradza, jakie są; niezdobyte to puste pola.
+func achievements_total() -> int:
+	var defs = Data.v2.get("achievements", {})
+	return defs.keys().filter(func(k): return String(k) != "_").size() if typeof(defs) == TYPE_DICTIONARY else 0
 
 
 ## Zdobyte osiągnięcia do Kolekcji w menu: [{id, name}], w kolejności z v2_rules.

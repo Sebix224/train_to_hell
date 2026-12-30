@@ -948,6 +948,17 @@ func _main_tour() -> void:
 	main._hud_open("cabinet")
 	await _wait(0.3)
 	await shot("apteczka_masc_kwiat")
+	# autorka (30 grudnia): bandaż i odkażacz razem opatrują zadrapania
+	Cond.scratch_add(2)
+	Ext._inv_add("bandaz", 2)
+	Ext._inv_add("odkazacz", 1)
+	main._hud_open("cabinet")
+	await _wait(0.4)
+	await shot("apteczka_opatrunek")
+	check(_has_text(main, "Bandaż i odkażacz") and Cond.dress_ok(), "opatrunek w apteczce")
+	Ext._inv_take("bandaz", 2)
+	Ext._inv_take("odkazacz", 1)
+	Cond.scratch_add(-2)
 	hud.close()
 	Game.run.phase = "travel"
 	Cond.go("toaleta")
@@ -1198,7 +1209,7 @@ func _p7_tour(main) -> void:
 		nb.emit_signal("pressed")
 	main.close_dialog()
 	check(r.v2.get("paxLog", {}).has(str(int(p1.id))), "wpis w dzienniku po przycisku")
-	# kłamca w prośbie: oddane przepada, notes sam zaznacza kłamcę
+	# kłamca w prośbie: oddane przepada, a gra nie mówi, że to kłamca (autorka, 30 grudnia)
 	var p2: Dictionary = r.passengers[3]
 	p2.need = {"item": "pieniadze", "n": 5, "t": 40.0, "lie": true}
 	r.items.pieniadze = 100.0
@@ -1207,7 +1218,7 @@ func _p7_tour(main) -> void:
 	main._dialog_pick("give")
 	await _wait(0.2)
 	main.close_dialog()
-	check(bool(p2.marks.get("liar", false)) and p2.need == null, "kłamca złapany i zaznaczony w notesie")
+	check(not bool(p2.get("marks", {}).get("liar", false)) and p2.need == null, "kłamca dostał rzecz, bez znaku w notesie")
 	Cond.pax_mark(int(p1.id), "traitor")
 	main.hud.open_journal("pasazerowie")
 	await _wait(0.5)
@@ -1472,7 +1483,8 @@ func _p7_tour(main) -> void:
 				Game.meta.v2.mKnown.erase(mid)
 	var n0: int = r.passengers.size()
 	check(not Cond.throw_off(int(r.passengers[10].id)).size() > 0, "nie da się wyrzucić kogoś bez oznaczenia")
-	check(not Cond.throw_off(int(p2.id)).is_empty() and r.passengers.size() == n0 - 1, "wyrzucenie kłamcy z notesu")
+	Cond.pax_mark(int(p2.id), "liar")
+	check(not Cond.throw_off(int(p2.id)).is_empty() and r.passengers.size() == n0 - 1, "wyrzucenie kogoś zaznaczonego w notesie")
 	# dioda kasownika
 	main.set_tab("wagon")
 	var p3: Dictionary = r.passengers[4]

@@ -695,15 +695,6 @@
     "sprezyny": 8,
     "kable": 4
    }
-  },
-  {
-   "id": "film",
-   "name": "Klisza",
-   "cost": {
-    "kartki": 35,
-    "kable": 4,
-    "pieniadze": 15
-   }
   }
  ],
  "metaUpgrades": [
@@ -5851,13 +5842,11 @@
    "Mam dziecko w Brass Alley. To dla dziecka. Naprawdę.",
    "Zapłacę, jak tylko to wszystko się skończy.",
    "Nikogo innego nie mogę o to zapytać.",
-   "Mówili, że tobie można zaufać. Nie pamiętam kto.",
    "Nie wysiądę bez tego, jeśli kiedyś przyjdzie mi wysiąść.",
    "To głupie, wiem. Mimo to proszę.",
    "Zwrócę. Mam to zapisane w notesie, którego nie mam.",
    "Moja stacja zaraz. Albo za rok. Wolę się przygotować.",
    "Zimno tu, a ja nie pamiętam już, jak to jest inaczej.",
-   "Daj, a powiem ci coś, czego nie wie demon.",
    "Jeszcze tylko to jedno i będzie dobrze.",
    "Patrzysz jak ktoś, kto ma zapas."
   ]

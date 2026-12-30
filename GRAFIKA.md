@@ -235,6 +235,8 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
 - [ ] **33. Mina i ruch postaci**
   - Autorka robi to sama po zbudowaniu całej gry. Tu tylko przygotowujemy miejsce: klatki i nazwy plików.
 
+- [ ] **Ekran „Licencje” w Ustawieniach** (autorka, 30 grudnia: pamiętać o tym przy zmianie grafiki): pełne teksty licencji Godota, części silnika i fontów (`data/licenses.json`, `NAPISY.md`).
+
 ## 4a. Technika (dla Claude'a)
 
 **Gdzie jest teraz grafika (rysowana w kodzie)**

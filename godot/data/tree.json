@@ -256,7 +256,7 @@
    "id": "v_drone",
    "branch": "pociag",
    "name": "Dron zwiadowczy",
-   "desc": "Zwiad następnych stacji: +1 stacja zasięgu i +15% dokładności za poziom.",
+   "desc": "Zwiad następnych przystanków: +1 przystanek zasięgu i +15% dokładności za poziom.",
    "base": 18,
    "growth": 1.9,
    "max": 5
@@ -307,7 +307,7 @@
    "id": "v_classes",
    "branch": "pasazerowie",
    "name": "Specjaliści",
-   "desc": "+12% szans, że nowy pasażer ma fach (inżynier, biochemik, historyk, lekarz, podróżnik, łowca...).",
+   "desc": "+12% szans, że nowy pasażer ma fach.",
    "base": 10,
    "growth": 1.7,
    "max": 5
@@ -473,7 +473,7 @@
    "id": "v_dice",
    "branch": "los",
    "name": "Szczęśliwe oczka",
-   "desc": "Większa szansa na dobry rzut kośćmi: niższa danina i mniej słabych k6 w kartach.",
+   "desc": "Większa szansa na dobry rzut kośćmi.",
    "base": 12,
    "growth": 1.8,
    "max": 5

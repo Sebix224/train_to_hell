@@ -4,9 +4,9 @@ Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a
 
 ## Teraz napisz te 3
 
-1. **Kłamstwa gapowiczów (3–5 zdań).** Gapowicz to ktoś, kto wsiadł i nie oddał sekundy. Propozycja Claude'a (czeka na twoje „tak”): kłamie, że już oddał albo że ktoś oddał za niego, a kasownik świeci na czerwono, więc gracz może się domyślić. Mają pasować i do kobiety, i do mężczyzny. Wzór: „Sekunda już oddana, przy drzwiach.”
-2. **Monitor w pokoju konduktora (3 rzeczy).** Ekran, na który gracz patrzy na dłuższym postoju. Jedna rzecz to nagłówek i 1–3 krótkie zdania.
-3. **Pytanie o zmarłego z 1. testu.** Gracz pyta pasażerów o osobę, która umarła przy pierwszym teście demona. Potrzebne: napis na przycisku, 2–3 szepty, że coś jest nie tak z tamtą kobietą, i 2–3 razy „nic nie wiem” twoimi słowami.
+1. **Monitor w pokoju konduktora (3 rzeczy).** Ekran, na który gracz patrzy na dłuższym postoju. Jedna rzecz to nagłówek i 1–3 krótkie zdania.
+2. **Zdania pasażerów z wersji 0.1.** Przeczytaj `PRZEGLAD.md` i napisz numery do wyrzucenia.
+3. **Pytanie o zmarłego z 1. testu.** Najpierw decyzja, czy w ogóle ma być (rada Claude'a: nie).
 
 Wzór jest tylko po to, żeby było widać, o co chodzi; nie ma go w grze. Reszta listy niżej poczeka.
 
@@ -25,10 +25,10 @@ Gotowe 25 grudnia (w grze): 3 rozmowy w tle, 3 zdania zaufania, 9 zdań obłąka
 
 **2. Gapowicze**
 - Kiedy: od 1. życia, w czasie jazdy, gdy ktoś nie ma biletu albo gdy kasownik zaświeci na czerwono. Gracz słyszy historię i wybiera: przepuścić albo wyrzucić.
-- Co napisać: co mówi gapowicz (1–2 krótkie zdania, tak, żeby pasowały i do kobiety, i do mężczyzny, np. „wsiadło się”) i czy to prawda, czy kłamstwo (gracz tego nie widzi).
-- Ile: ile chcesz, najbardziej brakuje kłamstw.
+- Co napisać: co mówi gapowicz (1–2 krótkie zdania, tak, żeby pasowały i do kobiety, i do mężczyzny, np. „wsiadło się”). Wszyscy mówią prawdę (autorka, 30 grudnia: „Wyrzuć kłamstwa”).
+- Ile: ile chcesz.
 - Wzór: brak.
-- Teraz w grze: 14 historii. Tylko 3 z nich to kłamstwa i wszystkie trzy są o Bone Station, więc kłamcę łatwo poznać. 26 innych historii wyłączono, bo przeczyły fabule.
+- Teraz w grze: 11 historii, wszystkie prawdziwe.
 
 **3. Banknoty**
 - Kiedy: od 1. życia. Banknot leży na podłodze wagonu albo na peronie i gracz musi go kliknąć (razem 100).

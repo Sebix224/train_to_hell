@@ -195,18 +195,15 @@ func bot_ext() -> void:
 		if int(p.wagon) != Cond.wagon():
 			continue
 		if p.stow != null and Rng.chance(react):
-			var honest: bool = true
-			for st in Data.x.c.get("stowaways", []):
-				if st.id == p.stow:
-					honest = st.honest
-			var guess_right := Rng.chance(0.65)
-			Ext.judge(p.id, honest == guess_right)
+			Ext.judge(p.id, Rng.chance(0.65))
 			xstats.stow += 1
 		if (int(p.drunk) != 0 or int(p.fight) != 0) and Rng.chance(react):
 			Ext.click_incident(p.id, 0, 0)
 			xstats.inc += 1
-		if p.traitorHint:
-			Ext.accuse(p.id)
+	# nie wiadomo, kto jest zdrajcą: raz na przystanek bot zgaduje, czasem trafnie
+	if Ext.accuse_ok() and not r.passengers.is_empty() and Rng.chance(react * 0.2):
+		var tr: Array = r.passengers.filter(func(q): return bool(q.traitor))
+		Ext.accuse((Rng.pick(tr) if not tr.is_empty() and Rng.chance(0.4) else Rng.pick(r.passengers)).id)
 	for k in x.kids.duplicate():
 		if not k.sat and Rng.chance(react):
 			Ext.click_kid(k.id, 0, 0)

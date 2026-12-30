@@ -1393,15 +1393,14 @@ func _run_all() -> void:
 	_tick(1.5)
 	ok(not bool(r.x.window.open), "i zamyka, gdy coś nadciąga")
 
-	# --- Barmańskie oko
+	# --- Gapowicz: autorka (30 grudnia): bez kłamstw i bez przeczucia, kto kłamie
 	_fresh()
 	r = Game.run
 	var gp: Dictionary = r.passengers[0]
 	var stories: Array = Data.x.c.get("stowaways", [])
 	gp.stow = stories[0].id
 	var st1 := Ext.stow_story(gp.id)
-	ok(String(st1.get("hunch", "")) != "", "przeczucie przy gapowiczu")
-	ok(Ext.stow_story(gp.id).hunch == st1.hunch, "przeczucie stałe dla gapowicza")
+	ok(String(st1.get("story", "")) != "" and not st1.has("hunch"), "gapowicz ma historię, bez przeczucia")
 
 	# --- Drzewko
 	Game.meta = Game.new_meta()
@@ -1526,8 +1525,7 @@ func _prompt7() -> void:
 	var q: Dictionary = r.passengers[1]
 	q.need = {"item": "pieniadze", "n": 3, "t": 40.0, "lie": true}
 	r.items.pieniadze = 50.0
-	ok(Game.give_need(q.id) and bool(q.marks.get("liar", false)) and q.need == null, "P7: kłamca dostaje i trafia do notesu")
-	ok(int(Game.meta.v2.get("liarJobs", {}).get(String(q.job), 0)) >= 1 and Cond.liar_pattern() != "", "P7: wzór kłamców (fach) zapamiętany")
+	ok(Game.give_need(q.id) and not bool(q.get("marks", {}).get("liar", false)) and not q.has("liarKnown") and q.need == null and not Game.meta.v2.has("liarJobs"), "Autorka (30 grudnia): kłamca dostaje, a gra nie mówi, że kłamał")
 	# zdrajcy: najwyżej 6
 	for pp in r.passengers.slice(0, 6):
 		pp.traitor = true

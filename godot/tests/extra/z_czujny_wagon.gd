@@ -17,11 +17,10 @@ func run(t) -> void:
 	Game.run.pet = null
 	var p: Dictionary = Game.run.passengers[0]
 	p.traitor = true
-	p.traitorHint = false
 	# poziom 10: szansa 100%, że zdrajca zrezygnuje z ataku (do traitor_attack i śladu w ogóle nie dochodzi)
 	var acts := int(p.get("trActs", 0))
 	for i in 20:
 		Ext._traitor_act()
-	t.ok(not bool(p.get("traitorHint", false)) and int(p.get("trActs", 0)) == acts,
+	t.ok(int(p.get("trActs", 0)) == acts,
 		"Czujny wagon: zdrajca rezygnuje z ataku, ale nie jest oznaczany po cichu (ślad zostaje możliwy)")
 	Game.meta.upgrades.erase("v_traitors")

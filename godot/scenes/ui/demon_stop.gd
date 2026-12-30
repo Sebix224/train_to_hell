@@ -53,15 +53,15 @@ func _ready() -> void:
 
 
 ## Prompt 32: demon siedzi na dwóch przystankach (Stacja Kości i Zapomniane Akty); tablica pokazuje bieżący.
-var _sign := "STACJA KOŚCI"
+var _sign := "BONE STATION"
 
 
 func _stop_sign() -> String:
 	var r = Game.run
 	if r == null:
-		return "STACJA KOŚCI"
+		return "BONE STATION"
 	var st: Dictionary = Data.station_at(int(r.station))
-	return String(st.get("name", "Stacja Kości")).to_upper() if String(st.get("kind", "")) == "demon" else "STACJA KOŚCI"
+	return String(st.get("name", "Bone Station")).to_upper() if String(st.get("kind", "")) == "demon" else "BONE STATION"
 
 
 func set_state(p: String, m: String, o: String) -> void:

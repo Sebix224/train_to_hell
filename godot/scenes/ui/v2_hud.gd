@@ -288,7 +288,7 @@ func _build_right() -> void:
 	_quick = K.flow(3, 3)
 	_q_journal = V.hbtn("Dziennik", func(): open("journal"), "Dziennik [P]")
 	_q_notes = V.hbtn("Kartki", func(): open("notes"), "Znalezione kartki")
-	_q_drone = V.hbtn("Dron", func(): open("drone"), "Zwiad następnych stacji")
+	_q_drone = V.hbtn("Dron", func(): open("drone"), "Zwiad następnych przystanków")
 	_q_trade = V.hbtn("Handlarz", func(): open("trade"), "Handlarz jest na tym postoju")
 	for b in [_q_journal, _q_notes, _q_drone, _q_trade]:
 		_quick.add_child(b)
@@ -1715,8 +1715,6 @@ func _journal_view(rf: Callable) -> Control:
 				var fashion := str(Data.story.get("factionFashion", {}).get(str(f.get("id", "")), ""))
 				if fashion != "":
 					lines.append(fashion)
-				if int(f.get("liars", 0)) > 0:
-					lines.append("Kłamcy: %d." % int(f.liars))
 				if int(f.get("traitors", 0)) > 0:
 					lines.append("Zdrajcy: %d." % int(f.traitors))
 				items.append(_jpage(str(f.get("name", "")), " ".join(lines)))

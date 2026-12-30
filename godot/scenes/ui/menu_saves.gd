@@ -66,7 +66,7 @@ func _row(s: Dictionary, last: int) -> Control:
 			line1 = "Ciąg dalszy nastąpi"
 		elif bool(sm.get("inRun", false)):
 			# numer przystanku z rozkładu (Save.slots: stop), jak w pauzie; bez niego dawny licznik
-			line1 = "Stacja %d · podróż %d · cykl %d" % [int(sm.get("stop", sm.get("station", 0))), int(sm.get("journey", 0)), int(sm.get("cycle", 0))]
+			line1 = "Przystanek %d · podróż %d · cykl %d" % [int(sm.get("stop", sm.get("station", 0))), int(sm.get("journey", 0)), int(sm.get("cycle", 0))]
 		else:
 			line1 = "Między pętlami"
 		# „najdalej: stacja” pokazywało licznik przejechanych przystanków (po kilku godzinach np. 37), nie przystanek: usunięte

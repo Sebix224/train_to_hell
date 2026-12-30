@@ -186,14 +186,14 @@ func _stop_numbers(t) -> void:
 	r.phase = "stop"
 	Cond._drone_compute()
 	var node: Control = S.drone()
-	var want := "Stacja %d · " % Data.stop_no(41)
+	var want := "Przystanek %d · " % Data.stop_no(41)
 	var tx := _texts(node)
-	t.ok(tx.any(func(s): return String(s).begins_with(want)) and not tx.any(func(s): return String(s).begins_with("Stacja 41 ")), "Raport drona: %s, nie licznik 41" % want)
+	t.ok(tx.any(func(s): return String(s).begins_with(want)) and not tx.any(func(s): return String(s).begins_with("Przystanek 41 ")), "Raport drona: %s, nie licznik 41" % want)
 	node.free()
 	r.station = 42
 	node = S.drone()
 	tx = _texts(node)
-	t.ok(tx.any(func(s): return String(s).contains("stacji %d." % Data.stop_no(40))), "Raport drona sprzed kilku przystanków: numer z rozkładu (%d)" % Data.stop_no(40))
+	t.ok(tx.any(func(s): return String(s).contains("przystanku %d." % Data.stop_no(40))), "Raport drona sprzed kilku przystanków: numer z rozkładu (%d)" % Data.stop_no(40))
 	node.free()
 
 

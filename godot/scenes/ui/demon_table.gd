@@ -597,7 +597,7 @@ func render() -> void:
 	if wide != _wide:
 		_wide = wide
 		_fit()
-	_meta.text = "Stacja %d · %s" % [Data.stop_no(int(r.station)), Demon.speaker()]
+	_meta.text = "Przystanek %d · %s" % [Data.stop_no(int(r.station)), Demon.speaker()]
 	_render_hp()
 	# życie 0: przy stole mówi tylko konduktor („Czy muszę to robić?”, „Dlaczego mnie wybrałeś?”)
 	if who == "" and say != "" and str(d.get("lineWho", "")) == "player" and say == str(d.get("line", "")):
