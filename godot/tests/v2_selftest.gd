@@ -2579,8 +2579,11 @@ func _prompt9() -> void:
 	Ext.to_cards(two)
 	Demon.st().hp = 950.0
 	var ea: Dictionary = Demon.eat_card()
-	ok(Ext.deck().size() == 1 and int(ea.get("heal", 0)) == 120 and Demon.hp() > 1000.0, "P9: faza 1: zjada jedną postać i dodaje sobie życia ponad 1000")
+	ok(Ext.deck().size() == 1 and int(ea.get("heal", 0)) == 60 and Demon.hp() > 1000.0, "P9: faza 1: zjada jedną postać i dodaje sobie życia ponad 1000")
 	ok(Demon.on_tribute(two) > 0, "P9: oddani ludzie też go leczą")
+	Demon.st().hp = 1000.0
+	var big: Dictionary = Demon.card_hit(100000.0, 1500.0)
+	ok(not bool(big.reform) and int(Demon.hp()) == 500, "P9: jedna karta zabiera najwyżej 500")
 	Demon.st().hp = 5.0
 	var hit: Dictionary = Demon.card_hit(100000.0, 1500.0)
 	ok(bool(hit.reform) and Demon.hp() > 0.0, "P9: przy zerze rozpada się w dym i wraca (nie umiera)")

@@ -93,7 +93,7 @@ func eat_card() -> Dictionary:
 		return {}
 	var c: Dictionary = Rng.pick(deck)
 	deck.erase(c)
-	var got := _heal(float(_rule("eatHeal", 120.0)), true)
+	var got := _heal(float(_rule("eatHeal", 60.0)), true)
 	return {"name": String(c.get("name", "")), "heal": int(round(got))}
 
 
@@ -103,7 +103,7 @@ func eat_given(given: Array) -> Dictionary:
 	if given.is_empty():
 		return {}
 	var p: Dictionary = Rng.pick(given)
-	var got := _heal(float(_rule("eatHeal", 120.0)), true) if hp_visible() else 0.0
+	var got := _heal(float(_rule("eatHeal", 60.0)), true) if hp_visible() else 0.0
 	return {"name": String(p.get("name", "")), "heal": int(round(got))}
 
 
@@ -111,16 +111,17 @@ func eat_given(given: Array) -> Dictionary:
 func on_tribute(given: Array) -> int:
 	if not hp_visible() or given.is_empty():
 		return 0
-	return int(round(_heal(float(_rule("paxHeal", 60.0)) * given.size(), true)))
+	return int(round(_heal(float(_rule("paxHeal", 3.0)) * given.size(), true)))
 
 
-## Karta zadaje obrażenia. Przy zerze demon rozpada się w dym i składa z powrotem:
+## Karta zadaje obrażenia (najwyżej hitMax, żeby nie padał od jednej karty). Liczby (autorka, 31 grudnia): pierwszy raz
+## spada do zera ok. 4.–5. życia; gracz ma myśleć, że go zabija, a gra kończy się inaczej. Przy zerze demon rozpada się w dym i składa z powrotem:
 ## z ludzi z talii i z zebranych sekund. Nie umiera nigdy.
 func card_hit(dmg: float, value: float) -> Dictionary:
 	if not hp_visible() or dmg <= 0.0:
 		return {"hp": 0}
 	var dm := st()
-	var n := int(round(dmg / maxf(1.0, value) * float(_rule("cardHp", 100.0))))
+	var n := mini(int(_rule("hitMax", 500)), int(round(dmg / maxf(1.0, value) * float(_rule("cardHp", 600.0)))))
 	dm.hp = float(dm.hp) - n
 	var out := {"hp": n, "reform": false}
 	if float(dm.hp) <= 0.0:

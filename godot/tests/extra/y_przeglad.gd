@@ -222,11 +222,26 @@ func _new_room(t) -> void:
 			body += 1 if it in ["reka", "noga", "organ"] else 0
 			Cond._give(it, 1)
 		if i % 20 == 19:
-			for k in Data.v2.newRoom.things.keys() + Data.v2.newRoom.body.keys():
-				t.ok(Cond._have_n(k) <= maxf(float(Data.v2.newRoom.things.get(k, 0)), float(Data.v2.newRoom.body.get(k, 0))) or k in ["film"], "Nowe pomieszczenie: nie za dużo: %s" % k)
+			for k in Data.v2.newRoom.things.keys() + Data.v2.newRoom.body.keys() + Data.v2.newRoom.random:
+				if not Data.v2.newRoom.random.has(k):
+					t.ok(Cond._have_n(k) <= maxf(float(Data.v2.newRoom.things.get(k, 0)), float(Data.v2.newRoom.body.get(k, 0))) or k in ["film"], "Nowe pomieszczenie: nie za dużo: %s" % k)
 				while Cond._have_n(k) >= 1.0:
 					Cond._take_n(k, 1)
 	t.ok(n > 200 and body > 5 and body * 2 < n, "Nowe pomieszczenie: głównie inne rzeczy (%d z %d to części ciała)" % [body, n])
+	# losowe rzeczy: także to, czego konduktor ma już dużo; każda istnieje w grze i ma obrazek
+	var rnd: Array = Data.v2.newRoom.random
+	for k in rnd:
+		t.ok(Data.items.has(k) or Data.x.items.has(k), "Nowe pomieszczenie: %s jest w grze" % k)
+		if Data.items.has(k):
+			Game.run.items[k] = 50
+	var many := {}
+	for i in 300:
+		v.pickups.clear()
+		many[Cond.new_room_spawn()] = true
+	t.ok(rnd.filter(func(k): return Data.items.has(k) and many.has(k)).size() > 15, "Nowe pomieszczenie: pojawia się też to, czego konduktor ma dużo")
+	for k in rnd:
+		if Data.items.has(k):
+			Game.run.items[k] = 0
 	# prawdziwa ręka zamiast utraconej
 	r.body.lewa_reka = "lost"
 	Ext.on_body_taken("lewa_reka")

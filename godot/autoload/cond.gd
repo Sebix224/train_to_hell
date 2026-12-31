@@ -4847,7 +4847,8 @@ func _tick_new_room(dt: float) -> void:
 		new_room_spawn()
 
 
-## Coś nagle się pojawia: tylko to, czego konduktor ma mało, najwyżej newRoom.max rzeczy naraz.
+## Coś nagle się pojawia, najwyżej newRoom.max rzeczy naraz: czasem część ciała, poza tym raz coś całkiem losowego
+## (także to, czego konduktor ma dużo; autorka, 31 grudnia), raz coś, czego ma mało. Dwie takie same losowe nie leżą naraz.
 func new_room_spawn() -> String:
 	var v: Dictionary = Game.run.v2
 	var lying := {}
@@ -4861,7 +4862,17 @@ func new_room_spawn() -> String:
 	if n >= int(_rule(["newRoom", "max"], 3)) or spots.is_empty():
 		return ""
 	var item := ""
-	for key in (["body", "things"] if Rng.chance(float(_rule(["newRoom", "bodyChance"], 0.2))) else ["things"]):
+	var keys := ["things", "random"]
+	if Rng.chance(float(_rule(["newRoom", "bodyChance"], 0.2))):
+		keys = ["body", "things", "random"]
+	elif Rng.chance(float(_rule(["newRoom", "randomChance"], 0.5))):
+		keys = ["random"]
+	for key in keys:
+		if key == "random":
+			var any: Array = _rule(["newRoom", "random"], []).filter(func(k): return not lying.has(String(k)))
+			if not any.is_empty():
+				item = String(Rng.pick(any))
+			break
 		var lim: Dictionary = _rule(["newRoom", key], {})
 		var ids := lim.keys().filter(func(k): return _have_n(k) + float(lying.get(k, 0)) < float(lim[k]) and (k != "film" or _have_n("aparat") >= 1.0))
 		if not ids.is_empty():
