@@ -1550,6 +1550,10 @@ func _on_stage_clicked(hit: Dictionary, logical: Vector2) -> void:
 			_hud_open("mirror")
 		"monitor":
 			_hud_open("monitor")
+		"table":
+			ov.show_wish()
+		"cell":
+			do_interrogate(hit.get("id"))
 		"cabinet":
 			Cond.curio_try("cabinet")
 			_hud_open("cabinet")
@@ -1833,6 +1837,12 @@ func do_interrogate(id) -> void:
 		var fr: Dictionary = Data.find_by_id(Data.story.fragments, str(res.frag))
 		if not fr.is_empty():
 			text += "\n\n" + "\n".join(fr.get("lines", []))
+	elif Cond.location() == "cela":
+		# autorka (1 stycznia): do zdrajców idzie się porozmawiać; zwykła kwestia na dole ekranu
+		for c in Game.run.x.get("prison", []):
+			if c.id == id:
+				show_speech({"who": str(c.get("name", "")), "text": text, "kind": "pax"})
+		return
 	ov.show_note("Przesłuchanie", text, true)
 
 

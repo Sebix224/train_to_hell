@@ -1705,7 +1705,7 @@ func play_card(cid) -> Dictionary:
 	var need_before := int(d.need)
 	x.cardPool = maxf(0.0, float(x.cardPool) - dmg)
 	var need_after := mini(need_before, int(ceil(float(x.cardPool) / _value() - 0.0001)))
-	# Prompt 9: karta rani też demona. Przy zerze rozpada się w dym i składa z powrotem, a danina przepada.
+	# Prompt 9: karta rani też demona. Przy 35% życia zjada ludzi i wraca do 9027, a danina przepada.
 	var hit: Dictionary = Demon.card_hit(float(dmg), _value())
 	if bool(hit.get("reform", false)):
 		need_after = 0
@@ -1735,6 +1735,7 @@ func play_card(cid) -> Dictionary:
 		"first": first, "ageBefore": age_before, "ageAfter": int(card.age), "pt": pt, "mult": mult, "dmg": dmg,
 		"needBefore": need_before, "needAfter": need_after, "died": died, "why": why, "extra": fate.id == "echo", "lines": lines,
 		"hpDmg": int(hit.get("hp", 0)), "reform": bool(hit.get("reform", false)), "reformEaten": hit.get("eaten", []),
+		"hpBefore": float(hit.get("before", 0.0)), "hpLow": float(hit.get("low", 0.0)),
 		"demonElem": de, "combo": combo,
 	}
 	_ev("card", res)

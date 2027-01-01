@@ -798,8 +798,13 @@ func _main_tour() -> void:
 		var tk = main.get("_ticker")
 		var tk_n: int = tk.get_child_count() if tk != null else 0
 		var tk_last := String(tk.get_child(tk_n - 1).text) if tk_n > 0 else ""
+		# autoklik w tej chwili nie kasuje (jego napis w pasku nie ma nic wspólnego z banknotem)
+		var bn_auto: bool = bool(Game.run.v2.auto.on)
+		Game.run.v2.auto.on = false
+		Game.run.v2.punching = []
 		main._on_stage_clicked(bhit, Vector2(300, 400))
 		await _wait(0.1)
+		Game.run.v2.auto.on = bn_auto
 		check(Cond.banknote_count() == bn_before + 1, "main: kliknięty banknot w kolekcji")
 		var tk_n2: int = tk.get_child_count() if tk != null else 0
 		var tk_last2 := String(tk.get_child(tk_n2 - 1).text) if tk_n2 > 0 else ""
@@ -1020,6 +1025,40 @@ func _new_room_tour(main) -> void:
 	check(Cond.location() == "nowe" and Cond.new_room_pool() and Cond.pickups_here().size() == 3, "nowe pomieszczenie z bilardem")
 	for q in Cond.pickups_here():
 		Cond.collect_pickup(q.id)
+	# zapiski i dwa zdjęcia pokoju
+	Game.run.items.kartki = 3
+	main._on_stage_clicked({"type": "table"}, Vector2(240, 190))
+	await _wait(0.3)
+	var ed = main._overlay.find_child("WishText", true, false)
+	check(ed != null, "zapiski: kartka do pisania")
+	if ed != null:
+		ed.text = "potrzebuję igły"
+	await shot("nowe_kartka")
+	if ed != null:
+		ed.text_submitted.emit(ed.text)
+	await _wait(0.3)
+	check(String(Cond.wish().get("item", "")) == "igla", "zapiski: kartka zostaje na bilardzie")
+	Game.run.v2.pickups.append({"id": Game.next_uid(), "where": "nowe", "kind": "photo", "curio": "c_p1", "spot": 1})
+	Game.run.x.prison = [{"id": 9921, "name": Game.run.passengers[0].name, "look": Game.run.passengers[0].look, "from": "", "asked": -1}]
+	Game.run.train["wiezienie"] = {"level": 2, "broken": false}
+	await _wait(0.4)
+	await shot("nowe_kartka_lezy")
+	for id in ["c_p1", "c_p2"]:
+		main._on_v2_talk("curio", {"id": id, "form": "zdjecie", "title": "", "text": "", "date": "", "face": {}, "art": "lodowka1" if id == "c_p1" else "lodowka2"})
+		await _wait(0.3)
+		await shot("nowe_zdjecie_%s" % id)
+		main.hide_overlay()
+	Cond.door(1)
+	await _wait(0.4)
+	check(Cond.location() == "cela", "więzienie za nowym pomieszczeniem")
+	main._on_stage_clicked({"type": "cell", "id": 9921}, Vector2(80, 100))
+	await _wait(0.3)
+	await shot("wiezienie")
+	Game.run.x.prison = []
+	Game.run.train.erase("wiezienie")
+	Game.run.v2.erase("wish")
+	Game.run.v2.pickups.clear()
+	Cond.go("nowe")
 	var arm0 = Game.run.body.lewa_reka
 	Game.run.body.lewa_reka = "lost"
 	main.set_tab("body")
@@ -1548,7 +1587,7 @@ func _p7_tour(main) -> void:
 	p3.toWork = false   # Prompt 32: wraca z pracy do domu
 	r.v2.auto.on = false
 	r.v2.punching = []
-	check(Cond.punch_start(int(p3.id)), "kasowanie biletu z żółtą diodą")
+	check(Cond.punch_start(int(p3.id)), "kasowanie biletu z żółtą diodą (%s)" % _why(p3))
 	for e in r.v2.punching:
 		if int(e.pid) == int(p3.id):
 			e.t = float(e.dur) * 0.5
@@ -1964,7 +2003,7 @@ func _p8_tour(main) -> void:
 			await _wait(0.3)
 			await shot("p8_podroznik_zabral")
 		else:
-			check(Cond.curse_n() > 0, "kara: podróżnik mówi liczbę")
+			check(Cond.curse_n() > 0, "kara: podróżnik mówi liczbę (%s, etap %s)" % [_why(dp), String(o.stage)])
 		main.close_dialog()
 	r.v2.curse = {"n": 2, "name": "x"}
 	main.clear_log()
@@ -2299,7 +2338,7 @@ func _p11_tour(main) -> void:
 	await _wait(0.6)
 	if main.overlay_visible():
 		main.hide_overlay()
-	check(int(r.station) == 3 and main.find_child("PetName", true, false) == null, "P11: na 3. przystanku okno imienia dopiero po biletach")
+	check(int(r.station) == 3 and main.find_child("PetName", true, false) == null, "P11: na 3. przystanku okno imienia dopiero po biletach (przystanek %d, %s, bilety %d)" % [int(r.station), _why({}), r.passengers.filter(func(p): return bool(p.get("ticket", false))).size()])
 	# losowy atak zdrajcy (piasek w kasowniku, zabrane zwierzę) nie może trafić w ten fragment wycieczki
 	for p in r.passengers:
 		p.traitor = false
@@ -2728,3 +2767,10 @@ func _odklejenie(main) -> void:
 	Data.story.memoryScenes = keep
 	Data.v2.drift.chance = ch
 	Game.meta.v2.memSeen = []
+
+
+## Stan gry do komunikatu błędu: dlaczego konduktor nie mógł czegoś zrobić.
+func _why(p: Dictionary) -> String:
+	var r = Game.run
+	return "faza %s, omdlenie %s, scena %s, sen %s, miejsce %s, wagon %d/%d, bilet %s, kasuje %d/%d" % [String(r.phase), String(r.v2.faint.state), str(Cond.scene_active()),
+		str(Cond.sleeping()), Cond.location(), int(p.get("wagon", 0)), int(r.v2.wagon), str(p.get("ticket", false)), r.v2.punching.size(), Cond.punch_slots()]

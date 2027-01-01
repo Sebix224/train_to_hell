@@ -240,7 +240,7 @@ func frame(dt: float, view: Dictionary, workers: Dictionary) -> void:
 		_look_key = key
 		_look_reset()
 	loc = String(v2.get("location", "wagon"))
-	if not loc in ["wagon", "pokoj", "toaleta", "nowe"]:
+	if not loc in ["wagon", "pokoj", "toaleta", "nowe", "cela"]:
 		loc = "wagon"
 	wagon_i = int(v2.get("wagon", 0))
 	wagons_n = maxi(1, int(v2.get("wagons", 1)))
@@ -342,7 +342,17 @@ func pick(p: Vector2) -> Dictionary:
 		return _pick_toilet(p)
 	if loc == "nowe":
 		var th := _pick_pickup(p, false)
-		return th if not th.is_empty() else _pick_new_door(p)
+		if not th.is_empty():
+			return th
+		# bez podpowiedzi: nic się nie podświetla (zapiski odkrywa się samemu)
+		if Art.NEW_TABLE.has_point(p) and Cond.wish_ok():
+			return {"type": "table"}
+		return _pick_new_door(p)
+	if loc == "cela":
+		for i in _cells().size():
+			if _cell_rect(i).has_point(p) and not _cells()[i].is_empty():
+				return {"type": "cell", "id": _cells()[i].id}
+		return _pick_new_door(p)
 	var kid: int = life.pick_kid(p)
 	if kid >= 0:
 		return {"type": "kid", "id": kid}
@@ -801,6 +811,9 @@ func _draw_in(ci: CanvasItem) -> void:
 	if loc == "nowe":
 		_draw_new(ci)
 		return
+	if loc == "cela":
+		_draw_cell(ci)
+		return
 	ci.draw_texture(art.interior, Vector2.ZERO)
 	var off := floori(fmod(scroll * 1.8, 18.0))
 	var x := -off
@@ -1111,6 +1124,10 @@ func hit_rect(hit: Dictionary) -> Rect2:
 			for k in life.kids():
 				if int(k.get("id", 0)) == id:
 					return Rect2(life.kid_x(k) - 7, life.kid_feet(k) - 19, 14, 20)
+		"cell":
+			for i in _cells().size():
+				if int(_cells()[i].get("id", -1)) == id:
+					return _cell_rect(i)
 		"exclaim":
 			var e = crowd.entry(id)
 			if e != null:
@@ -1423,6 +1440,8 @@ func _dest_label(d: Dictionary) -> String:
 			return "TOALETA"
 		"pokoj":
 			return "POKÓJ"
+		"cela":
+			return "WIĘZIENIE"
 	return ""
 
 
@@ -1437,7 +1456,11 @@ func _door_dest(side: int) -> Dictionary:
 				return {"type": t, "to": "nowe"} if Cond.new_room_open() else {}
 			return {"type": t, "to": "wagon", "wagon": wagons_n - 1}
 		"nowe":
-			return {} if side > 0 else {"type": t, "to": "toaleta"}
+			if side > 0:
+				return {"type": t, "to": "cela"} if Cond.cell_open() else {}
+			return {"type": t, "to": "toaleta"}
+		"cela":
+			return {} if side > 0 else {"type": t, "to": "nowe"}
 	if side > 0:
 		return {"type": t, "to": "wagon", "wagon": wagon_i + 1} if wagon_i + 1 < wagons_n else {"type": t, "to": "toaleta"}
 	return {"type": t, "to": "wagon", "wagon": wagon_i - 1} if wagon_i > 0 else {"type": t, "to": "pokoj"}
@@ -1808,10 +1831,54 @@ func _draw_new(ci: CanvasItem) -> void:
 	ci.draw_texture(art.nowe, Vector2.ZERO)
 	if Cond.new_room_pool():
 		ci.draw_texture(art.bilard, Vector2.ZERO)
+	if Cond.cell_open():
+		ci.draw_texture(art.nowe_drzwi, Vector2.ZERO)
+	if not Cond.wish().is_empty():
+		_draw_paper(ci, Art.NEW_PAPER, 4)
 	for pu in _pickups(false):
 		var q := _pickup_pos(pu, false)
+		if String(pu.get("kind", "")) == "photo":
+			ci.draw_rect(Rect2(q.x - 8, q.y - 9, 16, 11), Color(0, 0, 0, 0.45))
+			ci.draw_rect(Rect2(q.x - 8, q.y - 10, 15, 11), Color("#ece6d8"))
+			ci.draw_rect(Rect2(q.x - 7, q.y - 9, 13, 8), Color("#3b3026"))
+			ci.draw_rect(Rect2(q.x - 3, q.y - 6, 6, 3), Color("#a8967a"))
+			continue
 		ci.draw_rect(Rect2(q.x - 7, q.y - 1, 14, 2), Color(0, 0, 0, 0.4))
 		ci.draw_texture(S.item_icon(String(pu.get("item", "")), 16), q - Vector2(8, 15))
+	_draw_plaques(ci)
+	_draw_hover(ci)
+
+
+## Kartka na bilardzie: kilka linijek pisma.
+func _draw_paper(ci: CanvasItem, q: Vector2, lines: int) -> void:
+	ci.draw_rect(Rect2(q.x - 6, q.y - 9, 14, 13), Color(0, 0, 0, 0.35))
+	ci.draw_rect(Rect2(q.x - 7, q.y - 10, 14, 13), Color("#d8d2c4"))
+	for i in lines:
+		ci.draw_rect(Rect2(q.x - 5, q.y - 8 + i * 3, 10 - (i * 3) % 5, 1), Color("#4a4552"))
+
+
+## Cele: {id, name, look} albo {} (pusta). Tyle drzwi, ile miejsc w więzieniu.
+func _cells() -> Array:
+	var out: Array = (Game.run.x.get("prison", []) as Array).duplicate() if Game.run != null else []
+	while out.size() < mini(Ext.prison_cap(), Art.CELL_X.size()):
+		out.append({})
+	return out.slice(0, Art.CELL_X.size())
+
+
+func _cell_rect(i: int) -> Rect2:
+	return Rect2(Art.CELL_X[i], Art.CELL_TOP, Art.CELL_W, 212 - Art.CELL_TOP)
+
+
+func _draw_cell(ci: CanvasItem) -> void:
+	ci.draw_texture(art.cela, Vector2.ZERO)
+	var list := _cells()
+	for i in list.size():
+		var o: Vector2 = _cell_rect(i).position
+		ci.draw_texture(art.cela_drzwi, o)
+		var h := Rect2(o + Art.CELL_HATCH.position, Art.CELL_HATCH.size)
+		if not list[i].is_empty() and typeof(list[i].get("look")) == TYPE_DICTIONARY:
+			ci.draw_texture_rect(S.portrait(list[i].look, 64), h, false, Color(0.72, 0.7, 0.8))
+		ci.draw_texture(art.cela_kraty, h.position)
 	_draw_plaques(ci)
 	_draw_hover(ci)
 

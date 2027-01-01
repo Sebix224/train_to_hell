@@ -5,7 +5,7 @@ extends Node
 ## Stan: Game.run.v2 (bieżąca pętla) i Game.meta.v2 (trwały: banknoty, dziennik, znane leki).
 ## Reguły liczbowe: data/v2_rules.json (Data.v2).
 
-const LOCS := ["wagon", "pokoj", "toaleta", "nowe"]
+const LOCS := ["wagon", "pokoj", "toaleta", "nowe", "cela"]
 const QUEUE_MAX := 3
 const NOTES_FALLBACK := [
 	{"title": "Kartka pierwsza", "text": "Dostałem zwierzę. Wybrałem psa i nadałem mu imię Coco. Nigdy nie chciałem mieć zwierzaka, ale teraz to mój jedyny przyjaciel. Nawet mi pomaga. Nie wiem, skąd ma ten instynkt, ale słucha się i jest wychowany. Mój syn zawsze chciał mieć psa, a ja się na to nie zgadzałem…"},
@@ -181,7 +181,7 @@ func go(loc: String) -> void:
 	var v = _v()
 	if v == null or not (loc in LOCS) or String(v.faint.state) == "fainted":
 		return
-	if String(v.location) == loc or (loc == "nowe" and not new_room_open()):
+	if String(v.location) == loc or (loc == "nowe" and not new_room_open()) or (loc == "cela" and not cell_open()):
 		return
 	if loc == "pokoj" and not room_open():
 		var t := _say(["workerStop", "locked"], "Pokój jest zamknięty do dłuższego postoju.")
@@ -198,6 +198,8 @@ func go(loc: String) -> void:
 	elif loc == "nowe":
 		_ensure_meta()
 		Game.meta.v2.newRoom = new_room_visits() + 1
+		_wish_come()
+		_room_photo_come()
 
 
 func wagon() -> int:
@@ -244,7 +246,7 @@ func set_wagon(i: int) -> void:
 		Bus.sfx.emit("door")
 
 
-## Przejście przez drzwi: pokój ← wagon 1 … wagon N → toaleta → nowe pomieszczenie. dir = -1 (lewe) albo +1 (prawe).
+## Przejście przez drzwi: pokój ← wagon 1 … wagon N → toaleta → nowe pomieszczenie → więzienie (gdy zbudowane). dir = -1 (lewe) albo +1 (prawe).
 func door(dir: int) -> void:
 	var v = _v()
 	if v == null:
@@ -259,8 +261,10 @@ func door(dir: int) -> void:
 			else:
 				go("nowe")
 		"nowe":
+			go("toaleta" if dir < 0 else "cela")
+		"cela":
 			if dir < 0:
-				go("toaleta")
+				go("nowe")
 		_:
 			var w := int(v.wagon) + dir
 			if w < 0:
@@ -4813,8 +4817,9 @@ func pickups_here() -> Array:
 			var e := {"id": p.id, "where": w, "u": float(p.get("u", 0.5)), "v": float(p.get("v", 0.5)), "kind": String(p.get("kind", "note")), "tut": bool(p.get("tut", false))}
 			if e.kind == "banknote":
 				e.bn = (p.bn as Dictionary).duplicate(true) if typeof(p.get("bn")) == TYPE_DICTIONARY else {}
-			elif e.kind == "thing":
+			elif e.kind == "thing" or e.kind == "photo":
 				e.item = String(p.get("item", ""))
+				e.curio = String(p.get("curio", ""))
 				e.spot = int(p.get("spot", 0))
 			out.append(e)
 	return out
@@ -4857,7 +4862,7 @@ func new_room_spawn() -> String:
 	for p in v.pickups:
 		if String(p.where) == "nowe":
 			n += 1
-			lying[String(p.item)] = int(lying.get(String(p.item), 0)) + 1
+			lying[String(p.get("item", ""))] = int(lying.get(String(p.get("item", "")), 0)) + 1
 			spots.erase(int(p.spot))
 	if n >= int(_rule(["newRoom", "max"], 3)) or spots.is_empty():
 		return ""
@@ -4882,6 +4887,112 @@ func new_room_spawn() -> String:
 		v.pickups.append({"id": Game.next_uid(), "where": "nowe", "kind": "thing", "item": item, "spot": int(Rng.pick(spots))})
 		_ev("new_room", {"item": item})
 	return item
+
+
+## Więzienie ze zdrajcami (autorka, 1 stycznia: „żeby pójść tam i może porozmawiać”): za nowym pomieszczeniem,
+## gdy jest zbudowane w Warsztacie albo ktoś w nim siedzi.
+func cell_open() -> bool:
+	return new_room_open() and (Ext.prison_cap() > 0 or not (Game.run.x.get("prison", []) as Array).is_empty())
+
+
+## Zapiski (pomysł autorki): gracz kładzie na bilardzie kartkę z tym, czego potrzebuje. Nic tego nie podpowiada.
+## run.v2.wish = {text, item, at}; item pusty, gdy na kartce nie ma niczego, co może się tu pojawić.
+func wish() -> Dictionary:
+	var v = _v()
+	var w = v.get("wish", {}) if v != null else {}
+	return w if typeof(w) == TYPE_DICTIONARY else {}
+
+
+func wish_ok() -> bool:
+	return can_act() and location() == "nowe" and new_room_pool() and (not wish().is_empty() or _have_n("kartki") >= 1.0)
+
+
+func wish_write(text: String) -> bool:
+	text = text.strip_edges()
+	if not wish_ok() or text == "":
+		return false
+	if wish().is_empty():
+		_take_n("kartki", 1)
+	_v().wish = {"text": text, "item": wish_item(text), "at": int(Game.run.stats.stations)}
+	_ev("wish", {"item": String(wish().item)})
+	return true
+
+
+static func _plain(t: String) -> String:
+	t = t.to_lower()
+	for q in [["ą", "a"], ["ć", "c"], ["ę", "e"], ["ł", "l"], ["ń", "n"], ["ó", "o"], ["ś", "s"], ["ź", "z"], ["ż", "z"]]:
+		t = t.replace(q[0], q[1])
+	return t
+
+
+## Pierwsza rzecz z kartki, która może się tu pojawić (te same listy, co przy nagłych rzeczach: bez części Ładunku).
+## Słowa bez polskich znaków i w każdym przypadku („igły”, „bandaża”, „reke”).
+func wish_item(text: String) -> String:
+	var nr: Dictionary = _rule(["newRoom"], {})
+	var ids := {}
+	for k in (nr.get("things", {}) as Dictionary).keys() + (nr.get("body", {}) as Dictionary).keys() + (nr.get("random", []) as Array):
+		if String(k) != "film" or _have_n("aparat") >= 1.0:
+			ids[String(k)] = true
+	for word in _plain(text).replace(",", " ").replace(".", " ").replace("\n", " ").split(" ", false):
+		var best := ""
+		var score := 0
+		for id in ids.keys():
+			var parts := _plain(item_name(id)).split(" ", false)
+			for part in parts:
+				if part.length() < 3:
+					continue
+				var stem := part.left(maxi(3, part.length() - (1 if part.length() <= 4 else 2)))
+				# dłuższy wspólny początek wygrywa, przy remisie krótsza nazwa („Owoce” przed „Suszone owoce”)
+				var s := stem.length() * 10 - parts.size()
+				if word.begins_with(stem) and s > score:
+					score = s
+					best = id
+		if best != "":
+			return best
+	return ""
+
+
+## Następne przyjście: w miejscu kartki leży to, co było na niej zapisane.
+func _wish_come() -> void:
+	var w := wish()
+	if w.is_empty() or String(w.get("item", "")) == "" or int(Game.run.stats.stations) <= int(w.at):
+		return
+	var spot := _new_room_spot(4)
+	if spot < 0:
+		return
+	_v().pickups.append({"id": Game.next_uid(), "where": "nowe", "kind": "thing", "item": String(w.item), "spot": spot})
+	_v().erase("wish")
+	Game.meta.v2.wishes = int(Game.meta.v2.get("wishes", 0)) + 1
+	_ev("wish_come", {"item": String(w.item)})
+
+
+## Wolne miejsce w nowym pomieszczeniu: najpierw to podane (4 = na bilardzie), potem losowe; -1 = brak.
+func _new_room_spot(first: int) -> int:
+	var spots := [0, 1, 2, 3, 4]
+	for p in _v().pickups:
+		if String(p.where) == "nowe":
+			spots.erase(int(p.spot))
+	if spots.has(first):
+		return first
+	return int(Rng.pick(spots)) if not spots.is_empty() else -1
+
+
+## Dwa zdjęcia pokoju (autorka, 1 stycznia): ta sama chwila, sekunda różnicy. Pierwsze leży tu po kilku spełnionych
+## kartkach albo wejściach, drugie dopiero później. Zostają w Kolekcji (ciekawostki z miejscem „nowe”).
+func _room_photo_come() -> void:
+	var ph: Dictionary = _rule(["newRoom", "photos"], {})
+	var got := curios_found()
+	var id := ""
+	if not got.has("c_p1"):
+		if int(Game.meta.v2.get("wishes", 0)) >= int(ph.get("wishes", 2)) or new_room_visits() >= int(ph.get("visits", 12)):
+			id = "c_p1"
+	elif not got.has("c_p2") and int(Game.meta.stats.stations) >= int(Game.meta.v2.get("photoAt", 0)) + int(ph.get("gap", 8)):
+		id = "c_p2"
+	if id == "" or _curio_def(id).is_empty() or _v().pickups.any(func(p): return String(p.get("curio", "")) == id):
+		return
+	var spot := _new_room_spot(1)
+	if spot >= 0:
+		_v().pickups.append({"id": Game.next_uid(), "where": "nowe", "kind": "photo", "curio": id, "spot": spot})
 
 
 func _tick_pickups(dt: float) -> void:
@@ -4958,6 +5069,10 @@ func collect_pickup(id) -> bool:
 			return _collect_flower(float(p.u), float(p.v))
 		if String(p.get("kind", "note")) == "banknote":
 			return _collect_banknote(p)
+		if String(p.get("kind", "note")) == "photo":
+			Game.meta.v2.photoAt = int(Game.meta.stats.stations)
+			_curio_get(_curio_def(String(p.curio)))
+			return true
 		if String(p.get("kind", "note")) == "thing":
 			_give(String(p.item), 1)
 			_ev("new_room_take", {"item": String(p.item)})
@@ -8340,7 +8455,6 @@ func traitor_attack(t: Dictionary, loud := false) -> String:
 			_ev("sudden_death", {"pid": int(victim.id), "name": nm, "cold": cold_space(), "ally": true})
 			_ensure_meta()
 			Game.meta.v2.barKill = true
-			v.barSad = false
 			out = "ally"
 	v.trAttacks = int(v.get("trAttacks", 0)) + 1
 	t.trActs = int(t.get("trActs", 0)) + 1
@@ -10794,10 +10908,10 @@ func _bt(key: String, def = null):
 
 
 ## Część 10 (autorka, 9 grudnia: „kobieta z baru w pociągu go nie pamięta, smutny nie słyszy zwierzaka, zdrajca zabija
-## losowego sojusznika”). Smutek trwa do końca życia albo do chwili, gdy zdrajca zabije sojusznika.
+## losowego sojusznika”). Smutek zostaje na całą grę, także po śmierci (autorka, 1 stycznia: „bo to jest jego historia”).
 func bar_sad() -> bool:
 	var v = _v()
-	return v != null and bool(v.get("barSad", false))
+	return v != null and (bool(Game.meta.get("v2", {}).get("barSad", false)) or bool(v.get("barSad", false)))
 
 
 ## Kogo zabije zdrajca w smutku konduktora: losowy sojusznik, który jedzie pociągiem; raz na grę (meta.v2.barKill).
@@ -10891,7 +11005,8 @@ func _bar_talk_choose(p: Dictionary, opt: String) -> Dictionary:
 	_ensure_meta()
 	Game.meta.v2.barTalk = "done"
 	# autorka (9 grudnia): po tej rozmowie konduktor jest smutny i nie słyszy zwierzaka (bar_sad)
-	_v().barSad = true
+	_ensure_meta()
+	Game.meta.v2.barSad = true
 	# wysiada na następnym przystanku (autorka, 25 grudnia: gdy to przystanek demona, na pierwszym zwykłym po nim)
 	p.toWork = true
 	p.stopW = next_off_stop()

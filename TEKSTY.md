@@ -1,10 +1,13 @@
-# Teksty do napisania (stan na 30 grudnia)
+# Teksty do napisania (stan na 1 stycznia)
 
 Dopóki miejsce na twój tekst jest puste, gra je pomija i nic się nie psuje, a tam, gdzie stoi tekst Claude'a, możesz go podmienić na swój. Jak zapisać każdą rzecz, pokazują wzory w SCHEMATY.md (numer punktu jest przy każdej pozycji).
 
 ## Teraz
 
-Nic pilnego. Jeśli chcesz, dopisz kolejne rzeczy na monitor (działy: historia, wiadomości, memy, polityka, dramy); teraz jest po jednej na dział.
+1. Jedno zdanie o nowym pomieszczeniu (kartka albo tył zdjęcia), z którego gracz się domyśli, że pokój trzeba było najpierw ustawić, bo ludzie w nim umierali.
+2. Jeśli chcesz: własne rozmowy ze zdrajcami w więzieniu (teraz mówią dawne kwestie z przesłuchań).
+
+Poza tym nic pilnego. Jeśli chcesz, dopisz kolejne rzeczy na monitor (działy: historia, wiadomości, memy, polityka, dramy); teraz jest po jednej na dział.
 
 Gotowe 30 grudnia (w grze): pytanie o zmarłego, rezygnacja sojusznika, 5 rzeczy na monitorze.
 

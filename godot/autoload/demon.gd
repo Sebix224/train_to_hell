@@ -29,10 +29,14 @@ func st() -> Dictionary:
 		m.v2.dm = {}
 	var dm: Dictionary = m.v2.dm
 	var defs := {
-		"hp": float(_rule("hpMax", 1000.0)), "hpSeen": false, "scenes": {}, "meet": 0, "since": 0, "since5": 0,
+		"hp": hp_max(), "hpSeen": false, "scenes": {}, "meet": 0, "since": 0, "since5": 0,
 		"s4Loop": -1, "s6Left": 0, "s6Now": false, "s6Said": {}, "s6T": 30.0, "s8Said": [], "laughs": 0,
 		"saved": [], "outfits": {}, "nbT": 0.0,
 	}
+	# stary zapis miał 1000 życia: przelicza się raz na nową skalę
+	if dm.has("hp") and int(dm.get("hpTop", 1000)) != int(hp_max()):
+		dm.hp = float(dm.hp) * hp_max() / float(dm.get("hpTop", 1000))
+	dm.hpTop = int(hp_max())
 	for k in defs.keys():
 		if not dm.has(k):
 			dm[k] = defs[k]
@@ -46,7 +50,7 @@ func hp() -> float:
 
 
 func hp_max() -> float:
-	return float(_rule("hpMax", 1000.0))
+	return float(_rule("hpMax", 10000.0))
 
 
 ## Życie widać dopiero, gdy pojawi się gra w karty (talia oddanych ludzi przy daninie).
@@ -70,7 +74,7 @@ func heal_per_second() -> float:
 func _heal(n: float, over: bool) -> float:
 	var dm := st()
 	var before := float(dm.hp)
-	var cap := float(_rule("hpOver", 1500.0)) if over else hp_max()
+	var cap := float(_rule("hpOver", 10500.0)) if over else hp_max()
 	if before >= cap:
 		return 0.0
 	dm.hp = minf(cap, before + n)
@@ -93,7 +97,7 @@ func eat_card() -> Dictionary:
 		return {}
 	var c: Dictionary = Rng.pick(deck)
 	deck.erase(c)
-	var got := _heal(float(_rule("eatHeal", 60.0)), true)
+	var got := _heal(float(_rule("eatHeal", 200.0)), true)
 	return {"name": String(c.get("name", "")), "heal": int(round(got))}
 
 
@@ -103,7 +107,7 @@ func eat_given(given: Array) -> Dictionary:
 	if given.is_empty():
 		return {}
 	var p: Dictionary = Rng.pick(given)
-	var got := _heal(float(_rule("eatHeal", 60.0)), true) if hp_visible() else 0.0
+	var got := _heal(float(_rule("eatHeal", 200.0)), true) if hp_visible() else 0.0
 	return {"name": String(p.get("name", "")), "heal": int(round(got))}
 
 
@@ -111,34 +115,29 @@ func eat_given(given: Array) -> Dictionary:
 func on_tribute(given: Array) -> int:
 	if not hp_visible() or given.is_empty():
 		return 0
-	return int(round(_heal(float(_rule("paxHeal", 3.0)) * given.size(), true)))
+	return int(round(_heal(float(_rule("paxHeal", 10.0)) * given.size(), true)))
 
 
-## Karta zadaje obrażenia (najwyżej hitMax, żeby nie padał od jednej karty). Liczby (autorka, 31 grudnia): pierwszy raz
-## spada do zera ok. 4.–5. życia; gracz ma myśleć, że go zabija, a gra kończy się inaczej. Przy zerze demon rozpada się w dym i składa z powrotem:
-## z ludzi z talii i z zebranych sekund. Nie umiera nigdy.
+## Karta zadaje obrażenia (najwyżej hitMax). Autorka, 1 stycznia: demona nigdy się nie zabija. Ma 10 000 życia, a gdy
+## spadnie do 35% (hpLow), zjada ludzi i wraca do 9027 (hpBack). Liczby tak dobrane, żeby pierwszy raz było to ok. 4.–5.
+## życia. Gra nie mówi, że nie da się go pokonać. low: ile pokazać na pasku, zanim się napełni.
 func card_hit(dmg: float, value: float) -> Dictionary:
 	if not hp_visible() or dmg <= 0.0:
 		return {"hp": 0}
 	var dm := st()
-	var n := mini(int(_rule("hitMax", 500)), int(round(dmg / maxf(1.0, value) * float(_rule("cardHp", 600.0)))))
+	var n := mini(int(_rule("hitMax", 2500)), int(round(dmg / maxf(1.0, value) * float(_rule("cardHp", 2800.0)))))
+	var out := {"hp": n, "reform": false, "before": float(dm.hp)}
 	dm.hp = float(dm.hp) - n
-	var out := {"hp": n, "reform": false}
-	if float(dm.hp) <= 0.0:
+	if float(dm.hp) <= hp_max() * float(_rule("hpLow", 0.35)):
 		out.reform = true
+		out.low = float(dm.hp)
 		out.eaten = []
-		dm.hp = float(_rule("reformHp", 400.0))
 		for i in int(_rule("reformEat", 3)):
 			var e := eat_card()
 			if e.is_empty():
 				break
 			out.eaten.append(e.name)
-		var take := mini(Cond.energy(), int(_rule("reformEnergy", 60)))
-		if take > 0:
-			Cond.add_energy(-take)
-			dm.hp = float(dm.hp) + take * heal_per_second()
-		dm.hp = minf(float(dm.hp), hp_max())
-		out.energy = take
+		dm.hp = float(_rule("hpBack", 9027.0))
 	return out
 
 

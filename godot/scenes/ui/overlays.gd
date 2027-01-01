@@ -441,6 +441,26 @@ func _decide(cid, what: String) -> void:
 
 ## Autorka (18 grudnia): ciekawostka bez tytułu. Notatka to urwana kartka; zdjęcie to stare zdjęcie
 ## (rysunek później), a po „Odwróć” podpis z tyłu i data w rogu (albo pusty tył).
+## Zapiski w nowym pomieszczeniu (pomysł autorki): pusta kartka na bilardzie, gracz pisze, co chce. Bez podpowiedzi.
+func show_wish() -> void:
+	var s := _sheet(false, 420)
+	var e: LineEdit = WakeScript.make_line_edit()
+	e.name = "WishText"
+	e.max_length = 40
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e.text = str(Cond.wish().get("text", ""))
+	var done := func() -> void:
+		Cond.wish_write(e.text)
+		ui.hide_overlay()
+	e.text_submitted.connect(func(_t): done.call())
+	s[1].add_child(e)
+	var h := _btns(s[1])
+	h.add_child(K.btn("Zamknij", "", func(): ui.hide_overlay()))
+	h.add_child(K.btn("Zostaw", "lamp", done))
+	ui.show_overlay(s[0])
+	e.call_deferred("grab_focus")
+
+
 func show_curio(info: Dictionary) -> void:
 	var s := _sheet(true, 560)
 	var id := str(info.get("id", ""))

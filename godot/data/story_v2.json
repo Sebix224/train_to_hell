@@ -2272,6 +2272,26 @@
     "back": "Trzy pokolenia… Zajęło nam to trzy pokolenia, aby stworzyć bezpieczny dach."
    },
    {
+    "id": "c_p1",
+    "form": "zdjecie",
+    "topic": "dawne",
+    "where": "nowe",
+    "title": "",
+    "art": "lodowka1",
+    "shows": "Nowe pomieszczenie widziane z zewnątrz, przez drzwi: trzy osoby przenoszą lodówkę (autorka, 1 stycznia).",
+    "back": ""
+   },
+   {
+    "id": "c_p2",
+    "form": "zdjecie",
+    "topic": "dawne",
+    "where": "nowe",
+    "title": "",
+    "art": "lodowka2",
+    "shows": "To samo zdjęcie, sekundę później: twarze są odwrócone, dwie osoby to demony, a jedna jest martwa; na podłodze leży coś, czego przed chwilą nie było (autorka, 1 stycznia).",
+    "back": ""
+   },
+   {
     "id": "c_ft",
     "form": "zdjecie",
     "topic": "dawne",

@@ -91,6 +91,10 @@ Jesteś Claude i pomagasz autorce zrobić grafikę do jej gry „Train to Hell�
 - [ ] **5. Pasek trasy**
   - 17 przystanków od 2. do 17. i z powrotem.
   - Widać, gdzie jest pociąg.
+- [ ] Nowe pomieszczenie (zaślepka Claude'a): puste, bilard, kartka na bilardzie, rzeczy na podłodze
+- [ ] Więzienie (zaślepka): żelazne drzwi z kratą, za nimi twarz zdrajcy
+- [ ] Dwa zdjęcia pokoju z lodówką (zaślepka, `curio_art.gd`): na drugim dwa demony, martwy i nowa rzecz na podłodze
+- [ ] Ikony ręki i nogi (zaślepka)
 
 ### B. Światy i przystanki
 

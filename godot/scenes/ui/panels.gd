@@ -911,9 +911,8 @@ func _prison_x(out: Array) -> void:
 			out.append(_note("x_prison_empty", "Cela jest pusta."))
 		for e in prison:
 			var eid = e.get("id")
-			var asked: bool = int(e.get("asked", -999)) == _station()
-			var sig := "%s|%s|%s" % [str(eid), str(e.get("name", "")), str(asked)]
-			out.append({"key": "xp_%s" % str(eid), "sig": sig, "make": func(): return _prisoner_row(e, asked)})
+			var sig := "%s|%s" % [str(eid), str(e.get("name", ""))]
+			out.append({"key": "xp_%s" % str(eid), "sig": sig, "make": func(): return _prisoner_row(e)})
 
 
 func _people_ticket(list: Array, note: String) -> Control:
@@ -937,8 +936,7 @@ func _people_ticket(list: Array, note: String) -> Control:
 	return t
 
 
-func _prisoner_row(e: Dictionary, asked: bool) -> Control:
-	var eid = e.get("id")
+func _prisoner_row(e: Dictionary) -> Control:
 	var t := K.ticket()
 	var row := K.hbox(10)
 	t.add_child(row)
@@ -950,10 +948,7 @@ func _prisoner_row(e: Dictionary, asked: bool) -> Control:
 	# Prompt 31: bez obietnicy, że przesłuchania odsłonią, kim są zdrajcy (to wiedza z życia przesłuchań)
 	mid.add_child(K.ink("Przesłuchanie raz na przystanek."))
 	row.add_child(mid)
-	var b := K.btn("Przesłuchaj", "", func(): ui.do_interrogate(eid), "Już dziś przesłuchany." if asked else "")
-	b.disabled = asked
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(b)
+	# autorka (1 stycznia): rozmawia się na miejscu, w więzieniu (Cond.go("cela"))
 	return t
 
 

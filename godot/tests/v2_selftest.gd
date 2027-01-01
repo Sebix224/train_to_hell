@@ -2565,7 +2565,7 @@ func _prompt9() -> void:
 	r = Game.run
 	ok(not Demon.hp_visible(), "P9: przed grą w karty nie widać życia demona")
 	Demon.on_cards_seen()
-	ok(Demon.hp_visible() and int(Demon.hp()) == 1000, "P9: demon ma 1000 życia")
+	ok(Demon.hp_visible() and int(Demon.hp()) == 10000, "P9: demon ma 10 000 życia")
 	Demon.st().hp = 500.0
 	Cond.add_energy(60)
 	ok(absf(Demon.hp() - 600.0) < 0.5, "P9: minuta sekund leczy 100 pkt (%s)" % str(Demon.hp()))
@@ -2577,16 +2577,23 @@ func _prompt9() -> void:
 	Game.meta.x.deck = []
 	var two: Array = r.passengers.slice(0, 2)
 	Ext.to_cards(two)
-	Demon.st().hp = 950.0
+	Demon.st().hp = 9900.0
 	var ea: Dictionary = Demon.eat_card()
-	ok(Ext.deck().size() == 1 and int(ea.get("heal", 0)) == 60 and Demon.hp() > 1000.0, "P9: faza 1: zjada jedną postać i dodaje sobie życia ponad 1000")
+	ok(Ext.deck().size() == 1 and int(ea.get("heal", 0)) == 200 and Demon.hp() > 10000.0, "P9: faza 1: zjada jedną postać i dodaje sobie życia ponad 10 000")
 	ok(Demon.on_tribute(two) > 0, "P9: oddani ludzie też go leczą")
-	Demon.st().hp = 1000.0
+	Demon.st().hp = 10000.0
 	var big: Dictionary = Demon.card_hit(100000.0, 1500.0)
-	ok(not bool(big.reform) and int(Demon.hp()) == 500, "P9: jedna karta zabiera najwyżej 500")
-	Demon.st().hp = 5.0
+	ok(not bool(big.reform) and int(Demon.hp()) == 7500, "Demon: jedna karta zabiera najwyżej 2500")
+	Demon.st().hp = 6001.0
+	ok(not bool(Demon.card_hit(100000.0, 1500.0).reform) and int(Demon.hp()) == 3501, "Demon: tuż nad 35% jeszcze nie je")
 	var hit: Dictionary = Demon.card_hit(100000.0, 1500.0)
-	ok(bool(hit.reform) and Demon.hp() > 0.0, "P9: przy zerze rozpada się w dym i wraca (nie umiera)")
+	ok(bool(hit.reform) and int(hit.low) == 1001 and int(Demon.hp()) == 9027 and Ext.deck().is_empty() and hit.eaten.size() == 1, "Demon: przy 35% zjada ludzi i wraca do 9027")
+	var low_ok := true
+	for i in 400:
+		low_ok = low_ok and float(Demon.card_hit(100000.0, 1500.0).get("low", 1.0)) > 0.0 and Demon.hp() > 0.0
+	ok(low_ok, "Demon: nigdy nie spada do zera")
+	Game.meta.v2.dm = {"hp": 500.0, "hpSeen": true}
+	ok(int(Demon.hp()) == 5000 and int(Demon.hp()) == 5000, "Demon: stary zapis (1000 życia) przelicza się raz")
 
 	# --- sceny: kolejność, odstępy, poziomy drzewka
 	_fresh()
@@ -4174,7 +4181,7 @@ func _curios() -> void:
 	r.turn = false
 	r.phase = "travel"
 	var keep: Dictionary = (Data.story.curios as Dictionary).duplicate(true)
-	ok((keep.list as Array).size() == 12, "Ciekawostki: 8 zdjęć i 4 notatki autorki")
+	ok((keep.list as Array).size() == 14, "Ciekawostki: 10 zdjęć i 4 notatki autorki")
 	# autorka, 18 grudnia: zdjęcie dziewczyny jak kobieta z pierwszego testu, dopiero po śmierci pasażera
 	Data.story.curios.list = (keep.list as Array).filter(func(x): return String(x.id) == "c_ft")
 	var keep_ch0 = Data.v2.curios.duplicate()

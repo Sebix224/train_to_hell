@@ -25,7 +25,7 @@ var ev_life := {}   # w którym życiu pierwszy raz
 var loops := 40
 var betrayals := 0
 var xstats := {"cards": 0, "cardDmgNeed": 0, "tickets": 0, "inc": 0, "stow": 0, "caught": 0}
-## Życie demona (autorka, 30 grudnia: ma dawać złudzenie, że da się go zabić): wizyty z kartami i ile razy spadło do zera.
+## Życie demona (autorka, 30 grudnia: 10 000, przy 35% zjada ludzi i wraca do 9027): wizyty z kartami i ile razy tak było.
 var dmlog := []
 var react := 0.7   # jak często bot reaguje na nowe rzeczy w wagonie
 var endlog := []   # [krok, minuta całej gry]
@@ -169,6 +169,9 @@ func bot_v2() -> void:
 	# Nowe pomieszczenie: bot zagląda, bierze to, co się pojawiło, i wraca do wagonu
 	if Cond.new_room_open() and Cond.location() == "wagon" and Rng.chance(react * 0.01):
 		Cond.go("nowe")
+		# zapiski: bot czasem zostawia kartkę z tym, co mu się przyda
+		if Cond.wish().is_empty() and Cond.wish_ok() and Rng.chance(0.3):
+			Cond.wish_write(["bandaż", "odkażacz", "igła", "tkanina"][Rng.irange(0, 3)])
 		for q in Cond.pickups_here():
 			Cond.collect_pickup(q.id)
 		Cond.set_wagon(Cond.wagon())
@@ -546,7 +549,7 @@ func bot_demon() -> void:
 			if Ext.cards_left() > 0 and not h.is_empty() and int(d.need) > 0:
 				var res := Ext.play_card(h[0].cid)
 				xstats.cards += 1
-				dmlog.append([Cond.life_no(), int(game_t / 60.0), int(Demon.hp()), int(res.get("hpDmg", 0)), 1 if bool(res.get("reform", false)) else 0])
+				dmlog.append([Cond.life_no(), int(game_t / 60.0), int(res.get("hpLow", 0.0)) if bool(res.get("reform", false)) else int(Demon.hp()), int(res.get("hpDmg", 0)), 1 if bool(res.get("reform", false)) else 0])
 				xstats.cardDmgNeed += int(res.get("needBefore", 0)) - int(res.get("needAfter", 0))
 			else:
 				Game.demon_act("done")
@@ -710,15 +713,15 @@ func simulate() -> void:
 		evs.append("%s %d (od %d.)" % [k, evn[k], ev_life[k]])
 	var dml := {}
 	for q in dmlog:
-		var e: Dictionary = dml.get(q[0], {"karty": 0, "min": 1500, "obrażenia": 0, "do zera": 0, "minuty": []})
+		var e: Dictionary = dml.get(q[0], {"karty": 0, "min": 10500, "obrażenia": 0, "35%": 0, "minuty": []})
 		e.karty += 1
 		e.min = mini(int(e.min), int(q[2]))
 		e["obrażenia"] += int(q[3])
 		if int(q[4]) == 1:
-			e["do zera"] += 1
+			e["35%"] += 1
 			e.minuty.append(int(q[1]))
 		dml[q[0]] = e
-	print("Życie demona (życie konduktora: karty, najmniej życia, obrażenia, ile razy do zera i w której minucie gry): ", dml)
+	print("Życie demona (życie konduktora: karty, najmniej życia, obrażenia, ile razy spadło do 35% i w której minucie gry): ", dml)
 	evs.sort()
 	print("Zdarzenia: ", ", ".join(evs))
 	print("Łącznie jazdy: %d min, koniec gry: %s, zdrady: %d, Punkty: %d" % [int(total / 60.0), str(Game.meta.part1Done), betrayals, int(Game.meta.totalEchoes)])

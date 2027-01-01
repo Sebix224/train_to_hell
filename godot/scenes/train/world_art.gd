@@ -557,6 +557,13 @@ const IN := {
 const DOOR_L := Rect2(6, 36, 34, 178)
 const DOOR_R := Rect2(435, 32, 42, 182)
 ## Gdzie w nowym pomieszczeniu pojawiają się rzeczy: podłoga po bokach i blat bilardu.
+## Blat bilardu (klik kładzie kartkę) i miejsce kartki. CELLS: drzwi cel w więzieniu, judasz w środku drzwi.
+const NEW_TABLE := Rect2(134, 168, 212, 50)
+const NEW_PAPER := Vector2(206, 190)
+const CELL_X := [64, 128, 192, 256, 320, 384]
+const CELL_W := 46
+const CELL_HATCH := Rect2(6, 24, 34, 34)
+const CELL_TOP := 64
 const NEW_SPOTS := [Vector2(74, 244), Vector2(112, 254), Vector2(372, 252), Vector2(418, 242), Vector2(206, 190)]
 ## Pokój konduktora: zwykły przedział 3 × 3 m (łóżko, rozkładany stół, rozkładane krzesło, kosz).
 const ROOM_WIN := Rect2i(170, SY, 140, SH)
@@ -587,6 +594,10 @@ var room: Texture2D
 var toilet: Texture2D
 var nowe: Texture2D
 var bilard: Texture2D
+var nowe_drzwi: Texture2D
+var cela: Texture2D
+var cela_drzwi: Texture2D
+var cela_kraty: Texture2D
 var mirror_glare: Texture2D
 var vignette_w: Texture2D
 var gangway_glow: Texture2D
@@ -1310,6 +1321,11 @@ func _build_new() -> void:
 	_floor(g, rng, false)
 	_left_end(g, false)
 	nowe = S.tex(g)
+	# drzwi do więzienia (widać je dopiero, gdy jest dokąd iść)
+	var gd: Image = S.new_img(W, H)
+	_gangway_door(gd)
+	nowe_drzwi = S.tex(gd)
+	_build_cell(g.duplicate())
 	var b: Image = S.new_img(W, H)
 	var dark := Color("#08070b")
 	# cień i nogi
@@ -1352,6 +1368,34 @@ func _build_new() -> void:
 	S.P(b, K("wood_l"), [222, 196, 262, 180, 263, 181, 223, 198])
 	S.R(b, Color("#e4dcff"), 261, 180, 2, 1)
 	bilard = S.tex(b)
+
+
+## Więzienie ze zdrajcami (autorka, 1 stycznia): ta sama ściana, ciemniej, a w niej żelazne drzwi z okienkiem w kratach.
+func _build_cell(g: Image) -> void:
+	_band(g, 42, 16, W - 42, 196, Color.BLACK, 0.5, 0.25)
+	cela = S.tex(g)
+	var h := 212 - CELL_TOP
+	var d: Image = S.new_img(CELL_W, h)
+	var iron := Color("#3a3746")
+	S.R(d, Color("#0b0a0f"), 0, 0, CELL_W, h)
+	S.R(d, iron, 2, 2, CELL_W - 4, h - 2)
+	S.R(d, Color("#5a5668"), 2, 2, CELL_W - 4, 1)
+	S.R(d, Color("#5a5668"), 2, 2, 1, h - 2)
+	S.R(d, Color("#23212c"), CELL_W - 4, 3, 2, h - 3)
+	for y in [10, 70, 108, h - 8]:
+		S.R(d, Color("#2b2935"), 3, y, CELL_W - 7, 3)
+		for x in [5, 21, CELL_W - 9]:
+			S.R(d, Color("#6d6980"), x, y + 1, 1, 1)
+	S.R(d, Color("#8b879c"), CELL_W - 12, 84, 5, 2)
+	S.R(d, Color("#15131b"), CELL_W - 10, 88, 2, 4)
+	S.R(d, Color("#050407"), int(CELL_HATCH.position.x) - 1, int(CELL_HATCH.position.y) - 1, 36, 36)
+	cela_drzwi = S.tex(d)
+	var k: Image = S.new_img(34, 34)
+	for x in [4, 12, 20, 28]:
+		S.R(k, Color("#14121a"), x, 0, 2, 34)
+		S.R(k, Color("#77738a"), x, 0, 1, 34)
+	S.R(k, Color("#14121a"), 0, 16, 34, 2)
+	cela_kraty = S.tex(k)
 
 
 # ---------- toaleta ----------

@@ -81,7 +81,7 @@ func _bar_sad(t) -> void:
 		return
 	for i in 3:
 		Cond._bar_talk_choose(w, "bar_next")
-	t.ok(bool(w.get("barDone", false)) and Cond.bar_sad() and bool(r.v2.get("barSad", false)), "E1: po rozmowie z kobietą z baru konduktor jest smutny")
+	t.ok(bool(w.get("barDone", false)) and Cond.bar_sad() and bool(Game.meta.v2.get("barSad", false)), "E1: po rozmowie z kobietą z baru konduktor jest smutny")
 	# zdrajca w wagonie konduktora, pies z czujnością na 4. poziomie
 	r.pet.sk.watch = 4
 	for p in r.passengers:
@@ -103,26 +103,26 @@ func _bar_sad(t) -> void:
 		r.stats.stations = st0
 		return n
 	var sad_n: int = react.call()
-	r.v2.barSad = false
+	Game.meta.v2.barSad = false
 	var ok_n: int = react.call()
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	t.ok(sad_n == 0 and ok_n > 0, "E1: smutny nie słyszy warczenia w rozmowie (smutny %d, bez smutku %d z 60)" % [sad_n, ok_n])
 	# węszenie przy kimś, kto wygląda jak sojusznik
 	var sn_sad := Cond.pet_sniff()
-	r.v2.barSad = false
+	Game.meta.v2.barSad = false
 	var sn_ok := Cond.pet_sniff()
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	t.ok(sn_sad == 0.0 and sn_ok > 0.0, "E1: smutny: zwierzę nie zdradza podszywającego się (%.2f, bez smutku %.2f)" % [sn_sad, sn_ok])
 	# ostrzeżenie przed atakiem (4. poziom czujności)
 	r.x.timers.traitor = 5.0
 	r.x.erase("trNext")
 	Cond._tick_pet_warn()
 	var warn_sad: bool = r.x.has("trNext")
-	r.v2.barSad = false
+	Game.meta.v2.barSad = false
 	Cond._tick_pet_warn()
 	var warn_ok: bool = r.x.has("trNext")
 	r.x.erase("trNext")
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	t.ok(not warn_sad and warn_ok, "E1: smutny: zwierzę nie ostrzega przed atakiem zdrajcy")
 	# znak spięcia nad głowami (to, co wyczuwa zwierzę)
 	var marks := func() -> int:
@@ -137,21 +137,21 @@ func _bar_sad(t) -> void:
 		r.stats.stations = st0
 		return n
 	var m_sad: int = marks.call()
-	r.v2.barSad = false
+	Game.meta.v2.barSad = false
 	var m_ok: int = marks.call()
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	t.ok(m_sad == 0 and m_ok > 0, "E1: smutny: bez znaku spięcia nad głowami (smutny %d, bez smutku %d z 40)" % [m_sad, m_ok])
 	# zwierzę jeży się i udaremnia atak, ale nie wtedy, gdy konduktor jest smutny (tu bez sojuszników: zwykły atak)
 	Game.S.vigil = 4.0
 	var logs := []
 	var on_log := func(text, _k): logs.append(String(text))
 	Bus.log_msg.connect(on_log)
-	r.v2.barSad = false
+	Game.meta.v2.barSad = false
 	var a0 := int(r.v2.get("trAttacks", 0))
 	Ext._traitor_act()
 	var bristled: bool = int(r.v2.get("trAttacks", 0)) == a0 and logs.any(func(s): return String(s).contains("jeży się"))
 	logs.clear()
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	Ext._traitor_act()
 	Bus.log_msg.disconnect(on_log)
 	t.ok(bristled and int(r.v2.get("trAttacks", 0)) == a0 + 1 and not logs.any(func(s): return String(s).contains("jeży się")),
@@ -160,7 +160,8 @@ func _bar_sad(t) -> void:
 	t.ok(r.pet != null and Cond.bar_sad(), "E1: bez sojusznika w pociągu smutek trwa, zwierzę zostaje")
 	Game.meta.loops = 10
 	Game.start_run({"pet": "dog"})
-	t.ok(not Cond.bar_sad(), "E1: smutek kończy się wraz z życiem")
+	t.ok(Cond.bar_sad(), "E1: smutek zostaje na całą grę, także po śmierci")
+	Game.meta.v2.erase("barSad")
 
 
 ## Część 10: „zdrajca zabija losowego sojusznika” (raz na grę, jak nagła śmierć w wagonie).
@@ -185,7 +186,7 @@ func _bar_kill(t) -> void:
 	tr.trKind = "steal"
 	r.v2.energy = 50
 	t.ok(Cond.traitor_attack(tr) != "ally" and not Cond._passenger(al.id).is_empty(), "E1: bez smutku zdrajca nie zabija sojusznika")
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	r.passengers.erase(al)
 	r.v2.energy = 50
 	t.ok(Cond.traitor_attack(tr) != "ally" and Cond.bar_sad() and not Cond.ally_of(al.id).is_empty(), "E1: smutny, ale sojusznik nie jedzie: zwykły atak, smutek trwa")
@@ -210,12 +211,12 @@ func _bar_kill(t) -> void:
 		"E1: smutny konduktor: zdrajca zabija sojusznika z pociągu, ta osoba nie wraca")
 	t.ok(facts.has(died) and logs.has("%s umiera w wagonie." % String(al.name)), "E1: wpis w dzienniku i istniejące zdanie o śmierci w wagonie %s" % str(facts))
 	t.ok(evs.size() == 1 and bool(evs[0].get("cold", false)) and Cond.cold_hide() and Cond.bodies().size() == 1, "E1: ciało sojusznika można schować w chłodni")
-	t.ok(bool(Game.meta.v2.get("barKill", false)) and not Cond.bar_sad() and Cond.energy() == 50, "E1: po zabójstwie smutek mija; cichy pierwszy zdrajca nie zabrał sekund")
+	t.ok(bool(Game.meta.v2.get("barKill", false)) and Cond.bar_sad() and Cond.energy() == 50, "E1: po zabójstwie smutek zostaje; cichy pierwszy zdrajca nie zabrał sekund")
 	# autorka (30 grudnia): po ataku nie wiadomo, kto to zrobił
 	t.ok(not logs.any(func(l): return String(l).contains(String(tr.name))) and not Data.story.get("traitors", {}).has("clue") and not Data.v2.traitors.has("clue"),
 		"E1: zdrajca nie zostawia śladu z imieniem %s" % str(logs))
 	_make_ally(al2)
-	r.v2.barSad = true
+	Game.meta.v2.barSad = true
 	r.v2.energy = 50
 	t.ok(Cond.traitor_attack(tr) != "ally" and not Cond._passenger(al2.id).is_empty(), "E1: zdrajca zabija sojusznika tylko raz na grę")
 	Game.meta.v2.erase("barKill")

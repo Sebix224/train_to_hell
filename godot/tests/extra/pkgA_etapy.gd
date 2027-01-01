@@ -241,10 +241,10 @@ func _caught(t) -> void:
 		ui.shown = null
 	var wz := Data.find_by_id(Data.train_parts, "wiezienie")
 	t.ok(not String(wz.get("desc", "")).contains("Przesłuchania"), "Pakiet A: opis więzienia bez przesłuchań")
-	var pr: Control = PanelsScript.new(null)._prisoner_row({"id": 9903, "name": "x"}, false)
+	var pr: Control = PanelsScript.new(null)._prisoner_row({"id": 9903, "name": "x"})
 	var ptx := " ".join(_texts(pr, []))
 	pr.free()
-	t.ok(ptx.contains("Przesłuchaj") and not ptx.contains("kim są zdrajcy"), "Pakiet A: więzień w więzieniu bez obietnicy, że przesłuchania odsłonią, kim są zdrajcy")
+	t.ok(ptx.contains("Przesłuchanie raz na przystanek") and not ptx.contains("Przesłuchaj") and not ptx.contains("kim są zdrajcy"), "Pakiet A: więzień w więzieniu bez obietnicy, że przesłuchania odsłonią, kim są zdrajcy")
 	Ext.caught().clear()
 
 

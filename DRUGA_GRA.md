@@ -9,6 +9,10 @@ Plik tylko na zapis. Do pierwszej gry trafia z tego jedynie mini zwiastun po nap
 - Wersja 1: konduktor rozpoznaje osobę, która kieruje pociągiem: to kobieta z baru.
 - Wersja 2 (autorce wersja 1 wydaje się zbyt oczywista): zostawić na głosie; kobieta z baru nie jest tą, która prowadzi pociąg.
 
+## Kto prowadzi pociąg (autorka, 1 stycznia)
+- Konduktor wpada do pociągu i patrzy na tę, która go prowadzi. Później okazuje się, że to nie kobieta z baru, tylko bardzo podobna osoba.
+- Jeszcze później dowiaduje się, że dziewczyna jest wnuczką kobiety z baru. Na tym ma się opierać dramaturgia.
+
 ## Świat
 - Rzeczywistość bez torów, połamany świat; między przystankami samo niebo i latające demony.
 - W pociągu są ludzie, którzy walczą z demonami.

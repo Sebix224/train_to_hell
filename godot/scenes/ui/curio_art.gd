@@ -29,7 +29,132 @@ static func image(id: String) -> Image:
 	img.fill(TONES[0])
 	if id == "dach":
 		_roof(img)
+	elif id == "lodowka1" or id == "lodowka2":
+		_fridge(img, id == "lodowka2")
 	return img
+
+
+## Autorka (1 stycznia): dwa zdjęcia tej samej chwili, sekunda różnicy, zrobione przez drzwi pokoju. Trzy osoby niosą
+## lodówkę; na drugim twarze patrzą na nas, dwie osoby to demony, jedna jest martwa, a na podłodze leży nowa rzecz.
+static func _fridge(img: Image, second: bool) -> void:
+	var l := PackedFloat32Array()
+	l.resize(W * H)
+	for y in H:
+		for x in W:
+			var b := 0.3 if y < 40 else (0.24 if y < 57 else 0.2 + (y - 57) * 0.006)
+			if y == 40 or y == 56:
+				b = 0.42
+			elif y > 41 and y < 55 and (x % 13 == 0 or y == 43 or y == 53):
+				b = 0.17
+			elif y > 57 and (y - 57) % 6 == 0:
+				b -= 0.05
+			b += 0.3 * clampf(1.0 - Vector2((x - 62) / 44.0, (y - 26) / 44.0).length(), 0.0, 1.0)
+			l[y * W + x] = b
+	# bilard w głębi i lampa
+	_box(l, 84, 42, 24, 3, 0.4)
+	_box(l, 84, 45, 24, 5, 0.12)
+	_box(l, 86, 50, 3, 8, 0.1)
+	_box(l, 103, 50, 3, 8, 0.1)
+	_box(l, 61, 6, 2, 4, 0.1)
+	_oval(l, 62, 11, 5, 2, 0.98)
+	# cienie na podłodze
+	for q in [[33, 70, 9], [91, 70, 9], [62, 69, 22]]:
+		_oval(l, q[0], q[1], q[2], 2, 0.08)
+	# osoba w środku stoi za lodówką
+	_person(l, 62, 20, 0, second, 0.17)
+	# lodówka niesiona bokiem
+	_box(l, 38, 37, 48, 19, 0.1)
+	_box(l, 39, 38, 46, 17, 0.84)
+	_box(l, 39, 38, 46, 2, 0.97)
+	_box(l, 39, 52, 46, 3, 0.62)
+	_box(l, 68, 38, 1, 17, 0.35)
+	_box(l, 65, 42, 1, 8, 0.25)
+	_box(l, 71, 42, 1, 5, 0.25)
+	_person(l, 33, 18, 1, second, 0.44)
+	_person(l, 91, 17, -1, second, 0.36)
+	# palce na lodówce
+	for q in [[38, 1], [84, -1]]:
+		for i in 4:
+			_box(l, q[0] if q[1] > 0 else q[0] - (4 if second else 1), 42 + i * 3, 6 if second else 3, 1, 0.02 if second else 0.66)
+	for i in 4:
+		_box(l, 52 + i * 2, 37, 1, 4, 0.7 if second else 0.64)
+		_box(l, 64 + i * 2, 37, 1, 4, 0.7 if second else 0.64)
+	if second:
+		# rzecz, której sekundę wcześniej nie było: słoik
+		_oval(l, 53, 70, 5, 1, 0.07)
+		_box(l, 50, 61, 7, 9, 0.66)
+		_box(l, 51, 62, 1, 7, 0.95)
+		_box(l, 50, 60, 7, 2, 0.15)
+		_box(l, 53, 65, 3, 4, 0.3)
+	# futryna: zdjęcie zrobione spoza pokoju
+	_box(l, 0, 0, W, 4, 0.03)
+	_box(l, 0, 0, 13, H, 0.03)
+	_box(l, 13, 4, 2, H, 0.2)
+	_box(l, W - 11, 0, 11, H, 0.03)
+	_box(l, W - 13, 4, 2, H, 0.16)
+	_box(l, 0, H - 3, W, 3, 0.05)
+	for y in H:
+		for x in W:
+			var v := Vector2((x - W * 0.5) / (W * 0.5), (y - H * 0.5) / (H * 0.5))
+			var q := l[y * W + x] * (1.0 - 0.2 * v.length_squared()) * (TONES.size() - 1) + (float(BAYER[(y % 4) * 4 + x % 4]) / 16.0 - 0.47) * 0.6
+			img.set_pixel(x, y, TONES[clampi(roundi(q), 0, TONES.size() - 1)])
+
+
+static func _box(l: PackedFloat32Array, x: int, y: int, w: int, h: int, c: float) -> void:
+	for yy in range(maxi(0, y), mini(H, y + h)):
+		for xx in range(maxi(0, x), mini(W, x + w)):
+			l[yy * W + xx] = c
+
+
+static func _oval(l: PackedFloat32Array, cx: int, cy: int, rx: int, ry: int, c: float) -> void:
+	for yy in range(maxi(0, cy - ry), mini(H, cy + ry + 1)):
+		for xx in range(maxi(0, cx - rx), mini(W, cx + rx + 1)):
+			if pow((xx - cx) / (rx + 0.4), 2) + pow((yy - cy) / (ry + 0.4), 2) <= 1.0:
+				l[yy * W + xx] = c
+
+
+## dir: 1 = stoi po lewej i patrzy w prawo, -1 = po prawej, 0 = za lodówką. second: 0 martwy, ±1 demony.
+static func _person(l: PackedFloat32Array, cx: int, top: int, dir: int, second: bool, cloth: float) -> void:
+	var demon := second and dir != 0
+	var body := 0.03 if demon else cloth
+	var hy := top + 5
+	# tułów, nogi, ręce do lodówki
+	_box(l, cx - 6, top + 11, 13, 3, body)
+	_box(l, cx - 7, top + 13, 15, 18, body)
+	if dir != 0:
+		_box(l, cx - 6, top + 30, 5, 70 - top - 30, 0.02 if demon else 0.1)
+		_box(l, cx + 2, top + 30, 5, 70 - top - 30, 0.02 if demon else 0.13)
+		_box(l, cx if dir > 0 else cx - 8, top + 20, 9, 4, body if demon else cloth - 0.1)
+	_box(l, cx - 1, top + 9, 3, 3, 0.03 if demon else 0.55)
+	if not second:
+		# twarze zwrócone do lodówki: z boku albo w dół
+		_oval(l, cx, hy, 4, 5, 0.68)
+		_box(l, cx - 4, top - 1, 9, 4, 0.09)
+		if dir == 0:
+			_box(l, cx - 4, top + 2, 9, 2, 0.12)
+			_box(l, cx - 2, hy + 2, 2, 1, 0.3)
+			_box(l, cx + 1, hy + 2, 2, 1, 0.3)
+		else:
+			_box(l, cx - 4 if dir > 0 else cx + 2, top, 3, 7, 0.09)
+			_box(l, cx + 4 * dir, hy, 1, 2, 0.68)
+			_box(l, cx + 2 * dir, hy - 1, 1, 1, 0.08)
+			_box(l, cx + 2 * dir, hy + 3, 2, 1, 0.35)
+	elif demon:
+		# dłuższa głowa, białe oczy i za szerokie usta, prosto w aparat
+		_oval(l, cx, hy - 1, 5, 7, 0.02)
+		_box(l, cx - 3, hy - 2, 2, 2, 1.0)
+		_box(l, cx + 2, hy - 2, 2, 2, 1.0)
+		_box(l, cx - 4, hy + 2, 9, 2, 0.75)
+		for i in 4:
+			_box(l, cx - 3 + i * 2, hy + 2, 1, 2, 0.02)
+	else:
+		# martwy: blady, głowa opadła na bok, puste oczodoły, otwarte usta
+		_oval(l, cx + 2, hy + 1, 4, 5, 0.86)
+		_box(l, cx - 2, top, 8, 3, 0.1)
+		_box(l, cx - 1, hy, 3, 2, 0.02)
+		_box(l, cx + 3, hy + 1, 3, 2, 0.02)
+		_box(l, cx, hy + 2, 1, 3, 0.3)
+		_box(l, cx + 1, hy + 4, 3, 2, 0.05)
 
 
 static func _roof(img: Image) -> void:

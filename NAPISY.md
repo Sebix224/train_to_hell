@@ -6,7 +6,7 @@ Przypomnienie dla Claude'a: w KAŻDYM czacie o grze powiedz autorce jednym zdani
 1. Ostatnia animacja: konduktor ze zwierzakiem wskakuje do pociągu (łąka, `scenes/ui/ending_meadow.gd`); kliknięcie przewija do zaciemnienia.
 2. Czarny ekran.
 3. Napisy końcowe przewijane w górę na czarnym tle (`scenes/ui/end_credits.gd`): najpierw sekcje autorki, potem część obowiązkowa. Kliknięcie przyspiesza przewijanie, Esc przeskakuje od razu do „Ciąg dalszy nastąpi”. Przy „Ogranicz ruch” w ustawieniach napisy zmieniają się stronami (kliknięcie: następna strona), bez rozjaśniania.
-4. Mini zwiastun drugiej gry (`story_v2.json`, `ending.trailer`; `DRUGA_GRA.md`, wersja czeka na decyzję autorki). Puste miejsce: gra pomija ten krok. Dopóki autorka nie zrobi animacji, wpisane linie pokazują się po kolei na czarnym tle.
+4. Mini zwiastun drugiej gry (autorka, 1 stycznia: to ostatnia animacja, konduktor patrzy na buty; napisy na pewno przed nią; `story_v2.json`, `ending.trailer`; `DRUGA_GRA.md`, wersja czeka na decyzję autorki). Puste miejsce: gra pomija ten krok. Dopóki autorka nie zrobi animacji, wpisane linie pokazują się po kolei na czarnym tle.
 5. „Ciąg dalszy nastąpi” (`ending.next`) z przyciskiem „Koniec” (`ending.end`).
 6. Menu. Ukończony zapis: „Graj” pokazuje znowu całe zakończenie od łąki (łąkę przewija kliknięcie, Esc na łące otwiera pauzę; napisy przewija Esc).
 

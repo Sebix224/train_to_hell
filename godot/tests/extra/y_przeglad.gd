@@ -12,6 +12,8 @@ func run(t) -> void:
 	_clues(t)
 	_approved(t)
 	_new_room(t)
+	_wish(t)
+	_cell(t)
 	_recipes(t)
 	_achievements(t)
 	_unknown(t)
@@ -249,6 +251,97 @@ func _new_room(t) -> void:
 	Cond._give("reka", 1)
 	t.ok(Game.fit_found("lewa_reka") and String(r.body.lewa_reka) == "ok" and not r.x.deficits.has("body:lewa_reka") and Cond._have_n("reka") == 0.0, "Ręka z nowego pomieszczenia działa jak własna")
 	v.pickups.clear()
+
+
+## Zapiski i dwa zdjęcia w nowym pomieszczeniu (autorka, 31 grudnia i 1 stycznia).
+func _wish(t) -> void:
+	_start(1)
+	var r = Game.run
+	var v: Dictionary = r.v2
+	r.phase = "travel"
+	for q in [["potrzebuję igły", "igla"], ["Bandaż!", "bandaz"], ["bandaże", "bandaz"], ["reke", "reka"], ["nogę", "noga"], ["sól", "sol"], ["makaron", "makaron"], ["mąki", "maka"],
+		["kawę", "kawa"], ["słoik", "sloik"], ["organ", "organ"], ["owoce", "owoce"], ["suszone owoce", "suszone"], ["nici", "nic"], ["rdzeń", ""], ["detonator", ""], ["soczewki", ""],
+		["złoto", ""], ["pieniądze", ""], ["czarny kwiat", ""], ["kim jesteś", ""], ["", ""]]:
+		t.ok(Cond.wish_item(q[0]) == q[1], "Zapiski: „%s” → %s (jest %s)" % [q[0], q[1], Cond.wish_item(q[0])])
+	Game.meta.v2.newRoom = 0
+	r.items.kartki = 2
+	Cond.go("nowe")
+	t.ok(not Cond.wish_ok(), "Zapiski: bez bilardu nie ma gdzie położyć kartki")
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	t.ok(Cond.wish_ok() and not Cond.wish_write("  ") and Cond.wish_write("bandaż") and int(r.items.kartki) == 1, "Zapiski: kartka leży na bilardzie")
+	t.ok(Cond.wish_write("igła, bandaż") and int(r.items.kartki) == 1 and String(Cond.wish().item) == "igla", "Zapiski: tę samą kartkę można poprawić, liczy się pierwsza rzecz")
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	t.ok(Cond.pickups_here().is_empty() and not Cond.wish().is_empty(), "Zapiski: od razu po wyjściu nic się nie dzieje")
+	r.stats.stations = int(r.stats.stations) + 1
+	t.ok(Cond.pickups_here().is_empty(), "Zapiski: rzecz pojawia się dopiero przy następnym przyjściu")
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	var h: Array = Cond.pickups_here()
+	t.ok(h.size() == 1 and String(h[0].item) == "igla" and Cond.wish().is_empty(), "Zapiski: przy następnym przyjściu leży to, co na kartce")
+	t.ok(Cond.wish_write("złoto") and String(Cond.wish().item) == "", "Zapiski: czego tu nie ma, to się nie pojawi")
+	r.stats.stations = int(r.stats.stations) + 1
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	t.ok(Cond.pickups_here().size() == 1 and String(Cond.wish().text) == "złoto", "Zapiski: taka kartka dalej leży")
+	Cond.go("toaleta")
+	r.items.kartki = 0
+	v.erase("wish")
+	Cond.go("nowe")
+	t.ok(not Cond.wish_ok(), "Zapiski: bez kartki nie ma na czym pisać")
+	# zdjęcia
+	var photos := func() -> Array: return Cond.pickups_here().filter(func(p): return String(p.get("kind", "")) == "photo").map(func(p): return String(p.curio))
+	t.ok(photos.call().is_empty(), "Zdjęcia pokoju: jeszcze ich nie ma")
+	Game.meta.v2.wishes = 2
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	t.ok(photos.call() == ["c_p1"], "Zdjęcia pokoju: pierwsze leży raz %s" % str(photos.call()))
+	for p in Cond.pickups_here():
+		if String(p.get("kind", "")) == "photo":
+			Cond.collect_pickup(p.id)
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	t.ok(Cond.curios_found().has("c_p1") and photos.call().is_empty(), "Zdjęcia pokoju: drugiego jeszcze nie ma")
+	Game.meta.stats.stations = int(Game.meta.stats.stations) + 8
+	Cond.go("toaleta")
+	Cond.go("nowe")
+	t.ok(photos.call() == ["c_p2"], "Zdjęcia pokoju: drugie dopiero później")
+	for w in ["stash", "lost", "drone", "toilet", "cold", "cabinet", "mirror", "room", "talk"]:
+		t.ok(not Cond._curio_pool(w).any(func(c): return String(c.id) in ["c_p1", "c_p2"]), "Zdjęcia pokoju: nigdzie indziej (%s)" % w)
+	var one: Image = load("res://scenes/ui/curio_art.gd").image("lodowka1")
+	var two: Image = load("res://scenes/ui/curio_art.gd").image("lodowka2")
+	var diff := 0
+	for yy in one.get_height():
+		for xx in one.get_width():
+			diff += 1 if one.get_pixel(xx, yy) != two.get_pixel(xx, yy) else 0
+	t.ok(diff > 200 and diff < one.get_width() * one.get_height() / 3, "Zdjęcia pokoju: to samo miejsce, różnią się tylko ludzie i jedna rzecz (%d punktów)" % diff)
+	Game.meta.v2.erase("wishes")
+	Cond.curios_found().erase("c_p1")
+	v.pickups.clear()
+
+
+## Więzienie, do którego można pójść (autorka, 1 stycznia).
+func _cell(t) -> void:
+	_start(3)
+	var r = Game.run
+	r.phase = "travel"
+	r.x.prison = []
+	r.train.erase("wiezienie")
+	Cond.go("nowe")
+	Cond.door(1)
+	t.ok(not Cond.cell_open() and Cond.location() == "nowe", "Więzienie: bez zbudowania nie ma drzwi")
+	r.train["wiezienie"] = {"level": 1, "broken": false}
+	Cond.door(1)
+	t.ok(Cond.location() == "cela", "Więzienie: za nowym pomieszczeniem")
+	r.x.prison = [{"id": 9912, "name": "x", "look": {}, "from": "", "asked": -1}]
+	t.ok(String(Ext.interrogate(9912).get("text", "")) != "" and Ext.interrogate(9912).is_empty(), "Więzienie: rozmowa raz na przystanek")
+	Cond.door(-1)
+	t.ok(Cond.location() == "nowe", "Więzienie: wraca się tą samą drogą")
+	r.x.prison = []
+	r.train.erase("wiezienie")
 
 
 func _recipes(t) -> void:

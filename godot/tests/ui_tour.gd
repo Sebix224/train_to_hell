@@ -648,11 +648,22 @@ func _xtour() -> void:
 	main.hud.open_journal("pasazerowie")
 	await _wait(0.4)
 	await shot("x_wiezienie_w_dzienniku")
-	# przesłuchanie otwiera notkę w miejscu dziennika
-	await press("Przesłuchaj")
+	# autorka (1 stycznia): do zdrajców się idzie; rozmowa na dole ekranu
+	main.hud.close()
+	var loops_c: int = int(Game.meta.loops)
+	Game.meta.loops = maxi(loops_c, 3)
+	Cond.go("cela")
+	await _wait(0.4)
+	if Cond.location() != "cela" or (r.x.prison as Array).is_empty():
+		errors.append("nie da się wejść do więzienia")
+	else:
+		main._on_stage_clicked({"type": "cell", "id": r.x.prison[0].id}, Vector2(80, 100))
 	await _wait(0.3)
 	await shot("x_interrogate")
-	await press_in(main._overlay, "Dalej")
+	Cond.go("wagon")
+	Game.meta.loops = loops_c
+	main.close_dialog()
+	await _wait(0.3)
 	# ciało: ubytki
 	r.body.lewa_reka = "lost"
 	Ext.on_body_taken("lewa_reka")
@@ -717,6 +728,18 @@ func _xtour() -> void:
 		cb.emit_signal("pressed")
 		await _wait(1.4)
 		await shot("x_card_played2")
+	# demon przy 35%: pasek spada, a po chwili sam się napełnia do 9027
+	Demon.st().hp = 9027.0
+	main.demon._hp_anim = {"before": 4100.0, "low": 3120.0, "t0": Time.get_ticks_msec()}
+	main.demon.render()
+	await _wait(1.6)
+	if not " ".join(_all_text(main.demon._hp_box)).contains("3120"):
+		errors.append("pasek demona nie spada do 35%")
+	await shot("x_demon_35")
+	await _wait(2.8)
+	if not " ".join(_all_text(main.demon._hp_box)).contains("9027"):
+		errors.append("pasek demona nie wraca do 9027")
+	await shot("x_demon_9027")
 	await press("Wróć do daniny")
 	if Game.run.demon != null and Game.run.demon.stage == "tribute":
 		await _wait(0.2)
@@ -1508,3 +1531,12 @@ func _pick_tribute() -> void:
 			dt.tribute_sel[int(p.id)] = true
 			got += Ext.traitor_value(p)
 	dt.render()
+
+
+func _all_text(n: Node) -> Array:
+	var out := []
+	for c in n.get_children():
+		if c is Label:
+			out.append(c.text)
+		out.append_array(_all_text(c))
+	return out

@@ -28,6 +28,9 @@ var tribute_filter := {"age": -1, "faction": "", "job": "", "liar": false, "trai
 var _card_res: Dictionary = {}
 var _card_fresh := false
 var _card_say := ""
+## Pasek życia demona przy 35%: najpierw spada, a po chwili sam się napełnia ({before, low, t0}).
+var _hp_anim := {}
+const HP_ANIM_S := 4.0
 var _busy_until := 0
 ## Bez dziennika (pierwsze spotkanie) gracz nic nie wie o pasażerach: na kartach są pytajniki.
 var _blind := false
@@ -168,11 +171,37 @@ func _render_hp() -> void:
 		return
 	var hp := Demon.hp()
 	var mx := Demon.hp_max()
-	_hp_box.add_child(K.lbl("%s: %d / %d" % [Demon.hp_text("label", "Życie demona"), int(round(hp)), int(mx)], 13, Pal.KARTON_2, "dane"))
-	var m := K.meter(clampf(hp / maxf(1.0, mx), 0.0, 1.0), Pal.FIOLET)
+	var lab: Label = K.lbl("", 13, Pal.KARTON_2, "dane")
+	_hp_box.add_child(lab)
+	var m := K.meter(0.0, Pal.FIOLET)
+	var put := func(x: float) -> void:
+		lab.text = "%s: %d / %d" % [Demon.hp_text("label", "Życie demona"), int(round(x)), int(mx)]
+		m.frac = clampf(x / maxf(1.0, mx), 0.0, 1.0)
+		m.queue_redraw()
+	put.call(hp)
 	m.custom_minimum_size = Vector2(220, 8)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_hp_box.add_child(m)
+	if _hp_anim.is_empty():
+		return
+	var el := (Time.get_ticks_msec() - int(_hp_anim.t0)) / 1000.0
+	if el >= HP_ANIM_S or Game.reduced_motion or not m.is_inside_tree():
+		_hp_anim = {}
+		return
+	var a := _hp_anim
+	put.call(_hp_at(el, a, hp))
+	m.create_tween().tween_method(func(x: float) -> void: put.call(_hp_at(x, a, hp)), el, HP_ANIM_S, HP_ANIM_S - el)
+
+
+## Po kościach pasek spada do tego, co zostało po karcie, stoi chwilę i napełnia się, bo demon zjada ludzi.
+func _hp_at(s: float, a: Dictionary, to: float) -> float:
+	if s < 0.9:
+		return float(a.before)
+	if s < 1.3:
+		return lerpf(float(a.before), float(a.low), (s - 0.9) / 0.4)
+	if s < 2.2:
+		return float(a.low)
+	return lerpf(float(a.low), to, smoothstep(2.2, HP_ANIM_S, s))
 
 
 func clear() -> void:
@@ -883,6 +912,7 @@ func _play_card(cid) -> void:
 		return
 	_card_res = res
 	_card_fresh = true
+	_hp_anim = {"before": float(res.get("hpBefore", 0.0)), "low": float(res.get("hpLow", 0.0)), "t0": Time.get_ticks_msec()} if bool(res.get("reform", false)) else {}
 	_busy_until = Time.get_ticks_msec() + (150 if Game.reduced_motion else 1000)
 	var fid := str(res.get("fate", {}).get("id", ""))
 	if bool(res.get("reform", false)):
